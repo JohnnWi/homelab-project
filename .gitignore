@@ -106,3 +106,4 @@ graphify-out/.rebuild.lock
 
 # AI tooling local state
 .codex/
+graphify-out/.pending_changes
