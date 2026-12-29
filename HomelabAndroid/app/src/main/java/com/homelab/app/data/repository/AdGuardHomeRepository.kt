@@ -5,6 +5,7 @@ import com.homelab.app.data.remote.dto.adguard.*
 import com.homelab.app.domain.model.ServiceInstance
 import javax.inject.Inject
 import javax.inject.Singleton
+import retrofit2.HttpException
 
 @Singleton
 class AdGuardHomeRepository @Inject constructor(
@@ -40,7 +41,13 @@ class AdGuardHomeRepository @Inject constructor(
         responseStatus: String? = null,
         offset: Int? = null
     ): List<AdGuardQueryLogEntry> {
-        val response = api.getQueryLog(instanceId = instanceId, limit = limit, search = search, responseStatus = responseStatus, offset = offset)
+        val filter = responseStatus?.takeIf { it.isNotBlank() }
+        val response = try {
+            api.getQueryLog(instanceId = instanceId, limit = limit, search = search, reason = filter, offset = offset)
+        } catch (error: HttpException) {
+            if (filter == null || error.code() != 400) throw error
+            api.getQueryLog(instanceId = instanceId, limit = limit, search = search, legacyStatus = filter, offset = offset)
+        }
         val raw = if (response.data.isNotEmpty()) response.data else response.items
         return raw.map { mapQueryEntry(it) }
     }

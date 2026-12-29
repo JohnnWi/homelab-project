@@ -58,7 +58,8 @@ interface AdGuardHomeApi {
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Query("limit") limit: Int = 200,
         @Query("search") search: String? = null,
-        @Query("response_status") responseStatus: String? = null,
+        @Query("reason") reason: String? = null,
+        @Query("response_status") legacyStatus: String? = null,
         @Query("offset") offset: Int? = null
     ): AdGuardQueryLogResponse
 

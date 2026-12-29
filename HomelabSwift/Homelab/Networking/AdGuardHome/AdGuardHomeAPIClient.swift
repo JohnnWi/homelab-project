@@ -104,7 +104,7 @@ actor AdGuardHomeAPIClient {
             URLQueryItem(name: "limit", value: String(limit))
         ]
         if let search, !search.isEmpty { items.append(URLQueryItem(name: "search", value: search)) }
-        if let responseStatus, !responseStatus.isEmpty { items.append(URLQueryItem(name: "response_status", value: responseStatus)) }
+        if let responseStatus, !responseStatus.isEmpty { items.append(URLQueryItem(name: "reason", value: responseStatus)) }
         if let offset { items.append(URLQueryItem(name: "offset", value: String(offset))) }
 
         var components = URLComponents()
@@ -112,7 +112,19 @@ actor AdGuardHomeAPIClient {
         components.queryItems = items
         let path = components.url?.absoluteString ?? "/querylog"
 
-        let data = try await engine.requestData(baseURL: baseURL, fallbackURL: fallbackURL, path: path, headers: authHeaders())
+        let data: Data
+        do {
+            data = try await engine.requestData(baseURL: baseURL, fallbackURL: fallbackURL, path: path, headers: authHeaders())
+        } catch {
+            guard case APIError.httpError(400, _) = error,
+                  let index = items.firstIndex(where: { $0.name == "reason" }) else {
+                throw error
+            }
+            items[index].name = "response_status"
+            components.queryItems = items
+            guard let legacyPath = components.string else { throw APIError.invalidURL }
+            data = try await engine.requestData(baseURL: baseURL, fallbackURL: fallbackURL, path: legacyPath, headers: authHeaders())
+        }
         let root = try JSONSerialization.jsonObject(with: data)
         let (entries, total, page, pages, oldest) = parseQueryLogPayload(root)
         return AdGuardQueryLogPage(items: entries, total: total, page: page, pages: pages, oldest: oldest)

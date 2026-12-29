@@ -1016,13 +1016,13 @@ actor DockhandAPIClient {
         }
 
         do {
-            _ = try await engine.requestData(
+            let data = try await engine.requestData(
                 baseURL: baseURL,
                 fallbackURL: "",
                 path: "/api/dashboard/stats",
                 headers: headers
             )
-            return true
+            return DockhandJSON.object(from: data) != nil && !shouldReauthenticate(from: data)
         } catch {
             return false
         }
@@ -1053,6 +1053,14 @@ actor DockhandAPIClient {
         return [DockhandScope(environmentId: nil)]
     }
 
+    private func containerRows(environmentId: String?) async throws -> [DockhandContainerInfo] {
+        let data = try await requestData(path: envPath("/api/containers", env: environmentId))
+        // A failed or unavailable session refresh must not look like zero containers.
+        guard !shouldReauthenticate(from: data) else { throw APIError.unauthorized }
+        return DockhandJSON.array(from: data, keys: ["containers", "items", "data"])
+            .compactMap { parseContainer($0, environmentId: environmentId) }
+    }
+
     private func getContainers(
         for scopes: [DockhandScope],
         fallbackScopes: [DockhandScope] = []
@@ -1061,9 +1069,7 @@ actor DockhandAPIClient {
         try await withThrowingTaskGroup(of: [DockhandContainerInfo].self) { group in
             for scope in scopes {
                 group.addTask {
-                    let data = try await self.requestData(path: self.envPath("/api/containers", env: scope.environmentId))
-                    return DockhandJSON.array(from: data, keys: ["containers", "items", "data"])
-                        .compactMap { self.parseContainer($0, environmentId: scope.environmentId) }
+                    return try await self.containerRows(environmentId: scope.environmentId)
                 }
             }
             for try await list in group {
@@ -1076,9 +1082,7 @@ actor DockhandAPIClient {
             try await withThrowingTaskGroup(of: [DockhandContainerInfo].self) { group in
                 for scope in fallbackScopes {
                     group.addTask {
-                        let data = try await self.requestData(path: self.envPath("/api/containers", env: scope.environmentId))
-                        return DockhandJSON.array(from: data, keys: ["containers", "items", "data"])
-                            .compactMap { self.parseContainer($0, environmentId: scope.environmentId) }
+                        return try await self.containerRows(environmentId: scope.environmentId)
                     }
                 }
                 for try await list in group {
