@@ -23,6 +23,7 @@
 		28284DA26B0AAAD7784C039C /* PaperlessDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEBA1C75C77F9BC2F3E3ECC7 /* PaperlessDashboard.swift */; };
 		7BCAE3B2EF664862A97B30AA /* AudiobookshelfDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC27B3066228437D8559D763 /* AudiobookshelfDashboard.swift */; };
 		3264729ECDC9400B97E7A31D /* GotifyDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF9D8DEB17664EF8AAC35E9E /* GotifyDashboard.swift */; };
+		3E71EFEB5DE146428F0B9E7C /* MealieDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1F8C6A6BA9548D9A35FE188 /* MealieDashboard.swift */; };
 		B677185030C09980E8D19234 /* JellyfinDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0232ABC6532911032570D83E /* JellyfinDashboard.swift */; };
 		0CDEC08F570D58E9AC6743B5 /* ProxmoxTaskLogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DB8B85BC0E01B15E9111C27 /* ProxmoxTaskLogView.swift */; };
 		0E5566DAE01FB0E9F10E98C8 /* Status.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F5B6FAE42892F4BEB3097FD /* Status.swift */; };
@@ -53,6 +54,7 @@
 		BCA0B5E637D20758A24CF0A6 /* PaperlessModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96F435168B9270B59003C2B1 /* PaperlessModels.swift */; };
 		15F5406BA0594ABCA1ADEB0D /* AudiobookshelfModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CB1AAFDC06247ADAFF18E19 /* AudiobookshelfModels.swift */; };
 		D09ABE670E844E5AAF256407 /* GotifyModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBCEC7D68FBD48678C823EE3 /* GotifyModels.swift */; };
+		C8D08F99BB764A1AA1744782 /* MealieModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6B8E12786FA47C38B768CAB /* MealieModels.swift */; };
 		B74ECDB9F60F2EACE718E317 /* JellyfinModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 540A81C67A6C8C09CF5C709F /* JellyfinModels.swift */; };
 		2BCD4D6ACDA7D4CEA00AFEBA /* BeszelAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E1E8A717351D5E42B2696F1 /* BeszelAPIClient.swift */; };
 		2DEE79E0C15D816F7170E110 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AD1D644D530DE462BB79AA2 /* AppTheme.swift */; };
@@ -79,6 +81,7 @@
 		09053331B173C00B0121C26F /* PaperlessAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4439B049E47C7FD35DA28EE8 /* PaperlessAPIClient.swift */; };
 		DEE14E53FF9F42D39F8A5E11 /* AudiobookshelfAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB5190EDB8044ECDBD6391C2 /* AudiobookshelfAPIClient.swift */; };
 		50E08D622DAA4BA88C0AB65D /* GotifyAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1148D49574E4747804D9C13 /* GotifyAPIClient.swift */; };
+		C6CA8E89FD494BD3BB7E965B /* MealieAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16573A0AD8EE466EA0B601AC /* MealieAPIClient.swift */; };
 		50850FBDF04BDFF67429D72E /* JellyfinAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F8B8DDF48F9E98A868B5703 /* JellyfinAPIClient.swift */; };
 		5739C0189A11AB2E9F581D4C /* AdGuardHomeBlockedServicesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B6C9B54D25DB2230917C8F8 /* AdGuardHomeBlockedServicesView.swift */; };
 		5A1A77E754C5CDAB7A67D713 /* Translations+French.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC6C069732CC13919CD60F36 /* Translations+French.swift */; };
@@ -291,6 +294,7 @@
 		DEBA1C75C77F9BC2F3E3ECC7 /* PaperlessDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaperlessDashboard.swift; sourceTree = "<group>"; };
 		AC27B3066228437D8559D763 /* AudiobookshelfDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudiobookshelfDashboard.swift; sourceTree = "<group>"; };
 		AF9D8DEB17664EF8AAC35E9E /* GotifyDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GotifyDashboard.swift; sourceTree = "<group>"; };
+		E1F8C6A6BA9548D9A35FE188 /* MealieDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealieDashboard.swift; sourceTree = "<group>"; };
 		0232ABC6532911032570D83E /* JellyfinDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JellyfinDashboard.swift; sourceTree = "<group>"; };
 		486E817863BA2B5DA5318488 /* Panels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Panels.swift; sourceTree = "<group>"; };
 		4881549A11CBCDEFA7DCFB72 /* PangolinDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PangolinDashboard.swift; sourceTree = "<group>"; };
@@ -325,6 +329,7 @@
 		96F435168B9270B59003C2B1 /* PaperlessModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaperlessModels.swift; sourceTree = "<group>"; };
 		7CB1AAFDC06247ADAFF18E19 /* AudiobookshelfModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudiobookshelfModels.swift; sourceTree = "<group>"; };
 		DBCEC7D68FBD48678C823EE3 /* GotifyModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GotifyModels.swift; sourceTree = "<group>"; };
+		D6B8E12786FA47C38B768CAB /* MealieModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealieModels.swift; sourceTree = "<group>"; };
 		540A81C67A6C8C09CF5C709F /* JellyfinModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JellyfinModels.swift; sourceTree = "<group>"; };
 		6EF6E7AF1CDC6676B7421A7B /* HapticManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HapticManager.swift; sourceTree = "<group>"; };
 		720C06DC422C83CEF5E542D0 /* LidarrAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LidarrAPIClient.swift; sourceTree = "<group>"; };
@@ -375,6 +380,7 @@
 		4439B049E47C7FD35DA28EE8 /* PaperlessAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaperlessAPIClient.swift; sourceTree = "<group>"; };
 		EB5190EDB8044ECDBD6391C2 /* AudiobookshelfAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudiobookshelfAPIClient.swift; sourceTree = "<group>"; };
 		F1148D49574E4747804D9C13 /* GotifyAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GotifyAPIClient.swift; sourceTree = "<group>"; };
+		16573A0AD8EE466EA0B601AC /* MealieAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealieAPIClient.swift; sourceTree = "<group>"; };
 		7F8B8DDF48F9E98A868B5703 /* JellyfinAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JellyfinAPIClient.swift; sourceTree = "<group>"; };
 		A69EDC601F02DCA97FEBAC18 /* NginxProxyManagerModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NginxProxyManagerModels.swift; sourceTree = "<group>"; };
 		A8C246817EA53ED0E3950005 /* ProxmoxBackupJobsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxmoxBackupJobsView.swift; sourceTree = "<group>"; };
@@ -714,6 +720,14 @@
 			path = Gotify;
 			sourceTree = "<group>";
 		};
+		8A68C09BD59E4983931178E8 /* Mealie */ = {
+			isa = PBXGroup;
+			children = (
+				D6B8E12786FA47C38B768CAB /* MealieModels.swift */,
+			);
+			path = Mealie;
+			sourceTree = "<group>";
+		};
 		1E4A717DCC5994A0B9E3AC57 /* Jellyfin */ = {
 			isa = PBXGroup;
 			children = (
@@ -776,6 +790,7 @@
 				0CAEFC8CAE8745F67A38D8B5 /* Paperless */,
 				B2AF0A33C2E8494D9D25330D /* Audiobookshelf */,
 				8D6BC7FF78DB4CCCA74674DA /* Gotify */,
+				8A68C09BD59E4983931178E8 /* Mealie */,
 				1E4A717DCC5994A0B9E3AC57 /* Jellyfin */,
 				E4365D1267750E9B89EF936F /* UptimeKuma */,
 			);
@@ -993,6 +1008,14 @@
 				AF9D8DEB17664EF8AAC35E9E /* GotifyDashboard.swift */,
 			);
 			path = Gotify;
+			sourceTree = "<group>";
+		};
+		8D831B3ACE52470F9E4D0E49 /* Mealie */ = {
+			isa = PBXGroup;
+			children = (
+				E1F8C6A6BA9548D9A35FE188 /* MealieDashboard.swift */,
+			);
+			path = Mealie;
 			sourceTree = "<group>";
 		};
 		F6AD02097ECAA1DDA9B4A713 /* Jellyfin */ = {
@@ -1247,6 +1270,7 @@
 				08CC1C20A66EA3C48A65A0D4 /* Paperless */,
 				52B8BF57F857470983B6FB6A /* Audiobookshelf */,
 				46FB6EDC9B274627AABBAFA9 /* Gotify */,
+				8D831B3ACE52470F9E4D0E49 /* Mealie */,
 				F6AD02097ECAA1DDA9B4A713 /* Jellyfin */,
 				C7EDDE8C2FB40CF792552D6B /* UniFi */,
 				83DA3DAE15FBB9494FDF9EAD /* UptimeKuma */,
@@ -1353,6 +1377,14 @@
 			path = Gotify;
 			sourceTree = "<group>";
 		};
+		2180D2E0004A47719142AAE1 /* Mealie */ = {
+			isa = PBXGroup;
+			children = (
+				16573A0AD8EE466EA0B601AC /* MealieAPIClient.swift */,
+			);
+			path = Mealie;
+			sourceTree = "<group>";
+		};
 		59D46509AB1B62E33F8CF1E7 /* Jellyfin */ = {
 			isa = PBXGroup;
 			children = (
@@ -1439,6 +1471,7 @@
 				1DB973FDB2B97A8B97E349EA /* Paperless */,
 				C4CE1381ACC24A0D9A72584F /* Audiobookshelf */,
 				B08F046180284E94A2BE2A8D /* Gotify */,
+				2180D2E0004A47719142AAE1 /* Mealie */,
 				59D46509AB1B62E33F8CF1E7 /* Jellyfin */,
 				37812033DFDA5B72BB1A466F /* UniFi */,
 				12DB927C145E608B87596524 /* UptimeKuma */,
@@ -1837,6 +1870,7 @@
 				09053331B173C00B0121C26F /* PaperlessAPIClient.swift in Sources */,
 				DEE14E53FF9F42D39F8A5E11 /* AudiobookshelfAPIClient.swift in Sources */,
 				50E08D622DAA4BA88C0AB65D /* GotifyAPIClient.swift in Sources */,
+				C6CA8E89FD494BD3BB7E965B /* MealieAPIClient.swift in Sources */,
 				50850FBDF04BDFF67429D72E /* JellyfinAPIClient.swift in Sources */,
 				0B2C4949117F87CDA9133773 /* TrueNASDashboard.swift in Sources */,
 				A9780FEDA4134F5FA884D86F /* UnraidDashboard.swift in Sources */,
@@ -1845,6 +1879,7 @@
 				28284DA26B0AAAD7784C039C /* PaperlessDashboard.swift in Sources */,
 				7BCAE3B2EF664862A97B30AA /* AudiobookshelfDashboard.swift in Sources */,
 				3264729ECDC9400B97E7A31D /* GotifyDashboard.swift in Sources */,
+				3E71EFEB5DE146428F0B9E7C /* MealieDashboard.swift in Sources */,
 				B677185030C09980E8D19234 /* JellyfinDashboard.swift in Sources */,
 				2A2B324A3BEE70896105D4DA /* TrueNASModels.swift in Sources */,
 				0D69874E4B48427B88732E36 /* UnraidModels.swift in Sources */,
@@ -1853,6 +1888,7 @@
 				BCA0B5E637D20758A24CF0A6 /* PaperlessModels.swift in Sources */,
 				15F5406BA0594ABCA1ADEB0D /* AudiobookshelfModels.swift in Sources */,
 				D09ABE670E844E5AAF256407 /* GotifyModels.swift in Sources */,
+				C8D08F99BB764A1AA1744782 /* MealieModels.swift in Sources */,
 				B74ECDB9F60F2EACE718E317 /* JellyfinModels.swift in Sources */,
 				B3475959350ADC58148C2E6A /* UniFiAPIClient.swift in Sources */,
 				C97E7FCF77033F146747AF2E /* UniFiClientsView.swift in Sources */,

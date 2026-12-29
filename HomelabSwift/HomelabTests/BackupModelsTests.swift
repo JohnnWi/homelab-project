@@ -237,4 +237,36 @@ final class BackupModelsTests: XCTestCase {
         XCTAssertEqual(restored.type, "gotify")
         XCTAssertEqual(restored.apiKey, "test-key")
     }
+
+    func testMealieBackupRoundTrip() throws {
+        XCTAssertEqual(BackupServiceTypeMapper.backupKey(for: .mealie), "mealie")
+        XCTAssertEqual(BackupServiceTypeMapper.serviceType(from: "mealie"), .mealie)
+        XCTAssertEqual(ServiceType.fromStoredRawValue("MEALIE"), .mealie)
+
+        let entry = BackupServiceEntry(
+            type: "mealie",
+            label: "Mealie",
+            url: "https://primary.invalid/prefix",
+            token: nil,
+            username: nil,
+            apiKey: "test-key",
+            piholePassword: nil,
+            piholeAuthMode: nil,
+            proxmoxAuthMode: nil,
+            proxmoxRealm: nil,
+            unifiAuthMode: nil,
+            fallbackUrl: "https://fallback.invalid/prefix",
+            allowSelfSigned: true,
+            password: nil,
+            isPreferred: true
+        )
+        let instance = try XCTUnwrap(entry.toServiceInstance())
+        XCTAssertEqual(instance.type, .mealie)
+        XCTAssertEqual(instance.apiKey, "test-key")
+        XCTAssertEqual(instance.fallbackUrl, "https://fallback.invalid/prefix")
+        XCTAssertEqual(instance.allowSelfSigned, true)
+        let restored = instance.toBackupEntry(isPreferred: true)
+        XCTAssertEqual(restored.type, "mealie")
+        XCTAssertEqual(restored.apiKey, "test-key")
+    }
 }

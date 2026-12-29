@@ -1391,6 +1391,25 @@ struct Translations {
     let gotifyPriority: String
     let gotifyEmpty: String
     let gotifySummary: String
+    let mealieForbidden: String
+    let mealieFailed: String
+    let serviceMealieDesc: String
+    let serviceMealie: String
+    let loginHintMealie: String
+    let mealieToken: String
+    let mealieTokenRequired: String
+    let mealieInstance: String
+    let mealieStatistics: String
+    let mealieRecipes: String
+    let mealieUsers: String
+    let mealieCategories: String
+    let mealieTags: String
+    let mealieTools: String
+    let mealieRecent: String
+    let mealieEmpty: String
+    let mealieToday: String
+    let mealieNoMeals: String
+    let mealieSummary: String
     let audiobookshelfForbidden: String
     let audiobookshelfFailed: String
     let serviceAudiobookshelfDesc: String

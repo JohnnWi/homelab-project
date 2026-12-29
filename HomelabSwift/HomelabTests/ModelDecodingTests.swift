@@ -1481,6 +1481,60 @@ extension ModelDecodingTests {
 }
 
 extension ModelDecodingTests {
+    func testMealieIdentityAndAbout() throws {
+        let decoder = JSONDecoder()
+        let user = try decoder.decode(MealieUser.self, from: Data(#"{"username":" ","fullName":" Fixture "}"#.utf8))
+        XCTAssertEqual(user.identity, "Fixture")
+        XCTAssertNil(try decoder.decode(MealieUser.self, from: Data("{}".utf8)).identity)
+        for json in ["{}", #"{"version":null}"#] {
+            XCTAssertNil(try decoder.decode(MealieAbout.self, from: Data(json.utf8)).version)
+        }
+    }
+
+    func testMealieHouseholdCounts() throws {
+        let json = #"{"totalRecipes":9,"totalUsers":2,"totalCategories":3,"totalTags":4,"totalTools":0}"#
+        let stats = try JSONDecoder().decode(MealieStatistics.self, from: Data(json.utf8))
+        XCTAssertEqual([stats.totalRecipes, stats.totalUsers, stats.totalCategories, stats.totalTags, stats.totalTools],
+                       [9, 2, 3, 4, 0])
+        let invalid = json.replacingOccurrences(of: "totalUsers", with: "total_users")
+        XCTAssertThrowsError(try JSONDecoder().decode(MealieStatistics.self, from: Data(invalid.utf8)))
+    }
+
+    func testMealieRecipeRecency() throws {
+        let json = """
+        {"page":1,"perPage":10,"total":4,"totalPages":1,"items":[
+          {"name":"Unknown","dateAdded":"bad","createdAt":null},
+          {"name":"Early","dateAdded":"2026-04-02","createdAt":"2026-04-02T10:00:00+02:00"},
+          {"name":"Latest","dateAdded":"bad","createdAt":"2026-04-03 01:00:00.123","rating":4.5,
+           "recipeCategory":[{"name":"Soup"}],"tags":[{"name":"Quick"}]},
+          {"name":"Late","dateAdded":"2026-04-02T00:00:00Z","createdAt":"2026-04-02T09:00:00"}
+        ]}
+        """
+        let recipes = try JSONDecoder().decode(MealiePage.self, from: Data(json.utf8)).recent
+        XCTAssertEqual(recipes.map(\.name), ["Latest", "Late", "Early", "Unknown"])
+        XCTAssertNil(recipes.first?.dateAdded)
+        XCTAssertEqual(recipes.first?.category, "Soup")
+        XCTAssertEqual(recipes.first?.rating, 4.5)
+        XCTAssertEqual(recipes.last?.name, "Unknown")
+    }
+
+    func testMealieMealLabels() throws {
+        let json = """
+        [{"id":1,"title":"Title","recipe":{"name":"Ignored"}},
+         {"title":" ","recipe":{"name":"Recipe"},"text":"Ignored"},
+         {"recipe":null,"text":" Note "},{"title":null}]
+        """
+        let meals = try JSONDecoder().decode([MealieMeal].self, from: Data(json.utf8))
+        XCTAssertEqual(meals.compactMap(\.label), ["Title", "Recipe", "Note"])
+    }
+
+    func testMealieEndpoint() throws {
+        let url = try MealieAPIClient.endpoint(base: "https://example.invalid/root/?discard=1#fragment",
+                                               path: "recipes", query: MealieAPIClient.recipeQuery)
+        XCTAssertEqual(url.absoluteString,
+                       "https://example.invalid/root/api/recipes?page=1&perPage=10&orderBy=created_at&orderDirection=desc")
+    }
+
     func testGotifyListsDiscardCredentials() throws {
         let data = Data(#"[{"id":7,"name":"Fixture","token":"fake-secret","lastUsed":null,"defaultPriority":4}]"#.utf8)
         let apps = try JSONDecoder().decode([GotifyApplication].self, from: data)

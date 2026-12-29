@@ -74,6 +74,7 @@ struct ServiceLoginView: View {
             || serviceType == .paperless
             || serviceType == .audiobookshelf
             || serviceType == .gotify
+            || serviceType == .mealie
             || serviceType == .jellyfin
             || serviceType == .pterodactyl
             || serviceType == .calagopus
@@ -85,6 +86,7 @@ struct ServiceLoginView: View {
         case .paperless:     return localizer.t.paperlessToken
         case .audiobookshelf:     return localizer.t.audiobookshelfToken
         case .gotify:     return localizer.t.gotifyToken
+        case .mealie:     return localizer.t.mealieToken
         default:             return localizer.t.loginApiKey
         }
     }
@@ -437,6 +439,7 @@ struct ServiceLoginView: View {
         case .paperless:         return localizer.t.loginHintPaperless
         case .audiobookshelf:    return localizer.t.loginHintAudiobookshelf
         case .gotify:    return localizer.t.loginHintGotify
+        case .mealie:    return localizer.t.loginHintMealie
         case .jellyfin:          return localizer.t.loginHintJellyfin
         case .pterodactyl:       return localizer.t.loginHintPterodactyl
         case .calagopus:         return localizer.t.loginHintCalagopus
@@ -779,6 +782,26 @@ struct ServiceLoginView: View {
             return ServiceInstance(
                 id: existingInstanceId ?? UUID(),
                 type: .gotify,
+                label: label,
+                url: url,
+                token: "",
+                username: existingInstance?.username,
+                apiKey: token,
+                fallbackUrl: fallbackUrl,
+                allowSelfSigned: allowSelfSigned
+            )
+
+        case .mealie:
+            let token = normalizedOptional(apiKey) ?? existingInstance?.apiKey
+            guard let token, !token.isEmpty else {
+                throw APIError.custom(localizer.t.mealieTokenRequired)
+            }
+            let client = MealieAPIClient(instanceId: existingInstanceId ?? UUID())
+            await client.configure(url: url, token: token, fallbackUrl: fallbackUrl, allowSelfSigned: allowSelfSigned)
+            try await client.authenticate()
+            return ServiceInstance(
+                id: existingInstanceId ?? UUID(),
+                type: .mealie,
                 label: label,
                 url: url,
                 token: "",

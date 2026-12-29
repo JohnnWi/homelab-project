@@ -39,6 +39,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
     case paperless = "paperless-ngx"
     case audiobookshelf
     case gotify
+    case mealie
     case jellyfin
     case pterodactyl
     case calagopus
@@ -177,6 +178,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .paperless:          return "Paperless-ngx"
         case .audiobookshelf:     return "Audiobookshelf"
         case .gotify:     return "Gotify"
+        case .mealie:     return "Mealie"
         case .jellyfin:           return "Jellyfin"
         case .pterodactyl:        return "Pterodactyl"
         case .calagopus:          return "Calagopus"
@@ -223,6 +225,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .paperless:          return t.servicePaperlessDesc
         case .audiobookshelf:     return t.serviceAudiobookshelfDesc
         case .gotify:     return t.serviceGotifyDesc
+        case .mealie:     return t.serviceMealieDesc
         case .jellyfin:           return t.serviceJellyfinDesc
         case .pterodactyl:        return t.servicePterodactylDesc
         case .calagopus:          return t.serviceCalagopusDesc
@@ -274,6 +277,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .paperless:          return "doc.text.fill"
         case .audiobookshelf:     return "headphones"
         case .gotify:     return "bell"
+        case .mealie:     return "fork.knife"
         case .jellyfin:           return "play.rectangle.fill"
         case .pterodactyl:        return "gamecontroller.fill"
         case .calagopus:          return "bird.fill"
@@ -320,6 +324,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .paperless:          return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/paperless-ngx.png"
         case .audiobookshelf:     return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/audiobookshelf.png"
         case .gotify:     return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/gotify.png"
+        case .mealie:     return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/mealie.png"
         case .jellyfin:           return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/jellyfin.png"
         case .pterodactyl:        return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/pterodactyl.png"
         case .calagopus:          return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/calagopus.png"
@@ -372,6 +377,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .paperless:          slug = "paperless-ngx"
         case .audiobookshelf:     slug = "audiobookshelf"
         case .gotify:     slug = "gotify"
+        case .mealie:     slug = "mealie"
         case .jellyfin:           slug = "jellyfin"
         case .pterodactyl:        slug = "pterodactyl"
         case .calagopus:          slug = "calagopus"
@@ -432,6 +438,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .paperless:          return "service-paperless-ngx"
         case .audiobookshelf:     return "service-audiobookshelf"
         case .gotify:     return "service-gotify"
+        case .mealie:     return "service-mealie"
         case .jellyfin:           return "service-jellyfin"
         case .pterodactyl:        return "service-pterodactyl"
         case .calagopus:          return "service-calagopus"
@@ -479,6 +486,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .paperless:          return (0x17541F, 0x7BC47F)
         case .audiobookshelf:     return (0x874704, 0xFFC078)
         case .gotify:     return (0x12649A, 0x8ACBFF)
+        case .mealie:     return (0x994600, 0xFFB36B)
         case .jellyfin:           return (0x00789F, 0x00A4DC)
         case .pterodactyl:        return (0x5D87FF, 0x5D87FF)
         case .calagopus:          return (0x16A34A, 0x16A34A)
