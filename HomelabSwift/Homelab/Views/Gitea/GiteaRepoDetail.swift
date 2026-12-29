@@ -372,7 +372,7 @@ struct GiteaRepoDetail: View {
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(AppTheme.text)
                                 .lineLimit(2)
-                            Text("\(commit.commit.author.name) · \(formatCommitDate(commit.commit.author.date))")
+                            Text("\(commit.commit.author.name) · \(formatActivityDate(commit.commit.author.date))")
                                 .font(.caption)
                                 .foregroundStyle(AppTheme.textMuted)
                                 .lineLimit(1)
@@ -411,7 +411,7 @@ struct GiteaRepoDetail: View {
                                 .foregroundStyle(AppTheme.text)
                                 .lineLimit(2)
                             HStack(spacing: AppTheme.tileSpacing) {
-                                Text("\(issue.user.login) · \(formatCommitDate(issue.created_at))")
+                                Text("\(issue.user.login) · \(formatActivityDate(issue.created_at, isIssue: true))")
                                     .lineLimit(1)
                                 if issue.comments > 0 {
                                     Label("\(issue.comments)", systemImage: "bubble.right")
@@ -441,6 +441,7 @@ struct GiteaRepoDetail: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .padding(.vertical, 10)
+                    .contextMenu { Text(Formatters.formatDate(issue.created_at)) }
                 }
             }
         }
@@ -695,7 +696,7 @@ struct GiteaRepoDetail: View {
 
 // MARK: - Date formatter
 
-private func formatCommitDate(_ dateString: String) -> String {
+private func formatActivityDate(_ dateString: String, isIssue: Bool = false) -> String {
     let t = Translations.current()
     let formatter = ISO8601DateFormatter()
     formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -708,10 +709,11 @@ private func formatCommitDate(_ dateString: String) -> String {
 
     let diff = Date().timeIntervalSince(d)
     let hours = Int(diff / 3600)
-    if hours < 1 { return t.timeNow }
+    if hours < 1 { return isIssue ? t.timeToday : t.timeNow }
     if hours < 24 { return String(format: t.timeHoursAgo, hours) }
     let days = hours / 24
     if days < 30 { return String(format: t.timeDaysAgo, days) }
+    if isIssue { return String(format: t.timeMonthsAgo, days / 30) }
     let fmt = DateFormatter()
     fmt.dateFormat = "dd/MM/yy"
     return fmt.string(from: d)
