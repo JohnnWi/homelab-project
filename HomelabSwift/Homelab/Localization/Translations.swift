@@ -1870,6 +1870,7 @@ struct ArrStrings {
 
     let requests: String
     let approveOldestPending: String
+    let declineRequest: String
     let declineOldestPending: String
     let recentMediaScan: String
     let fullMediaScan: String
@@ -2017,6 +2018,7 @@ extension ArrStrings {
                 healthCheckQueued: "Controllo salute accodato",
                 requests: "Richieste",
                 approveOldestPending: "Approva attesa più vecchia",
+                declineRequest: "Rifiuta richiesta",
                 declineOldestPending: "Rifiuta attesa più vecchia",
                 recentMediaScan: "Scan media recenti",
                 fullMediaScan: "Scan media completo",
@@ -2156,6 +2158,7 @@ extension ArrStrings {
                 healthCheckQueued: "Contrôle santé en file",
                 requests: "Demandes",
                 approveOldestPending: "Approuver plus ancienne attente",
+                declineRequest: "Refuser la demande",
                 declineOldestPending: "Refuser plus ancienne attente",
                 recentMediaScan: "Scan médias récents",
                 fullMediaScan: "Scan médias complet",
@@ -2295,6 +2298,7 @@ extension ArrStrings {
                 healthCheckQueued: "Control de salud en cola",
                 requests: "Solicitudes",
                 approveOldestPending: "Aprobar espera más antigua",
+                declineRequest: "Rechazar solicitud",
                 declineOldestPending: "Rechazar espera más antigua",
                 recentMediaScan: "Escaneo medios recientes",
                 fullMediaScan: "Escaneo completo",
@@ -2434,6 +2438,7 @@ extension ArrStrings {
                 healthCheckQueued: "Health-Check eingereiht",
                 requests: "Anfragen",
                 approveOldestPending: "Älteste Wartende genehmigen",
+                declineRequest: "Anfrage ablehnen",
                 declineOldestPending: "Älteste Wartende ablehnen",
                 recentMediaScan: "Aktuelle Medien scannen",
                 fullMediaScan: "Vollständiger Scan",
@@ -2573,6 +2578,7 @@ extension ArrStrings {
                 healthCheckQueued: "Health check queued",
                 requests: "Requests",
                 approveOldestPending: "Approve oldest pending",
+                declineRequest: "Decline request",
                 declineOldestPending: "Decline oldest pending",
                 recentMediaScan: "Recent media scan",
                 fullMediaScan: "Full media scan",

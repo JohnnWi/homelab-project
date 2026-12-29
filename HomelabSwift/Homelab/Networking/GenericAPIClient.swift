@@ -213,27 +213,13 @@ actor GenericAPIClient {
 
     func triggerProwlarrIndexerTest() async throws {
         guard !baseURL.isEmpty else { throw APIError.notConfigured }
-        var lastError: Error?
-        for path in ["/api/v1/indexer/testall", "/api/v1/indexer/test"] {
-            do {
-                try await engine.requestVoid(
-                    baseURL: baseURL,
-                    fallbackURL: fallbackURL,
-                    path: path,
-                    method: "POST",
-                    headers: authHeaders()
-                )
-                return
-            } catch {
-                lastError = error
-            }
-        }
-        do {
-            try await runProwlarrCommand(candidates: ["TestAllIndexers", "IndexerSync", "ApplicationIndexerSync"])
-            return
-        } catch {
-            throw lastError ?? error
-        }
+        try await engine.requestVoid(
+            baseURL: baseURL,
+            fallbackURL: fallbackURL,
+            path: "/api/v1/indexer/testall",
+            method: "POST",
+            headers: authHeaders()
+        )
     }
 
     func triggerProwlarrAppSync() async throws {

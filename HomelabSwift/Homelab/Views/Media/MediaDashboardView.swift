@@ -126,8 +126,8 @@ struct MediaDashboardView: View {
             async let upcomingTask = client.getUpcomingTitles(limit: 8)
             let status = try await statusTask
             let queue = try await queueTask
-            let health = await healthTask
-            let upcoming = await upcomingTask
+            let health = try await healthTask
+            let upcoming = try await upcomingTask
             return MediaCardPreviewData(
                 headline: "v\(status.version) • \(status.displayBranch)",
                 metrics: [
@@ -146,8 +146,8 @@ struct MediaDashboardView: View {
             async let upcomingTask = client.getUpcomingTitles(limit: 8)
             let status = try await statusTask
             let queue = try await queueTask
-            let health = await healthTask
-            let upcoming = await upcomingTask
+            let health = try await healthTask
+            let upcoming = try await upcomingTask
             return MediaCardPreviewData(
                 headline: "v\(status.version) • \(status.displayBranch)",
                 metrics: [
@@ -166,8 +166,8 @@ struct MediaDashboardView: View {
             async let upcomingTask = client.getUpcomingTitles(limit: 8)
             let status = try await statusTask
             let queue = try await queueTask
-            let health = await healthTask
-            let upcoming = await upcomingTask
+            let health = try await healthTask
+            let upcoming = try await upcomingTask
             return MediaCardPreviewData(
                 headline: "v\(status.version) • \(status.displayBranch)",
                 metrics: [

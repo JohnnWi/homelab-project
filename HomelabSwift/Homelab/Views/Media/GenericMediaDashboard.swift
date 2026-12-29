@@ -42,6 +42,9 @@ struct GenericMediaDashboard: View {
         servicesStore.isPinging(instanceId: instanceId)
     }
 
+    @State private var pendingDecline: JellyseerrRequestSummary?
+    @State private var showDeclineConfirmation = false
+
     private var arr: ArrStrings {
         localizer.arr
     }
@@ -85,6 +88,18 @@ struct GenericMediaDashboard: View {
                 ToastView(message: localizer.t.settingsCopied)
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
+        }
+        .alert(pendingDecline == nil ? arr.declineOldestPending : arr.declineRequest, isPresented: $showDeclineConfirmation) {
+            Button(arr.declineRequest, role: .destructive) {
+                if let request = pendingDecline {
+                    Task { await handleJellyseerrRequestAction(request.id, approve: false) }
+                } else {
+                    Task { await runJellyseerrBulkAction(.declineOldestPending) }
+                }
+            }
+            Button(localizer.t.cancel, role: .cancel) {}
+        } message: {
+            if let request = pendingDecline { Text(request.title) }
         }
         .animation(.spring(duration: 0.3), value: showCopiedToast)
         .task {
@@ -274,7 +289,8 @@ struct GenericMediaDashboard: View {
                     .disabled(isRunningServiceAction)
 
                     Button(role: .destructive) {
-                        Task { await runJellyseerrBulkAction(.declineOldestPending) }
+                        pendingDecline = nil
+                        showDeclineConfirmation = true
                     } label: {
                         Label(arr.declineOldestPending, systemImage: "xmark.circle")
                             .frame(maxWidth: .infinity)
@@ -361,9 +377,10 @@ struct GenericMediaDashboard: View {
                                 .tint(AppTheme.running)
 
                                 Button(role: .destructive) {
-                                    Task { await handleJellyseerrRequestAction(request.id, approve: false) }
+                                    pendingDecline = request
+                                    showDeclineConfirmation = true
                                 } label: {
-                                    Label(localizer.t.delete, systemImage: "xmark")
+                                    Label(arr.declineRequest, systemImage: "xmark")
                                         .frame(maxWidth: .infinity)
                                 }
                                 .buttonStyle(.bordered)

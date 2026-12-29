@@ -187,8 +187,8 @@ struct RadarrDashboard: View {
             if shouldRefreshExtras {
                 async let healthTask = client.getHealthMessages()
                 async let upcomingTask = client.getUpcomingTitles(limit: 8)
-                self.healthMessages = await healthTask
-                self.upcomingTitles = await upcomingTask
+                self.healthMessages = try await healthTask
+                self.upcomingTitles = try await upcomingTask
                 silentExtrasSkips = 0
             } else if silent {
                 silentExtrasSkips += 1

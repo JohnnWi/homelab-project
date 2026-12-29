@@ -1266,6 +1266,25 @@ private fun MediaServiceDashboardBody(
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val clipboardScope = rememberCoroutineScope()
+    var pendingDecline by remember(instance?.id) { mutableStateOf<Pair<Int?, String?>?>(null) }
+    pendingDecline?.let { (id, title) ->
+        val label = actionLabel(if (id == null) MediaArrAction.JELLYSEERR_DECLINE_PENDING else MediaArrAction.JELLYSEERR_DECLINE_REQUEST)
+        AlertDialog(
+            onDismissRequest = { pendingDecline = null },
+            title = { Text(label) },
+            text = { title?.let { Text(it) } },
+            confirmButton = {
+                TextButton(enabled = actionsEnabled, onClick = {
+                    pendingDecline = null
+                    if (id == null) onAction(MediaArrAction.JELLYSEERR_DECLINE_PENDING)
+                    else onJellyseerrRequestAction(id, title, false)
+                }) { Text(label, color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDecline = null }) { Text(stringResource(R.string.cancel)) }
+            }
+        )
+    }
     val listPreviewCount = 4
     var qbFilter by rememberSaveable(snapshot.serviceLabel) { mutableStateOf(QbTorrentFilter.ALL.name) }
     var searchQuery by rememberSaveable(snapshot.serviceLabel) { mutableStateOf("") }
@@ -1430,7 +1449,10 @@ private fun MediaServiceDashboardBody(
                     JellyseerrOverviewCard(
                         snapshot = snapshot,
                         enabled = actionsEnabled,
-                        onAction = onAction
+                        onAction = { action ->
+                            if (action == MediaArrAction.JELLYSEERR_DECLINE_PENDING) pendingDecline = null to null
+                            else onAction(action)
+                        }
                     )
                 }
             } else if (snapshot.serviceType == ServiceType.PROWLARR) {
@@ -1611,7 +1633,7 @@ private fun MediaServiceDashboardBody(
                         isPending = request.isPending,
                         actionsEnabled = actionsEnabled,
                         onApprove = { onJellyseerrRequestAction(request.id, request.title, true) },
-                        onDecline = { onJellyseerrRequestAction(request.id, request.title, false) }
+                        onDecline = { pendingDecline = request.id to request.title }
                     )
                 }
 

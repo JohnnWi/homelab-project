@@ -428,7 +428,7 @@ class MediaArrRepository @Inject constructor(
                 MediaArrActionResult(action)
             }
             MediaArrAction.RADARR_RESCAN -> {
-                runArrCommand(instance, apiVersion = 3, candidates = listOf("RescanFolders", "RescanMovie", "RescanMovieFiles"))
+                runArrCommand(instance, apiVersion = 3, candidates = listOf("RescanMovie"))
                 MediaArrActionResult(action)
             }
             MediaArrAction.RADARR_DOWNLOADED_SCAN -> {
@@ -460,7 +460,7 @@ class MediaArrRepository @Inject constructor(
                 MediaArrActionResult(action)
             }
             MediaArrAction.SONARR_HEALTH_CHECK -> {
-                runArrCommand(instance, apiVersion = 3, candidates = listOf("HealthCheck", "CheckHealth"))
+                runArrCommand(instance, apiVersion = 3, candidates = listOf("CheckHealth"))
                 MediaArrActionResult(action)
             }
             MediaArrAction.LIDARR_SEARCH_MISSING -> {
@@ -2394,28 +2394,7 @@ class MediaArrRepository @Inject constructor(
     }
 
     private fun runProwlarrIndexerTest(instance: ServiceInstance) {
-        var lastError: Throwable? = null
-        listOf("/api/v1/indexer/testall", "/api/v1/indexer/test").forEach { path ->
-            try {
-                requestInstance(instance = instance, path = path, method = "POST")
-                return
-            } catch (error: Throwable) {
-                lastError = error
-            }
-        }
-
-        try {
-            runProwlarrCommand(
-                instance = instance,
-                candidates = listOf("TestAllIndexers", "IndexerSync", "ApplicationIndexerSync"),
-                path = "/api/v1/command"
-            )
-            return
-        } catch (error: Throwable) {
-            lastError = error
-        }
-
-        throw lastError ?: IllegalStateException("Failed to trigger Prowlarr indexer test")
+        requestInstance(instance = instance, path = "/api/v1/indexer/testall", method = "POST")
     }
 
     private fun oldestPendingJellyseerrRequest(instance: ServiceInstance): Pair<Int, String?> {
