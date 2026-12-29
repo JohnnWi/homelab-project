@@ -204,11 +204,11 @@ actor GenericAPIClient {
     }
 
     func triggerJellyseerrRecentScanJob() async throws -> String {
-        try await runJellyseerrJob(keywordCandidates: ["recently", "added", "new"])
+        try await runJellyseerrJob(jobIdSuffix: "availability-sync")
     }
 
     func triggerJellyseerrFullScanJob() async throws -> String {
-        try await runJellyseerrJob(keywordCandidates: ["scan", "sync", "plex", "jellyfin", "emby", "radarr", "sonarr"])
+        try await runJellyseerrJob(jobIdSuffix: "status-sync")
     }
 
     func triggerProwlarrIndexerTest() async throws {
@@ -246,22 +246,23 @@ actor GenericAPIClient {
 
     func triggerGluetunRestart() async throws {
         guard !baseURL.isEmpty else { throw APIError.notConfigured }
-        var lastError: Error?
-        for method in ["POST", "PUT"] {
-            do {
-                try await engine.requestVoid(
-                    baseURL: baseURL,
-                    fallbackURL: fallbackURL,
-                    path: "/v1/openvpn/restart",
-                    method: method,
-                    headers: authHeaders()
-                )
-                return
-            } catch {
-                lastError = error
-            }
+        let headers = jsonActionHeaders()
+        _ = await requestJSONObject(
+            path: "/v1/vpn/status",
+            headers: headers,
+            method: "PUT",
+            body: try Self.jsonData(["status": "stopped"])
+        )
+        let response = await requestJSONObject(
+            path: "/v1/vpn/status",
+            headers: headers,
+            method: "PUT",
+            body: try Self.jsonData(["status": "running"])
+        )
+        let outcome = firstValue(for: ["outcome"], in: response) ?? "unknown"
+        guard outcome == "running" || outcome == "already running" else {
+            throw APIError.custom("Gluetun VPN restart was not confirmed: \(outcome)")
         }
-        throw lastError ?? APIError.custom("Failed to restart VPN tunnel")
     }
 
     func createFlaresolverrSession() async throws -> String {
@@ -413,7 +414,7 @@ actor GenericAPIClient {
         guard status != nil || !badges.isEmpty || !issues.isEmpty || !tasks.isEmpty else { return nil }
 
         return BazarrSnapshot(
-            version: valueForPath("version", in: status as Any) ?? valueForPath("data.version", in: status as Any),
+            version: firstValue(for: ["data.bazarr_version", "version", "data.version"], in: status),
             badges: badges,
             issues: issues,
             tasks: tasks
@@ -422,10 +423,10 @@ actor GenericAPIClient {
 
     private func gluetunSnapshot() async -> GluetunSnapshot? {
         let headers = authHeaders()
-        let vpnObject = await requestJSONObject(path: "/v1/openvpn/status", headers: headers)
+        let vpnObject = await requestJSONObject(path: "/v1/vpn/status", headers: headers)
         let publicIPObject = await requestJSONObject(path: "/v1/publicip/ip", headers: headers)
-        let forwardedObject = await requestJSONObject(path: "/v1/openvpn/portforwarded", headers: headers)
-        let forwardedString = await requestString(path: "/v1/openvpn/portforwarded", headers: headers)
+        let forwardedObject = await requestJSONObject(path: "/v1/portforward", headers: headers)
+        let forwardedString = await requestString(path: "/v1/portforward", headers: headers)
         let publicIPString = await requestString(path: "/v1/publicip/ip", headers: headers)
         guard vpnObject != nil || publicIPObject != nil || publicIPString != nil || forwardedObject != nil || forwardedString != nil else { return nil }
 
@@ -722,7 +723,8 @@ actor GenericAPIClient {
         }
 
         return rows.compactMap { row in
-            stringValue(row["message"]) ?? stringValue(row["description"]) ?? stringValue(row["type"])
+            stringValue(row["issue"]) ?? stringValue(row["message"])
+                ?? stringValue(row["description"]) ?? stringValue(row["type"])
         }
     }
 
@@ -745,7 +747,6 @@ actor GenericAPIClient {
     private struct JellyseerrJobCandidate {
         let id: String
         let name: String?
-        let searchableName: String
         let isRunnable: Bool
     }
 
@@ -766,7 +767,7 @@ actor GenericAPIClient {
         return (pending.id, pending.title)
     }
 
-    private func runJellyseerrJob(keywordCandidates: [String]) async throws -> String {
+    private func runJellyseerrJob(jobIdSuffix: String) async throws -> String {
         guard !baseURL.isEmpty else { throw APIError.notConfigured }
         let headers = authHeaders()
         guard let jobsObject = await requestJSONObject(path: "/api/v1/settings/jobs", headers: headers) else {
@@ -774,23 +775,18 @@ actor GenericAPIClient {
         }
 
         let jobs = parseJellyseerrJobs(from: jobsObject)
-        guard !jobs.isEmpty else {
-            throw APIError.custom("No Jellyseerr jobs available")
-        }
-
-        let normalizedKeywords = keywordCandidates.map { $0.lowercased() }
-        let runnableKeywordJob = jobs.first { candidate in
-            normalizedKeywords.contains { keyword in
-                !keyword.isEmpty && candidate.searchableName.contains(keyword) && candidate.isRunnable
+        guard let chosenJob = jobs.first(where: { job in
+            var id = job.id
+            while let last = id.last, "-_ :/".contains(last) {
+                id.removeLast()
             }
+            return id.lowercased().hasSuffix(jobIdSuffix)
+        }) else {
+            throw APIError.custom("Jellyseerr job not found: \(jobIdSuffix)")
         }
-        let keywordFallbackJob = jobs.first { candidate in
-            normalizedKeywords.contains { keyword in
-                !keyword.isEmpty && candidate.searchableName.contains(keyword)
-            }
+        guard chosenJob.isRunnable else {
+            throw APIError.custom("Jellyseerr job is not runnable: \(chosenJob.id)")
         }
-        let runnableFallbackJob = jobs.first(where: \.isRunnable)
-        let chosenJob = runnableKeywordJob ?? keywordFallbackJob ?? runnableFallbackJob ?? jobs[0]
 
         try await runJellyseerrJobById(chosenJob.id)
         return chosenJob.name ?? chosenJob.id
@@ -816,7 +812,6 @@ actor GenericAPIClient {
             guard let id, !id.isEmpty else { return nil }
 
             let name = stringValue(row["name"]) ?? stringValue(row["type"]) ?? stringValue(row["id"])
-            let searchableName = (name ?? id).lowercased()
             let enabled: Bool = {
                 if let value = row["enabled"] as? Bool { return value }
                 if let value = row["isEnabled"] as? Bool { return value }
@@ -831,7 +826,6 @@ actor GenericAPIClient {
             return JellyseerrJobCandidate(
                 id: id,
                 name: name,
-                searchableName: searchableName,
                 isRunnable: enabled && !running
             )
         }
@@ -907,7 +901,7 @@ actor GenericAPIClient {
         case .bazarr:
             return ["/api/system/status", "/api/badges", "/api/system/health", "/api/system/tasks"]
         case .gluetun:
-            return ["/v1/openvpn/status", "/v1/publicip/ip", "/v1/openvpn/portforwarded", "/"]
+            return ["/v1/vpn/status", "/v1/publicip/ip", "/v1/portforward", "/"]
         case .flaresolverr:
             return ["/health", "/v1", "/"]
         default:
