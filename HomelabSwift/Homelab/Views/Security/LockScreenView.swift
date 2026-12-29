@@ -67,10 +67,10 @@ struct LockScreenView: View {
     private var lockoutInProgress: Bool { lockoutSeconds > 0 }
 
     private func calculateLockoutDuration(attempts: Int) -> Int {
-        guard attempts > Self.lockoutThreshold else { return 0 }
+        guard attempts >= Self.lockoutThreshold else { return 0 }
         let excess = attempts - Self.lockoutThreshold
         // 1, 2, 4, 8, 16 seconds (capped at 16)
-        return 1 << min(excess - 1, 4)
+        return 1 << min(excess, 4)
     }
 
     private func startLockout(until deadline: Date) {
