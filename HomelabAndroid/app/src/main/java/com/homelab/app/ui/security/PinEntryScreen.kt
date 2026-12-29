@@ -31,12 +31,14 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import com.homelab.app.R
+import com.homelab.app.ui.theme.isThemeDark
+import com.homelab.app.ui.theme.servicePageBrush
 
 internal data class SecurityScreenPalette(
     val backgroundBrush: Brush,
     val accent: Color,
+    val onAccent: Color,
     val primaryText: Color,
     val secondaryText: Color,
     val iconFill: Color,
@@ -51,48 +53,20 @@ internal data class SecurityScreenPalette(
 @Composable
 internal fun rememberSecurityScreenPalette(): SecurityScreenPalette {
     val scheme = MaterialTheme.colorScheme
-    val darkTheme = scheme.background.luminance() < 0.45f
-    return if (darkTheme) {
-        SecurityScreenPalette(
-            backgroundBrush = Brush.verticalGradient(
-                listOf(
-                    Color(0xFF040814),
-                    Color(0xFF0B1120),
-                    Color(0xFF18253E)
-                )
-            ),
-            accent = Color(0xFF12D6B3),
-            primaryText = Color.White,
-            secondaryText = Color.White.copy(alpha = 0.64f),
-            iconFill = Color.White.copy(alpha = 0.08f),
-            iconStroke = Color.White.copy(alpha = 0.12f),
-            dotEmpty = Color.White.copy(alpha = 0.12f),
-            keypadFill = Color.White.copy(alpha = 0.075f),
-            keypadAltFill = Color.White.copy(alpha = 0.06f),
-            keypadStroke = Color(0xFF35507B).copy(alpha = 0.72f),
-            keypadText = Color(0xFF12D6B3)
-        )
-    } else {
-        SecurityScreenPalette(
-            backgroundBrush = Brush.verticalGradient(
-                listOf(
-                    Color(0xFFF3FAFF),
-                    Color(0xFFEAF4FF),
-                    Color(0xFFDCEEFE)
-                )
-            ),
-            accent = Color(0xFF0F9F8C),
-            primaryText = Color(0xFF0F172A),
-            secondaryText = Color(0xFF475569),
-            iconFill = Color.White.copy(alpha = 0.74f),
-            iconStroke = Color(0xFFB7CFDF).copy(alpha = 0.9f),
-            dotEmpty = Color(0xFFB9CBD9),
-            keypadFill = Color.White.copy(alpha = 0.92f),
-            keypadAltFill = Color.White.copy(alpha = 0.84f),
-            keypadStroke = Color(0xFFB7CFDF),
-            keypadText = Color(0xFF0F9F8C)
-        )
-    }
+    return SecurityScreenPalette(
+        backgroundBrush = servicePageBrush(isThemeDark(), scheme.primary),
+        accent = scheme.primary,
+        onAccent = scheme.onPrimary,
+        primaryText = scheme.onSurface,
+        secondaryText = scheme.onSurfaceVariant,
+        iconFill = scheme.primaryContainer,
+        iconStroke = scheme.outlineVariant,
+        dotEmpty = scheme.surfaceContainerHighest,
+        keypadFill = scheme.surfaceContainerLow,
+        keypadAltFill = Color.Transparent,
+        keypadStroke = scheme.outlineVariant,
+        keypadText = scheme.onSurface
+    )
 }
 
 // MARK: - Reusable PIN Entry
@@ -151,7 +125,7 @@ fun PinEntryScreen(
                         imageVector = Icons.Default.Lock,
                         contentDescription = title,
                         modifier = Modifier.size(40.dp),
-                        tint = palette.primaryText
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                 }
             }
@@ -217,7 +191,8 @@ fun PinEntryScreen(
                     } else errorMessage ?: "",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.Center
                 )
             }
 

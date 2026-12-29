@@ -25,12 +25,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -47,7 +46,17 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.homelab.app.ui.components.PanelRow
+import com.homelab.app.ui.components.SectionHeader
 import com.homelab.app.ui.components.ServiceIcon
+import com.homelab.app.ui.components.panelBorder
+import com.homelab.app.ui.theme.ChipShape
+import com.homelab.app.ui.theme.FieldShape
+import com.homelab.app.ui.theme.PanelShape
+import com.homelab.app.ui.theme.Spacing
+import com.homelab.app.ui.theme.TileShape
+import com.homelab.app.ui.theme.isThemeDark
+import com.homelab.app.ui.theme.selfhstIcon
 import com.homelab.app.domain.model.ServiceInstance
 import com.homelab.app.util.AppIconOption
 import com.homelab.app.util.ServiceType
@@ -95,13 +104,12 @@ fun SettingsScreen(
                 .consumeWindowInsets(paddingValues)
                 .imePadding(),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+            verticalArrangement = Arrangement.spacedBy(Spacing.l)
         ) {
             item {
                 Text(
                     text = stringResource(R.string.settings_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.headlineLarge,
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
@@ -110,8 +118,8 @@ fun SettingsScreen(
             updateBannerState?.let { update ->
                 item {
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                        shape = PanelShape,
+                        color = MaterialTheme.colorScheme.primaryContainer,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -142,7 +150,7 @@ fun SettingsScreen(
                                     update.currentVersion
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
 
                             Row(
@@ -174,19 +182,13 @@ fun SettingsScreen(
 
             // --- CONFIGURED SERVICES ---
             item {
-                Text(
-                    text = stringResource(R.string.settings_configured_services_title),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp, start = 8.dp)
-                )
+                SectionHeader(title = stringResource(R.string.settings_configured_services_title), modifier = Modifier.padding(bottom = Spacing.s))
 
                 Surface(
                     onClick = onNavigateToConfiguredServices,
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    tonalElevation = 1.dp,
+                    shape = PanelShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = panelBorder(),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -203,8 +205,7 @@ fun SettingsScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = stringResource(R.string.settings_configured_services_title),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium
+                                style = MaterialTheme.typography.titleSmall
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Row(
@@ -212,8 +213,8 @@ fun SettingsScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Surface(
-                                    shape = RoundedCornerShape(999.dp),
-                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                                    shape = ChipShape,
+                                    color = MaterialTheme.colorScheme.primaryContainer
                                 ) {
                                     Text(
                                         text = "${stringResource(R.string.settings_group_home_title)} $homeConfiguredCount/$homeTotalCount",
@@ -225,8 +226,8 @@ fun SettingsScreen(
                                     )
                                 }
                                 Surface(
-                                    shape = RoundedCornerShape(999.dp),
-                                    color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f)
+                                    shape = ChipShape,
+                                    color = MaterialTheme.colorScheme.tertiaryContainer
                                 ) {
                                     Text(
                                         text = "ARR $arrConfiguredCount/$arrTotalCount",
@@ -259,13 +260,7 @@ fun SettingsScreen(
             // --- THEME SELECTOR ---
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = stringResource(R.string.settings_theme_label),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(start = 8.dp)
-                    )
+                    SectionHeader(title = stringResource(R.string.settings_theme_label))
                     
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                         SegmentedButton(
@@ -295,18 +290,12 @@ fun SettingsScreen(
             item {
                 val iconRows = remember { AppIconOption.entries.chunked(3) }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = stringResource(R.string.settings_app_icon_label),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(start = 8.dp)
-                    )
+                    SectionHeader(title = stringResource(R.string.settings_app_icon_label))
 
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        tonalElevation = 1.dp,
+                        shape = PanelShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = panelBorder(),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -346,13 +335,7 @@ fun SettingsScreen(
             // --- LANGUAGE SELECTOR ---
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = stringResource(R.string.settings_language_label),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(start = 8.dp)
-                    )
+                    SectionHeader(title = stringResource(R.string.settings_language_label))
                     
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -362,15 +345,15 @@ fun SettingsScreen(
                             val isSelected = languageMode == lang
                             Surface(
                                 shape = CircleShape,
-                                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                                modifier = Modifier.size(56.dp),
+                                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                                border = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else panelBorder(),
+                                modifier = Modifier.size(56.dp).semantics { selected = isSelected },
                                 onClick = { viewModel.setLanguageMode(lang) }
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Text(
                                         text = lang.flag,
-                                        style = MaterialTheme.typography.headlineMedium,
-                                        modifier = if (!isSelected) Modifier.alpha(0.5f) else Modifier
+                                        style = MaterialTheme.typography.headlineMedium
                                     )
                                 }
                             }
@@ -389,18 +372,12 @@ fun SettingsScreen(
                 var showBiometricPrompt by remember { mutableStateOf(false) }
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = stringResource(R.string.security_title).uppercase(),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(top = 16.dp, start = 8.dp)
-                    )
+                    SectionHeader(title = stringResource(R.string.security_title))
 
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        tonalElevation = 1.dp
+                        shape = PanelShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = panelBorder()
                     ) {
                         Column {
                             if (isPinSet) {
@@ -422,8 +399,7 @@ fun SettingsScreen(
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
                                                 text = stringResource(R.string.security_enable_biometric),
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                fontWeight = FontWeight.Medium
+                                                style = MaterialTheme.typography.titleSmall
                                             )
                                             Text(
                                                 text = stringResource(R.string.security_biometric_desc),
@@ -436,7 +412,7 @@ fun SettingsScreen(
                                             onCheckedChange = { viewModel.setBiometricEnabled(it) }
                                         )
                                     }
-                                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = Spacing.l))
                                 }
 
                                 // Change PIN
@@ -458,8 +434,7 @@ fun SettingsScreen(
                                         Spacer(modifier = Modifier.width(12.dp))
                                         Text(
                                             text = stringResource(R.string.security_change_pin),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Medium,
+                                            style = MaterialTheme.typography.titleSmall,
                                             modifier = Modifier.weight(1f)
                                         )
                                         Icon(
@@ -469,7 +444,7 @@ fun SettingsScreen(
                                         )
                                     }
                                 }
-                                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = Spacing.l))
 
                                 // Disable security
                                 Surface(
@@ -490,8 +465,7 @@ fun SettingsScreen(
                                         Spacer(modifier = Modifier.width(12.dp))
                                         Text(
                                             text = stringResource(R.string.security_disable),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Medium,
+                                            style = MaterialTheme.typography.titleSmall,
                                             color = MaterialTheme.colorScheme.error
                                         )
                                     }
@@ -516,8 +490,7 @@ fun SettingsScreen(
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
                                                 text = stringResource(R.string.security_setup_pin),
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                fontWeight = FontWeight.Medium
+                                                style = MaterialTheme.typography.titleSmall
                                             )
                                             Text(
                                                 text = stringResource(R.string.security_setup_pin_desc),
@@ -697,64 +670,19 @@ fun SettingsScreen(
 
             // --- BACKUP ---
             item {
-                Text(
-                    text = stringResource(R.string.backupTitle).uppercase(),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp, start = 8.dp)
-                )
+                SectionHeader(title = stringResource(R.string.backupTitle), modifier = Modifier.padding(bottom = Spacing.s))
 
-                Surface(
-                    onClick = onNavigateToBackup,
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    tonalElevation = 1.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Sync,
-                            contentDescription = stringResource(R.string.backupTitle),
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.backupTitle),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium
-                            )
-                            Text(
-                                text = stringResource(R.string.backupInfoDesc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.Default.ChevronRight,
-                            contentDescription = stringResource(R.string.backupTitle),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
+                SettingsLink(
+                    icon = Icons.Default.Sync,
+                    title = stringResource(R.string.backupTitle),
+                    detail = stringResource(R.string.backupInfoDesc),
+                    onClick = onNavigateToBackup
+                )
             }
 
             // --- CONTACTS ---
             item {
-                Text(
-                    text = stringResource(R.string.settings_contacts_label),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp, start = 8.dp)
-                )
+                SectionHeader(title = stringResource(R.string.settings_contacts_label), modifier = Modifier.padding(bottom = Spacing.s))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -774,7 +702,7 @@ fun SettingsScreen(
                     )
                     ContactChip(
                         label = stringResource(R.string.settings_contact_repository),
-                        iconUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons/png/github.png",
+                        iconUrl = selfhstIcon("github", isThemeDark()),
                         onClick = { uriHandler.openUri("https://github.com/JohnnWi/homelab-project") },
                         modifier = Modifier.weight(1f)
                     )
@@ -783,67 +711,23 @@ fun SettingsScreen(
 
             // --- DEBUG ---
             item {
-                Text(
-                    text = stringResource(R.string.settings_debug_label),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp, start = 8.dp)
-                )
+                SectionHeader(title = stringResource(R.string.settings_debug_label), modifier = Modifier.padding(bottom = Spacing.s))
 
-                Surface(
-                    onClick = onNavigateToDebugLogs,
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    tonalElevation = 1.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.BugReport,
-                            contentDescription = stringResource(R.string.debug_logs_title),
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.debug_logs_title),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium
-                            )
-                            Text(
-                                text = stringResource(R.string.settings_debug_logs_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.Default.ChevronRight,
-                            contentDescription = stringResource(R.string.debug_logs_title),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
+                SettingsLink(
+                    icon = Icons.Default.BugReport,
+                    title = stringResource(R.string.debug_logs_title),
+                    detail = stringResource(R.string.settings_debug_logs_desc),
+                    onClick = onNavigateToDebugLogs
+                )
             }
 
             item {
-                Text(
-                    text = stringResource(R.string.settings_version_label),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp, start = 8.dp)
-                )
+                SectionHeader(title = stringResource(R.string.settings_version_label), modifier = Modifier.padding(bottom = Spacing.s))
 
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    tonalElevation = 0.dp,
-                    shadowElevation = 0.dp,
+                    shape = PanelShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = panelBorder(),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -872,6 +756,30 @@ fun SettingsScreen(
     }
 }
 
+/** A setting that opens another screen. */
+@Composable
+private fun SettingsLink(icon: ImageVector, title: String, detail: String, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = PanelShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = panelBorder(),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        PanelRow(
+            title = title,
+            detail = detail,
+            modifier = Modifier.padding(horizontal = Spacing.l, vertical = Spacing.s),
+            leading = {
+                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+            },
+            trailing = {
+                Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        )
+    }
+}
+
 @Composable
 private fun AppIconOptionCard(
     option: AppIconOption,
@@ -881,21 +789,13 @@ private fun AppIconOptionCard(
     modifier: Modifier = Modifier
 ) {
     val accessibilityLabel = stringResource(option.labelRes)
-    val cardBorder = if (isSelected) {
-        BorderStroke(0.75.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.32f))
-    } else {
-        BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.22f))
-    }
-    val cardColor = if (isSelected) {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f)
-    } else {
-        MaterialTheme.colorScheme.surfaceContainer
-    }
+    val cardBorder = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else panelBorder()
+    val cardColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer
 
     Surface(
         onClick = onClick,
         enabled = enabled,
-        shape = RoundedCornerShape(14.dp),
+        shape = FieldShape,
         border = cardBorder,
         color = cardColor,
         modifier = modifier
@@ -955,10 +855,9 @@ private fun ContactChip(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
+        shape = TileShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = panelBorder(),
         modifier = modifier.height(48.dp)
     ) {
         Row(
@@ -977,8 +876,7 @@ private fun ContactChip(
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = label,
-                style = MaterialTheme.typography.titleSmall.copy(fontSize = 12.sp),
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
