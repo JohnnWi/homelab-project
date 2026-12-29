@@ -10,6 +10,7 @@ struct PiHoleDashboard: View {
     @Environment(Localizer.self) private var localizer
 
     @State private var selectedInstanceId: UUID
+    @State private var activeFetch: UUID?
     @State private var stats: PiholeStats?
     @State private var blocking: PiholeBlockingStatus?
     @State private var topBlocked: [PiholeTopItem] = []
@@ -80,6 +81,7 @@ struct PiHoleDashboard: View {
         }
         .navigationTitle(localizer.t.servicePihole)
         .task(id: selectedInstanceId) { await fetchAll() }
+        .onDisappear { activeFetch = nil }
         .alert(localizer.t.error, isPresented: $showToggleError) {
             Button(localizer.t.confirm, role: .cancel) { }
         } message: {
@@ -122,6 +124,8 @@ struct PiHoleDashboard: View {
                     ForEach(instances) { instance in
                         Button {
                             HapticManager.light()
+                            guard selectedInstanceId != instance.id else { return }
+                            activeFetch = nil
                             selectedInstanceId = instance.id
                             servicesStore.setPreferredInstance(id: instance.id, for: .pihole)
                             stats = nil
@@ -597,37 +601,47 @@ struct PiHoleDashboard: View {
     // MARK: - Data Fetching
 
     private func fetchAll() async {
-        state = .loading
+        guard !Task.isCancelled else { return }
+        let requestedId = selectedInstanceId
+        let fetchId = UUID()
+        activeFetch = fetchId
+        var isCurrent: Bool {
+            !Task.isCancelled && selectedInstanceId == requestedId && activeFetch == fetchId
+        }
 
-        do {
-            guard let client = await servicesStore.piholeClient(instanceId: selectedInstanceId) else {
-                state = .error(.notConfigured)
-                return
-            }
-            async let s = client.getStats()
-            async let b = client.getBlockingStatus()
-            stats = try await s
-            blocking = try await b
-            state = .loaded(())
-        } catch let apiError as APIError {
-            state = .error(apiError)
-            return
-        } catch {
-            state = .error(.custom(error.localizedDescription))
+        state = .loading
+        let resolvedClient = await servicesStore.piholeClient(instanceId: requestedId)
+        guard isCurrent else { return }
+        guard let client = resolvedClient else {
+            state = .error(.notConfigured)
             return
         }
 
-        // Non-critical fetches in parallel, assign results on main actor
-        guard let client = await servicesStore.piholeClient(instanceId: selectedInstanceId) else { return }
+        do {
+            async let s = client.getStats()
+            async let b = client.getBlockingStatus()
+            let result = try await (s, b)
+            guard isCurrent else { return }
+            stats = result.0
+            blocking = result.1
+            state = .loaded(())
+        } catch {
+            guard isCurrent else { return }
+            state = .error((error as? APIError) ?? .custom(error.localizedDescription))
+            return
+        }
+
         async let tb = { (try? await client.getTopBlocked(count: 8)) ?? [] }()
         async let td = { (try? await client.getTopDomains(count: 10)) ?? [] }()
         async let tc = { (try? await client.getTopClients(count: 10)) ?? [] }()
         async let qh = { try? await client.getQueryHistory() }()
 
-        topBlocked = await tb
-        topDomains = await td
-        topClients = await tc
-        if let h = await qh { history = h.history }
+        let (blocked, domains, clients, queryHistory) = await (tb, td, tc, qh)
+        guard isCurrent else { return }
+        topBlocked = blocked
+        topDomains = domains
+        topClients = clients
+        if let queryHistory { history = queryHistory.history }
     }
 }
 
@@ -772,7 +786,7 @@ struct PiholeQueryLogView: View {
                                     Text(localizedStatus(entry.status))
                                         .font(.caption.weight(.semibold))
                                         .foregroundStyle(entry.isBlocked ? AppTheme.stopped : AppTheme.running)
-                                    Text(Formatters.formatUnixDate(entry.timestamp))
+                                    Text(Formatters.formatUnixDate(Int(entry.timestamp)))
                                         .font(.caption2)
                                         .foregroundStyle(AppTheme.textMuted)
                                 }

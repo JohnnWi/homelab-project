@@ -311,7 +311,7 @@ class PiholeRepository @Inject constructor(
             ?: parseTimestamp(obj["time"])
             ?: parseTimestamp(obj["t"])
             ?: parseTimestamp(obj["date"])
-            ?: 0L
+            ?: 0.0
 
         val domain = parseString(obj["domain"])
             ?: parseString(obj["query"])
@@ -330,25 +330,26 @@ class PiholeRepository @Inject constructor(
             ?: parseString(obj["result"])
             ?: "unknown"
 
-        if (timestamp == 0L && domain == "unknown" && client == "unknown") return null
+        if (timestamp == 0.0 && domain == "unknown" && client == "unknown") return null
 
         val status = normalizeQueryStatus(statusRaw)
-        val id = "${timestamp}|${domain}|${client}|${status}"
-        return PiholeQueryLogEntry(id = id, timestamp = timestamp, domain = domain, client = client, status = status)
+        val type = parseString(obj["type"]) ?: "unknown"
+        val id = "${timestamp}|${domain}|${client}|${status}|$type"
+        return PiholeQueryLogEntry(id = id, timestamp = timestamp.toLong(), domain = domain, client = client, status = status)
     }
 
     private fun parseLegacyQueryArray(array: JsonArray): PiholeQueryLogEntry? {
         if (array.size < 4) return null
 
-        val timestamp = parseTimestamp(array.getOrNull(0)) ?: 0L
+        val timestamp = parseTimestamp(array.getOrNull(0)) ?: 0.0
         val domain = parseString(array.getOrNull(2)) ?: "unknown"
         val client = parseString(array.getOrNull(3)) ?: "unknown"
         val explicitStatus = parseString(array.getOrNull(4))
         val typeStatus = parseString(array.getOrNull(1))
         val status = normalizeQueryStatus(explicitStatus ?: typeStatus ?: "unknown")
 
-        val id = "${timestamp}|${domain}|${client}|${status}"
-        return PiholeQueryLogEntry(id = id, timestamp = timestamp, domain = domain, client = client, status = status)
+        val id = "${timestamp}|${domain}|${client}|${status}|${typeStatus ?: "unknown"}"
+        return PiholeQueryLogEntry(id = id, timestamp = timestamp.toLong(), domain = domain, client = client, status = status)
     }
 
     private fun parseString(element: JsonElement?): String? {
@@ -362,12 +363,8 @@ class PiholeRepository @Inject constructor(
         }
     }
 
-    private fun parseTimestamp(element: JsonElement?): Long? {
-        return when (element) {
-            is JsonPrimitive -> element.longOrNull ?: element.doubleOrNull?.toLong()
-            else -> null
-        }
-    }
+    private fun parseTimestamp(element: JsonElement?): Double? =
+        (element as? JsonPrimitive)?.doubleOrNull
 
     private fun normalizeQueryStatus(raw: String): String {
         val lower = raw.lowercase()

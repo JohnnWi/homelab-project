@@ -185,7 +185,7 @@ struct MaltrailDashboard: View {
 
     private var eventsSection: some View {
         let events = dashboard?.events ?? []
-        return VStack(alignment: .leading, spacing: 12) {
+        return LazyVStack(alignment: .leading, spacing: 12) {
             HStack {
                 Label(localizer.t.maltrailEvents, systemImage: "exclamationmark.shield.fill")
                     .font(.caption.weight(.semibold))

@@ -45,7 +45,8 @@ struct PiholeQueryHistory: Codable {
 
 struct PiholeHistoryEntry: Codable, Identifiable {
     var id = UUID()
-    let timestamp: Int
+    let timestamp: Double
+    var date: Date { Date(timeIntervalSince1970: timestamp) }
     let total: Int
     let blocked: Int
 

@@ -41,7 +41,7 @@ data class PiholeQueryHistory(
 
 @Serializable
 data class PiholeHistoryEntry(
-    val timestamp: Long,
+    val timestamp: Double,
     val total: Int,
     val blocked: Int
 )

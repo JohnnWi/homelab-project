@@ -513,7 +513,7 @@ actor PiHoleAPIClient {
     }
 
     private func parseQueryDictionary(_ dict: [String: Any]) -> PiholeQueryLogEntry? {
-        var timestamp = 0
+        var timestamp = 0.0
         for key in ["timestamp", "time", "t", "date"] {
             if let parsed = parseTimestamp(dict[key]) {
                 timestamp = parsed
@@ -550,8 +550,9 @@ actor PiHoleAPIClient {
         }
 
         let status = normalizeStatus(statusRaw)
-        let id = "\(timestamp)|\(domain)|\(client)|\(status)"
-        return PiholeQueryLogEntry(id: id, timestamp: timestamp, domain: domain, client: client, status: status)
+        let type = parseString(dict["type"]) ?? "unknown"
+        let id = "\(timestamp)|\(domain)|\(client)|\(status)|\(type)"
+        return PiholeQueryLogEntry(id: id, timestamp: Int(timestamp), domain: domain, client: client, status: status)
     }
 
     private func parseLegacyQueryArray(_ entry: [Any]) -> PiholeQueryLogEntry? {
@@ -571,8 +572,9 @@ actor PiHoleAPIClient {
         }
         let status = normalizeStatus(statusSource)
 
-        let id = "\(timestamp)|\(domain)|\(client)|\(status)"
-        return PiholeQueryLogEntry(id: id, timestamp: timestamp, domain: domain, client: client, status: status)
+        let type = parseString(entry[safe: 1]) ?? "unknown"
+        let id = "\(timestamp)|\(domain)|\(client)|\(status)|\(type)"
+        return PiholeQueryLogEntry(id: id, timestamp: Int(timestamp), domain: domain, client: client, status: status)
     }
 
     private func parseString(_ value: Any?) -> String? {
@@ -600,20 +602,10 @@ actor PiHoleAPIClient {
         return nil
     }
 
-    private func parseTimestamp(_ value: Any?) -> Int? {
-        if let int = value as? Int {
-            return int
-        }
-
-        if let dbl = value as? Double {
-            return Int(dbl)
-        }
-
-        if let str = value as? String, let int = Int(str) {
-            return int
-        }
-
-        return nil
+    private func parseTimestamp(_ value: Any?) -> Double? {
+        let seconds = (value as? NSNumber)?.doubleValue ?? (value as? String).flatMap { Double($0) }
+        guard let seconds, Int(exactly: seconds.rounded(.towardZero)) != nil else { return nil }
+        return seconds
     }
 
     private func normalizeStatus(_ raw: String) -> String {
@@ -695,7 +687,7 @@ actor PiHoleAPIClient {
 
         let allKeys = Set(totals.keys).union(blocked.keys)
         let entries = allKeys.compactMap { key -> PiholeHistoryEntry? in
-            guard let timestamp = Int(key) else { return nil }
+            guard let timestamp = Double(key) else { return nil }
             return PiholeHistoryEntry(
                 timestamp: timestamp,
                 total: totals[key] ?? 0,
