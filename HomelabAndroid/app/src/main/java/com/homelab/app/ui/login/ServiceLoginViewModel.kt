@@ -646,31 +646,45 @@ class ServiceLoginViewModel @Inject constructor(
                             )
                         }
                         ServiceType.QBITTORRENT -> {
-                            require(trimmedUsername.isNotBlank()) { context.getString(R.string.login_error_username_required) }
-                            val resolvedPassword = trimmedPassword.ifBlank {
-                                if (existing != null && existing.url == cleanUrl && existing.username == trimmedUsername) {
-                                    return@ifBlank existing.password.orEmpty()
+                            if (trimmedApiKey.isNotBlank()) {
+                                mediaArrRepository.authenticateWithApiKey(
+                                    cleanUrl, serviceType, trimmedApiKey, cleanFallbackUrl, allowSelfSigned
+                                )
+                                ServiceInstance(
+                                    id = instanceId,
+                                    type = serviceType,
+                                    label = normalizedLabel,
+                                    url = cleanUrl,
+                                    apiKey = trimmedApiKey,
+                                    fallbackUrl = cleanFallbackUrl
+                                )
+                            } else {
+                                require(trimmedUsername.isNotBlank()) { context.getString(R.string.login_error_username_required) }
+                                val resolvedPassword = trimmedPassword.ifBlank {
+                                    if (existing != null && existing.url == cleanUrl && existing.username == trimmedUsername) {
+                                        return@ifBlank existing.password.orEmpty()
+                                    }
+                                    throw IllegalArgumentException(context.getString(R.string.login_error_password_required))
                                 }
-                                throw IllegalArgumentException(context.getString(R.string.login_error_password_required))
+                                require(resolvedPassword.isNotBlank()) { context.getString(R.string.login_error_password_required) }
+                                val sid = mediaArrRepository.authenticateQbittorrent(
+                                    url = cleanUrl,
+                                    username = trimmedUsername,
+                                    password = resolvedPassword,
+                                    fallbackUrl = cleanFallbackUrl,
+                                    allowSelfSigned = allowSelfSigned
+                                )
+                                ServiceInstance(
+                                    id = instanceId,
+                                    type = serviceType,
+                                    label = normalizedLabel,
+                                    url = cleanUrl,
+                                    token = sid,
+                                    username = trimmedUsername,
+                                    fallbackUrl = cleanFallbackUrl,
+                                    password = resolvedPassword
+                                )
                             }
-                            require(resolvedPassword.isNotBlank()) { context.getString(R.string.login_error_password_required) }
-                            val sid = mediaArrRepository.authenticateQbittorrent(
-                                url = cleanUrl,
-                                username = trimmedUsername,
-                                password = resolvedPassword,
-                                fallbackUrl = cleanFallbackUrl,
-                                allowSelfSigned = allowSelfSigned
-                            )
-                            ServiceInstance(
-                                id = instanceId,
-                                type = serviceType,
-                                label = normalizedLabel,
-                                url = cleanUrl,
-                                token = sid,
-                                username = trimmedUsername,
-                                fallbackUrl = cleanFallbackUrl,
-                                password = resolvedPassword
-                            )
                         }
                         ServiceType.RADARR,
                         ServiceType.SONARR,

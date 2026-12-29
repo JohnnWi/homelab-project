@@ -1245,6 +1245,7 @@ final class ServicesStore {
             await client.configure(
                 url: instance.url,
                 sid: instance.token,
+                apiKey: instance.apiKey,
                 fallbackUrl: instance.fallbackUrl,
                 username: instance.username,
                 password: instance.password

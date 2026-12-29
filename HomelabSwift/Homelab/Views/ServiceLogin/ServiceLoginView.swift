@@ -297,7 +297,7 @@ struct ServiceLoginView: View {
                 unifiAuthSection
             }
 
-            if supportsOptionalApiKey {
+            if supportsOptionalApiKey || serviceType == .qbittorrent {
                 InputField(
                     icon: "key.fill",
                     placeholder: localizer.t.loginApiKey,
@@ -352,7 +352,7 @@ struct ServiceLoginView: View {
                         onSubmit: handleSave
                     )
                 }
-            } else if !supportsCredentiallessAuth {
+            } else if !supportsCredentiallessAuth && (serviceType != .qbittorrent || normalizedOptional(apiKey) == nil) {
                 if needsUsername {
                     let isEmailField = serviceType == .beszel || serviceType == .nginxProxyManager
                     InputField(
@@ -1379,6 +1379,21 @@ struct ServiceLoginView: View {
             )
         
         case .qbittorrent:
+            let client = QbittorrentAPIClient(instanceId: existingInstanceId ?? UUID())
+            if let key = normalizedOptional(apiKey) {
+                await client.configure(url: url, sid: "", apiKey: key, fallbackUrl: fallbackUrl, allowSelfSigned: allowSelfSigned)
+                _ = try await client.getTransferInfo()
+                return ServiceInstance(
+                    id: existingInstanceId ?? UUID(),
+                    type: .qbittorrent,
+                    label: label,
+                    url: url,
+                    token: "",
+                    apiKey: key,
+                    fallbackUrl: fallbackUrl,
+                    allowSelfSigned: allowSelfSigned
+                )
+            }
             let identity = normalizedOptional(username) ?? existingInstance?.username
             let secret = normalizedOptional(password) ?? existingInstance?.password
             guard let identity, !identity.isEmpty, let secret, !secret.isEmpty else {
@@ -1387,7 +1402,6 @@ struct ServiceLoginView: View {
             if existingInstance != nil && url != existingInstance?.url && normalizedOptional(password) == nil {
                 throw APIError.custom(localizer.t.loginErrorPasswordRequired)
             }
-            let client = QbittorrentAPIClient(instanceId: existingInstanceId ?? UUID())
             await client.configure(
                 url: url,
                 sid: existingInstance?.token ?? "",

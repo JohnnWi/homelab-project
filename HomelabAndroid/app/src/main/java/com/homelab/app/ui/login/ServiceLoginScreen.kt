@@ -611,6 +611,15 @@ fun ServiceLoginScreen(
                     }
                 }
 
+                if (serviceType == ServiceType.QBITTORRENT) {
+                    SecretField(
+                        value = apiKey,
+                        onValueChange = { apiKey = it },
+                        label = stringResource(R.string.login_api_key_optional_label),
+                        showSecret = showSecret,
+                        onToggleSecret = { showSecret = !showSecret }
+                    )
+                }
                 if (serviceType == ServiceType.PROXMOX && proxmoxUseApiToken) {
                     SecretField(
                         value = apiKey,
@@ -646,7 +655,7 @@ fun ServiceLoginScreen(
                             )
                         }
                     }
-                } else {
+                } else if (serviceType != ServiceType.QBITTORRENT || apiKey.isBlank()) {
                 if (serviceType != ServiceType.PIHOLE) {
                     val isEmailField = serviceType == ServiceType.BESZEL || serviceType == ServiceType.NGINX_PROXY_MANAGER
                     val usernameLabel = when {

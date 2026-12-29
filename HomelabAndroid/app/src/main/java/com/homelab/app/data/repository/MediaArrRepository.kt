@@ -221,6 +221,7 @@ class MediaArrRepository @Inject constructor(
         allowSelfSigned: Boolean = false
     ) = withContext(Dispatchers.IO) {
         val path = when (serviceType) {
+            ServiceType.QBITTORRENT -> "/api/v2/app/version"
             ServiceType.RADARR, ServiceType.SONARR -> "/api/v3/system/status"
             ServiceType.LIDARR -> "/api/v1/system/status"
             ServiceType.JELLYSEERR -> "/api/v1/status"
@@ -237,6 +238,7 @@ class MediaArrRepository @Inject constructor(
                 return@buildMap
             }
             when (serviceType) {
+                ServiceType.QBITTORRENT -> put("Authorization", "Bearer $apiKey")
                 ServiceType.GLUETUN, ServiceType.FLARESOLVERR -> {
                     put("X-Api-Key", apiKey)
                     put("Authorization", "Bearer $apiKey")
@@ -259,8 +261,8 @@ class MediaArrRepository @Inject constructor(
                     path = path,
                     method = "GET",
                     headers = headers,
-                    bypass = true
-                    ,
+                    bypass = true,
+                    expectJson = serviceType != ServiceType.QBITTORRENT,
                     allowSelfSigned = allowSelfSigned
                 )
                 return@withContext
@@ -298,15 +300,17 @@ class MediaArrRepository @Inject constructor(
 
                 try {
                     tlsClientSelector.forAllowSelfSigned(allowSelfSigned).newCall(request).execute().use { response ->
-                        if (!response.isSuccessful) {
+                        if (response.code == 401 ||
+                            (response.code == 200 && response.body?.string()?.trim() != "Ok.")
+                        ) {
+                            throw IllegalArgumentException("Invalid qBittorrent credentials")
+                        }
+                        if (response.code != 200 && response.code != 204) {
                             throw IllegalStateException("qBittorrent authentication failed")
                         }
-                        val setCookie = response.headers("Set-Cookie").joinToString(";")
-                        val sid = parseSidFromSetCookie(setCookie)
-                        if (sid.isNullOrBlank()) {
-                            throw IllegalStateException("Missing SID cookie from qBittorrent")
-                        }
-                        return@withContext sid
+                        return@withContext response.headers("Set-Cookie")
+                            .firstNotNullOfOrNull { qbittorrentCookie.find(it)?.groupValues?.get(1) }
+                            ?: throw IllegalStateException("Missing qBittorrent session cookie")
                     }
                 } catch (error: Throwable) {
                     lastError = error
@@ -3017,14 +3021,7 @@ class MediaArrRepository @Inject constructor(
         return clean.replace(Regex("/+$"), "")
     }
 
-    private fun parseSidFromSetCookie(setCookie: String): String? {
-        val marker = "SID="
-        val start = setCookie.indexOf(marker)
-        if (start < 0) return null
-        val valueStart = start + marker.length
-        val nextSep = setCookie.indexOf(';', valueStart).takeIf { it >= 0 } ?: setCookie.length
-        return setCookie.substring(valueStart, nextSep).trim().ifBlank { null }
-    }
+    private val qbittorrentCookie = Regex("""(?:^|,)\s*((?:SID|QBT_SID_[0-9]+)=[^;,\s]+)""")
 
     private fun urlEncode(value: String): String {
         return java.net.URLEncoder.encode(value, Charsets.UTF_8.name())

@@ -496,7 +496,12 @@ class AuthInterceptor @Inject constructor(
             }
             ServiceType.QBITTORRENT -> {
                 if (instance.token.isNotBlank()) {
-                    builder.addHeader("Cookie", "SID=${instance.token}")
+                    // Older installations stored just the SID value.
+                    val token = instance.token
+                    val named = token.startsWith("SID=") || (token.startsWith("QBT_SID_") && '=' in token)
+                    builder.addHeader("Cookie", if (named) token else "SID=$token")
+                } else if (!hasAuthorization && !instance.apiKey.isNullOrBlank()) {
+                    builder.addHeader("Authorization", "Bearer ${instance.apiKey}")
                 }
             }
             ServiceType.WAKAPI -> {
