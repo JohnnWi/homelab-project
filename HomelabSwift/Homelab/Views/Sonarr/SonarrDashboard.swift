@@ -75,7 +75,7 @@ struct SonarrDashboard: View {
                 if case .loaded = state {
                     Text(localizer.t.noData)
                         .font(.headline)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .padding(.top, 40)
                 }
@@ -214,30 +214,30 @@ struct SonarrDashboard: View {
         HStack {
             ServiceIconView(type: .sonarr, size: 22)
                 .frame(width: 42, height: 42)
-                .background(ServiceType.sonarr.colors.bg, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(ServiceType.sonarr.colors.bg, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
                 
             VStack(alignment: .leading, spacing: 4) {
                 Text(arr.sonarrVersion)
-                    .font(.caption.bold())
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.textMuted)
                 Text(status.version)
-                    .font(.subheadline.bold())
+                    .font(.subheadline.weight(.semibold))
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 4) {
                 Text(arr.branch)
-                    .font(.caption.bold())
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.textMuted)
                 Text(status.displayBranch)
-                    .font(.caption.weight(.heavy))
+                    .font(.caption.weight(.semibold))
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
                     .background(AppTheme.info.opacity(0.15), in: Capsule())
                     .foregroundStyle(AppTheme.info)
             }
         }
-        .padding(16)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private var quickActionsSection: some View {
@@ -252,7 +252,7 @@ struct SonarrDashboard: View {
                     Spacer()
                 }
                 .padding(10)
-                .background(AppTheme.running.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(AppTheme.running.opacity(0.12), in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
             }
 
             HStack(spacing: 10) {
@@ -274,7 +274,7 @@ struct SonarrDashboard: View {
                 .buttonStyle(.bordered)
                 .disabled(isRunningCommand)
             }
-            .font(.caption.bold())
+            .font(.caption.weight(.semibold))
             .lineLimit(1)
             .minimumScaleFactor(0.72)
 
@@ -297,7 +297,7 @@ struct SonarrDashboard: View {
                 .buttonStyle(.bordered)
                 .disabled(isRunningCommand)
             }
-            .font(.caption.bold())
+            .font(.caption.weight(.semibold))
             .lineLimit(1)
             .minimumScaleFactor(0.72)
 
@@ -320,12 +320,12 @@ struct SonarrDashboard: View {
                 .buttonStyle(.bordered)
                 .disabled(isRunningCommand)
             }
-            .font(.caption.bold())
+            .font(.caption.weight(.semibold))
             .lineLimit(1)
             .minimumScaleFactor(0.72)
         }
-        .padding(16)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private var contentSearchSection: some View {
@@ -336,7 +336,7 @@ struct SonarrDashboard: View {
 
         return VStack(alignment: .leading, spacing: 14) {
             Text(arr.contentSearchTitle)
-                .font(.headline.bold())
+                .font(.headline)
 
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass")
@@ -365,7 +365,7 @@ struct SonarrDashboard: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
-            .glassCard(cornerRadius: 14, tint: accent.opacity(0.08))
+            .panelSurface(cornerRadius: AppTheme.smallRadius)
 
             HStack(spacing: 10) {
                 Button {
@@ -404,7 +404,7 @@ struct SonarrDashboard: View {
             } else if !trimmedQuery.isEmpty && lookupResults.isEmpty {
                 Text(arr.searchNoResults)
                     .font(.caption)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
             }
 
             if !lookupResults.isEmpty {
@@ -433,14 +433,14 @@ struct SonarrDashboard: View {
                 }
             }
         }
-        .padding(16)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
     
     private var queueSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(arr.downloadingWithCount(queue.count))
-                .font(.title2.bold())
+                .font(.title2.weight(.semibold).monospacedDigit())
                 .padding(.bottom, 4)
                 .padding(.leading, 4)
             
@@ -452,12 +452,12 @@ struct SonarrDashboard: View {
                             .font(.title3)
                             
                         Text(record.title)
-                            .font(.subheadline.bold())
+                            .font(.subheadline.weight(.semibold))
                             .lineLimit(1)
                         Spacer()
                         if let timeleft = record.timeleft, !timeleft.isEmpty, timeleft != "00:00:00" {
                             Text(timeleft)
-                                .font(.caption2.bold())
+                                .font(.caption2.weight(.semibold))
                                 .foregroundStyle(AppTheme.info)
                         }
                     }
@@ -468,12 +468,12 @@ struct SonarrDashboard: View {
                     HStack {
                         Text("\(Formatters.formatBytes(record.size - record.sizeleft)) / \(Formatters.formatBytes(record.size))")
                             .font(.caption2.weight(.medium))
-                            .foregroundStyle(AppTheme.textSecondary)
+                            .foregroundStyle(AppTheme.textMuted)
                         Spacer()
                     }
                 }
-                .padding(16)
-                .glassCard()
+                .padding(AppTheme.padding)
+                .panelSurface()
             }
         }
         .padding(.top, 16)
@@ -484,7 +484,7 @@ struct SonarrDashboard: View {
         let remaining = latestSeries.count - min(latestSeries.count, listPreviewCount)
         return VStack(alignment: .leading, spacing: 14) {
             Text(arr.latestAdditions)
-                .font(.title2.bold())
+                .font(.title2.weight(.semibold).monospacedDigit())
                 .padding(.bottom, 4)
                 .padding(.leading, 4)
 
@@ -499,13 +499,13 @@ struct SonarrDashboard: View {
 
             if remaining > 0 || seriesExpanded {
                 Button {
-                    withAnimation(.easeInOut(duration: 0.2)) { seriesExpanded.toggle() }
+                    withAnimation(AppTheme.motion) { seriesExpanded.toggle() }
                 } label: {
                     HStack(spacing: 6) {
                         Text(seriesExpanded ? arr.showLess : arr.showMore(remaining))
-                            .font(.caption.bold())
+                            .font(.caption.weight(.semibold))
                         Image(systemName: seriesExpanded ? "chevron.up" : "chevron.down")
-                            .font(.caption2.bold())
+                            .font(.caption2.weight(.semibold))
                     }
                     .foregroundStyle(AppTheme.accent)
                     .frame(maxWidth: .infinity)
@@ -551,7 +551,7 @@ struct SonarrDashboard: View {
         let remaining = history.count - min(history.count, listPreviewCount)
         return VStack(alignment: .leading, spacing: 14) {
             Text(arr.recentHistory)
-                .font(.title2.bold())
+                .font(.title2.weight(.semibold).monospacedDigit())
                 .padding(.bottom, 4)
                 .padding(.leading, 4)
 
@@ -569,23 +569,23 @@ struct SonarrDashboard: View {
                             .lineLimit(1)
                         Text(eventType)
                             .font(.caption)
-                            .foregroundStyle(AppTheme.textSecondary)
+                            .foregroundStyle(AppTheme.textMuted)
                     }
                     Spacer()
                 }
-                .padding(14)
-                .glassCard()
+                .padding(AppTheme.padding)
+                .panelSurface()
             }
 
             if remaining > 0 || historyExpanded {
                 Button {
-                    withAnimation(.easeInOut(duration: 0.2)) { historyExpanded.toggle() }
+                    withAnimation(AppTheme.motion) { historyExpanded.toggle() }
                 } label: {
                     HStack(spacing: 6) {
                         Text(historyExpanded ? arr.showLess : arr.showMore(remaining))
-                            .font(.caption.bold())
+                            .font(.caption.weight(.semibold))
                         Image(systemName: historyExpanded ? "chevron.up" : "chevron.down")
-                            .font(.caption2.bold())
+                            .font(.caption2.weight(.semibold))
                     }
                     .foregroundStyle(AppTheme.accent)
                     .frame(maxWidth: .infinity)
@@ -600,7 +600,7 @@ struct SonarrDashboard: View {
     private var healthSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(arr.health)
-                .font(.title2.bold())
+                .font(.title2.weight(.semibold).monospacedDigit())
                 .padding(.bottom, 4)
                 .padding(.leading, 4)
 
@@ -610,11 +610,11 @@ struct SonarrDashboard: View {
                         .foregroundStyle(AppTheme.warning)
                     Text(message)
                         .font(.subheadline)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                     Spacer()
                 }
-                .padding(14)
-                .glassCard()
+                .padding(AppTheme.padding)
+                .panelSurface()
             }
         }
         .padding(.top, 16)
@@ -623,14 +623,14 @@ struct SonarrDashboard: View {
     private var upcomingSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(arr.upcoming)
-                .font(.title2.bold())
+                .font(.title2.weight(.semibold).monospacedDigit())
                 .padding(.bottom, 4)
                 .padding(.leading, 4)
 
             if upcomingTitles.isEmpty {
                 Text(arr.noUpcoming)
                     .font(.subheadline)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                     .padding(.horizontal, 4)
             } else {
                 ForEach(upcomingTitles, id: \.self) { title in
@@ -642,8 +642,8 @@ struct SonarrDashboard: View {
                             .lineLimit(1)
                         Spacer()
                     }
-                    .padding(14)
-                    .glassCard()
+                    .padding(AppTheme.padding)
+                    .panelSurface()
                 }
             }
         }

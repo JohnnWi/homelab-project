@@ -35,11 +35,7 @@ struct NpmCertificateCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 12) {
-                Image(systemName: certificate.isLetsEncrypt ? "lock.shield.fill" : "lock.fill")
-                    .font(.title3)
-                    .foregroundStyle(npmColor)
-                    .frame(width: 32, height: 32)
-                    .background(npmColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                IconTile(icon: certificate.isLetsEncrypt ? "lock.shield.fill" : "lock.fill", tint: npmColor, size: 32)
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(certificate.niceName.isEmpty ? certificate.primaryDomain : certificate.niceName)
@@ -55,12 +51,7 @@ struct NpmCertificateCard: View {
                 Spacer()
 
                 if inUse {
-                    Text(t.npmInUse)
-                        .font(.caption2.bold())
-                        .foregroundStyle(AppTheme.running)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(AppTheme.running.opacity(0.12), in: Capsule())
+                    ToneBadge(tone: .ok, label: t.npmInUse)
                 }
             }
 
@@ -78,7 +69,7 @@ struct NpmCertificateCard: View {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .font(.caption2)
                         Text(t.npmExpired)
-                            .font(.caption.bold())
+                            .font(.caption.weight(.semibold))
                     }
                     .foregroundStyle(AppTheme.danger)
                 } else if let expiry = formattedExpiry {
@@ -102,7 +93,7 @@ struct NpmCertificateCard: View {
                         .foregroundStyle(npmColor)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
-                        .background(npmColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .background(npmColor.opacity(0.1), in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
                     }
                     .buttonStyle(.plain)
                 }
@@ -116,14 +107,14 @@ struct NpmCertificateCard: View {
                             .foregroundStyle(AppTheme.danger)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)
-                            .background(AppTheme.danger.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background(AppTheme.danger.opacity(0.1), in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
                     }
                     .buttonStyle(.plain)
                 }
             }
             .padding(.top, 10)
         }
-        .padding(14)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 }

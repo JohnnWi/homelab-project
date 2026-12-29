@@ -46,7 +46,7 @@ struct BookmarksView: View {
                                             visibleCount: bookmarks.count,
                                             isCollapsed: collapsedCategories.contains(category.id)
                                         ) {
-                                            withAnimation(.spring(response: 0.34, dampingFraction: 0.9, blendDuration: 0.12)) {
+                                            withAnimation(AppTheme.motion) {
                                                 if collapsedCategories.contains(category.id) {
                                                     collapsedCategories.remove(category.id)
                                                 } else {
@@ -58,7 +58,7 @@ struct BookmarksView: View {
                                         if !bookmarks.isEmpty {
                                             Group {
                                                 if isGridView {
-                                                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                                                    LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
                                                         ForEach(bookmarks) { bookmark in
                                                             BookmarkRow(bookmark: bookmark, accentColor: category.categoryColor, isGrid: true)
                                                                 .contextMenu {
@@ -166,7 +166,7 @@ struct BookmarksView: View {
     }
 
     private var bookmarkPageBackground: Color {
-        colorScheme == .dark ? .black : Color(.systemGroupedBackground)
+        colorScheme == .dark ? .black : AppTheme.background
     }
 
     private var topBar: some View {
@@ -175,23 +175,23 @@ struct BookmarksView: View {
                 showingReorderSheet = true
             } label: {
                 Image(systemName: "arrow.up.arrow.down")
-                    .font(.title3.weight(.semibold))
+                    .font(.title3.weight(.semibold).monospacedDigit())
                     .frame(width: 52, height: 52)
             }
             .buttonStyle(.plain)
-            .glassCard(cornerRadius: 18, tint: nil)
+            .panelSurface()
             .accessibilityLabel(localizer.t.bookmarkReorder)
 
             Spacer()
 
             HStack(spacing: 8) {
                 Button {
-                    withAnimation(.spring(duration: 0.25)) {
+                    withAnimation(AppTheme.motion) {
                         isGridView.toggle()
                     }
                 } label: {
                     Image(systemName: isGridView ? "list.bullet" : "square.grid.2x2")
-                        .font(.title3.weight(.semibold))
+                        .font(.title3.weight(.semibold).monospacedDigit())
                         .frame(width: 44, height: 44)
                 }
                 .buttonStyle(.plain)
@@ -212,42 +212,42 @@ struct BookmarksView: View {
                     }
                 } label: {
                     Image(systemName: "plus")
-                        .font(.title3.weight(.semibold))
+                        .font(.title3.weight(.semibold).monospacedDigit())
                         .frame(width: 44, height: 44)
                 }
                 .accessibilityLabel(localizer.t.bookmarkAdd)
             }
-            .glassCard(cornerRadius: 18, tint: nil)
+            .panelSurface()
         }
     }
 
     private var titleSection: some View {
         Text(localizer.t.tabBookmarks)
             .font(.largeTitle)
-            .fontWeight(.heavy)
+            .fontWeight(.semibold)
             .lineLimit(1)
             .minimumScaleFactor(0.72)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .foregroundStyle(.primary)
+            .foregroundStyle(AppTheme.text)
     }
 
     private var searchSection: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
                 .font(.title3)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
                 .accessibilityHidden(true)
 
             TextField(localizer.t.bookmarkSearchPrompt, text: $searchText)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-                .font(.title3.weight(.medium))
+                .font(.title3.weight(.semibold).monospacedDigit())
                 .accessibilityLabel(localizer.t.bookmarkSearchPrompt)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity)
-        .glassCard(cornerRadius: 22, tint: nil)
+        .panelSurface()
     }
 
     private func filteredBookmarks(for category: BookmarkCategory) -> [Bookmark] {
@@ -269,7 +269,7 @@ struct BookmarksView: View {
 
             Text(localizer.t.categoryEmpty)
                 .font(.headline)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
                 .multilineTextAlignment(.center)
 
             Button {
@@ -280,13 +280,13 @@ struct BookmarksView: View {
                     .foregroundStyle(.white)
                     .padding(.horizontal, 24)
                     .padding(.vertical, 14)
-                    .background(AppTheme.primary, in: RoundedRectangle(cornerRadius: 14))
+                    .background(AppTheme.primary, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
             }
             .padding(.top, 10)
         }
-        .padding(20)
+        .padding(AppTheme.padding)
         .frame(maxWidth: .infinity)
-        .glassCard(cornerRadius: 20, tint: nil)
+        .panelSurface()
     }
 
     private func categoryHeader(_ category: BookmarkCategory, visibleCount: Int, isCollapsed: Bool, onToggle: @escaping () -> Void) -> some View {
@@ -295,7 +295,7 @@ struct BookmarksView: View {
         return HStack(spacing: 10) {
             Button(action: onToggle) {
                 HStack(spacing: 10) {
-                    RoundedRectangle(cornerRadius: 3)
+                    RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
                         .fill(category.categoryColor)
                         .frame(width: 5, height: 22)
 
@@ -308,21 +308,21 @@ struct BookmarksView: View {
                     }
 
                     Text(category.name)
-                        .font(.headline.weight(.semibold))
-                        .foregroundStyle(.primary)
+                        .font(.headline)
+                        .foregroundStyle(AppTheme.text)
                         .textCase(nil)
                         .lineLimit(1)
 
                     Text(visibleCountText)
-                        .font(.caption.bold())
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AppTheme.textMuted)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
-                        .background(Color(.tertiarySystemFill), in: Capsule())
+                        .background(AppTheme.surfaceHigh, in: Capsule())
 
                     Image(systemName: isCollapsed ? "chevron.down" : "chevron.up")
-                        .font(.caption.bold())
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AppTheme.textMuted)
                         .accessibilityHidden(true)
 
                     Spacer(minLength: 0)
@@ -356,9 +356,9 @@ struct BookmarksView: View {
                 }
             } label: {
                 Image(systemName: "ellipsis")
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                     .frame(width: 30, height: 30)
-                    .background(Color(.tertiarySystemFill), in: Circle())
+                    .background(AppTheme.surfaceHigh, in: Circle())
             }
             .accessibilityLabel(localizer.t.categoryActions)
         }
@@ -366,10 +366,10 @@ struct BookmarksView: View {
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity)
         .background(
-            RoundedRectangle(cornerRadius: 16)
+            RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous)
                 .fill(Color(.secondarySystemBackground).opacity(colorScheme == .dark ? 0.78 : 0.92))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 16)
+                    RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous)
                         .stroke(category.categoryColor.opacity(colorScheme == .dark ? 0.18 : 0.22), lineWidth: 0.7)
                 )
         )
@@ -381,7 +381,7 @@ struct BookmarksView: View {
 struct BookmarkRow: View {
     @Environment(\.colorScheme) private var colorScheme
     let bookmark: Bookmark
-    var accentColor: Color = .blue
+    var accentColor: Color = AppTheme.info
     var isGrid: Bool
 
     var body: some View {
@@ -404,15 +404,15 @@ struct BookmarkRow: View {
                     .frame(width: 40, height: 40)
                 Spacer()
                 Image(systemName: "arrow.up.right")
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.caption2.weight(.semibold))
                     .foregroundStyle(AppTheme.textMuted)
                     .accessibilityHidden(true)
             }
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(bookmark.title)
-                    .font(.subheadline.bold())
-                    .foregroundStyle(.primary)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.text)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
 
@@ -442,14 +442,14 @@ struct BookmarkRow: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(bookmark.title)
-                    .font(.subheadline.bold())
-                    .foregroundStyle(.primary)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.text)
                     .lineLimit(1)
 
                 if let desc = bookmark.description, !desc.isEmpty {
                     Text(desc)
                         .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                         .lineLimit(1)
                 }
 
@@ -469,7 +469,7 @@ struct BookmarkRow: View {
             Spacer()
 
             Image(systemName: "arrow.up.right")
-                .font(.system(size: 10, weight: .semibold))
+                .font(.caption2.weight(.semibold))
                 .foregroundStyle(AppTheme.textMuted)
                 .accessibilityHidden(true)
         }
@@ -483,11 +483,11 @@ struct BookmarkRow: View {
             HStack(spacing: 4) {
                 ForEach(bookmark.tags, id: \.self) { tag in
                     Text(tag)
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.caption2.weight(.semibold))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(Color(.tertiarySystemFill).opacity(colorScheme == .dark ? 0.32 : 0.55), in: Capsule())
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .background(AppTheme.surfaceHigh.opacity(colorScheme == .dark ? 0.32 : 0.55), in: Capsule())
+                        .foregroundStyle(AppTheme.textMuted)
                 }
             }
         }
@@ -512,7 +512,7 @@ struct BookmarkRow: View {
                     }
                 }
                 .frame(width: 24, height: 24)
-                .clipShape(RoundedRectangle(cornerRadius: 4))
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous))
             } else {
                 legacySymbolFallback
             }
@@ -535,7 +535,7 @@ struct BookmarkRow: View {
                     }
                 }
                 .frame(width: 24, height: 24)
-                .clipShape(RoundedRectangle(cornerRadius: 4))
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous))
             } else {
                 Image(systemName: "bookmark.fill")
                     .font(.body)
@@ -617,7 +617,7 @@ private struct MultiSourceBookmarkIconView: View {
             }
         }
         .frame(width: 24, height: 24)
-        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous))
     }
 
     private var fallbackView: some View {
@@ -658,10 +658,10 @@ private struct BookmarksReorderView: View {
 
                                 Text(localizer.t.bookmarkReorderBookmarkLabel)
                                     .font(.caption2.weight(.semibold))
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(AppTheme.textMuted)
                                     .padding(.horizontal, 7)
                                     .padding(.vertical, 3)
-                                    .background(Color(.tertiarySystemFill), in: Capsule())
+                                    .background(AppTheme.surfaceHigh, in: Capsule())
 
                                 Spacer()
 
@@ -677,7 +677,7 @@ private struct BookmarksReorderView: View {
                                     } label: {
                                         Image(systemName: "folder.badge.plus")
                                             .font(.caption)
-                                            .foregroundStyle(AppTheme.textSecondary)
+                                            .foregroundStyle(AppTheme.textMuted)
                                     }
                                     .accessibilityLabel(localizer.t.bookmarkMoveToCategory)
                                 }
@@ -706,10 +706,10 @@ private struct BookmarksReorderView: View {
                             Text(category.name)
                             Text(localizer.t.bookmarkReorderCategoryLabel)
                                 .font(.caption2.weight(.semibold))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(AppTheme.textMuted)
                                 .padding(.horizontal, 7)
                                 .padding(.vertical, 3)
-                                .background(Color(.tertiarySystemFill), in: Capsule())
+                                .background(AppTheme.surfaceHigh, in: Capsule())
 
                             Spacer()
 
@@ -718,7 +718,7 @@ private struct BookmarksReorderView: View {
                                     moveCategory(categoryIndex, by: -1)
                                 } label: {
                                     Image(systemName: "chevron.up")
-                                        .font(.caption.bold())
+                                        .font(.caption.weight(.semibold))
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityLabel(localizer.t.settingsMoveUp)
@@ -729,7 +729,7 @@ private struct BookmarksReorderView: View {
                                     moveCategory(categoryIndex, by: 1)
                                 } label: {
                                     Image(systemName: "chevron.down")
-                                        .font(.caption.bold())
+                                        .font(.caption.weight(.semibold))
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityLabel(localizer.t.settingsMoveDown)

@@ -66,8 +66,8 @@ struct ContainerDetailView: View {
                         Divider().background(Color.white.opacity(0.1))
                         actionsRow.disabled(containerActionInProgress)
                     }
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .glassCard()
+                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous))
+                    .panelSurface()
                     
                     // Block 2: Tabs and Content
                     VStack(spacing: 0) {
@@ -75,8 +75,8 @@ struct ContainerDetailView: View {
                         Divider().background(Color.white.opacity(0.1))
                         tabContent
                     }
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .glassCard()
+                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous))
+                    .panelSurface()
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 16)
@@ -111,8 +111,8 @@ struct ContainerDetailView: View {
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .padding(8)
-                            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(portainerColor, lineWidth: 1))
+                            .background(AppTheme.surfaceHigh, in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous).stroke(portainerColor, lineWidth: 1))
                         Button {
                             if !editName.trimmingCharacters(in: .whitespaces).isEmpty, editName.trimmingCharacters(in: .whitespaces) != containerName {
                                 Task { await renameContainer(editName.trimmingCharacters(in: .whitespaces)) }
@@ -123,14 +123,14 @@ struct ContainerDetailView: View {
                         }
                         .accessibilityLabel(localizer.t.confirm)
                         Button { isEditing = false } label: {
-                            Image(systemName: "xmark").foregroundStyle(AppTheme.stopped)
+                            Image(systemName: "xmark").foregroundStyle(AppTheme.danger)
                         }
                         .accessibilityLabel(localizer.t.cancel)
                     }
                 } else {
                     HStack(spacing: 8) {
                         Text(containerName)
-                            .font(.title3.bold())
+                            .font(.title3.weight(.semibold).monospacedDigit())
                             .lineLimit(1)
                         Button {
                             HapticManager.light()
@@ -155,7 +155,7 @@ struct ContainerDetailView: View {
             if isRunning, let startedAt = detail.State?.StartedAt, !startedAt.isEmpty {
                 Text("\(localizer.t.detailUptime): \(Formatters.formatUptime(from: startedAt))")
                     .font(.caption)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
             }
         }
         .padding(18)
@@ -166,7 +166,7 @@ struct ContainerDetailView: View {
     private var actionsRow: some View {
         HStack(spacing: 0) {
             if isRunning {
-                containerActionButton(.stop, color: AppTheme.stopped)
+                containerActionButton(.stop, color: AppTheme.danger)
                 Divider().frame(height: 30).background(Color.white.opacity(0.1))
                 containerActionButton(.restart, color: AppTheme.warning)
                 Divider().frame(height: 30).background(Color.white.opacity(0.1))
@@ -206,7 +206,7 @@ struct ContainerDetailView: View {
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: action.symbolName)
-                    .font(.subheadline.bold())
+                    .font(.subheadline.weight(.semibold))
                 Text(action.displayName)
                     .font(.subheadline.weight(.semibold))
             }
@@ -241,7 +241,7 @@ struct ContainerDetailView: View {
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: "trash.fill")
-                    .font(.subheadline.bold())
+                    .font(.subheadline.weight(.semibold))
                 Text(localizer.t.actionRemove)
                     .font(.subheadline.weight(.semibold))
             }
@@ -261,13 +261,13 @@ struct ContainerDetailView: View {
             ForEach(TabType.allCases, id: \.self) { tab in
                 Button {
                     HapticManager.light()
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+                    withAnimation(AppTheme.motion) {
                         activeTab = tab
                     }
                 } label: {
                     Text(tabLabel(tab))
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(activeTab == tab ? portainerColor : AppTheme.textSecondary)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(activeTab == tab ? portainerColor : AppTheme.textMuted)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
                         .background(activeTab == tab ? portainerColor.opacity(0.12) : Color.clear)
@@ -280,7 +280,7 @@ struct ContainerDetailView: View {
                 }
             }
         }
-        .background(Color.white.opacity(0.02))
+        .background(AppTheme.surfaceRaised)
     }
 
     private func tabLabel(_ tab: TabType) -> String {
@@ -315,7 +315,7 @@ struct ContainerDetailView: View {
                 // Container info
                 VStack(alignment: .leading, spacing: 4) {
                     Label(localizer.t.detailContainer, systemImage: "shippingbox.fill")
-                        .font(.subheadline.bold())
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(portainerColor)
                         .padding(.bottom, 4)
                     
@@ -332,12 +332,12 @@ struct ContainerDetailView: View {
                     }
                 }
 
-                Divider().background(Color.white.opacity(0.05))
+                Divider().background(AppTheme.surfaceRaised)
 
                 // Network info
                 VStack(alignment: .leading, spacing: 4) {
                     Label(localizer.t.detailNetwork, systemImage: "network")
-                        .font(.subheadline.bold())
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(portainerColor)
                         .padding(.bottom, 4)
                     
@@ -354,33 +354,28 @@ struct ContainerDetailView: View {
                 }
 
                 if let mounts = detail.Mounts, !mounts.isEmpty {
-                    Divider().background(Color.white.opacity(0.05))
+                    Divider().background(AppTheme.surfaceRaised)
                     
                     // Mounts
                     VStack(alignment: .leading, spacing: 8) {
                         Label(localizer.t.detailMounts, systemImage: "externaldrive.fill")
-                            .font(.subheadline.bold())
+                            .font(.subheadline.weight(.semibold))
                             .foregroundStyle(portainerColor)
                             .padding(.bottom, 4)
                         
                         ForEach(Array(mounts.enumerated()), id: \.offset) { index, mount in
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack(spacing: 6) {
-                                    Text(mount.mountType)
-                                        .font(.system(size: 10, weight: .bold))
-                                        .foregroundStyle(AppTheme.info)
-                                        .padding(.horizontal, 6)
-                                        .padding(.vertical, 2)
-                                        .background(AppTheme.info.opacity(0.1), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                                    ToneBadge(tone: .info, label: mount.mountType)
                                     
                                     Text(mount.Destination)
-                                        .font(.caption.bold())
+                                        .font(.caption.weight(.semibold))
                                         .lineLimit(1)
                                 }
                                 
                                 Text(mount.Source)
-                                    .font(.system(size: 10))
-                                    .foregroundStyle(AppTheme.textSecondary)
+                                    .font(.caption2)
+                                    .foregroundStyle(AppTheme.textMuted)
                                     .lineLimit(1)
                             }
                             .padding(.vertical, 4)
@@ -392,12 +387,12 @@ struct ContainerDetailView: View {
                     }
                 }
 
-                Divider().background(Color.white.opacity(0.05))
+                Divider().background(AppTheme.surfaceRaised)
 
                 // Restart Policy
                 VStack(alignment: .leading, spacing: 4) {
                     Label(localizer.t.detailRestartPolicy, systemImage: "arrow.clockwise.circle.fill")
-                        .font(.subheadline.bold())
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(portainerColor)
                         .padding(.bottom, 4)
                     
@@ -416,7 +411,7 @@ struct ContainerDetailView: View {
         HStack(alignment: .top) {
             Text(label)
                 .font(.caption)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
                 .frame(minWidth: 80, alignment: .leading)
             Spacer()
             Text(value)
@@ -468,7 +463,7 @@ struct ContainerDetailView: View {
                     let tx = networks.values.reduce(0) { $0 + $1.tx_bytes }
                     VStack(alignment: .leading, spacing: 14) {
                         Label(localizer.t.detailNetworkIO, systemImage: "network")
-                            .font(.subheadline.bold())
+                            .font(.subheadline.weight(.semibold))
                             .foregroundStyle(AppTheme.running)
                         
                         HStack(spacing: 12) {
@@ -487,7 +482,7 @@ struct ContainerDetailView: View {
                         }
                     }
                     .padding(18)
-                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
                 }
             }
             .padding(18)
@@ -500,19 +495,19 @@ struct ContainerDetailView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Label(title, systemImage: icon)
-                    .font(.subheadline.bold())
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(color)
                 Spacer()
                 Text(value)
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(.primary)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.text)
             }
             
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 4)
+                    RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
                         .fill(color.opacity(0.1))
-                    RoundedRectangle(cornerRadius: 4)
+                    RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
                         .fill(color.gradient)
                         .frame(width: geo.size.width * CGFloat(min(max(percent / 100, 0), 1)))
                 }
@@ -524,13 +519,13 @@ struct ContainerDetailView: View {
                 .foregroundStyle(AppTheme.textMuted)
         }
         .padding(18)
-        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous))
     }
 
     private func networkStatItem(label: String, value: String, icon: String, color: Color) -> some View {
         HStack(spacing: 8) {
             Image(systemName: icon)
-                .font(.caption.bold())
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(color)
                 .padding(6)
                 .background(color.opacity(0.1), in: Circle())
@@ -538,7 +533,7 @@ struct ContainerDetailView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(label)
                     .font(.caption2)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                 Text(value)
                     .font(.subheadline.weight(.semibold))
             }
@@ -546,7 +541,7 @@ struct ContainerDetailView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(10)
-        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
     }
 
     // MARK: - Logs Tab
@@ -565,14 +560,14 @@ struct ContainerDetailView: View {
                 VStack(spacing: 0) {
                     ScrollView(.horizontal) {
                         Text(logs.isEmpty ? localizer.t.detailNoLogs : logs)
-                            .font(.system(size: 11, design: .monospaced))
-                            .foregroundStyle(.primary)
+                            .font(.caption2.monospaced())
+                            .foregroundStyle(AppTheme.text)
                             .padding(14)
                             .textSelection(.enabled)
                     }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.white.opacity(0.1), lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous).stroke(Color.white.opacity(0.1), lineWidth: 1))
             }
             .padding(18)
         } else if tabErrors[.logs] == nil {
@@ -587,7 +582,7 @@ struct ContainerDetailView: View {
         if let detail {
             VStack(alignment: .leading, spacing: 16) {
                 Label(localizer.t.detailEnvVars, systemImage: "key.fill")
-                    .font(.subheadline.bold())
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(portainerColor)
                 
                 if let envs = detail.Config?.Env {
@@ -599,11 +594,11 @@ struct ContainerDetailView: View {
                             
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(key)
-                                    .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                    .font(.caption2.weight(.semibold).monospaced())
                                     .foregroundStyle(portainerColor)
                                 Text(val)
-                                    .font(.system(size: 11, design: .monospaced))
-                                    .foregroundStyle(AppTheme.textSecondary)
+                                    .font(.caption2.monospaced())
+                                    .foregroundStyle(AppTheme.textMuted)
                                     .lineLimit(2)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -615,8 +610,8 @@ struct ContainerDetailView: View {
                         }
                     }
                     .padding(.horizontal, 16)
-                    .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.white.opacity(0.1), lineWidth: 1))
+                    .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous).stroke(Color.white.opacity(0.1), lineWidth: 1))
                 }
             }
             .padding(18)
@@ -631,11 +626,11 @@ struct ContainerDetailView: View {
             VStack(alignment: .leading, spacing: 16) {
                 HStack {
                     Label(localizer.t.detailComposeFile, systemImage: "doc.text.fill")
-                        .font(.subheadline.bold())
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(portainerColor)
                     Spacer()
                     Text(stack.Name)
-                        .font(.system(size: 10, weight: .bold, design: .monospaced))
+                        .font(.caption2.weight(.semibold).monospaced())
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                         .background(portainerColor.opacity(0.2), in: Capsule())
@@ -643,7 +638,7 @@ struct ContainerDetailView: View {
                 
                 VStack(spacing: 0) {
                     TextEditor(text: $composeContent)
-                        .font(.system(size: 11, design: .monospaced))
+                        .font(.caption2.monospaced())
                         .scrollContentBackground(.hidden)
                         .background(Color.primary.opacity(0.04))
                         .autocorrectionDisabled()
@@ -654,8 +649,8 @@ struct ContainerDetailView: View {
                             composeEdited = true
                         }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.white.opacity(0.1), lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous).stroke(Color.white.opacity(0.1), lineWidth: 1))
 
                 if composeEdited {
                     Button {
@@ -673,7 +668,7 @@ struct ContainerDetailView: View {
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
-                        .background(portainerColor.gradient, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .background(portainerColor.gradient, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
                     }
                     .buttonStyle(.plain)
                     .disabled(isSavingCompose)

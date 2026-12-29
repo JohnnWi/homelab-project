@@ -139,39 +139,30 @@ struct ConfiguredServicesView: View {
         let configuredServices = group.services.filter { !servicesStore.instances(for: $0).isEmpty }.count
 
         return HStack(spacing: 14) {
-            Image(systemName: group.iconName)
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(group.tint)
-                .frame(width: 42, height: 42)
-                .background(group.tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            IconTile(icon: group.iconName, tint: group.tint, size: 42)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(group == .home ? localizer.t.tabHome : localizer.t.tabMedia)
-                    .font(.headline.weight(.bold))
+                    .font(.headline)
                 Text("\(configuredServices) / \(group.services.count) \(localizer.t.settingsServices) · \(totalInstances) \(localizer.t.settingsInstancePlural)")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppTheme.textMuted)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
 
             Spacer(minLength: 0)
 
-            Text("\(configuredServices) / \(group.services.count)")
-                .font(.caption2.weight(.bold))
-                .foregroundStyle(group.tint)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(group.tint.opacity(0.12), in: Capsule())
+            Tag("\(configuredServices) / \(group.services.count)", color: group.tint)
 
             Image(systemName: "chevron.right")
-                .font(.caption.bold())
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(AppTheme.textMuted)
         }
         .frame(maxWidth: .infinity)
         .padding(14)
         .padding(.vertical, 1)
-        .glassCard(tint: group.tint.opacity(0.08))
+        .panelSurface()
     }
 }
 
@@ -194,7 +185,7 @@ private struct ServiceGroupConfigurationView: View {
             AppTheme.background.ignoresSafeArea()
 
             ScrollView {
-                GlassGroup(spacing: 24) {
+                Group {
                     VStack(alignment: .leading, spacing: 8) {
                         VStack(spacing: 16) {
                             ForEach(orderedTypes) { type in
@@ -244,20 +235,20 @@ private struct ServiceGroupConfigurationView: View {
             HStack(spacing: 12) {
                 ServiceIconView(type: type, size: 20)
                     .frame(width: 32, height: 32)
-                    .background(type.colors.bg, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .background(type.colors.bg, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
 
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 8) {
                         Text(type.displayName)
                             .font(.body)
-                            .fontWeight(.bold)
+                            .fontWeight(.semibold)
                         if settingsStore.isServiceHidden(type) {
                             Text(localizer.t.settingsHiddenBadge)
-                                .font(.caption2.bold())
-                                .foregroundStyle(.secondary)
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(AppTheme.textMuted)
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 3)
-                                .background(Color.secondary.opacity(0.12), in: Capsule())
+                                .background(AppTheme.surfaceHigh, in: Capsule())
                         }
                     }
                     Text(
@@ -266,7 +257,7 @@ private struct ServiceGroupConfigurationView: View {
                             : "\(instances.count) \(instances.count == 1 ? localizer.t.settingsInstanceSingular : localizer.t.settingsInstancePlural)"
                     )
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppTheme.textMuted)
                 }
 
                 Spacer()
@@ -279,8 +270,8 @@ private struct ServiceGroupConfigurationView: View {
                         .font(.caption)
                         .foregroundStyle(settingsStore.isServiceHidden(type) ? .secondary : AppTheme.accent)
                         .frame(width: 32, height: 32)
-                        .background(settingsStore.isServiceHidden(type) ? Color.secondary.opacity(0.1) : AppTheme.accent.opacity(0.1))
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .background(settingsStore.isServiceHidden(type) ? AppTheme.surfaceHigh : AppTheme.accent.opacity(0.1))
+                        .clipShape(RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(settingsStore.isServiceHidden(type) ? localizer.t.settingsShowService : localizer.t.settingsHideService)
@@ -291,11 +282,11 @@ private struct ServiceGroupConfigurationView: View {
                         HapticManager.light()
                     } label: {
                         Image(systemName: "arrow.up")
-                            .font(.caption.bold())
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(settingsStore.canMoveService(type, offset: -1, within: group.services) ? AppTheme.accent : .secondary)
                             .frame(width: 32, height: 32)
-                            .background(Color.secondary.opacity(0.1))
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                            .background(AppTheme.surfaceHigh)
+                            .clipShape(RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(localizer.t.settingsMoveUp)
@@ -306,11 +297,11 @@ private struct ServiceGroupConfigurationView: View {
                         HapticManager.light()
                     } label: {
                         Image(systemName: "arrow.down")
-                            .font(.caption.bold())
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(settingsStore.canMoveService(type, offset: 1, within: group.services) ? AppTheme.accent : .secondary)
                             .frame(width: 32, height: 32)
-                            .background(Color.secondary.opacity(0.1))
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                            .background(AppTheme.surfaceHigh)
+                            .clipShape(RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(localizer.t.settingsMoveDown)
@@ -321,44 +312,39 @@ private struct ServiceGroupConfigurationView: View {
             if instances.isEmpty {
                 HStack(spacing: 10) {
                     Image(systemName: "plus.circle")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppTheme.textMuted)
                     Text(localizer.t.settingsNoInstances)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppTheme.textMuted)
                     Spacer()
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 14)
-                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
             } else {
                 ForEach(instances) { instance in
                     VStack(alignment: .leading, spacing: 10) {
                         HStack(spacing: 12) {
                             ServiceIconView(type: type, size: 22)
                                 .frame(width: 36, height: 36)
-                                .background(type.colors.bg, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .background(type.colors.bg, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
                             
                             VStack(alignment: .leading, spacing: 3) {
                                 HStack(spacing: 8) {
                                     Text(instance.displayLabel)
                                         .font(.subheadline.weight(.semibold))
                                     if preferredId == instance.id {
-                                        Text(localizer.t.badgeDefault)
-                                            .font(.caption2.bold())
-                                            .foregroundStyle(type.colors.primary)
-                                            .padding(.horizontal, 8)
-                                            .padding(.vertical, 3)
-                                            .background(type.colors.primary.opacity(0.1), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                        Tag(localizer.t.badgeDefault, color: type.colors.primary)
                                     }
                                 }
                                 Text(instance.url)
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(AppTheme.textMuted)
                                     .lineLimit(1)
                                 if let fallback = instance.fallbackUrl, !fallback.isEmpty {
                                     Text("\(localizer.t.settingsFallbackPrefix): \(fallback)")
                                         .font(.caption2)
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(AppTheme.textMuted)
                                         .lineLimit(1)
                                 }
                             }
@@ -376,7 +362,7 @@ private struct ServiceGroupConfigurationView: View {
                                         .multilineTextAlignment(.center)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
-                                .font(.caption.bold())
+                                .font(.caption.weight(.semibold))
                                 .buttonStyle(.bordered)
                             }
 
@@ -387,7 +373,7 @@ private struct ServiceGroupConfigurationView: View {
                                     .multilineTextAlignment(.center)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
-                            .font(.caption.bold())
+                            .font(.caption.weight(.semibold))
                             .buttonStyle(.bordered)
                             .tint(type.colors.primary)
 
@@ -398,13 +384,13 @@ private struct ServiceGroupConfigurationView: View {
                                     .multilineTextAlignment(.center)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
-                            .font(.caption.bold())
+                            .font(.caption.weight(.semibold))
                             .buttonStyle(.bordered)
                         }
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 12)
-                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
                 }
             }
 
@@ -424,11 +410,11 @@ private struct ServiceGroupConfigurationView: View {
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
-                .background(type.colors.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(type.colors.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
             }
             .buttonStyle(.plain)
         }
-        .padding(16)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 }

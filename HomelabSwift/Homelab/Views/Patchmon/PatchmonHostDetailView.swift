@@ -101,7 +101,7 @@ struct PatchmonHostDetailView: View {
             HStack(alignment: .top, spacing: 10) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(currentHostTitle)
-                        .font(.title3.bold())
+                        .font(.title3.weight(.semibold).monospacedDigit())
                     Text(hostInfo?.hostname.isEmpty == false ? (hostInfo?.hostname ?? host.hostname) : host.hostname)
                         .font(.caption)
                         .foregroundStyle(AppTheme.textMuted)
@@ -121,7 +121,7 @@ struct PatchmonHostDetailView: View {
 
             if host.needsReboot {
                 Text(localizer.t.patchmonReboot)
-                    .font(.caption.bold())
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(AppTheme.danger)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
@@ -129,27 +129,22 @@ struct PatchmonHostDetailView: View {
                     .minimumScaleFactor(0.82)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(AppTheme.danger.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(AppTheme.danger.opacity(0.12), in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
             }
 
             if let groups = resolvedGroups, !groups.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(groups, id: \.self) { group in
-                            Text(group)
-                                .font(.caption2.weight(.semibold))
-                                .foregroundStyle(patchmonColor)
-                                .padding(.horizontal, 9)
-                                .padding(.vertical, 6)
-                                .background(patchmonColor.opacity(0.12), in: Capsule())
+                            Tag(group, color: patchmonColor)
                         }
                     }
                     .padding(.vertical, 2)
                 }
             }
         }
-        .padding(18)
-        .glassCard(tint: headerTint)
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private var tabSelector: some View {
@@ -163,13 +158,13 @@ struct PatchmonHostDetailView: View {
                         let currentIndex = availableTabs.firstIndex(of: selectedTab) ?? 0
                         let nextIndex = availableTabs.firstIndex(of: tab) ?? currentIndex
                         transitionForward = nextIndex >= currentIndex
-                        withAnimation(.spring(response: 0.35, dampingFraction: 0.84)) {
+                        withAnimation(AppTheme.motion) {
                             selectedTab = tab
                         }
                     } label: {
                         Text(tab.title(localizer.translations))
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(selected ? .white : AppTheme.textSecondary)
+                            .foregroundStyle(selected ? .white : AppTheme.textMuted)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
                             .background {
@@ -179,7 +174,7 @@ struct PatchmonHostDetailView: View {
                                         .matchedGeometryEffect(id: "patchmon-tab-chip", in: tabChipNamespace)
                                 } else {
                                     Capsule()
-                                        .fill(AppTheme.surface.opacity(0.7))
+                                        .fill(AppTheme.surfaceRaised)
                                 }
                             }
                     }
@@ -188,8 +183,8 @@ struct PatchmonHostDetailView: View {
             }
             .padding(.vertical, 2)
         }
-        .padding(14)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     @ViewBuilder
@@ -226,7 +221,7 @@ struct PatchmonHostDetailView: View {
                 removal: .move(edge: transitionForward ? .leading : .trailing).combined(with: .opacity)
             )
         )
-        .animation(.spring(response: 0.36, dampingFraction: 0.86), value: selectedTab)
+        .animation(AppTheme.motion, value: selectedTab)
     }
 
     private var overviewTab: some View {
@@ -294,18 +289,18 @@ struct PatchmonHostDetailView: View {
                                     .font(.subheadline.weight(.semibold))
                                 Text("\(disk.used) / \(disk.size) • \(disk.usePercent)")
                                     .font(.caption)
-                                    .foregroundStyle(AppTheme.textSecondary)
+                                    .foregroundStyle(AppTheme.textMuted)
                                 Text(disk.mountedOn)
                                     .font(.caption2)
                                     .foregroundStyle(AppTheme.textMuted)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(12)
-                            .background(AppTheme.surface.opacity(0.75), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
                         }
                     }
-                    .padding(16)
-                    .glassCard()
+                    .padding(AppTheme.padding)
+                    .panelSurface()
                 }
             } else {
                 loadingCard
@@ -325,27 +320,25 @@ struct PatchmonHostDetailView: View {
                 if !network.networkInterfaces.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(localizer.t.patchmonInterfaces)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(AppTheme.textMuted)
-                            .textCase(.uppercase)
+                            .sectionLabel()
                         ForEach(network.networkInterfaces) { iface in
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(iface.name)
                                     .font(.subheadline.weight(.semibold))
                                 Text(iface.ip)
                                     .font(.caption)
-                                    .foregroundStyle(AppTheme.textSecondary)
+                                    .foregroundStyle(AppTheme.textMuted)
                                 Text(iface.mac)
                                     .font(.caption2.monospaced())
                                     .foregroundStyle(AppTheme.textMuted)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(12)
-                            .background(AppTheme.surface.opacity(0.75), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
                         }
                     }
-                    .padding(16)
-                    .glassCard()
+                    .padding(AppTheme.padding)
+                    .panelSurface()
                 }
             } else {
                 loadingCard
@@ -364,10 +357,10 @@ struct PatchmonHostDetailView: View {
                 } label: {
                     Text(localizer.t.patchmonUpdatesOnly)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(updatesOnlyPackages ? .white : AppTheme.textSecondary)
+                        .foregroundStyle(updatesOnlyPackages ? .white : AppTheme.textMuted)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
-                        .background(updatesOnlyPackages ? patchmonColor : AppTheme.surface.opacity(0.7), in: Capsule())
+                        .background(updatesOnlyPackages ? patchmonColor : AppTheme.surfaceRaised, in: Capsule())
                 }
                 .buttonStyle(.plain)
 
@@ -379,17 +372,17 @@ struct PatchmonHostDetailView: View {
                 } label: {
                     Text(localizer.t.patchmonShowAllPackages)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(!updatesOnlyPackages ? .white : AppTheme.textSecondary)
+                        .foregroundStyle(!updatesOnlyPackages ? .white : AppTheme.textMuted)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
-                        .background(!updatesOnlyPackages ? patchmonColor : AppTheme.surface.opacity(0.7), in: Capsule())
+                        .background(!updatesOnlyPackages ? patchmonColor : AppTheme.surfaceRaised, in: Capsule())
                 }
                 .buttonStyle(.plain)
 
                 Spacer()
             }
-            .padding(14)
-            .glassCard()
+            .padding(AppTheme.padding)
+            .panelSurface()
 
             if let packages = hostPackages?.packages {
                 if packages.isEmpty {
@@ -404,7 +397,7 @@ struct PatchmonHostDetailView: View {
                                         .font(.subheadline.weight(.semibold))
                                     if pkg.isSecurityUpdate {
                                         Text(localizer.t.patchmonSecurity)
-                                            .font(.caption2.bold())
+                                            .font(.caption2.weight(.semibold))
                                             .foregroundStyle(.white)
                                             .padding(.horizontal, 8)
                                             .padding(.vertical, 4)
@@ -415,7 +408,7 @@ struct PatchmonHostDetailView: View {
 
                                 Text("\(pkg.currentVersion ?? localizer.t.notAvailable) → \(pkg.availableVersion ?? localizer.t.notAvailable)")
                                     .font(.caption)
-                                    .foregroundStyle(AppTheme.textSecondary)
+                                    .foregroundStyle(AppTheme.textMuted)
 
                                 if let description = pkg.description, !description.isEmpty {
                                     Text(description)
@@ -426,7 +419,7 @@ struct PatchmonHostDetailView: View {
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(12)
-                            .background(AppTheme.surface.opacity(0.75), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
                         }
 
                         if packages.count > visibleCount {
@@ -443,8 +436,8 @@ struct PatchmonHostDetailView: View {
                             .buttonStyle(.plain)
                         }
                     }
-                    .padding(16)
-                    .glassCard()
+                    .padding(AppTheme.padding)
+                    .panelSurface()
                 }
             } else {
                 loadingCard
@@ -479,7 +472,7 @@ struct PatchmonHostDetailView: View {
                                     Text("\(localizer.t.patchmonSecurity): \(report.securityUpdates)")
                                 }
                                 .font(.caption2)
-                                .foregroundStyle(AppTheme.textSecondary)
+                                .foregroundStyle(AppTheme.textMuted)
 
                                 if let exec = report.executionTimeSeconds {
                                     Text("\(localizer.t.patchmonExecutionTime): \(String(format: "%.1fs", exec))")
@@ -494,11 +487,11 @@ struct PatchmonHostDetailView: View {
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(12)
-                            .background(AppTheme.surface.opacity(0.75), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
                         }
                     }
-                    .padding(16)
-                    .glassCard()
+                    .padding(AppTheme.padding)
+                    .panelSurface()
                 }
             } else {
                 loadingCard
@@ -552,11 +545,11 @@ struct PatchmonHostDetailView: View {
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(12)
-                            .background(AppTheme.surface.opacity(0.75), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
                         }
                     }
-                    .padding(16)
-                    .glassCard()
+                    .padding(AppTheme.padding)
+                    .panelSurface()
                 }
             } else {
                 loadingCard
@@ -569,10 +562,10 @@ struct PatchmonHostDetailView: View {
             if let notes = hostNotes?.notes?.trimmingCharacters(in: .whitespacesAndNewlines), !notes.isEmpty {
                 Text(notes)
                     .font(.subheadline)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(16)
-                    .glassCard()
+                    .padding(AppTheme.padding)
+                    .panelSurface()
             } else if hostNotes != nil {
                 emptyData(localizer.t.patchmonNoNotes)
             } else {
@@ -602,7 +595,7 @@ struct PatchmonHostDetailView: View {
                                     if let description = integration.description, !description.isEmpty {
                                         Text(description)
                                             .font(.caption)
-                                            .foregroundStyle(AppTheme.textSecondary)
+                                            .foregroundStyle(AppTheme.textMuted)
                                     }
                                     if integration.enabled {
                                         HStack(spacing: 10) {
@@ -622,12 +615,12 @@ struct PatchmonHostDetailView: View {
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(12)
-                                .background(AppTheme.surface.opacity(0.75), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
                             }
                         }
                     }
-                    .padding(16)
-                    .glassCard()
+                    .padding(AppTheme.padding)
+                    .panelSurface()
                 }
             } else {
                 loadingCard
@@ -745,8 +738,8 @@ struct PatchmonHostDetailView: View {
         VStack(alignment: .leading, spacing: 8) {
             content()
         }
-        .padding(16)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func detailRow(title: String, value: String?) -> some View {
@@ -759,23 +752,18 @@ struct PatchmonHostDetailView: View {
                 .font(.caption)
                 .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(.trailing)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
         }
     }
 
     private func statusBadge(status: String) -> some View {
-        Text(status.capitalized)
-            .font(.caption2.bold())
-            .foregroundStyle(host.isActive ? AppTheme.running : AppTheme.warning)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background((host.isActive ? AppTheme.running : AppTheme.warning).opacity(0.15), in: Capsule())
+        ToneBadge(tone: host.isActive ? .ok : .warning, label: status.capitalized)
     }
 
     private func statPill(value: String, label: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value)
-                .font(.subheadline.bold())
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(color)
                 .contentTransition(.numericText())
             Text(label)
@@ -787,11 +775,11 @@ struct PatchmonHostDetailView: View {
         .frame(maxWidth: .infinity, minHeight: 76, alignment: .topLeading)
         .padding(10)
         .background(
-            AppTheme.surface.opacity(colorScheme == .dark ? 0.75 : 0.88),
-            in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+            AppTheme.surfaceRaised,
+            in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
                 .stroke(color.opacity(0.2), lineWidth: 1)
         )
     }
@@ -802,35 +790,35 @@ struct PatchmonHostDetailView: View {
                 .tint(patchmonColor)
             Text(localizer.t.loading)
                 .font(.subheadline)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
             Spacer()
         }
-        .padding(16)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func emptyData(_ text: String) -> some View {
         Text(text)
             .font(.subheadline)
-            .foregroundStyle(AppTheme.textSecondary)
+            .foregroundStyle(AppTheme.textMuted)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
-            .glassCard()
+            .padding(AppTheme.padding)
+            .panelSurface()
     }
 
     private func errorCard(apiError: APIError, tab: PatchmonDetailTab) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(apiError.localizedDescription)
                 .font(.subheadline)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
             Button(localizer.t.retry) {
                 Task { await load(tab: tab, force: true) }
             }
             .buttonStyle(.bordered)
             .tint(patchmonColor)
         }
-        .padding(16)
-        .glassCard(tint: AppTheme.danger.opacity(0.08))
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private var deleteHostCard: some View {
@@ -840,7 +828,7 @@ struct PatchmonHostDetailView: View {
         } label: {
             HStack(spacing: 12) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
                         .fill(AppTheme.danger.opacity(colorScheme == .dark ? 0.20 : 0.14))
                     if isDeletingHost {
                         ProgressView()
@@ -848,7 +836,7 @@ struct PatchmonHostDetailView: View {
                             .tint(AppTheme.danger)
                     } else {
                         Image(systemName: "trash.fill")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.subheadline.weight(.semibold))
                             .foregroundStyle(AppTheme.danger)
                     }
                 }
@@ -861,7 +849,7 @@ struct PatchmonHostDetailView: View {
                 Spacer()
 
                 Image(systemName: "chevron.right")
-                    .font(.caption.weight(.bold))
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(AppTheme.danger.opacity(0.72))
             }
             .frame(maxWidth: .infinity)
@@ -878,7 +866,7 @@ struct PatchmonHostDetailView: View {
         }
         .buttonStyle(.plain)
         .disabled(isDeletingHost)
-        .glassCard()
+        .panelSurface()
     }
 
     private func deleteHost() async {

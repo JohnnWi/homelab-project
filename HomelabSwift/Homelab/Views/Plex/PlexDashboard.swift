@@ -20,10 +20,10 @@ struct PlexDashboard: View {
     private let musicTone     = Color(hex: "#EC4899")
     private let recentTone    = Color(hex: "#A855F7")
     private let historyTone   = Color(hex: "#10B981")
-    private let smoothAnim    = Animation.spring(response: 0.44, dampingFraction: 0.86)
+    private let smoothAnim    = AppTheme.motion
 
     private var glass: Color {
-        AppTheme.surface.opacity(colorScheme == .light ? 0.65 : 0.45)
+        AppTheme.surfaceRaised
     }
 
     init(instanceId: UUID) {
@@ -36,20 +36,20 @@ struct PlexDashboard: View {
             serviceType: .plex,
             instanceId: selectedInstanceId,
             state: state,
+            onSelectInstance: selectInstance,
             onRefresh: { await fetchDashboard(force: true) }
         ) {
-            instancePicker
             heroCard
 
             if let dashboard {
-                stagedSection(0) { statsGrid(dashboard.stats).transition(.opacity.combined(with: .move(edge: .bottom))) }
-                stagedSection(1) { librariesCard(dashboard.libraries).transition(.opacity.combined(with: .move(edge: .bottom))) }
+                stagedSection(0) { statsGrid(dashboard.stats).transition(.opacity) }
+                stagedSection(1) { librariesCard(dashboard.libraries).transition(.opacity) }
                 if !dashboard.activeSessions.isEmpty {
-                    stagedSection(2) { sessionsCard(dashboard.activeSessions).transition(.opacity.combined(with: .move(edge: .bottom))) }
+                    stagedSection(2) { sessionsCard(dashboard.activeSessions).transition(.opacity) }
                 }
-                stagedSection(3) { recentlyAddedCard(dashboard.recentlyAdded).transition(.opacity.combined(with: .move(edge: .bottom))) }
+                stagedSection(3) { recentlyAddedCard(dashboard.recentlyAdded).transition(.opacity) }
                 if !dashboard.watchHistory.isEmpty {
-                    stagedSection(4) { historyCard(dashboard.watchHistory).transition(.opacity.combined(with: .move(edge: .bottom))) }
+                    stagedSection(4) { historyCard(dashboard.watchHistory).transition(.opacity) }
                 }
             } else {
                 emptyState
@@ -62,60 +62,28 @@ struct PlexDashboard: View {
         .task(id: selectedInstanceId.uuidString) { await fetchDashboard(force: true) }
     }
 
-    // MARK: - Instance Picker
-
-    private var instancePicker: some View {
-        let instances = servicesStore.instances(for: .plex)
-        return Group {
-            if instances.count > 1 {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(localizer.t.dashboardInstances)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-                        .textCase(.uppercase)
-                    ForEach(instances) { instance in
-                        Button {
-                            HapticManager.light()
-                            withAnimation(smoothAnim) {
-                                selectedInstanceId = instance.id
-                                servicesStore.setPreferredInstance(id: instance.id, for: .plex)
-                                dashboard = nil
-                                state = .idle
-                            }
-                        } label: {
-                            HStack(spacing: 10) {
-                                ServiceIconView(type: .plex, size: 22)
-                                    .frame(width: 36, height: 36)
-                                    .background(plexColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(instance.displayLabel).font(.subheadline.weight(.semibold)).lineLimit(1)
-                                    Text(instance.url).font(.caption).foregroundStyle(AppTheme.textMuted).lineLimit(1)
-                                }
-                                Spacer()
-                            }
-                            .padding(14)
-                            .glassCard(tint: instance.id == selectedInstanceId ? plexColor.opacity(0.1) : glass)
-                        }
-                        .buttonStyle(PressableCardButtonStyle())
-                    }
-                }
-            }
+    private func selectInstance(_ id: UUID) {
+        withAnimation(AppTheme.motion) {
+            selectedInstanceId = id
+            servicesStore.setPreferredInstance(id: id, for: .plex)
+            dashboard = nil
+            state = .idle
         }
     }
 
     // MARK: - Hero Card
 
     private var heroCard: some View {
-        GlassCard(tint: plexColor.opacity(colorScheme == .light ? 0.18 : 0.13)) {
+        HomelabPanel {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 12) {
                     ServiceIconView(type: .plex, size: 36)
                         .frame(width: 58, height: 58)
-                        .background(plexColor.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .background(plexColor.opacity(0.14), in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous))
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text(localizer.t.servicePlex)
-                            .font(.headline.bold())
+                            .font(.headline)
                         Text(localizer.t.plexOverviewSubtitle)
                             .font(.caption)
                             .foregroundStyle(AppTheme.textMuted)
@@ -125,11 +93,11 @@ struct PlexDashboard: View {
                     if let s = dashboard, !s.activeSessions.isEmpty {
                         VStack(spacing: 2) {
                             HStack(spacing: 4) {
-                                Circle().fill(Color.green).frame(width: 7, height: 7)
-                                Text("\(s.activeSessions.count)").font(.caption.bold()).foregroundStyle(sessionTone)
+                                Circle().fill(AppTheme.running).frame(width: 7, height: 7)
+                                Text("\(s.activeSessions.count)").font(.caption.weight(.semibold)).foregroundStyle(sessionTone)
                             }
                             Text(localizer.t.plexActiveSessions)
-                                .font(.system(size: 9))
+                                .font(.caption2)
                                 .foregroundStyle(AppTheme.textMuted)
                         }
                         .padding(.horizontal, 10)
@@ -143,7 +111,7 @@ struct PlexDashboard: View {
                     HStack {
                         HStack(spacing: 4) {
                             Image(systemName: "server.rack").font(.caption2).foregroundStyle(AppTheme.textMuted)
-                            Text(server.name).font(.caption2.weight(.semibold)).foregroundStyle(AppTheme.textSecondary).lineLimit(1)
+                            Text(server.name).font(.caption2.weight(.semibold)).foregroundStyle(AppTheme.textMuted).lineLimit(1)
                         }
                         Spacer()
                         HStack(spacing: 4) {
@@ -154,7 +122,7 @@ struct PlexDashboard: View {
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 7)
-                    .background(glass, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .background(glass, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
                 }
             }
         }
@@ -163,12 +131,12 @@ struct PlexDashboard: View {
     // MARK: - Stats Grid (movies / shows / episodes / music)
 
     private func statsGrid(_ stats: PlexStats) -> some View {
-        GlassCard(tint: glass) {
+        HomelabPanel {
             VStack(alignment: .leading, spacing: 12) {
                 Text(localizer.t.plexTotalItems + " · \(Formatters.formatNumber(stats.totalItems))")
                     .font(.subheadline.weight(.semibold))
 
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
                     statTile(
                         icon: "film.fill",
                         tint: movieTone,
@@ -200,15 +168,11 @@ struct PlexDashboard: View {
 
     private func statTile(icon: String, tint: Color, value: String, label: String) -> some View {
         HStack(spacing: 10) {
-            Image(systemName: icon)
-                .font(.callout.bold())
-                .foregroundStyle(tint)
-                .frame(width: 32, height: 32)
-                .background(tint.opacity(0.15), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            IconTile(icon: icon, tint: tint, size: 32)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(value)
-                    .font(.title3.bold())
+                    .font(.title3.weight(.semibold).monospacedDigit())
                     .contentTransition(.numericText())
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -220,7 +184,7 @@ struct PlexDashboard: View {
             Spacer(minLength: 0)
         }
         .padding(10)
-        .background(glass.opacity(0.6), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(glass.opacity(0.6), in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
         .opacity(animateCharts ? 1 : 0)
         .offset(y: animateCharts ? 0 : 10)
     }
@@ -230,7 +194,7 @@ struct PlexDashboard: View {
     private func librariesCard(_ libs: [PlexLibrary]) -> some View {
         let total = max(libs.reduce(0) { $0 + $1.itemCount }, 1)
 
-        return GlassCard(tint: glass) {
+        return HomelabPanel {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
                     Label(localizer.t.plexLibraries, systemImage: "square.stack.fill")
@@ -254,15 +218,15 @@ struct PlexDashboard: View {
             HStack {
                 Label(lib.title, systemImage: lib.sfSymbol)
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                     .lineLimit(1)
                 Spacer(minLength: 4)
                 VStack(alignment: .trailing, spacing: 1) {
                     Text(Formatters.formatNumber(lib.itemCount))
-                        .font(.caption.bold()).foregroundStyle(tint).lineLimit(1)
+                        .font(.caption.weight(.semibold)).foregroundStyle(tint).lineLimit(1)
                     if lib.type == "show" && lib.episodeCount > 0 {
                         Text("\(Formatters.formatNumber(lib.episodeCount)) ep.")
-                            .font(.system(size: 9)).foregroundStyle(AppTheme.textMuted)
+                            .font(.caption2).foregroundStyle(AppTheme.textMuted)
                     }
                 }
             }
@@ -272,28 +236,28 @@ struct PlexDashboard: View {
                     Capsule()
                         .fill(tint.gradient)
                         .frame(width: geo.size.width * CGFloat(displayRatio))
-                        .animation(.spring(response: 0.6, dampingFraction: 0.86).delay(Double(index) * 0.05), value: animateCharts)
+                        .animation(AppTheme.motion.delay(Double(index) * 0.05), value: animateCharts)
                 }
             }
             .frame(height: 8)
         }
         .opacity(animateCharts ? 1 : 0)
         .offset(y: animateCharts ? 0 : 8)
-        .animation(.spring(response: 0.58, dampingFraction: 0.84).delay(Double(index) * 0.045), value: animateCharts)
+        .animation(AppTheme.motion.delay(Double(index) * 0.045), value: animateCharts)
     }
 
     // MARK: - Sessions Card
 
     private func sessionsCard(_ sessions: [PlexSession]) -> some View {
-        GlassCard(tint: sessionTone.opacity(colorScheme == .light ? 0.08 : 0.06)) {
+        HomelabPanel {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
                     Label(localizer.t.plexActiveSessions, systemImage: "play.circle.fill")
                         .font(.subheadline.weight(.semibold)).lineLimit(1)
                     Spacer()
                     HStack(spacing: 4) {
-                        Circle().fill(Color.green).frame(width: 7, height: 7)
-                        Text("\(sessions.count)").font(.caption2.bold()).foregroundStyle(sessionTone)
+                        Circle().fill(AppTheme.running).frame(width: 7, height: 7)
+                        Text("\(sessions.count)").font(.caption2.weight(.semibold)).foregroundStyle(sessionTone)
                     }
                     .padding(.horizontal, 8).padding(.vertical, 4)
                     .background(sessionTone.opacity(0.14), in: Capsule())
@@ -307,15 +271,11 @@ struct PlexDashboard: View {
 
     private func sessionRow(session: PlexSession, index: Int) -> some View {
         let isPlaying = session.playerState == "playing"
-        let stateColor: Color = isPlaying ? .green : .orange
+        let stateColor: Color = isPlaying ? AppTheme.running : AppTheme.warning
 
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
-                Image(systemName: isPlaying ? "play.fill" : "pause.fill")
-                    .font(.caption.bold())
-                    .foregroundStyle(stateColor)
-                    .frame(width: 28, height: 28)
-                    .background(stateColor.opacity(0.15), in: Circle())
+                IconTile(icon: isPlaying ? "play.fill" : "pause.fill", tint: stateColor, size: 28)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(session.displayTitle).font(.caption.weight(.semibold)).lineLimit(1)
@@ -328,8 +288,8 @@ struct PlexDashboard: View {
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(session.username).font(.caption2.weight(.semibold)).foregroundStyle(plexColor).lineLimit(1)
                     HStack(spacing: 3) {
-                        Image(systemName: session.isLocal ? "house.fill" : "globe").font(.system(size: 8))
-                        Text(session.playerPlatform.capitalized).font(.system(size: 9))
+                        Image(systemName: session.isLocal ? "house.fill" : "globe").font(.caption2)
+                        Text(session.playerPlatform.capitalized).font(.caption2)
                     }
                     .foregroundStyle(AppTheme.textMuted)
                 }
@@ -352,7 +312,7 @@ struct PlexDashboard: View {
                     sessionTag(text: session.resolutionLabel, tint: episodeTone)
                 }
                 if session.isTranscoding {
-                    sessionTag(text: "⟲ Transcode", tint: .orange)
+                    sessionTag(text: "⟲ Transcode", tint: AppTheme.warning)
                 } else {
                     sessionTag(text: "▶ Direct", tint: historyTone)
                 }
@@ -362,25 +322,20 @@ struct PlexDashboard: View {
             }
         }
         .padding(10)
-        .background(glass.opacity(0.5), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(glass.opacity(0.5), in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
         .opacity(animateCharts ? 1 : 0)
         .offset(y: animateCharts ? 0 : 10)
-        .animation(.spring(response: 0.6, dampingFraction: 0.86).delay(Double(index) * 0.04), value: animateCharts)
+        .animation(AppTheme.motion.delay(Double(index) * 0.04), value: animateCharts)
     }
 
     private func sessionTag(text: String, tint: Color) -> some View {
-        Text(text)
-            .font(.system(size: 9, weight: .semibold))
-            .foregroundStyle(tint)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 3)
-            .background(tint.opacity(0.13), in: Capsule())
+        Tag(text, color: tint)
     }
 
     // MARK: - Recently Added Card
 
     private func recentlyAddedCard(_ items: [PlexRecentItem]) -> some View {
-        GlassCard(tint: glass) {
+        HomelabPanel {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
                     Label(localizer.t.plexRecentlyAdded, systemImage: "sparkles")
@@ -402,10 +357,7 @@ struct PlexDashboard: View {
     private func recentRow(item: PlexRecentItem, index: Int) -> some View {
         let tint = colorFor(mediaType: item.type)
         return HStack(spacing: 10) {
-            Image(systemName: item.sfSymbol)
-                .font(.caption.bold()).foregroundStyle(tint)
-                .frame(width: 26, height: 26)
-                .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            IconTile(icon: item.sfSymbol, tint: tint, size: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.displayTitle).font(.caption.weight(.semibold)).lineLimit(1)
                 if let year = item.year { Text("\(year)").font(.caption2).foregroundStyle(AppTheme.textMuted) }
@@ -415,13 +367,13 @@ struct PlexDashboard: View {
         }
         .opacity(animateCharts ? 1 : 0)
         .offset(y: animateCharts ? 0 : 8)
-        .animation(.spring(response: 0.58, dampingFraction: 0.84).delay(Double(index) * 0.03), value: animateCharts)
+        .animation(AppTheme.motion.delay(Double(index) * 0.03), value: animateCharts)
     }
 
     // MARK: - History Card
 
     private func historyCard(_ items: [PlexHistoryItem]) -> some View {
-        GlassCard(tint: glass) {
+        HomelabPanel {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
                     Label(localizer.t.plexWatchHistory, systemImage: "clock.arrow.circlepath")
@@ -451,7 +403,7 @@ struct PlexDashboard: View {
         }
         .opacity(animateCharts ? 1 : 0)
         .offset(y: animateCharts ? 0 : 8)
-        .animation(.spring(response: 0.58, dampingFraction: 0.84).delay(Double(index) * 0.03), value: animateCharts)
+        .animation(AppTheme.motion.delay(Double(index) * 0.03), value: animateCharts)
     }
 
     // MARK: - Empty State
@@ -462,7 +414,7 @@ struct PlexDashboard: View {
                 .font(.system(size: 44))
                 .foregroundStyle(AppTheme.textMuted)
             Text(localizer.t.plexNoData)
-                .font(.subheadline).foregroundStyle(AppTheme.textSecondary)
+                .font(.subheadline).foregroundStyle(AppTheme.textMuted)
                 .lineLimit(2).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
@@ -476,17 +428,13 @@ struct PlexDashboard: View {
             .opacity(animateCharts ? 1 : 0)
             .offset(y: animateCharts ? 0 : 18)
             .scaleEffect(animateCharts ? 1 : 0.985, anchor: .top)
-            .animation(.spring(response: 0.62, dampingFraction: 0.86).delay(Double(index) * 0.08), value: animateCharts)
+            .animation(AppTheme.motion.delay(Double(index) * 0.08), value: animateCharts)
     }
 
     // MARK: - Badge helper
 
     private func badge(text: String, tint: Color) -> some View {
-        Text(text)
-            .font(.caption2.bold())
-            .foregroundStyle(tint)
-            .padding(.horizontal, 8).padding(.vertical, 4)
-            .background(tint.opacity(0.14), in: Capsule())
+        Tag(text, color: tint)
     }
 
     // MARK: - Fetch
@@ -503,7 +451,7 @@ struct PlexDashboard: View {
             }
             let loaded = try await client.getDashboard()
             withAnimation(smoothAnim) { dashboard = loaded }
-            withAnimation(.spring(response: 0.6, dampingFraction: 0.84)) { animateCharts = true }
+            withAnimation(AppTheme.motion) { animateCharts = true }
             state = .loaded(())
         } catch let apiError as APIError {
             state = .error(apiError)

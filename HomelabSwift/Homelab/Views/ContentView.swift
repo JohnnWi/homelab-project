@@ -46,10 +46,10 @@ struct ContentView: View {
                         settingsStore.dismissUpdatePopup()
                     }
                 )
-                .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                .transition(.opacity)
             }
         }
-        .animation(.spring(duration: 0.35), value: settingsStore.showUpdatePopup)
+        .animation(AppTheme.motion, value: settingsStore.showUpdatePopup)
         .preferredColorScheme(colorScheme)
         .onChange(of: scenePhase) { _, newPhase in
             switch newPhase {
@@ -98,18 +98,18 @@ struct UpdatePopupView: View {
                                 .fill(.tint.opacity(0.15))
                                 .frame(width: 80, height: 80)
                             Image(systemName: "arrow.down.app.fill")
-                                .font(.system(size: 38, weight: .semibold))
+                                .font(.title.weight(.semibold).monospacedDigit())
                                 .foregroundStyle(.tint)
                         }
 
                         // Title
                         Text(localizer.t.updatePopupTitle)
-                            .font(.title2.bold())
+                            .font(.title2.weight(.semibold).monospacedDigit())
                             .multilineTextAlignment(.center)
 
                         // Version badge
                         Text("v\(version)")
-                            .font(.subheadline.weight(.bold))
+                            .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 16)
                             .padding(.vertical, 7)
@@ -125,7 +125,7 @@ struct UpdatePopupView: View {
                         Image(systemName: "xmark.circle.fill")
                             .font(.title2)
                             .symbolRenderingMode(.hierarchical)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(AppTheme.textMuted)
                     }
                     .buttonStyle(.plain)
                     .padding(.top, 14)
@@ -140,14 +140,14 @@ struct UpdatePopupView: View {
                     ScrollView {
                         Text(changelog)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(AppTheme.textMuted)
                             .multilineTextAlignment(.leading)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(16)
                     }
                     .frame(minHeight: 180, maxHeight: 380)
                     .background(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous)
                             .fill(.quaternary.opacity(0.5))
                     )
                     .padding(.horizontal, 20)
@@ -155,7 +155,7 @@ struct UpdatePopupView: View {
                 } else {
                     Text(localizer.t.updatePopupBody)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppTheme.textMuted)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 24)
                         .padding(.top, 16)
@@ -175,10 +175,10 @@ struct UpdatePopupView: View {
                 .padding(.bottom, 28)
             }
             .background(
-                RoundedRectangle(cornerRadius: 32, style: .continuous)
+                RoundedRectangle(cornerRadius: AppTheme.sheetRadius, style: .continuous)
                     .fill(.regularMaterial)
             )
-            .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.sheetRadius, style: .continuous))
             .shadow(color: .black.opacity(0.3), radius: 40, y: 12)
             .padding(.horizontal, 20)
         }

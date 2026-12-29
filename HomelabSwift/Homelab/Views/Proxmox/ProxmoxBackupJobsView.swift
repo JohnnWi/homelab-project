@@ -42,8 +42,7 @@ struct ProxmoxBackupJobsView: View {
     private var summarySection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(localizer.t.proxmoxOverview.sentenceCased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             HStack(spacing: 10) {
                 summaryCard(
@@ -74,14 +73,14 @@ struct ProxmoxBackupJobsView: View {
                 .font(.title3)
                 .foregroundStyle(color)
             Text(value)
-                .font(.title2.bold())
+                .font(.title2.weight(.semibold).monospacedDigit())
             Text(label)
                 .font(.caption2)
                 .foregroundStyle(AppTheme.textMuted)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 14)
-        .glassCard()
+        .panelSurface()
     }
 
     // MARK: - Jobs List
@@ -106,7 +105,7 @@ struct ProxmoxBackupJobsView: View {
                     .padding(.vertical, 30)
                     Spacer()
                 }
-                .glassCard()
+                .panelSurface()
             } else {
                 ForEach(jobs) { job in
                     jobCard(job)
@@ -126,16 +125,11 @@ struct ProxmoxBackupJobsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         Text(job.id)
-                            .font(.subheadline.bold())
+                            .font(.subheadline.weight(.semibold))
                             .lineLimit(1)
 
                         if !job.isEnabled {
-                                Text(localizer.t.proxmoxDisabled)
-                                    .font(.system(size: 9, weight: .bold))
-                                    .foregroundStyle(AppTheme.stopped)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 2)
-                                .background(AppTheme.stopped.opacity(0.1), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                                ToneBadge(tone: .error, label: localizer.t.proxmoxDisabled)
                         }
                     }
 
@@ -146,19 +140,14 @@ struct ProxmoxBackupJobsView: View {
                             Text(schedule)
                                 .font(.caption2)
                         }
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                     }
                 }
 
                 Spacer()
 
                 if let mode = job.mode {
-                    Text(mode.capitalized)
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(proxmoxColor)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 3)
-                        .background(proxmoxColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                    Tag(mode.capitalized, color: proxmoxColor)
                 }
 
                 // Trigger button
@@ -166,7 +155,7 @@ struct ProxmoxBackupJobsView: View {
                     Task { await triggerJob(job) }
                 } label: {
                     Image(systemName: triggeringJobId == job.id ? "arrow.clockwise" : "play.circle.fill")
-                        .font(.body.bold())
+                        .font(.body.weight(.semibold))
                         .foregroundStyle(job.isEnabled ? AppTheme.running : AppTheme.textMuted)
                 }
                 .disabled(triggeringJobId != nil)
@@ -196,10 +185,10 @@ struct ProxmoxBackupJobsView: View {
                 }
             }
             .padding(8)
-            .background(AppTheme.textMuted.opacity(0.05), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .background(AppTheme.surfaceHigh, in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
         }
-        .padding(12)
-        .glassCard()
+        .padding(AppTheme.innerPadding)
+        .panelSurface()
     }
 
     private func detailRow(icon: String, label: String, value: String) -> some View {
@@ -209,12 +198,12 @@ struct ProxmoxBackupJobsView: View {
                 .foregroundStyle(AppTheme.textMuted)
                 .frame(width: 16)
             Text(label)
-                .font(.caption2.bold())
+                .font(.caption2.weight(.semibold))
                 .foregroundStyle(AppTheme.textMuted)
                 .frame(width: 70, alignment: .leading)
             Text(value)
                 .font(.caption2)
-                .foregroundStyle(.primary)
+                .foregroundStyle(AppTheme.text)
                 .lineLimit(1)
             Spacer()
         }

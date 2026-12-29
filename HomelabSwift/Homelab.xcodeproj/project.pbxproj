@@ -23,8 +23,8 @@
 		28284DA26B0AAAD7784C039C /* PaperlessDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEBA1C75C77F9BC2F3E3ECC7 /* PaperlessDashboard.swift */; };
 		B677185030C09980E8D19234 /* JellyfinDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0232ABC6532911032570D83E /* JellyfinDashboard.swift */; };
 		0CDEC08F570D58E9AC6743B5 /* ProxmoxTaskLogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DB8B85BC0E01B15E9111C27 /* ProxmoxTaskLogView.swift */; };
-		0E5566DAE01FB0E9F10E98C8 /* StatusBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F5B6FAE42892F4BEB3097FD /* StatusBadge.swift */; };
-		0F634D9389BDB5467A64C25E /* GlassStatCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 735477DB04233B4FDA23469D /* GlassStatCard.swift */; };
+		0E5566DAE01FB0E9F10E98C8 /* Status.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F5B6FAE42892F4BEB3097FD /* Status.swift */; };
+		0F634D9389BDB5467A64C25E /* Meters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 735477DB04233B4FDA23469D /* Meters.swift */; };
 		106BBFAAA495E7AEACAEE51B /* CraftyAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = C24A96461E54B814B66B6815 /* CraftyAPIClient.swift */; };
 		10FBD548812295AB0814803D /* HealthchecksModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD139A00611FED93C43C0833 /* HealthchecksModels.swift */; };
 		1497D7B4F3F97AE5825880D0 /* KomodoDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9FA03523F30D410383AC54B /* KomodoDashboard.swift */; };
@@ -115,7 +115,7 @@
 		8A663C3AED31DE94C751E17A /* MaltrailDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = B08BBF2836A4CDE120732B2E /* MaltrailDashboard.swift */; };
 		8BE00328A6AC68DF3E40F05B /* Translations+Italian.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64D8F0162AE327AA60600505 /* Translations+Italian.swift */; };
 		8DD71C55FFF77D4A370735D1 /* PlexAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF3DE80965FEEDE327E3AE34 /* PlexAPIClient.swift */; };
-		8EADC34444DEB43F553D0513 /* SkeletonLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CC9947203975F8072646659 /* SkeletonLoader.swift */; };
+		8EADC34444DEB43F553D0513 /* StateViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CC9947203975F8072646659 /* StateViews.swift */; };
 		8F1E8C350A24585FB98C7290 /* BackupManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 575579918416C21F4E6DC488 /* BackupManager.swift */; };
 		8FADFB8ADB5C6094D6369D0E /* ProxmoxGuestBackupSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56AA4EDE39A0AB311974EC00 /* ProxmoxGuestBackupSheet.swift */; };
 		8FC5C2BF6FC7CBC21BFF6696 /* ServiceDashboardLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7432B8C8ACBE47BDF26570DC /* ServiceDashboardLayout.swift */; };
@@ -160,7 +160,7 @@
 		BD697C6B1A9C40EE51C53DDF /* DockhandDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EAECCC0BAEE0321A4DC7951 /* DockhandDashboard.swift */; };
 		C10F96F2F46D3979E9B2FC0E /* HealthchecksDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25D75CC2B29F70046D68EC15 /* HealthchecksDetail.swift */; };
 		C16864C9507D1F8FCE4858F0 /* ProxmoxAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1474391595DB64C568F77CE2 /* ProxmoxAPIClient.swift */; };
-		C18B23568F81455E4164835D /* GlassCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 486E817863BA2B5DA5318488 /* GlassCard.swift */; };
+		C18B23568F81455E4164835D /* Panels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 486E817863BA2B5DA5318488 /* Panels.swift */; };
 		C1CA20CED17D39FE4A99DADB /* ProxmoxGuestMigrateSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF17CF3A84B88F80A38C82BE /* ProxmoxGuestMigrateSheet.swift */; };
 		C462B63CC5FE35CD624ADFCD /* NpmStreamCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8904009FE0CC197DE3B1492A /* NpmStreamCard.swift */; };
 		C6542378592F0A5E5B44BFB7 /* DockmonDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB334FC7E3B327B41891F806 /* DockmonDashboard.swift */; };
@@ -268,9 +268,9 @@
 		3A9F6388FB1B6AA57648FF16 /* DockmonModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DockmonModels.swift; sourceTree = "<group>"; };
 		3AD1D644D530DE462BB79AA2 /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
 		3B344770A37AF6E6CF0CCB9E /* PatchmonDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatchmonDashboard.swift; sourceTree = "<group>"; };
-		3CC9947203975F8072646659 /* SkeletonLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkeletonLoader.swift; sourceTree = "<group>"; };
+		3CC9947203975F8072646659 /* StateViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StateViews.swift; sourceTree = "<group>"; };
 		3CFE5B253C47730D40039273 /* HealthchecksComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthchecksComponents.swift; sourceTree = "<group>"; };
-		3F5B6FAE42892F4BEB3097FD /* StatusBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBadge.swift; sourceTree = "<group>"; };
+		3F5B6FAE42892F4BEB3097FD /* Status.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Status.swift; sourceTree = "<group>"; };
 		408F0E514FDE46F6A78D0A58 /* BeszelDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BeszelDashboard.swift; sourceTree = "<group>"; };
 		4425B283650DDB0057DE0E75 /* HealthchecksDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthchecksDashboard.swift; sourceTree = "<group>"; };
 		44370CC6FB6ADE55FA632A02 /* AdGuardHomeUserRulesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdGuardHomeUserRulesView.swift; sourceTree = "<group>"; };
@@ -284,7 +284,7 @@
 		EF732CBBD0188C9105AB5FA6 /* ImmichDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImmichDashboard.swift; sourceTree = "<group>"; };
 		DEBA1C75C77F9BC2F3E3ECC7 /* PaperlessDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaperlessDashboard.swift; sourceTree = "<group>"; };
 		0232ABC6532911032570D83E /* JellyfinDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JellyfinDashboard.swift; sourceTree = "<group>"; };
-		486E817863BA2B5DA5318488 /* GlassCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassCard.swift; sourceTree = "<group>"; };
+		486E817863BA2B5DA5318488 /* Panels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Panels.swift; sourceTree = "<group>"; };
 		4881549A11CBCDEFA7DCFB72 /* PangolinDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PangolinDashboard.swift; sourceTree = "<group>"; };
 		49C497A6F9411623A39F8CA5 /* PterodactylAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PterodactylAPIClient.swift; sourceTree = "<group>"; };
 		4C74A7F7C1CB466CC7223840 /* JellystatDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JellystatDashboard.swift; sourceTree = "<group>"; };
@@ -318,7 +318,7 @@
 		540A81C67A6C8C09CF5C709F /* JellyfinModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JellyfinModels.swift; sourceTree = "<group>"; };
 		6EF6E7AF1CDC6676B7421A7B /* HapticManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HapticManager.swift; sourceTree = "<group>"; };
 		720C06DC422C83CEF5E542D0 /* LidarrAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LidarrAPIClient.swift; sourceTree = "<group>"; };
-		735477DB04233B4FDA23469D /* GlassStatCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassStatCard.swift; sourceTree = "<group>"; };
+		735477DB04233B4FDA23469D /* Meters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Meters.swift; sourceTree = "<group>"; };
 		7398039FD5D5E7D82AF14C76 /* DockmonAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DockmonAPIClient.swift; sourceTree = "<group>"; };
 		7432B8C8ACBE47BDF26570DC /* ServiceDashboardLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceDashboardLayout.swift; sourceTree = "<group>"; };
 		7692F78990DA606D426BA429 /* Translations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Translations.swift; sourceTree = "<group>"; };
@@ -1017,12 +1017,12 @@
 		8CBB7F6BE424A7B126D2FFD6 /* DesignSystem */ = {
 			isa = PBXGroup;
 			children = (
-				486E817863BA2B5DA5318488 /* GlassCard.swift */,
-				735477DB04233B4FDA23469D /* GlassStatCard.swift */,
+				486E817863BA2B5DA5318488 /* Panels.swift */,
+				735477DB04233B4FDA23469D /* Meters.swift */,
 				BB7A6237B741BF62F16D9F8B /* OfflineBanner.swift */,
 				7432B8C8ACBE47BDF26570DC /* ServiceDashboardLayout.swift */,
-				3CC9947203975F8072646659 /* SkeletonLoader.swift */,
-				3F5B6FAE42892F4BEB3097FD /* StatusBadge.swift */,
+				3CC9947203975F8072646659 /* StateViews.swift */,
+				3F5B6FAE42892F4BEB3097FD /* Status.swift */,
 			);
 			path = DesignSystem;
 			sourceTree = "<group>";
@@ -1647,8 +1647,8 @@
 				253B46BF21904B59477F2E8E /* GiteaDashboard.swift in Sources */,
 				AD2F16BDA6D33B25BA1DD4B7 /* GiteaModels.swift in Sources */,
 				B52CC2ACDDD34ADB9ECCF77B /* GiteaRepoDetail.swift in Sources */,
-				C18B23568F81455E4164835D /* GlassCard.swift in Sources */,
-				0F634D9389BDB5467A64C25E /* GlassStatCard.swift in Sources */,
+				C18B23568F81455E4164835D /* Panels.swift in Sources */,
+				0F634D9389BDB5467A64C25E /* Meters.swift in Sources */,
 				366228A5C9000FF822E289FB /* HapticManager.swift in Sources */,
 				8FF92C956D7D4D43C9F1547F /* HealthchecksAPIClient.swift in Sources */,
 				825A29FD831832ED501CF764 /* HealthchecksCheckEditor.swift in Sources */,
@@ -1750,11 +1750,11 @@
 				BAA4219103CC83A339C434BD /* ServicesStore.swift in Sources */,
 				7EBB5603EC5B23E166D98E33 /* SettingsStore.swift in Sources */,
 				7E861F79CA67DDAD2078A333 /* SettingsView.swift in Sources */,
-				8EADC34444DEB43F553D0513 /* SkeletonLoader.swift in Sources */,
+				8EADC34444DEB43F553D0513 /* StateViews.swift in Sources */,
 				D2668B335DA6FE0CD64E6594 /* SonarrAPIClient.swift in Sources */,
 				1C0109D4A2A8C323B6741167 /* SonarrDashboard.swift in Sources */,
 				9FEE4CC03CF99116B5067700 /* SonarrModels.swift in Sources */,
-				0E5566DAE01FB0E9F10E98C8 /* StatusBadge.swift in Sources */,
+				0E5566DAE01FB0E9F10E98C8 /* Status.swift in Sources */,
 				B75BA3C1B775D95298E0933B /* SyntaxHighlighter.swift in Sources */,
 				3F93EE54AF0FCD4CFFF0969D /* TechnitiumAPIClient.swift in Sources */,
 				9FAF7E857BCB519244B79DD0 /* TechnitiumDashboard.swift in Sources */,

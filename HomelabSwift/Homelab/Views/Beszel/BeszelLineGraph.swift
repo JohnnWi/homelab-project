@@ -5,7 +5,7 @@ struct SmoothLineGraph: View {
     let data: [Double]
     var secondaryData: [Double]? = nil
     var graphColor: Color = Color(hex: "#0EA5E9")
-    var secondaryColor: Color = .purple
+    var secondaryColor: Color = AppTheme.violet
     var height: CGFloat = 120
     var enableScrub: Bool = true
     var labelFormatter: ((Double) -> String)? = nil
@@ -16,13 +16,13 @@ struct SmoothLineGraph: View {
 
     var body: some View {
         if data.count < 2 {
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous)
                 .fill(graphColor.opacity(0.05))
                 .frame(height: height)
                 .overlay {
                     Text(localizer.t.beszelNotEnoughData)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppTheme.textMuted)
                 }
         } else {
             VStack(spacing: 6) {
@@ -31,18 +31,18 @@ struct SmoothLineGraph: View {
                     HStack(spacing: 12) {
                         if let formatter = labelFormatter {
                             Text(formatter(data[idx]))
-                                .font(.caption.bold())
+                                .font(.caption.weight(.semibold))
                                 .foregroundStyle(graphColor)
                         }
                         if let sec = secondaryData, idx < sec.count, let formatter = secondaryLabelFormatter {
                             Text(formatter(sec[idx]))
-                                .font(.caption.bold())
+                                .font(.caption.weight(.semibold))
                                 .foregroundStyle(secondaryColor)
                         }
                     }
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 6))
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
                     .transition(.opacity)
                 }
 

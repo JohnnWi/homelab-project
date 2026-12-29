@@ -44,7 +44,7 @@ struct ProxmoxGuestConfigEditSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            HomelabForm {
                 Section {
                     TextField(localizer.t.proxmoxConfigEditName, text: $name)
                     TextField(localizer.t.proxmoxConfigEditDesc, text: $description)
@@ -72,7 +72,7 @@ struct ProxmoxGuestConfigEditSheet: View {
                 if let error = validationError {
                     Section {
                         Text(error)
-                            .foregroundStyle(.red)
+                            .foregroundStyle(AppTheme.danger)
                             .font(.caption)
                     }
                 }

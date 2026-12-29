@@ -21,11 +21,11 @@ struct AdGuardHomeUserRulesView: View {
                 VStack(spacing: 12) {
                     Image(systemName: "exclamationmark.triangle")
                         .font(.largeTitle)
-                        .foregroundStyle(AppTheme.stopped)
+                        .foregroundStyle(AppTheme.danger)
                         .accessibilityHidden(true)
                     Text(error.localizedDescription)
                         .font(.subheadline)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                         .multilineTextAlignment(.center)
                     Button(localizer.t.retry) {
                         Task { await fetchRules() }
@@ -45,13 +45,13 @@ struct AdGuardHomeUserRulesView: View {
                             let isAllow = rule.hasPrefix("@@")
                             HStack(spacing: 12) {
                                 Image(systemName: isAllow ? "checkmark.seal.fill" : "xmark.seal.fill")
-                                    .foregroundStyle(isAllow ? AppTheme.running : AppTheme.stopped)
+                                    .foregroundStyle(isAllow ? AppTheme.running : AppTheme.danger)
                                     .accessibilityHidden(true)
 
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(cleanRule(rule))
                                         .font(.subheadline.weight(.semibold))
-                                        .foregroundStyle(.primary)
+                                        .foregroundStyle(AppTheme.text)
                                         .lineLimit(2)
                                     Text(isAllow ? localizer.t.adguardFilterAllowed : localizer.t.adguardFilterBlocked)
                                         .font(.caption2)
@@ -64,8 +64,8 @@ struct AdGuardHomeUserRulesView: View {
 
                                 Spacer()
                             }
-                            .padding(12)
-                            .glassCard()
+                            .padding(AppTheme.innerPadding)
+                            .panelSurface()
                             .contentShape(Rectangle())
                             .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
                             .listRowBackground(Color.clear)

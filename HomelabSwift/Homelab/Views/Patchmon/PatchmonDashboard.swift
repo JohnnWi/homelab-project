@@ -20,7 +20,7 @@ struct PatchmonDashboard: View {
         colorScheme == .dark ? patchmonColor.opacity(0.11) : patchmonColor.opacity(0.055)
     }
     private var hostCardTint: Color {
-        colorScheme == .dark ? AppTheme.surface.opacity(0.26) : AppTheme.surface.opacity(0.12)
+        colorScheme == .dark ? AppTheme.surfaceRaised : AppTheme.surfaceRaised
     }
 
     init(instanceId: UUID) {
@@ -33,9 +33,9 @@ struct PatchmonDashboard: View {
             serviceType: .patchmon,
             instanceId: selectedInstanceId,
             state: state,
+            onSelectInstance: selectInstance,
             onRefresh: fetchHosts
         ) {
-            instancePicker
             overviewCard
             hostGroupFilter
 
@@ -44,8 +44,8 @@ struct PatchmonDashboard: View {
             } else {
                 ForEach(Array(hosts.enumerated()), id: \.element.id) { index, host in
                     hostCard(host)
-                        .transition(.asymmetric(insertion: .opacity.combined(with: .scale(scale: 0.98)), removal: .opacity))
-                        .animation(.spring(response: 0.42, dampingFraction: 0.86).delay(Double(index) * 0.02), value: hosts)
+                        .transition(.asymmetric(insertion: .opacity, removal: .opacity))
+                        .animation(AppTheme.motion.delay(Double(index) * 0.02), value: hosts)
                 }
             }
         }
@@ -68,47 +68,12 @@ struct PatchmonDashboard: View {
         }
     }
 
-    private var instancePicker: some View {
-        let instances = servicesStore.instances(for: .patchmon)
-        return Group {
-            if instances.count > 1 {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(localizer.t.dashboardInstances)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-                        .textCase(.uppercase)
-
-                    ForEach(instances) { instance in
-                        Button {
-                            HapticManager.light()
-                            selectedInstanceId = instance.id
-                            servicesStore.setPreferredInstance(id: instance.id, for: .patchmon)
-                            selectedGroup = nil
-                            hostGroups = []
-                            hosts = []
-                        } label: {
-                            HStack(spacing: 10) {
-                                Circle()
-                                    .fill(instance.id == selectedInstanceId ? patchmonColor : AppTheme.textMuted.opacity(0.4))
-                                    .frame(width: 10, height: 10)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(instance.displayLabel)
-                                        .font(.subheadline.weight(.semibold))
-                                    Text(instance.url)
-                                        .font(.caption)
-                                        .foregroundStyle(AppTheme.textMuted)
-                                        .lineLimit(1)
-                                }
-                                Spacer()
-                            }
-                            .padding(14)
-                            .glassCard(tint: instance.id == selectedInstanceId ? patchmonColor.opacity(0.1) : nil)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
+    private func selectInstance(_ id: UUID) {
+        selectedInstanceId = id
+        servicesStore.setPreferredInstance(id: id, for: .patchmon)
+        selectedGroup = nil
+        hostGroups = []
+        hosts = []
     }
 
     private var overviewCard: some View {
@@ -129,10 +94,10 @@ struct PatchmonDashboard: View {
                     )
                 Text(localizer.t.patchmonHosts)
                     .font(.subheadline)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                 Spacer()
                 Text("\(hosts.count)")
-                    .font(.system(size: 30, weight: .bold))
+                    .font(.title2.weight(.semibold).monospacedDigit())
                     .contentTransition(.numericText())
             }
 
@@ -154,17 +119,15 @@ struct PatchmonDashboard: View {
                 )
             }
         }
-        .padding(18)
-        .glassCard(tint: summaryTint)
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private var hostGroupFilter: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text(localizer.t.patchmonHostGroups)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
-                    .textCase(.uppercase)
+                    .sectionLabel()
                 Spacer()
                 if let selectedGroup {
                     Text(selectedGroup)
@@ -184,8 +147,8 @@ struct PatchmonDashboard: View {
                 .padding(.vertical, 2)
             }
         }
-        .padding(16)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func groupChip(title: String, value: String?) -> some View {
@@ -193,14 +156,14 @@ struct PatchmonDashboard: View {
         return Button {
             guard selectedGroup != value else { return }
             HapticManager.light()
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+            withAnimation(AppTheme.motion) {
                 selectedGroup = value
             }
             Task { await fetchHosts(showLoading: false) }
         } label: {
             Text(title)
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(isSelected ? .white : AppTheme.textSecondary)
+                .foregroundStyle(isSelected ? .white : AppTheme.textMuted)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .background {
@@ -210,7 +173,7 @@ struct PatchmonDashboard: View {
                             .matchedGeometryEffect(id: "patchmon-group-chip", in: groupChipNamespace)
                     } else {
                         Capsule(style: .continuous)
-                            .fill(AppTheme.surface.opacity(0.75))
+                            .fill(AppTheme.surfaceRaised)
                     }
                 }
         }
@@ -220,23 +183,23 @@ struct PatchmonDashboard: View {
     private func miniStat(value: String, label: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(value)
-                .font(.title3.bold())
+                .font(.title3.weight(.semibold).monospacedDigit())
                 .foregroundStyle(color)
                 .contentTransition(.numericText())
             Text(label)
                 .font(.caption)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
                 .lineLimit(2)
                 .minimumScaleFactor(0.82)
         }
         .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
         .padding(12)
         .background(
-            AppTheme.surface.opacity(colorScheme == .dark ? 0.72 : 0.88),
-            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+            AppTheme.surfaceRaised,
+            in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
                 .stroke(color.opacity(0.22), lineWidth: 1)
         )
     }
@@ -259,7 +222,7 @@ struct PatchmonDashboard: View {
 
                 Text(hostSummary(host))
                     .font(.subheadline)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                     .lineLimit(2)
 
                 VStack(spacing: 8) {
@@ -291,7 +254,7 @@ struct PatchmonDashboard: View {
                         .foregroundStyle(patchmonColor)
                     Text(localizer.t.patchmonOpenDetails)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                     Spacer()
                     if let lastUpdate = host.lastUpdate, !lastUpdate.isEmpty {
                         Text("\(localizer.t.patchmonLastUpdate): \(Formatters.formatDate(lastUpdate))")
@@ -301,8 +264,8 @@ struct PatchmonDashboard: View {
                     }
                 }
             }
-            .padding(16)
-            .glassCard(tint: hostCardTint)
+            .padding(AppTheme.padding)
+            .panelSurface()
         }
         .buttonStyle(.plain)
     }
@@ -310,7 +273,7 @@ struct PatchmonDashboard: View {
     private func infoCell(label: String, value: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(value)
-                .font(.subheadline.bold())
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(color)
             Text(label)
                 .font(.caption2)
@@ -320,7 +283,7 @@ struct PatchmonDashboard: View {
         }
         .frame(maxWidth: .infinity, minHeight: 64, alignment: .topLeading)
         .padding(10)
-        .background(AppTheme.surface.opacity(0.7), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
     }
 
     private func statusIndicator(_ host: PatchmonHost) -> some View {
@@ -331,29 +294,21 @@ struct PatchmonDashboard: View {
                     .frame(width: 8, height: 8)
                 Text(statusText(host.status))
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                 Spacer(minLength: 0)
             }
             if host.needsReboot {
-                Text(localizer.t.patchmonReboot)
-                    .font(.caption2.bold())
-                    .foregroundStyle(AppTheme.danger)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 4)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.82)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .background(AppTheme.danger.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                ToneBadge(tone: .error, label: localizer.t.patchmonReboot)
             }
         }
         .frame(maxWidth: .infinity, minHeight: 64, alignment: .topLeading)
         .padding(10)
-        .background(AppTheme.surface.opacity(0.7), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
     }
 
     private func badge(_ text: String, color: Color) -> some View {
         Text(text)
-            .font(.caption2.bold())
+            .font(.caption2.weight(.semibold))
             .foregroundStyle(.white)
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
@@ -394,7 +349,7 @@ struct PatchmonDashboard: View {
                 .accessibilityHidden(true)
             Text(selectedGroup == nil ? localizer.t.patchmonNoHosts : localizer.t.patchmonNoHostsInGroup)
                 .font(.subheadline)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 60)
@@ -456,7 +411,7 @@ struct PatchmonDashboard: View {
         }
 
         if animated {
-            withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) {
+            withAnimation(AppTheme.motion) {
                 update()
             }
         } else {

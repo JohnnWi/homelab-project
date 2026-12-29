@@ -119,14 +119,14 @@ struct GiteaRepoDetail: View {
                     .foregroundStyle(repo.isPrivate ? AppTheme.warning : AppTheme.textMuted)
                     .accessibilityHidden(true)
                 Text(repo.full_name)
-                    .font(.title3.bold())
+                    .font(.title3.weight(.semibold).monospacedDigit())
                     .lineLimit(1)
             }
 
             if let description = repo.description, !description.isEmpty {
                 Text(description)
                     .font(.subheadline)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                     .lineLimit(3)
             }
 
@@ -183,19 +183,19 @@ struct GiteaRepoDetail: View {
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "arrow.triangle.branch")
-                            .font(.system(size: 11))
+                            .font(.caption2)
                             .accessibilityHidden(true)
                         Text(effectiveBranch)
-                            .font(.caption.bold())
+                            .font(.caption.weight(.semibold))
                             .lineLimit(1)
                         Image(systemName: "chevron.down")
-                            .font(.system(size: 11))
+                            .font(.caption2)
                             .accessibilityHidden(true)
                     }
                     .foregroundStyle(giteaColor)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
-                    .background(giteaColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .background(giteaColor.opacity(0.1), in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
                 }
 
                 Text("•")
@@ -207,9 +207,9 @@ struct GiteaRepoDetail: View {
             }
             .padding(.top, 4)
         }
-        .padding(18)
+        .padding(AppTheme.padding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassCard()
+        .panelSurface()
     }
 
     // MARK: - Tab Bar
@@ -229,7 +229,7 @@ struct GiteaRepoDetail: View {
                             .font(.caption)
                             .accessibilityHidden(true)
                         Text(tabLabel(tab))
-                            .font(.caption.bold())
+                            .font(.caption.weight(.semibold))
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                     }
@@ -238,14 +238,14 @@ struct GiteaRepoDetail: View {
                     .padding(.vertical, 10)
                     .background(
                         activeTab == tab ? giteaColor.opacity(0.1) : .clear,
-                        in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
                     )
                 }
                 .buttonStyle(.plain)
             }
         }
         .padding(4)
-        .glassCard()
+        .panelSurface()
     }
 
     // MARK: - Tab Content
@@ -294,7 +294,7 @@ struct GiteaRepoDetail: View {
         } else if sortedFiles.isEmpty {
             VStack(spacing: 10) {
                 Image(systemName: "doc.text")
-                    .font(.system(size: 32))
+                    .font(.title.monospacedDigit())
                     .foregroundStyle(AppTheme.textMuted)
                     .accessibilityHidden(true)
                 Text(localizer.t.giteaNoFiles)
@@ -341,7 +341,7 @@ struct GiteaRepoDetail: View {
                     }
                 }
             }
-            .glassCard()
+            .panelSurface()
 
             // README
             if initialPath.isEmpty, let readme, let content = readme.decodedContent {
@@ -371,12 +371,12 @@ struct GiteaRepoDetail: View {
                 } label: {
                     Text(localizer.t.giteaPreview)
                         .font(.subheadline.weight(.medium))
-                        .foregroundStyle(viewMode == .preview ? giteaColor : AppTheme.textSecondary)
+                        .foregroundStyle(viewMode == .preview ? giteaColor : AppTheme.textMuted)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
                         .background(
                             viewMode == .preview ? AppTheme.surface : .clear,
-                            in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous)
                         )
                 }
                 .buttonStyle(.plain)
@@ -387,18 +387,18 @@ struct GiteaRepoDetail: View {
                 } label: {
                     Text(localizer.t.giteaCode)
                         .font(.subheadline.weight(.medium))
-                        .foregroundStyle(viewMode == .code ? giteaColor : AppTheme.textSecondary)
+                        .foregroundStyle(viewMode == .code ? giteaColor : AppTheme.textMuted)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
                         .background(
                             viewMode == .code ? AppTheme.surface : .clear,
-                            in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous)
                         )
                 }
                 .buttonStyle(.plain)
             }
             .padding(4)
-            .background(.gray.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .background(AppTheme.surfaceHigh, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
         }
 
         if isLoadingContent {
@@ -414,7 +414,7 @@ struct GiteaRepoDetail: View {
                         .foregroundStyle(giteaColor)
                         .accessibilityHidden(true)
                     Text(file.name)
-                        .font(.subheadline.bold())
+                        .font(.subheadline.weight(.semibold))
                         .lineLimit(1)
                     Spacer()
                     if file.size > 0 {
@@ -437,7 +437,7 @@ struct GiteaRepoDetail: View {
                             .accessibilityHidden(true)
                         Text(String(format: localizer.t.giteaFileTooLarge, Formatters.formatBytes(Double(file.size))))
                             .font(.subheadline)
-                            .foregroundStyle(AppTheme.textSecondary)
+                            .foregroundStyle(AppTheme.textMuted)
                             .multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity)
@@ -472,7 +472,7 @@ struct GiteaRepoDetail: View {
                         .padding(24)
                 }
             }
-            .glassCard()
+            .panelSurface()
         }
     }
 
@@ -487,7 +487,7 @@ struct GiteaRepoDetail: View {
                     .foregroundStyle(AppTheme.textMuted)
                     .accessibilityHidden(true)
                 Text(localizer.t.giteaReadme)
-                    .font(.subheadline.bold())
+                    .font(.subheadline.weight(.semibold))
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
@@ -497,7 +497,7 @@ struct GiteaRepoDetail: View {
             markdownView(content)
                 .padding(16)
         }
-        .glassCard()
+        .panelSurface()
     }
 
     // MARK: - Commits Tab
@@ -535,14 +535,14 @@ struct GiteaRepoDetail: View {
                             HStack(spacing: 8) {
                                 Text(commit.commit.author.name)
                                     .font(.caption.weight(.medium))
-                                    .foregroundStyle(AppTheme.textSecondary)
+                                    .foregroundStyle(AppTheme.textMuted)
                                 Text(formatCommitDate(commit.commit.author.date))
                                     .font(.caption2)
                                     .foregroundStyle(AppTheme.textMuted)
                             }
 
                             Text(Formatters.shortSHA(commit.sha))
-                                .font(.caption2.bold())
+                                .font(.caption2.weight(.semibold))
                                 .foregroundStyle(giteaColor)
                         }
 
@@ -557,7 +557,7 @@ struct GiteaRepoDetail: View {
                 }
             }
             .padding(.leading, 8)
-            .glassCard()
+            .panelSurface()
         }
     }
 
@@ -573,14 +573,7 @@ struct GiteaRepoDetail: View {
             VStack(spacing: 0) {
                 ForEach(Array(issues.enumerated()), id: \.element.id) { index, issue in
                     HStack(alignment: .top, spacing: 12) {
-                        Image(systemName: "circle.dotted")
-                            .font(.subheadline)
-                            .foregroundStyle(issue.isOpen ? AppTheme.running : AppTheme.stopped)
-                            .frame(width: 32, height: 32)
-                            .background(
-                                (issue.isOpen ? AppTheme.running : AppTheme.stopped).opacity(0.1),
-                                in: RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            )
+                        IconTile(icon: "circle.dotted", tint: issue.isOpen ? AppTheme.running : AppTheme.danger, size: 32)
 
                         VStack(alignment: .leading, spacing: 4) {
                             Text("#\(issue.number) \(issue.title)")
@@ -590,14 +583,14 @@ struct GiteaRepoDetail: View {
                             HStack(spacing: 8) {
                                 Text(issue.user.login)
                                     .font(.caption)
-                                    .foregroundStyle(AppTheme.textSecondary)
+                                    .foregroundStyle(AppTheme.textMuted)
                                 Text(formatCommitDate(issue.created_at))
                                     .font(.caption2)
                                     .foregroundStyle(AppTheme.textMuted)
                                 if issue.comments > 0 {
                                     HStack(spacing: 2) {
                                         Image(systemName: "bubble.right")
-                                            .font(.system(size: 10))
+                                            .font(.caption2)
                                             .accessibilityHidden(true)
                                         Text("\(issue.comments)")
                                             .font(.caption2)
@@ -609,15 +602,7 @@ struct GiteaRepoDetail: View {
                             if !issue.labels.isEmpty {
                                 HStack(spacing: 4) {
                                     ForEach(issue.labels.prefix(3)) { label in
-                                        Text(label.name)
-                                            .font(.system(size: 10, weight: .semibold))
-                                            .foregroundStyle(Color(hex: "#\(label.color)"))
-                                            .padding(.horizontal, 8)
-                                            .padding(.vertical, 2)
-                                            .background(
-                                                Color(hex: "#\(label.color)").opacity(0.2),
-                                                in: RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                            )
+                                        Tag(label.name, color: Color(hex: "#\(label.color)"))
                                     }
                                 }
                                 .padding(.top, 2)
@@ -634,7 +619,7 @@ struct GiteaRepoDetail: View {
                     }
                 }
             }
-            .glassCard()
+            .panelSurface()
         }
     }
 
@@ -650,33 +635,23 @@ struct GiteaRepoDetail: View {
             VStack(spacing: 0) {
                 ForEach(Array(branches.enumerated()), id: \.element.id) { index, branch in
                     HStack(spacing: 12) {
-                        Image(systemName: "arrow.triangle.branch")
-                            .font(.subheadline)
-                            .foregroundStyle(giteaColor)
-                            .accessibilityHidden(true)
-                            .frame(width: 36, height: 36)
-                            .background(giteaColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        IconTile(icon: "arrow.triangle.branch", tint: giteaColor, size: 36)
 
                         VStack(alignment: .leading, spacing: 3) {
                             HStack(spacing: 6) {
                                 Text(branch.name)
-                                    .font(.subheadline.bold())
+                                    .font(.subheadline.weight(.semibold))
                                     .lineLimit(1)
 
                                 if branch.protected {
                                     Image(systemName: "shield")
-                                        .font(.system(size: 10))
+                                        .font(.caption2)
                                         .foregroundStyle(AppTheme.warning)
                                         .accessibilityHidden(true)
                                 }
 
                                 if branch.name == repo?.default_branch {
-                                    Text(localizer.t.giteaDefault)
-                                        .font(.system(size: 10, weight: .semibold))
-                                        .foregroundStyle(giteaColor)
-                                        .padding(.horizontal, 6)
-                                        .padding(.vertical, 2)
-                                        .background(giteaColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                                    Tag(localizer.t.giteaDefault, color: giteaColor)
                                 }
                             }
 
@@ -696,7 +671,7 @@ struct GiteaRepoDetail: View {
                     }
                 }
             }
-            .glassCard()
+            .panelSurface()
         }
     }
 
@@ -723,12 +698,7 @@ struct GiteaRepoDetail: View {
                         Spacer()
 
                         if branch.name == repo?.default_branch {
-                            Text(localizer.t.giteaDefault)
-                                .font(.caption2.bold())
-                                .foregroundStyle(giteaColor)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(giteaColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                            Tag(localizer.t.giteaDefault, color: giteaColor)
                         }
                     }
                 }
@@ -750,7 +720,7 @@ struct GiteaRepoDetail: View {
     private func emptyState(icon: String, text: String) -> some View {
         VStack(spacing: 10) {
             Image(systemName: icon)
-                .font(.system(size: 32))
+                .font(.title.monospacedDigit())
                 .foregroundStyle(AppTheme.textMuted)
             Text(text)
                 .font(.subheadline)

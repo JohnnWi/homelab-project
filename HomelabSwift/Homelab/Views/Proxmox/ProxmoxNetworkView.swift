@@ -62,7 +62,7 @@ struct ProxmoxNetworkView: View {
                     infoRow(label: "\(localizer.t.proxmoxDns) 3", value: dns3)
                 }
             }
-            .glassCard()
+            .panelSurface()
         }
     }
 
@@ -88,7 +88,7 @@ struct ProxmoxNetworkView: View {
                     .padding(.vertical, 30)
                     Spacer()
                 }
-                .glassCard()
+                .panelSurface()
             } else {
                 ForEach(sortedNetworks) { net in
                     interfaceCard(net)
@@ -111,33 +111,24 @@ struct ProxmoxNetworkView: View {
         VStack(alignment: .leading, spacing: 10) {
             // Header
             HStack(spacing: 10) {
-                Image(systemName: net.typeIcon)
-                    .font(.subheadline)
-                    .foregroundStyle(net.isActive ? proxmoxColor : AppTheme.textMuted)
-                    .frame(width: 30, height: 30)
-                    .background((net.isActive ? proxmoxColor : AppTheme.textMuted).opacity(0.1), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                IconTile(icon: net.typeIcon, tint: net.isActive ? proxmoxColor : AppTheme.textMuted, size: 30)
 
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         Text(net.iface)
-                            .font(.subheadline.bold())
+                            .font(.subheadline.weight(.semibold))
                         if let type = net.type {
-                            Text(type)
-                                .font(.system(size: 9, weight: .bold))
-                                .foregroundStyle(proxmoxColor)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 2)
-                                .background(proxmoxColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                            Tag(type, color: proxmoxColor)
                         }
                     }
 
                     HStack(spacing: 4) {
                         Circle()
-                            .fill(net.isActive ? AppTheme.running : AppTheme.stopped)
+                            .fill(net.isActive ? AppTheme.running : AppTheme.danger)
                             .frame(width: 5, height: 5)
                         Text(net.isActive ? localizer.t.proxmoxActive : localizer.t.proxmoxInactive)
                             .font(.caption2)
-                            .foregroundStyle(net.isActive ? AppTheme.running : AppTheme.stopped)
+                            .foregroundStyle(net.isActive ? AppTheme.running : AppTheme.danger)
 
                         if net.isAutostart {
                             Text("•")
@@ -153,11 +144,11 @@ struct ProxmoxNetworkView: View {
 
                 if let method = net.method {
                     Text(method.uppercased())
-                        .font(.system(size: 9, weight: .bold, design: .monospaced))
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .font(.caption2.weight(.semibold).monospaced())
+                        .foregroundStyle(AppTheme.textMuted)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 3)
-                        .background(AppTheme.textMuted.opacity(0.08), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                        .background(AppTheme.surfaceHigh, in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
                 }
             }
 
@@ -179,7 +170,7 @@ struct ProxmoxNetworkView: View {
                     }
                 }
                 .padding(8)
-                .background(AppTheme.textMuted.opacity(0.05), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .background(AppTheme.surfaceHigh, in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
             }
 
             // IPv6
@@ -191,7 +182,7 @@ struct ProxmoxNetworkView: View {
                     }
                 }
                 .padding(8)
-                .background(AppTheme.textMuted.opacity(0.05), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .background(AppTheme.surfaceHigh, in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
             }
 
             // Bridge/Bond info
@@ -211,8 +202,8 @@ struct ProxmoxNetworkView: View {
                     .padding(.top, 2)
             }
         }
-        .padding(12)
-        .glassCard()
+        .padding(AppTheme.innerPadding)
+        .panelSurface()
     }
 
     // MARK: - Helpers
@@ -221,11 +212,11 @@ struct ProxmoxNetworkView: View {
         HStack {
             Text(label)
                 .font(.subheadline)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
             Spacer()
             Text(value)
                 .font(.subheadline.weight(.medium))
-                .foregroundStyle(.primary)
+                .foregroundStyle(AppTheme.text)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -234,12 +225,12 @@ struct ProxmoxNetworkView: View {
     private func miniRow(label: String, value: String) -> some View {
         HStack {
             Text(label)
-                .font(.caption2.bold())
+                .font(.caption2.weight(.semibold))
                 .foregroundStyle(AppTheme.textMuted)
                 .frame(width: 80, alignment: .leading)
             Text(value)
-                .font(.system(size: 11, weight: .medium, design: .monospaced))
-                .foregroundStyle(.primary)
+                .font(.caption2.weight(.medium).monospaced())
+                .foregroundStyle(AppTheme.text)
                 .lineLimit(1)
             Spacer()
         }

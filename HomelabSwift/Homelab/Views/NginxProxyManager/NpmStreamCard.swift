@@ -24,18 +24,13 @@ struct NpmStreamCard: View {
                         .frame(width: 10, height: 10)
 
                     Text(":\(stream.incomingPort)")
-                        .font(.body.bold())
+                        .font(.body.weight(.semibold))
                         .lineLimit(1)
                 }
 
                 Spacer()
 
-                Text(statusLabel)
-                    .font(.caption2.bold())
-                    .foregroundStyle(statusColor)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(statusColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                Tag(statusLabel, color: statusColor)
             }
 
             HStack(spacing: 6) {
@@ -58,16 +53,11 @@ struct NpmStreamCard: View {
             }
             .padding(.top, 8)
         }
-        .padding(14)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func protocolChip(text: String) -> some View {
-        Text(text)
-            .font(.caption2.weight(.semibold))
-            .foregroundStyle(npmColor)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(npmColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        Tag(text, color: npmColor)
     }
 }

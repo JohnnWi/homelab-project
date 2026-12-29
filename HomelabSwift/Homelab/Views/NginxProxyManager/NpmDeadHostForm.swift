@@ -22,7 +22,7 @@ struct NpmDeadHostForm: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            HomelabForm {
                 Section(localizer.t.npmDomainNames) {
                     HStack {
                         TextField(localizer.t.npmDomainNamesHint, text: $newDomain)
@@ -85,7 +85,7 @@ struct NpmDeadHostForm: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .background(npmColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .background(npmColor.opacity(0.1), in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
         .foregroundStyle(npmColor)
     }
 

@@ -54,9 +54,9 @@ struct CraftyDashboard: View {
             serviceType: .craftyController,
             instanceId: selectedInstanceId,
             state: state,
+            onSelectInstance: selectInstance,
             onRefresh: fetchDashboard
         ) {
-            instancePicker
 
             if let dashboard {
                 overviewSection(dashboard)
@@ -64,10 +64,10 @@ struct CraftyDashboard: View {
                 if dashboard.rows.isEmpty {
                     Text(localizer.t.craftyNoServers)
                         .font(.subheadline)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(16)
-                        .glassCard()
+                        .padding(AppTheme.padding)
+                        .panelSurface()
                 } else {
                     ForEach(dashboard.rows) { row in
                         serverCard(row)
@@ -96,49 +96,14 @@ struct CraftyDashboard: View {
         }
     }
 
-    private var instancePicker: some View {
-        let instances = servicesStore.instances(for: .craftyController)
-        return Group {
-            if instances.count > 1 {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(localizer.t.dashboardInstances)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-                        .textCase(.uppercase)
-
-                    ForEach(instances) { instance in
-                        Button {
-                            HapticManager.light()
-                            selectedInstanceId = instance.id
-                            servicesStore.setPreferredInstance(id: instance.id, for: .craftyController)
-                            dashboard = nil
-                        } label: {
-                            HStack(spacing: 10) {
-                                Circle()
-                                    .fill(instance.id == selectedInstanceId ? craftyColor : AppTheme.textMuted.opacity(0.4))
-                                    .frame(width: 10, height: 10)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(instance.displayLabel)
-                                        .font(.subheadline.weight(.semibold))
-                                    Text(instance.url)
-                                        .font(.caption)
-                                        .foregroundStyle(AppTheme.textMuted)
-                                        .lineLimit(1)
-                                }
-                                Spacer()
-                            }
-                            .padding(14)
-                            .glassCard(tint: instance.id == selectedInstanceId ? craftyColor.opacity(0.1) : nil)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
+    private func selectInstance(_ id: UUID) {
+        selectedInstanceId = id
+        servicesStore.setPreferredInstance(id: id, for: .craftyController)
+        dashboard = nil
     }
 
     private func overviewSection(_ dashboard: CraftyDashboardData) -> some View {
-        LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.gridSpacing) {
+        LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
             metricCard(
                 title: localizer.t.craftyRunningServers,
                 value: "\(dashboard.runningServers)/\(dashboard.rows.count)",
@@ -159,14 +124,14 @@ struct CraftyDashboard: View {
             Image(systemName: icon)
                 .foregroundStyle(tint)
             Text(value)
-                .font(.system(size: 30, weight: .bold))
+                .font(.title2.weight(.semibold).monospacedDigit())
             Text(title)
                 .font(.caption)
                 .foregroundStyle(AppTheme.textMuted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .glassCard(tint: tint.opacity(0.08))
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func serverCard(_ row: CraftyServerRow) -> some View {
@@ -186,12 +151,7 @@ struct CraftyDashboard: View {
                         .foregroundStyle(AppTheme.textMuted)
                 }
                 Spacer()
-                Text(statusText(for: stats))
-                    .font(.caption.bold())
-                    .foregroundStyle(accent)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(accent.opacity(0.12), in: Capsule())
+                Tag(statusText(for: stats), color: accent)
 
                 if isActionRunning {
                     ProgressView()
@@ -200,7 +160,7 @@ struct CraftyDashboard: View {
                 }
             }
 
-            LazyVGrid(columns: twoColumnGrid, spacing: 12) {
+            LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
                 detailPill(title: localizer.t.craftyPlayers, value: "\(stats?.online ?? 0)/\(stats?.max ?? 0)", icon: "person.2.fill")
                 detailPill(title: localizer.t.craftyCPU, value: stats?.cpu.map { String(format: "%.1f%%", $0) } ?? "N/A", icon: "speedometer")
                 detailPill(title: localizer.t.craftyMemory, value: stats?.mem ?? "N/A", icon: "memorychip")
@@ -213,7 +173,7 @@ struct CraftyDashboard: View {
                     .foregroundStyle(AppTheme.textMuted)
             }
 
-            LazyVGrid(columns: actionGrid, spacing: 8) {
+            LazyVGrid(columns: actionGrid, spacing: AppTheme.tileSpacing) {
                 actionButton(title: localizer.t.actionStart, icon: "play.fill", enabled: actionsEnabled && stats?.running != true, primary: true) {
                     await performAction(.start, serverId: row.server.serverID)
                 }
@@ -240,8 +200,8 @@ struct CraftyDashboard: View {
                 }
             }
         }
-        .padding(16)
-        .glassCard(tint: accent.opacity(0.06))
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func detailPill(title: String, value: String, icon: String) -> some View {
@@ -249,14 +209,14 @@ struct CraftyDashboard: View {
             Image(systemName: icon)
                 .foregroundStyle(craftyColor)
             Text(value)
-                .font(.subheadline.weight(.bold))
+                .font(.subheadline.weight(.semibold))
             Text(title)
                 .font(.caption)
                 .foregroundStyle(AppTheme.textMuted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(AppTheme.surface.opacity(0.7), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous))
     }
 
     private func actionButton(
@@ -273,7 +233,7 @@ struct CraftyDashboard: View {
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: icon)
-                    .font(.caption.weight(.bold))
+                    .font(.caption.weight(.semibold))
                 Text(title)
                     .font(.subheadline.weight(.semibold))
                     .multilineTextAlignment(.center)
@@ -285,7 +245,7 @@ struct CraftyDashboard: View {
             .padding(.vertical, 10)
             .background(
                 (destructive ? AppTheme.danger : craftyColor).opacity(enabled ? (primary ? 0.18 : 0.14) : 0.06),
-                in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
             )
         }
         .foregroundStyle(enabled ? (destructive ? AppTheme.danger : craftyColor) : AppTheme.textMuted)
@@ -340,7 +300,7 @@ struct CraftyDashboard: View {
                 rows.append(contentsOf: chunkRows)
             }
 
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+            withAnimation(AppTheme.motion) {
                 dashboard = CraftyDashboardData(rows: rows.sorted { $0.server.serverName < $1.server.serverName })
                 state = .loaded(())
             }
@@ -428,7 +388,7 @@ private struct CraftyLogsSheet: View {
                     VStack(spacing: 16) {
                         ProgressView()
                         Text(localizer.t.loading)
-                            .foregroundStyle(AppTheme.textSecondary)
+                            .foregroundStyle(AppTheme.textMuted)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 case .error(let apiError):
@@ -441,7 +401,7 @@ private struct CraftyLogsSheet: View {
                             if logs.isEmpty {
                                 Text(localizer.t.detailNoLogs)
                                     .font(.subheadline)
-                                    .foregroundStyle(AppTheme.textSecondary)
+                                    .foregroundStyle(AppTheme.textMuted)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             } else {
                                 ForEach(Array(logs.enumerated()), id: \.offset) { _, line in
@@ -518,13 +478,13 @@ private struct CraftyCommandSheet: View {
             VStack(alignment: .leading, spacing: 16) {
                 Text(localizer.t.craftyCommandHint)
                     .font(.subheadline)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
 
                 TextEditor(text: $commandText)
                     .font(.system(.body, design: .monospaced))
                     .frame(minHeight: 140)
                     .padding(12)
-                    .background(AppTheme.surface.opacity(0.75), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous))
                     .overlay(alignment: .topLeading) {
                         if commandText.isEmpty {
                             Text(localizer.t.craftyCommandPlaceholder)
@@ -558,7 +518,7 @@ private struct CraftyCommandSheet: View {
                         Spacer()
                     }
                     .padding(.vertical, 12)
-                    .background(craftyCommandButtonColor, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(craftyCommandButtonColor, in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous))
                     .foregroundStyle(.white)
                 }
                 .disabled(isSending || commandText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)

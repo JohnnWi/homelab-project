@@ -88,9 +88,9 @@ struct GiteaDashboard: View {
             serviceType: .gitea,
             instanceId: selectedInstanceId,
             state: state,
+            onSelectInstance: selectInstance,
             onRefresh: { await fetchAll(force: true) }
         ) {
-            instancePicker
 
             if let user {
                 userCard(user)
@@ -113,49 +113,15 @@ struct GiteaDashboard: View {
         .task(id: selectedInstanceId) { await loadAndRefreshIfNeeded() }
     }
 
-    private var instancePicker: some View {
-        let instances = servicesStore.instances(for: .gitea)
-        return Group {
-            if instances.count > 1 {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(localizer.t.dashboardInstances.sentenceCased())
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-
-                    ForEach(instances) { instance in
-                        Button {
-                            HapticManager.light()
-                            selectedInstanceId = instance.id
-                            servicesStore.setPreferredInstance(id: instance.id, for: .gitea)
-                            user = nil
-                            repos = []
-                            orgs = []
-                            heatmap = []
-                            totalBranches = 0
-                            hasRestoredCache = false
-                        } label: {
-                            HStack(spacing: 10) {
-                                Circle()
-                                    .fill(instance.id == selectedInstanceId ? giteaColor : AppTheme.textMuted.opacity(0.4))
-                                    .frame(width: 10, height: 10)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(instance.displayLabel)
-                                        .font(.subheadline.weight(.semibold))
-                                    Text(instance.url)
-                                        .font(.caption)
-                                        .foregroundStyle(AppTheme.textMuted)
-                                        .lineLimit(1)
-                                }
-                                Spacer()
-                            }
-                            .padding(14)
-                            .glassCard(tint: instance.id == selectedInstanceId ? giteaColor.opacity(0.1) : nil)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
+    private func selectInstance(_ id: UUID) {
+        selectedInstanceId = id
+        servicesStore.setPreferredInstance(id: id, for: .gitea)
+        user = nil
+        repos = []
+        orgs = []
+        heatmap = []
+        totalBranches = 0
+        hasRestoredCache = false
     }
 
     // MARK: - User Card
@@ -163,19 +129,15 @@ struct GiteaDashboard: View {
     private func userCard(_ user: GiteaUser) -> some View {
         VStack(spacing: 14) {
             HStack(spacing: 14) {
-                Image(systemName: "person.fill")
-                    .font(.title2)
-                    .foregroundStyle(giteaColor)
-                    .frame(width: 52, height: 52)
-                    .background(giteaColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                IconTile(icon: "person.fill", tint: giteaColor, size: 52)
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(user.full_name.isEmpty ? user.login : user.full_name)
-                        .font(.title3.bold())
+                        .font(.title3.weight(.semibold).monospacedDigit())
                     Text("@\(user.login)")
                         .font(.subheadline)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                 }
 
                 Spacer()
@@ -189,8 +151,8 @@ struct GiteaDashboard: View {
                 MiniStatInline(icon: "arrow.triangle.branch", iconColor: AppTheme.info, value: "\(totalBranches)", label: localizer.t.giteaBranches)
             }
         }
-        .padding(18)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     // MARK: - Heatmap
@@ -201,7 +163,7 @@ struct GiteaDashboard: View {
 
         return VStack(alignment: .leading, spacing: 12) {
             Text(localizer.t.giteaContributions.sentenceCased())
-                .font(.caption.bold())
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(AppTheme.textMuted)
 
             VStack(spacing: 12) {
@@ -219,7 +181,7 @@ struct GiteaDashboard: View {
                                 ForEach(Array(grid.enumerated()), id: \.offset) { _, week in
                                     VStack(spacing: cellSpacing) {
                                         ForEach(Array(week.enumerated()), id: \.offset) { _, day in
-                                            RoundedRectangle(cornerRadius: 2)
+                                            RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
                                                 .fill(colors[day.level])
                                                 .frame(width: cellSize, height: cellSize)
                                         }
@@ -234,13 +196,13 @@ struct GiteaDashboard: View {
                         VStack(spacing: 4) {
                             Text(localizer.t.giteaLessActive)
                             ForEach(Array(colors.enumerated()), id: \.offset) { _, color in
-                                RoundedRectangle(cornerRadius: 2)
+                                RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
                                     .fill(color)
                                     .frame(width: 12, height: 12)
                             }
                             Text(localizer.t.giteaMoreActive)
                         }
-                        .font(.system(size: 10))
+                        .font(.caption2)
                         .foregroundStyle(AppTheme.textMuted)
                         .frame(width: legendWidth)
                     }
@@ -248,8 +210,8 @@ struct GiteaDashboard: View {
                 .frame(height: gridHeight)
                 .padding(.top, -4)
             }
-            .padding(16)
-            .glassCard()
+            .padding(AppTheme.padding)
+            .panelSurface()
         }
     }
 
@@ -258,7 +220,7 @@ struct GiteaDashboard: View {
     private var orgsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(localizer.t.giteaOrgs.sentenceCased())
-                .font(.caption.bold())
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(AppTheme.textMuted)
 
             ScrollView(.horizontal, showsIndicators: false) {
@@ -270,11 +232,11 @@ struct GiteaDashboard: View {
                                 .foregroundStyle(giteaColor)
                                 .accessibilityHidden(true)
                             Text(org.username)
-                                .font(.subheadline.bold())
+                                .font(.subheadline.weight(.semibold))
                         }
                         .padding(.horizontal, 14)
                         .padding(.vertical, 10)
-                        .glassCard()
+                        .panelSurface()
                     }
                 }
             }
@@ -287,7 +249,7 @@ struct GiteaDashboard: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("\(localizer.t.giteaRepos) (\(repos.count))".sentenceCased())
-                    .font(.caption.bold())
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(AppTheme.textMuted)
 
                 Spacer()
@@ -301,12 +263,12 @@ struct GiteaDashboard: View {
                             .font(.caption2)
                             .accessibilityHidden(true)
                         Text(sortOrder == .recent ? localizer.t.giteaSortRecent : localizer.t.giteaSortAlpha)
-                            .font(.caption2.bold())
+                            .font(.caption2.weight(.semibold))
                     }
                     .foregroundStyle(AppTheme.textMuted)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
-                    .background(.gray.opacity(0.1), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .background(AppTheme.surfaceHigh, in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
                 }
             }
 
@@ -318,7 +280,7 @@ struct GiteaDashboard: View {
                         .accessibilityHidden(true)
                     Text(localizer.t.giteaNoRepos)
                         .font(.subheadline)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.top, 40)
@@ -524,17 +486,17 @@ private struct MiniStatInline: View {
                 .foregroundStyle(iconColor)
                 .accessibilityHidden(true)
             Text(value)
-                .font(.title3.bold())
+                .font(.title3.weight(.semibold).monospacedDigit())
             Text(label.sentenceCased())
                 .font(.caption2.weight(.medium))
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 10)
         .padding(.horizontal, 6)
-        .glassCard(cornerRadius: 14, tint: iconColor.opacity(0.12))
+        .panelSurface(cornerRadius: AppTheme.smallRadius)
     }
 }
 
@@ -554,7 +516,7 @@ private struct RepoCard: View {
                         .foregroundStyle(repo.isPrivate ? AppTheme.warning : AppTheme.textMuted)
                         .accessibilityHidden(true)
                     Text(repo.name)
-                        .font(.subheadline.bold())
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(giteaColor)
                         .lineLimit(1)
                 }
@@ -565,16 +527,16 @@ private struct RepoCard: View {
                     if repo.fork {
                         HStack(spacing: 3) {
                             Image(systemName: "tuningfork")
-                                .font(.system(size: 10))
+                                .font(.caption2)
                                 .foregroundStyle(AppTheme.textMuted)
                                 .accessibilityHidden(true)
                             Text(t.giteaFork)
-                                .font(.system(size: 10, weight: .semibold))
+                                .font(.caption2.weight(.semibold))
                                 .foregroundStyle(AppTheme.textMuted)
                         }
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
-                        .background(.gray.opacity(0.1), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .background(AppTheme.surfaceHigh, in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
                     }
                     Image(systemName: "chevron.right")
                         .font(.caption2)
@@ -587,7 +549,7 @@ private struct RepoCard: View {
             if let description = repo.description, !description.isEmpty {
                 Text(description)
                     .font(.caption)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                     .lineLimit(2)
                     .padding(.bottom, 4)
             }
@@ -601,12 +563,12 @@ private struct RepoCard: View {
                             .frame(width: 8, height: 8)
                         Text(language)
                             .font(.caption2.weight(.medium))
-                            .foregroundStyle(AppTheme.textSecondary)
+                            .foregroundStyle(AppTheme.textMuted)
                     }
                 }
                 HStack(spacing: 3) {
                     Image(systemName: "star")
-                        .font(.system(size: 12))
+                        .font(.caption)
                         .foregroundStyle(AppTheme.warning)
                         .accessibilityHidden(true)
                     Text("\(repo.stars_count)")
@@ -615,7 +577,7 @@ private struct RepoCard: View {
                 }
                 HStack(spacing: 3) {
                     Image(systemName: "tuningfork")
-                        .font(.system(size: 12))
+                        .font(.caption)
                         .foregroundStyle(AppTheme.textMuted)
                         .accessibilityHidden(true)
                     Text("\(repo.forks_count)")
@@ -628,8 +590,8 @@ private struct RepoCard: View {
                     .foregroundStyle(AppTheme.textMuted)
             }
         }
-        .padding(16)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 }
 

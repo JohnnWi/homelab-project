@@ -3,7 +3,7 @@ import SwiftUI
 struct PressableCardButtonStyle: ButtonStyle {
     var scale: CGFloat = 0.985
     var opacity: Double = 0.94
-    var animation: Animation = .spring(response: 0.3, dampingFraction: 0.85)
+    var animation: Animation = AppTheme.motion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -18,12 +18,7 @@ struct FlexibleTagRow: View {
 
     var body: some View {
         FlexibleView(data: tags, spacing: 8, alignment: .leading) { tag in
-            Text(tag)
-                .font(.caption2.bold())
-                .foregroundStyle(AppTheme.textSecondary)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .modifier(GlassEffectModifier(cornerRadius: AppTheme.pillRadius, tint: nil, interactive: false))
+            Tag(tag)
         }
     }
 }

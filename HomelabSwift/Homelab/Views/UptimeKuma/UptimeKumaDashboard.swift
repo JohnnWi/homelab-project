@@ -23,9 +23,9 @@ struct UptimeKumaDashboard: View {
             serviceType: .uptimeKuma,
             instanceId: selectedInstanceId,
             state: state,
+            onSelectInstance: selectInstance,
             onRefresh: { await fetchDashboard(showLoading: false) }
         ) {
-            instancePicker
             overviewCard
             statusCard
             monitorsSection
@@ -48,45 +48,9 @@ struct UptimeKumaDashboard: View {
         }
     }
 
-    private var instancePicker: some View {
-        let instances = servicesStore.instances(for: .uptimeKuma)
-        return Group {
-            if instances.count > 1 {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(localizer.t.dashboardInstances)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-                        .textCase(.uppercase)
-
-                    ForEach(instances) { instance in
-                        Button {
-                            HapticManager.light()
-                            selectedInstanceId = instance.id
-                            servicesStore.setPreferredInstance(id: instance.id, for: .uptimeKuma)
-                        } label: {
-                            HStack(spacing: 10) {
-                                Circle()
-                                    .fill(instance.id == selectedInstanceId ? kumaColor : AppTheme.textMuted.opacity(0.4))
-                                    .frame(width: 10, height: 10)
-
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(instance.displayLabel)
-                                        .font(.subheadline.weight(.semibold))
-                                    Text(instance.url)
-                                        .font(.caption)
-                                        .foregroundStyle(AppTheme.textMuted)
-                                        .lineLimit(1)
-                                }
-                                Spacer()
-                            }
-                            .padding(14)
-                            .glassCard(tint: instance.id == selectedInstanceId ? kumaColor.opacity(0.1) : nil)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
+    private func selectInstance(_ id: UUID) {
+        selectedInstanceId = id
+        servicesStore.setPreferredInstance(id: id, for: .uptimeKuma)
     }
 
     private var overviewCard: some View {
@@ -99,15 +63,15 @@ struct UptimeKumaDashboard: View {
                     .padding(6)
                     .background(
                         kumaColor.opacity(colorScheme == .dark ? 0.18 : 0.12),
-                        in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous)
                     )
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(localizer.t.uptimeKumaMonitors)
                         .font(.subheadline)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                     Text("\(data?.up ?? 0) / \(data?.total ?? 0)")
-                        .font(.system(size: 32, weight: .bold))
+                        .font(.title.weight(.semibold).monospacedDigit())
                         .contentTransition(.numericText())
                     Text(percent.formatted(.percent.precision(.fractionLength(0))))
                         .font(.caption)
@@ -124,7 +88,7 @@ struct UptimeKumaDashboard: View {
                         .stroke(kumaColor, style: StrokeStyle(lineWidth: 8, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                     Text(percent.formatted(.percent.precision(.fractionLength(0))))
-                        .font(.caption.bold())
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(kumaColor)
                 }
                 .frame(width: 62, height: 62)
@@ -136,8 +100,8 @@ struct UptimeKumaDashboard: View {
                 metricCell(title: localizer.t.uptimeKumaAvgLatency, value: latencyText(data?.averageResponseTimeMs), tint: AppTheme.info)
             }
         }
-        .padding(18)
-        .glassCard(tint: kumaColor.opacity(colorScheme == .dark ? 0.1 : 0.055))
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private var statusCard: some View {
@@ -154,13 +118,11 @@ struct UptimeKumaDashboard: View {
         return VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Label(localizer.t.uptimeKumaMonitors, systemImage: "waveform.path.ecg")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
-                    .textCase(.uppercase)
+                    .sectionLabel()
                 Spacer()
                 if let expiring = data?.expiringCertificates, expiring > 0 {
                     Label("\(expiring)", systemImage: "lock.trianglebadge.exclamationmark")
-                        .font(.caption.bold())
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(AppTheme.warning)
                         .accessibilityLabel(localizer.t.uptimeKumaCertExpiring)
                 }
@@ -170,8 +132,8 @@ struct UptimeKumaDashboard: View {
                 statusRow(title: row.0, count: row.1, total: total, tint: row.2)
             }
         }
-        .padding(16)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private var monitorsSection: some View {
@@ -179,18 +141,16 @@ struct UptimeKumaDashboard: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Label(localizer.t.uptimeKumaMonitors, systemImage: "checkmark.seal.fill")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
-                    .textCase(.uppercase)
+                    .sectionLabel()
                 Spacer()
                 Text("\(monitors.count)")
-                    .font(.caption.bold())
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(kumaColor)
             }
 
             if monitors.isEmpty {
                 emptyState(title: localizer.t.uptimeKumaNoMonitors, icon: "heart.slash")
-                    .glassCard()
+                    .panelSurface()
             } else {
                 ForEach(monitors) { monitor in
                     monitorCard(monitor)
@@ -202,7 +162,7 @@ struct UptimeKumaDashboard: View {
     private func metricCell(title: String, value: String, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(value)
-                .font(.title3.bold())
+                .font(.title3.weight(.semibold).monospacedDigit())
                 .foregroundStyle(tint)
                 .contentTransition(.numericText())
                 .lineLimit(1)
@@ -222,12 +182,12 @@ struct UptimeKumaDashboard: View {
             HStack {
                 Text(title)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
                 Spacer()
                 Text("\(count)")
-                    .font(.subheadline.bold())
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(tint)
             }
 
@@ -248,11 +208,7 @@ struct UptimeKumaDashboard: View {
         let tint = color(for: monitor.state)
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 12) {
-                Image(systemName: icon(for: monitor.state))
-                    .font(.headline)
-                    .foregroundStyle(tint)
-                    .frame(width: 34, height: 34)
-                    .background(tint.opacity(0.13), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                IconTile(icon: icon(for: monitor.state), tint: tint, size: 34)
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(monitor.name)
@@ -285,25 +241,18 @@ struct UptimeKumaDashboard: View {
                 )
             }
         }
-        .padding(15)
-        .glassCard(tint: tint.opacity(colorScheme == .dark ? 0.06 : 0.035))
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func statusPill(text: String, tint: Color) -> some View {
-        Text(text)
-            .font(.caption2.bold())
-            .foregroundStyle(tint)
-            .lineLimit(1)
-            .minimumScaleFactor(0.72)
-            .padding(.horizontal, 9)
-            .padding(.vertical, 6)
-            .background(tint.opacity(colorScheme == .dark ? 0.18 : 0.12), in: Capsule())
+        Tag(text, color: tint)
     }
 
     private func compactInfo(title: String, value: String, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(value)
-                .font(.caption.bold())
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(tint)
                 .lineLimit(1)
                 .minimumScaleFactor(0.72)
@@ -323,7 +272,7 @@ struct UptimeKumaDashboard: View {
                 .foregroundStyle(AppTheme.textMuted)
             Text(title)
                 .font(.subheadline.weight(.medium))
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)

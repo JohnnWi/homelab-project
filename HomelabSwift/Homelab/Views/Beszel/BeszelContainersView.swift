@@ -63,7 +63,7 @@ struct BeszelContainersView: View {
                 if filteredRecords.isEmpty {
                     Text(localizer.t.beszelNoContainers)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppTheme.textMuted)
                         .padding(.horizontal)
                 } else {
                     VStack(spacing: 0) {
@@ -84,7 +84,7 @@ struct BeszelContainersView: View {
                         }
                     }
                     .padding(.vertical, 8)
-                    .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous))
                 }
             }
             .padding(AppTheme.padding)
@@ -105,19 +105,19 @@ struct BeszelContainersView: View {
                     Menu {
                         Toggle(isOn: Binding(
                             get: { showCpuChart },
-                            set: { val in withAnimation(.easeInOut(duration: 0.25)) { showCpuChart = val } }
+                            set: { val in withAnimation(AppTheme.motion) { showCpuChart = val } }
                         )) {
                             Label(localizer.t.beszelCpu, systemImage: "cpu")
                         }
                         Toggle(isOn: Binding(
                             get: { showMemoryChart },
-                            set: { val in withAnimation(.easeInOut(duration: 0.25)) { showMemoryChart = val } }
+                            set: { val in withAnimation(AppTheme.motion) { showMemoryChart = val } }
                         )) {
                             Label(localizer.t.beszelMemory, systemImage: "memorychip")
                         }
                         Toggle(isOn: Binding(
                             get: { showNetworkChart },
-                            set: { val in withAnimation(.easeInOut(duration: 0.25)) { showNetworkChart = val } }
+                            set: { val in withAnimation(AppTheme.motion) { showNetworkChart = val } }
                         )) {
                             Label(localizer.t.beszelNetwork, systemImage: "network")
                         }
@@ -355,7 +355,7 @@ private struct ContainerMetricChart: View {
             if points.isEmpty {
                 Text("—")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppTheme.textMuted)
                     .frame(maxWidth: .infinity, minHeight: 120, alignment: .center)
             } else {
                 stackedChart
@@ -363,7 +363,7 @@ private struct ContainerMetricChart: View {
         }
         .padding(16)
         .contentShape(Rectangle())
-        .glassCard()
+        .panelSurface()
     }
 
     private var stackedChart: some View {
@@ -386,7 +386,7 @@ private struct ContainerMetricChart: View {
                 AxisGridLine()
                 AxisValueLabel {
                     if let v = value.as(Double.self) {
-                        Text(formatY(v)).font(.system(size: 9))
+                        Text(formatY(v)).font(.caption2)
                     }
                 }
             }
@@ -490,7 +490,7 @@ private struct StackedChartDetailSheet: View {
                 AxisGridLine()
                 AxisValueLabel {
                     if let v = value.as(Double.self) {
-                        Text(formatValue(v)).font(.system(size: 9))
+                        Text(formatValue(v)).font(.caption2)
                     }
                 }
             }
@@ -541,7 +541,7 @@ private struct StackedChartDetailSheet: View {
         .drawingGroup()
         .padding(.top, 4)
         .frame(height: 280)
-        .glassCard()
+        .panelSurface()
     }
 
     private var valuesSection: some View {
@@ -554,7 +554,7 @@ private struct StackedChartDetailSheet: View {
                 HStack {
                     Text(d.formatted(.dateTime.month(.abbreviated).day().hour().minute()))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppTheme.textMuted)
                     Spacer()
                 }
                 .padding(.horizontal, 16)
@@ -566,7 +566,7 @@ private struct StackedChartDetailSheet: View {
                     .font(.subheadline.weight(.semibold))
                 Spacer()
                 Text(formatValue(total))
-                    .font(.subheadline.weight(.bold))
+                    .font(.subheadline.weight(.semibold))
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
@@ -584,7 +584,7 @@ private struct StackedChartDetailSheet: View {
                     Spacer()
                     Text(formatValue(vals[name] ?? 0))
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppTheme.textMuted)
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
@@ -595,7 +595,7 @@ private struct StackedChartDetailSheet: View {
             }
         }
         .padding(.vertical, 8)
-        .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous))
     }
 }
 
@@ -618,7 +618,7 @@ private func generateGradients(for names: [String]) -> [LinearGradient] {
 }
 
 private func containerColor(for name: String, in names: [String]) -> Color {
-    guard let index = names.firstIndex(of: name) else { return .gray }
+    guard let index = names.firstIndex(of: name) else { return AppTheme.unknown }
     let colors = generateColors(count: names.count)
     return colors[index]
 }
@@ -629,11 +629,7 @@ private struct BeszelContainerRow: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
-            Image(systemName: "shippingbox")
-                .font(.caption)
-                .foregroundStyle(Color(hex: "#0EA5E9"))
-                .frame(width: 28, height: 28)
-                .background(Color(hex: "#0EA5E9").opacity(0.08), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            IconTile(icon: "shippingbox", tint: Color(hex: "#0EA5E9"), size: 28)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(container.name)
@@ -648,12 +644,12 @@ private struct BeszelContainerRow: View {
                     }
                 }
                 .font(.caption2)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
 
                 if let image = container.image, !image.isEmpty {
                     Label(image, systemImage: "shippingbox")
                         .font(.caption2)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
@@ -673,7 +669,7 @@ private struct BeszelContainerRow: View {
                 if let status = container.status, !status.isEmpty {
                     Text(status)
                         .font(.caption2)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                 }
             }
 
@@ -686,7 +682,7 @@ private struct BeszelContainerRow: View {
     private func metricLabel(systemImage: String, value: String) -> some View {
         HStack(spacing: 4) {
             Image(systemName: systemImage)
-                .font(.system(size: 10))
+                .font(.caption2)
             Text(value)
         }
     }
@@ -705,7 +701,7 @@ private struct BeszelContainerRow: View {
         case .none: return AppTheme.textMuted
         case .starting: return AppTheme.warning
         case .healthy: return AppTheme.running
-        case .unhealthy: return AppTheme.stopped
+        case .unhealthy: return AppTheme.danger
         }
     }
 }

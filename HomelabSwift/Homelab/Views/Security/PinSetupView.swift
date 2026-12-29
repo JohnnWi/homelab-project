@@ -32,11 +32,11 @@ struct PinSetupView: View {
                     switch step {
                     case .welcome:
                         welcomeView
-                            .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .move(edge: .leading).combined(with: .opacity)))
+                            .transition(.asymmetric(insertion: .opacity, removal: .opacity))
 
                     case .ask:
                         askView
-                            .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .move(edge: .leading).combined(with: .opacity)))
+                            .transition(.asymmetric(insertion: .opacity, removal: .opacity))
 
                     case .create:
                         PinEntryView(
@@ -50,7 +50,7 @@ struct PinSetupView: View {
                                 }
                             }
                         )
-                        .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .move(edge: .leading).combined(with: .opacity)))
+                        .transition(.asymmetric(insertion: .opacity, removal: .opacity))
 
                     case .confirm:
                         PinEntryView(
@@ -78,13 +78,13 @@ struct PinSetupView: View {
                                 }
                             }
                         )
-                        .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .move(edge: .leading).combined(with: .opacity)))
+                        .transition(.asymmetric(insertion: .opacity, removal: .opacity))
                     }
                 }
 
                 Spacer()
             }
-            .animation(.spring(response: 0.4, dampingFraction: 0.8), value: step)
+            .animation(AppTheme.motion, value: step)
         }
     }
 
@@ -105,16 +105,16 @@ struct PinSetupView: View {
                         .resizable()
                         .scaledToFit()
                         .frame(width: 140, height: 140)
-                        .clipShape(RoundedRectangle(cornerRadius: 32))
+                        .clipShape(RoundedRectangle(cornerRadius: AppTheme.sheetRadius, style: .continuous))
                         .shadow(color: palette.accent.opacity(colorScheme == .dark ? 0.36 : 0.18), radius: 25, x: 0, y: 15)
                 } else {
                     Image(systemName: "house.fill")
                         .font(.system(size: 72))
                         .foregroundStyle(palette.accent)
                         .frame(width: 140, height: 140)
-                        .background(palette.iconFill, in: RoundedRectangle(cornerRadius: 32))
+                        .background(palette.iconFill, in: RoundedRectangle(cornerRadius: AppTheme.sheetRadius, style: .continuous))
                         .overlay(
-                            RoundedRectangle(cornerRadius: 32)
+                            RoundedRectangle(cornerRadius: AppTheme.sheetRadius, style: .continuous)
                                 .stroke(palette.iconStroke, lineWidth: 1.1)
                         )
                         .shadow(color: palette.accent.opacity(colorScheme == .dark ? 0.26 : 0.12), radius: 20, x: 0, y: 12)
@@ -124,7 +124,7 @@ struct PinSetupView: View {
             VStack(spacing: 32) {
                 VStack(spacing: 16) {
                     Text(localizer.t.onboardingWelcome)
-                        .font(.system(size: 48, weight: .bold, design: .rounded))
+                        .font(.system(size: 48, weight: .bold))
                         .foregroundStyle(palette.primaryText)
 
                     Text(localizer.t.onboardingWelcomeDesc)
@@ -141,12 +141,12 @@ struct PinSetupView: View {
                     }
                 } label: {
                     Text(localizer.t.onboardingWelcomeButton)
-                        .font(.headline.bold())
+                        .font(.headline)
                         .foregroundStyle(.white)
                         .frame(width: 240)
                         .padding(.vertical, 18)
                         .background(
-                            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous)
                                 .fill(palette.accent)
                                 .shadow(color: palette.accent.opacity(colorScheme == .dark ? 0.32 : 0.16), radius: 10, y: 5)
                         )
@@ -178,7 +178,7 @@ struct PinSetupView: View {
             VStack(spacing: 32) {
                 VStack(spacing: 16) {
                     Text(localizer.t.securityTitle)
-                        .font(.system(size: 36, weight: .bold, design: .rounded))
+                        .font(.title.weight(.semibold).monospacedDigit())
                         .foregroundStyle(palette.primaryText)
 
                     Text(localizer.t.onboardingAskPin)
@@ -196,12 +196,12 @@ struct PinSetupView: View {
                         }
                     } label: {
                         Text(localizer.t.onboardingAskPinYes)
-                            .font(.headline.bold())
+                            .font(.headline)
                             .foregroundStyle(.white)
                             .frame(width: 240)
                             .padding(.vertical, 18)
                             .background(
-                                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous)
                                     .fill(palette.accent)
                                     .shadow(color: palette.accent.opacity(colorScheme == .dark ? 0.32 : 0.16), radius: 10, y: 5)
                             )
@@ -212,7 +212,7 @@ struct PinSetupView: View {
                         completeSetup()
                     } label: {
                         Text(localizer.t.onboardingAskPinNo)
-                            .font(.subheadline.bold())
+                            .font(.subheadline.weight(.semibold))
                             .foregroundStyle(palette.secondaryText)
                             .padding(.vertical, 8)
                     }

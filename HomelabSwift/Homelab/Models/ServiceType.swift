@@ -424,59 +424,74 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         }
     }
 
-    public var colors: ServiceColorSet {
+    /// Brand colours as published by each project. Screens use `colors`.
+    private var brandColor: (light: UInt32, dark: UInt32) {
         switch self {
-        case .portainer:          return ServiceColorSet(primary: Color(hex: "#13B5EA"), dark: Color(hex: "#0D8ECF"), bg: Color(hex: "#13B5EA").opacity(0.09))
-        case .pihole:             return ServiceColorSet(primary: Color(hex: "#CD2326"), dark: Color(hex: "#9B1B1E"), bg: Color(hex: "#CD2326").opacity(0.09))
-        case .adguardHome:        return ServiceColorSet(primary: Color(hex: "#68BC71"), dark: Color(hex: "#4C9A56"), bg: Color(hex: "#68BC71").opacity(0.09))
-        case .technitium:         return ServiceColorSet(primary: Color(hex: "#2D9CDB"), dark: Color(hex: "#1D74A6"), bg: Color(hex: "#2D9CDB").opacity(0.09))
-        case .beszel:             return ServiceColorSet(primary: Color(hex: "#8B5CF6"), dark: Color(hex: "#6D28D9"), bg: Color(hex: "#8B5CF6").opacity(0.09))
-        case .healthchecks:       return ServiceColorSet(primary: Color(hex: "#16A34A"), dark: Color(hex: "#15803D"), bg: Color(hex: "#16A34A").opacity(0.09))
-        case .linuxUpdate:             return ServiceColorSet(primary: Color(hex: "#14B8A6"), dark: Color(hex: "#0F766E"), bg: Color(hex: "#14B8A6").opacity(0.09))
-        case .dockhand:                return ServiceColorSet(primary: Color(hex: "#1E88E5"), dark: Color(hex: "#1565C0"), bg: Color(hex: "#1E88E5").opacity(0.09))
-        case .dockmon:                 return ServiceColorSet(primary: Color(hex: "#0EA5E9"), dark: Color(hex: "#0369A1"), bg: Color(hex: "#0EA5E9").opacity(0.09))
-        case .komodo:                  return ServiceColorSet(primary: Color(hex: "#F97316"), dark: Color(hex: "#C2410C"), bg: Color(hex: "#F97316").opacity(0.08))
-        case .maltrail:                return ServiceColorSet(primary: Color(hex: "#DC2626"), dark: Color(hex: "#991B1B"), bg: Color(hex: "#DC2626").opacity(0.08))
-        case .uptimeKuma:              return ServiceColorSet(primary: Color(hex: "#22C55E"), dark: Color(hex: "#15803D"), bg: Color(hex: "#22C55E").opacity(0.09))
-        case .craftyController:        return ServiceColorSet(primary: Color(hex: "#2E86FF"), dark: Color(hex: "#1E63C6"), bg: Color(hex: "#2E86FF").opacity(0.09))
-        case .unifiNetwork:            return ServiceColorSet(primary: Color(hex: "#006FFF"), dark: Color(hex: "#0057D8"), bg: Color(hex: "#006FFF").opacity(0.09))
-        case .gitea:              return ServiceColorSet(primary: Color(hex: "#609926"), dark: Color(hex: "#4A7A1E"), bg: Color(hex: "#609926").opacity(0.09))
-        case .nginxProxyManager:  return ServiceColorSet(primary: Color(hex: "#F15B2A"), dark: Color(hex: "#C9481F"), bg: Color(hex: "#F15B2A").opacity(0.09))
-        case .pangolin:           return ServiceColorSet(primary: Color(hex: "#FF8A3D"), dark: Color(hex: "#D96A22"), bg: Color(hex: "#FF8A3D").opacity(0.10))
-        case .patchmon:           return ServiceColorSet(primary: Color(hex: "#2563EB"), dark: Color(hex: "#1D4ED8"), bg: Color(hex: "#2563EB").opacity(0.09))
-        case .jellystat:          return ServiceColorSet(primary: Color(hex: "#C93DF6"), dark: Color(hex: "#A92ED0"), bg: Color(hex: "#C93DF6").opacity(0.11))
-        case .plex:               return ServiceColorSet(primary: Color(hex: "#E5A00D"), dark: Color(hex: "#CC8E0A"), bg: Color(hex: "#E5A00D").opacity(0.09))
-        case .radarr:             return ServiceColorSet(primary: Color(hex: "#FFC230"), dark: Color(hex: "#E5A00D"), bg: Color(hex: "#FFC230").opacity(0.09))
-        case .sonarr:             return ServiceColorSet(primary: Color(hex: "#89C5CF"), dark: Color(hex: "#0084A1"), bg: Color(hex: "#89C5CF").opacity(0.09))
-        case .lidarr:             return ServiceColorSet(primary: Color(hex: "#006B3E"), dark: Color(hex: "#004B2B"), bg: Color(hex: "#006B3E").opacity(0.09))
-        case .qbittorrent:        return ServiceColorSet(primary: Color(hex: "#2C86C1"), dark: Color(hex: "#1B5D8B"), bg: Color(hex: "#2C86C1").opacity(0.09))
-        case .jellyseerr:         return ServiceColorSet(primary: Color(hex: "#6C63FF"), dark: Color(hex: "#5548CC"), bg: Color(hex: "#6C63FF").opacity(0.09))
-        case .prowlarr:           return ServiceColorSet(primary: Color(hex: "#F97316"), dark: Color(hex: "#C95712"), bg: Color(hex: "#F97316").opacity(0.09))
-        case .bazarr:             return ServiceColorSet(primary: Color(hex: "#2563EB"), dark: Color(hex: "#1D4ED8"), bg: Color(hex: "#2563EB").opacity(0.09))
-        case .gluetun:            return ServiceColorSet(primary: Color(hex: "#06B6D4"), dark: Color(hex: "#0891B2"), bg: Color(hex: "#06B6D4").opacity(0.09))
-        case .flaresolverr:       return ServiceColorSet(primary: Color(hex: "#FF4500"), dark: Color(hex: "#CC3700"), bg: Color(hex: "#FF4500").opacity(0.09))
-        case .wakapi:             return ServiceColorSet(primary: Color(hex: "#2563EB"), dark: Color(hex: "#1D4ED8"), bg: Color(hex: "#2563EB").opacity(0.09))
-        case .proxmox:            return ServiceColorSet(primary: Color(hex: "#D97706"), dark: Color(hex: "#B45309"), bg: Color(hex: "#D97706").opacity(0.06))
-        case .unraid:            return ServiceColorSet(primary: .unraidAccessibleAccent, dark: Color(hex: "#BE390B"), bg: Color(hex: "#FF6500").opacity(0.09))
-        case .truenas:            return ServiceColorSet(primary: .truenasAccessibleAccent, dark: Color(hex: "#006EA3"), bg: Color(hex: "#0095D5").opacity(0.09))
-        case .homeAssistant:      return ServiceColorSet(primary: .homeAssistantAccessibleAccent, dark: Color(hex: "#00658A"), bg: Color(hex: "#18BCF2").opacity(0.09))
-        case .immich:             return ServiceColorSet(primary: .immichAccessibleAccent, dark: Color(hex: "#36428F"), bg: Color(hex: "#4250AF").opacity(0.09))
-        case .paperless:          return ServiceColorSet(primary: .paperlessAccessibleAccent, dark: Color(hex: "#0F3A15"), bg: Color(hex: "#17541F").opacity(0.09))
-        case .jellyfin:           return ServiceColorSet(primary: .jellyfinAccessibleAccent, dark: Color(hex: "#005F7E"), bg: Color(hex: "#00A4DC").opacity(0.09))
-        case .pterodactyl:        return ServiceColorSet(primary: Color(hex: "#0E4BEF"), dark: Color(hex: "#0B38C5"), bg: Color(hex: "#0E4BEF").opacity(0.09))
-        case .calagopus:          return ServiceColorSet(primary: Color(hex: "#16A34A"), dark: Color(hex: "#15803D"), bg: Color(hex: "#16A34A").opacity(0.09))
+        case .portainer:          return (0x13B5EA, 0x13B5EA)
+        case .pihole:             return (0xCD2326, 0xCD2326)
+        case .adguardHome:        return (0x34C759, 0x34C759)
+        case .technitium:         return (0x2D9CDB, 0x2D9CDB)
+        case .beszel:             return (0x8B5CF6, 0x8B5CF6)
+        case .healthchecks:       return (0x16A34A, 0x16A34A)
+        case .linuxUpdate:        return (0x14B8A6, 0x14B8A6)
+        case .dockhand:           return (0x4A90A4, 0x4A90A4)
+        case .dockmon:            return (0x0EA5E9, 0x0EA5E9)
+        case .komodo:             return (0xC2410C, 0xF97316)
+        case .maltrail:           return (0xDC2626, 0xDC2626)
+        case .uptimeKuma:         return (0x15803D, 0x22C55E)
+        case .craftyController:   return (0x2E86FF, 0x2E86FF)
+        case .unifiNetwork:       return (0x007AFF, 0x007AFF)
+        case .gitea:              return (0x609926, 0x609926)
+        case .nginxProxyManager:  return (0xF15B2A, 0xF15B2A)
+        case .pangolin:           return (0xFF8A3D, 0xFF8A3D)
+        case .patchmon:           return (0x0EA5E9, 0x0EA5E9)
+        case .jellystat:          return (0xC93DF6, 0xC93DF6)
+        case .plex:               return (0xE5A00D, 0xE5A00D)
+        case .radarr:             return (0xFFC230, 0xFFC230)
+        case .sonarr:             return (0x89C5CF, 0x89C5CF)
+        case .lidarr:             return (0x006B3E, 0x006B3E)
+        case .qbittorrent:        return (0x2C86C1, 0x2C86C1)
+        case .jellyseerr:         return (0x6C63FF, 0x6C63FF)
+        case .prowlarr:           return (0xF97316, 0xF97316)
+        case .bazarr:             return (0x2563EB, 0x2563EB)
+        case .gluetun:            return (0x06B6D4, 0x06B6D4)
+        case .flaresolverr:       return (0xFF4500, 0xFF4500)
+        case .wakapi:             return (0x2563EB, 0x2563EB)
+        case .proxmox:            return (0xB45309, 0xF59E0B)
+        case .unraid:             return (0xBB420D, 0xFF895A)
+        case .truenas:            return (0x0078B0, 0x0095D5)
+        case .homeAssistant:      return (0x007BA6, 0x48C6F5)
+        case .immich:             return (0x4250AF, 0xADCBFA)
+        case .paperless:          return (0x17541F, 0x7BC47F)
+        case .jellyfin:           return (0x00789F, 0x00A4DC)
+        case .pterodactyl:        return (0x5D87FF, 0x5D87FF)
+        case .calagopus:          return (0x16A34A, 0x16A34A)
         }
+    }
+
+    private static let colorSets: [ServiceType: ServiceColorSet] = Dictionary(
+        uniqueKeysWithValues: allCases.map { type in
+            let brand = type.brandColor
+            return (type, ServiceColorSet(
+                primary: .serviceAccent(light: brand.light, dark: brand.dark),
+                bg: .serviceTile(light: brand.light, dark: brand.dark)
+            ))
+        }
+    )
+
+    public var colors: ServiceColorSet {
+        Self.colorSets[self] ?? ServiceColorSet(primary: AppTheme.accent, bg: AppTheme.surfaceHigh)
     }
 }
 
-public struct ServiceColorSet {
+public struct ServiceColorSet: Sendable {
+    /// Accent of the service, readable on a panel: icons, meters, charts and short labels.
     public let primary: Color
-    public let dark: Color
+    /// Tile behind the service logo.
     public let bg: Color
 
-    public init(primary: Color, dark: Color, bg: Color) {
+    public init(primary: Color, bg: Color) {
         self.primary = primary
-        self.dark = dark
         self.bg = bg
     }
 }

@@ -49,11 +49,11 @@ struct DockhandDashboard: View {
             serviceType: .dockhand,
             instanceId: selectedInstanceId,
             state: state,
+            onSelectInstance: selectInstance,
             onRefresh: {
                 await fetchDashboard(forceLoading: false)
             }
         ) {
-            instancePicker
             environmentPicker
             overviewSection
             tabSelector
@@ -198,53 +198,16 @@ struct DockhandDashboard: View {
         )
     }
 
-    private var instancePicker: some View {
-        let instances = servicesStore.instances(for: .dockhand)
-        return Group {
-            if instances.count > 1 {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(localizer.t.dashboardInstances)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-                        .textCase(.uppercase)
-
-                    ForEach(instances) { instance in
-                        Button {
-                            HapticManager.light()
-                            selectedInstanceId = instance.id
-                            servicesStore.setPreferredInstance(id: instance.id, for: .dockhand)
-                            selectedEnvironmentId = nil
-                            selectedFilter = .all
-                            selectedTab = .overview
-                            dashboard = nil
-                            selectedStackName = nil
-                            selectedContainerId = nil
-                            containerDetailState = .idle
-                        } label: {
-                            HStack(spacing: 10) {
-                                Circle()
-                                    .fill(instance.id == selectedInstanceId ? dockhandColor : AppTheme.textMuted.opacity(0.4))
-                                    .frame(width: 10, height: 10)
-
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(instance.displayLabel)
-                                        .font(.subheadline.weight(.semibold))
-                                    Text(instance.url)
-                                        .font(.caption)
-                                        .foregroundStyle(AppTheme.textMuted)
-                                        .lineLimit(1)
-                                }
-
-                                Spacer()
-                            }
-                            .padding(14)
-                            .glassCard(tint: instance.id == selectedInstanceId ? dockhandColor.opacity(0.1) : nil)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
+    private func selectInstance(_ id: UUID) {
+        selectedInstanceId = id
+        servicesStore.setPreferredInstance(id: id, for: .dockhand)
+        selectedEnvironmentId = nil
+        selectedFilter = .all
+        selectedTab = .overview
+        dashboard = nil
+        selectedStackName = nil
+        selectedContainerId = nil
+        containerDetailState = .idle
     }
 
     private var environmentPicker: some View {
@@ -253,9 +216,7 @@ struct DockhandDashboard: View {
             if !environments.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(localizer.t.dockhandEnvironments)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-                        .textCase(.uppercase)
+                        .sectionLabel()
 
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
@@ -298,16 +259,16 @@ struct DockhandDashboard: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
             }
-            .foregroundStyle(selected ? dockhandColor : AppTheme.textSecondary)
+            .foregroundStyle(selected ? dockhandColor : AppTheme.textMuted)
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
             .background(
-                RoundedRectangle(cornerRadius: 999, style: .continuous)
-                    .fill(selected ? dockhandColor.opacity(0.15) : AppTheme.surface.opacity(0.85))
+                RoundedRectangle(cornerRadius: AppTheme.sheetRadius, style: .continuous)
+                    .fill(selected ? dockhandColor.opacity(0.15) : AppTheme.surfaceRaised)
             )
             .overlay {
-                RoundedRectangle(cornerRadius: 999, style: .continuous)
-                    .stroke(selected ? dockhandColor.opacity(0.45) : .white.opacity(0.04), lineWidth: 1)
+                RoundedRectangle(cornerRadius: AppTheme.sheetRadius, style: .continuous)
+                    .stroke(selected ? dockhandColor.opacity(0.45) : AppTheme.surfaceRaised, lineWidth: 1)
             }
         }
         .buttonStyle(.plain)
@@ -328,7 +289,7 @@ struct DockhandDashboard: View {
         return VStack(alignment: .leading, spacing: 12) {
             sectionHeader(localizer.t.summaryTitle, trailing: nil)
 
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+            LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
                 statCard(title: localizer.t.containersAll, value: "\(stats.totalContainers)", icon: "shippingbox", tint: dockhandColor, filter: .all)
                 statCard(title: localizer.t.containersRunning, value: "\(stats.runningContainers)", icon: "play.fill", tint: AppTheme.running, filter: .running)
                 statCard(title: localizer.t.containersStopped, value: "\(stats.stoppedContainers)", icon: "stop.fill", tint: AppTheme.warning, filter: .stopped)
@@ -347,7 +308,7 @@ struct DockhandDashboard: View {
         let selected = selectedFilter == filter
         return Button {
             HapticManager.light()
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+            withAnimation(AppTheme.motion) {
                 selectedFilter = (selectedFilter == filter && filter != .all) ? .all : filter
                 selectedTab = .containers
             }
@@ -363,25 +324,25 @@ struct DockhandDashboard: View {
                             .foregroundStyle(tint)
                     }
                     Text(title)
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AppTheme.textMuted)
                         .lineLimit(2)
                         .minimumScaleFactor(0.72)
                     Spacer(minLength: 0)
                 }
 
                 Text(value)
-                    .font(.title2.weight(.bold))
+                    .font(.title2.weight(.semibold).monospacedDigit())
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
             }
             .frame(maxWidth: .infinity, minHeight: 84, alignment: .leading)
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
-            .glassCard(cornerRadius: AppTheme.smallRadius, tint: selected ? tint.opacity(0.12) : nil)
+            .panelSurface(cornerRadius: AppTheme.smallRadius, highlight: selected ? AppTheme.accent : nil)
             .overlay {
                 RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
-                    .stroke(selected ? tint.opacity(0.5) : .white.opacity(0.04), lineWidth: selected ? 1.4 : 1)
+                    .stroke(selected ? tint.opacity(0.5) : AppTheme.surfaceRaised, lineWidth: selected ? 1.4 : 1)
             }
             .contentShape(RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
         }
@@ -407,7 +368,7 @@ struct DockhandDashboard: View {
         let selected = selectedTab == tab
 
         return Button {
-            withAnimation(.easeInOut(duration: 0.18)) {
+            withAnimation(AppTheme.motion) {
                 selectedTab = tab
             }
         } label: {
@@ -417,8 +378,8 @@ struct DockhandDashboard: View {
                     .foregroundStyle(selected ? dockhandColor : tint(for: tab))
 
                 Text(title(for: tab))
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(selected ? dockhandColor : AppTheme.textSecondary)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(selected ? dockhandColor : AppTheme.textMuted)
                     .lineLimit(1)
                     .minimumScaleFactor(0.82)
 
@@ -430,14 +391,14 @@ struct DockhandDashboard: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
             .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(selected ? dockhandColor.opacity(0.15) : AppTheme.surface.opacity(0.82))
+                RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
+                    .fill(selected ? dockhandColor.opacity(0.15) : AppTheme.surfaceRaised)
             )
             .overlay {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(selected ? dockhandColor.opacity(0.45) : .white.opacity(0.04), lineWidth: 1)
+                RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
+                    .stroke(selected ? dockhandColor.opacity(0.45) : AppTheme.surfaceRaised, lineWidth: 1)
             }
-            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -517,7 +478,7 @@ struct DockhandDashboard: View {
 
     private func openTabButton(title: String, tab: DockhandDashboardTab) -> some View {
         Button {
-            withAnimation(.easeInOut(duration: 0.2)) {
+            withAnimation(AppTheme.motion) {
                 selectedTab = tab
             }
         } label: {
@@ -589,7 +550,7 @@ struct DockhandDashboard: View {
         return VStack(alignment: .leading, spacing: 10) {
             sectionHeader(localizer.t.dockhandResources, trailing: nil)
 
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+            LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
                 DockhandResourceStatCard(title: localizer.t.dockhandImages, value: stats.images, tint: dockhandColor)
                 DockhandResourceStatCard(title: localizer.t.dockhandVolumes, value: stats.volumes, tint: AppTheme.info)
                 DockhandResourceStatCard(title: localizer.t.dockhandNetworks, value: stats.networks, tint: AppTheme.running)
@@ -669,7 +630,7 @@ struct DockhandDashboard: View {
 
                     Text(subtitle)
                         .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                         .lineLimit(2)
                 }
 
@@ -687,8 +648,8 @@ struct DockhandDashboard: View {
                 }
             }
         }
-        .padding(12)
-        .glassCard(cornerRadius: AppTheme.smallRadius)
+        .padding(AppTheme.innerPadding)
+        .panelSurface(cornerRadius: AppTheme.smallRadius)
     }
 
     private func scheduleRow(_ item: DockhandScheduleInfo) -> some View {
@@ -718,8 +679,8 @@ struct DockhandDashboard: View {
                     .foregroundStyle(AppTheme.textMuted)
             }
         }
-        .padding(12)
-        .glassCard(cornerRadius: AppTheme.smallRadius)
+        .padding(AppTheme.innerPadding)
+        .panelSurface(cornerRadius: AppTheme.smallRadius)
     }
 
     private func sectionHeader(_ title: String, trailing: String? = nil, uppercased: Bool = true) -> some View {
@@ -737,7 +698,7 @@ struct DockhandDashboard: View {
     @ViewBuilder
     private var dockhandSettingsSheet: some View {
         NavigationStack {
-            Form {
+            HomelabForm {
                 Section(localizer.t.dockhandSettingsRefresh) {
                     Toggle(localizer.t.dockhandAutoRefresh, isOn: $autoRefreshEnabled)
 
@@ -796,7 +757,7 @@ struct DockhandDashboard: View {
                             .foregroundStyle(AppTheme.warning)
                         Text(error.localizedDescription)
                             .font(.subheadline)
-                            .foregroundStyle(AppTheme.textSecondary)
+                            .foregroundStyle(AppTheme.textMuted)
                             .multilineTextAlignment(.center)
                         Button(localizer.t.retry) {
                             Task { await fetchContainerDetail(forceLoading: true) }
@@ -839,7 +800,7 @@ struct DockhandDashboard: View {
                             .foregroundStyle(AppTheme.warning)
                         Text(error.localizedDescription)
                             .font(.subheadline)
-                            .foregroundStyle(AppTheme.textSecondary)
+                            .foregroundStyle(AppTheme.textMuted)
                             .multilineTextAlignment(.center)
                         Button(localizer.t.retry) {
                             Task { await fetchStackDetail(forceLoading: true) }
@@ -851,7 +812,7 @@ struct DockhandDashboard: View {
 
                 case .loaded(let detail):
                     Text(detail.stack.name)
-                        .font(.title3.weight(.semibold))
+                        .font(.title3.weight(.semibold).monospacedDigit())
 
                     Text(detail.stack.source ?? detail.stack.status)
                         .font(.subheadline)
@@ -895,8 +856,8 @@ struct DockhandDashboard: View {
                                 detailRow(pair.0, pair.1)
                             }
                         }
-                        .padding(12)
-                        .glassCard(cornerRadius: AppTheme.smallRadius)
+                        .padding(AppTheme.innerPadding)
+                        .panelSurface(cornerRadius: AppTheme.smallRadius)
                     }
 
                     let relatedContainers = stackRelatedContainers(for: detail.stack)
@@ -928,7 +889,7 @@ struct DockhandDashboard: View {
                                 .font(.caption.monospaced())
                                 .frame(minHeight: 180)
                                 .padding(8)
-                                .background(AppTheme.surface.opacity(0.66), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
 
                             HStack(spacing: 8) {
                                 DockhandDetailActionButton(
@@ -950,8 +911,8 @@ struct DockhandDashboard: View {
                                 }
                             }
                         }
-                        .padding(12)
-                        .glassCard(cornerRadius: AppTheme.smallRadius)
+                        .padding(AppTheme.innerPadding)
+                        .panelSurface(cornerRadius: AppTheme.smallRadius)
                     } else {
                         VStack(alignment: .leading, spacing: 8) {
                             HStack {
@@ -970,7 +931,7 @@ struct DockhandDashboard: View {
                             ScrollView([.horizontal, .vertical], showsIndicators: false) {
                                 Text(detail.compose)
                                     .font(.caption.monospaced())
-                                    .foregroundStyle(AppTheme.textSecondary)
+                                    .foregroundStyle(AppTheme.textMuted)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .textSelection(.enabled)
                             }
@@ -988,8 +949,8 @@ struct DockhandDashboard: View {
                                 }
                             }
                         }
-                        .padding(12)
-                        .glassCard(cornerRadius: AppTheme.smallRadius)
+                        .padding(AppTheme.innerPadding)
+                        .panelSurface(cornerRadius: AppTheme.smallRadius)
                     }
                 }
             }
@@ -1022,7 +983,7 @@ struct DockhandDashboard: View {
                             .foregroundStyle(AppTheme.warning)
                         Text(error.localizedDescription)
                             .font(.subheadline)
-                            .foregroundStyle(AppTheme.textSecondary)
+                            .foregroundStyle(AppTheme.textMuted)
                         Button(localizer.t.retry) {
                             Task { await fetchScheduleDetail(forceLoading: true) }
                         }
@@ -1033,7 +994,7 @@ struct DockhandDashboard: View {
 
                 case .loaded(let detail):
                     Text(detail.schedule.name)
-                        .font(.title3.weight(.semibold))
+                        .font(.title3.weight(.semibold).monospacedDigit())
 
                     if let schedule = detail.schedule.schedule, !schedule.isEmpty {
                         Text(schedule)
@@ -1048,8 +1009,8 @@ struct DockhandDashboard: View {
                                 detailRow(pair.0, pair.1)
                             }
                         }
-                        .padding(12)
-                        .glassCard(cornerRadius: AppTheme.smallRadius)
+                        .padding(AppTheme.innerPadding)
+                        .panelSurface(cornerRadius: AppTheme.smallRadius)
                     } else {
                         placeholder(localizer.t.noData)
                     }
@@ -1078,7 +1039,7 @@ struct DockhandDashboard: View {
         return VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(detail.container.name)
-                    .font(.title3.weight(.semibold))
+                    .font(.title3.weight(.semibold).monospacedDigit())
                 Text(detail.container.image)
                     .font(.subheadline)
                     .foregroundStyle(AppTheme.textMuted)
@@ -1115,8 +1076,8 @@ struct DockhandDashboard: View {
                         detailRow(pair.0, pair.1)
                     }
                 }
-                .padding(12)
-                .glassCard(cornerRadius: AppTheme.smallRadius)
+                .padding(AppTheme.innerPadding)
+                .panelSurface(cornerRadius: AppTheme.smallRadius)
             }
 
             sectionHeader(localizer.t.dockhandLogs, trailing: nil)
@@ -1135,7 +1096,7 @@ struct DockhandDashboard: View {
                     if logLines.count > 40 {
                         let remainingLines = max(0, logLines.count - 40)
                         Button(showFullContainerLogs ? localizer.t.dockhandShowLess : String(format: localizer.t.dockhandMoreLines, remainingLines)) {
-                            withAnimation(.easeInOut(duration: 0.18)) {
+                            withAnimation(AppTheme.motion) {
                                 showFullContainerLogs.toggle()
                             }
                         }
@@ -1148,14 +1109,14 @@ struct DockhandDashboard: View {
                 ScrollView([.horizontal, .vertical], showsIndicators: false) {
                     Text(detail.logs.isEmpty ? localizer.t.dockhandNoLogs : displayLogs)
                         .font(.caption.monospaced())
-                        .foregroundStyle(detail.logs.isEmpty ? AppTheme.textMuted : AppTheme.textSecondary)
+                        .foregroundStyle(detail.logs.isEmpty ? AppTheme.textMuted : AppTheme.textMuted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .textSelection(.enabled)
                 }
                 .frame(minHeight: 140, alignment: .top)
             }
-            .padding(12)
-            .glassCard(cornerRadius: AppTheme.smallRadius)
+            .padding(AppTheme.innerPadding)
+            .panelSurface(cornerRadius: AppTheme.smallRadius)
         }
     }
 

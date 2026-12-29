@@ -55,8 +55,8 @@ struct ProxmoxCephView: View {
                 let health = status.health
                 let healthColor: Color = {
                     if health?.isHealthy == true { return AppTheme.running }
-                    if health?.isWarning == true { return .orange }
-                    return AppTheme.stopped
+                    if health?.isWarning == true { return AppTheme.warning }
+                    return AppTheme.danger
                 }()
 
                 VStack(spacing: 8) {
@@ -66,12 +66,12 @@ struct ProxmoxCephView: View {
                         .symbolEffect(.pulse, isActive: health?.isWarning == true)
 
                     Text(health?.status ?? localizer.t.proxmoxUnknown.uppercased())
-                        .font(.caption.bold())
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(healthColor)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 18)
-                .glassCard(tint: healthColor.opacity(0.06))
+                .panelSurface()
 
                 // Monitors & OSDs summary
                 VStack(spacing: 10) {
@@ -81,7 +81,7 @@ struct ProxmoxCephView: View {
                                 .font(.caption)
                                 .foregroundStyle(proxmoxColor)
                             Text("\(monCount) \(localizer.t.proxmoxMonsLabel)")
-                                .font(.caption.bold())
+                                .font(.caption.weight(.semibold))
                             Spacer()
                         }
                     }
@@ -91,17 +91,17 @@ struct ProxmoxCephView: View {
                                 .font(.caption)
                                 .foregroundStyle(proxmoxColor)
                             Text("\(osdmap.num_up_osds ?? 0)/\(osdmap.num_osds ?? 0) \(localizer.t.proxmoxOsdLabel)s up")
-                                .font(.caption.bold())
+                                .font(.caption.weight(.semibold))
                             Spacer()
                         }
                         if osdmap.full == true {
                             HStack(spacing: 4) {
                                 Image(systemName: "exclamationmark.triangle.fill")
                                     .font(.caption2)
-                                    .foregroundStyle(.red)
+                                    .foregroundStyle(AppTheme.danger)
                                 Text(localizer.t.proxmoxFull)
-                                    .font(.caption2.bold())
-                                    .foregroundStyle(.red)
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(AppTheme.danger)
                                 Spacer()
                             }
                         }
@@ -109,10 +109,10 @@ struct ProxmoxCephView: View {
                             HStack(spacing: 4) {
                                 Image(systemName: "exclamationmark.triangle.fill")
                                     .font(.caption2)
-                                    .foregroundStyle(.orange)
+                                    .foregroundStyle(AppTheme.warning)
                                 Text(localizer.t.proxmoxNearFull)
-                                    .font(.caption2.bold())
-                                    .foregroundStyle(.orange)
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(AppTheme.warning)
                                 Spacer()
                             }
                         }
@@ -124,15 +124,15 @@ struct ProxmoxCephView: View {
                                 .foregroundStyle(AppTheme.textMuted)
                             Text(quorum.joined(separator: ", "))
                                 .font(.caption2)
-                                .foregroundStyle(AppTheme.textSecondary)
+                                .foregroundStyle(AppTheme.textMuted)
                                 .lineLimit(1)
                             Spacer()
                         }
                     }
                 }
                 .frame(maxWidth: .infinity)
-                .padding(14)
-                .glassCard()
+                .padding(AppTheme.padding)
+                .panelSurface()
             }
 
             // Health checks
@@ -142,11 +142,11 @@ struct ProxmoxCephView: View {
                         if let check = checks[key] {
                             HStack(spacing: 8) {
                                 Circle()
-                                    .fill(check.severity == "HEALTH_WARN" ? Color.orange : .red)
+                                    .fill(check.severity == "HEALTH_WARN" ? AppTheme.warning : AppTheme.danger)
                                     .frame(width: 6, height: 6)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(key)
-                                        .font(.caption.bold())
+                                        .font(.caption.weight(.semibold))
                                     if let msg = check.summary?.message {
                                         Text(msg)
                                             .font(.caption2)
@@ -160,7 +160,7 @@ struct ProxmoxCephView: View {
                         }
                     }
                 }
-                .glassCard()
+                .panelSurface()
             }
         }
     }
@@ -175,8 +175,8 @@ struct ProxmoxCephView: View {
 
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                 statChip(label: localizer.t.proxmoxMon, value: "\(status.monmap?.num_mons ?? 0)", icon: "eye.fill", color: proxmoxColor)
-                statChip(label: localizer.t.proxmoxOsd, value: "\(status.osdmap?.num_up_osds ?? 0)/\(status.osdmap?.num_osds ?? 0)", icon: "internaldrive.fill", color: .blue)
-                statChip(label: localizer.t.proxmoxPlacementGroup, value: "\(status.pgmap?.num_pgs ?? 0)", icon: "square.grid.3x3.fill", color: .purple)
+                statChip(label: localizer.t.proxmoxOsd, value: "\(status.osdmap?.num_up_osds ?? 0)/\(status.osdmap?.num_osds ?? 0)", icon: "internaldrive.fill", color: AppTheme.info)
+                statChip(label: localizer.t.proxmoxPlacementGroup, value: "\(status.pgmap?.num_pgs ?? 0)", icon: "square.grid.3x3.fill", color: AppTheme.violet)
             }
         }
     }
@@ -191,19 +191,15 @@ struct ProxmoxCephView: View {
 
             ForEach(cephOSDs.filter { $0.type == "osd" }.sorted { $0.osdId < $1.osdId }) { osd in
                 HStack(spacing: 10) {
-                    Image(systemName: "internaldrive.fill")
-                        .font(.subheadline)
-                        .foregroundStyle(osd.status == "up" ? proxmoxColor : AppTheme.textMuted)
-                        .frame(width: 30, height: 30)
-                        .background((osd.status == "up" ? proxmoxColor : AppTheme.textMuted).opacity(0.1), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    IconTile(icon: "internaldrive.fill", tint: osd.status == "up" ? proxmoxColor : AppTheme.textMuted, size: 30)
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text(osd.name ?? "osd.\(osd.osdId)")
-                            .font(.subheadline.bold())
+                            .font(.subheadline.weight(.semibold))
                         HStack(spacing: 6) {
                             Text((osd.status ?? localizer.t.proxmoxUnknown).uppercased())
-                                .font(.caption2.bold())
-                                .foregroundStyle(osd.status == "up" ? AppTheme.running : AppTheme.stopped)
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(osd.status == "up" ? AppTheme.running : AppTheme.danger)
                             if let weight = osd.crush_weight {
                                 Text("\(localizer.t.proxmoxCrushWeight) \(String(format: "%.2f", weight))")
                                     .font(.caption2)
@@ -219,8 +215,8 @@ struct ProxmoxCephView: View {
 
                     Spacer()
                 }
-                .padding(12)
-                .glassCard()
+                .padding(AppTheme.innerPadding)
+                .panelSurface()
             }
         }
     }
@@ -242,12 +238,12 @@ struct ProxmoxCephView: View {
                         .stroke(proxmoxColor.opacity(0.15), lineWidth: 10)
                     Circle()
                         .trim(from: 0, to: min(usedPct / 100, 1))
-                        .stroke(usedPct > 85 ? Color.red : proxmoxColor, style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                        .stroke(usedPct > 85 ? AppTheme.danger : proxmoxColor, style: StrokeStyle(lineWidth: 10, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                         .animation(.easeOut(duration: 0.8), value: usedPct)
                     VStack(spacing: 2) {
                         Text(String(format: "%.1f%%", usedPct))
-                            .font(.title2.bold())
+                            .font(.title2.weight(.semibold).monospacedDigit())
                         Text(localizer.t.detailUsed.capitalized)
                             .font(.caption2)
                             .foregroundStyle(AppTheme.textMuted)
@@ -258,12 +254,12 @@ struct ProxmoxCephView: View {
                 HStack(spacing: 20) {
                     usageStat(label: localizer.t.detailUsed.capitalized, value: Formatters.formatBytes(Double(used)), color: proxmoxColor)
                     usageStat(label: localizer.t.proxmoxAvailable, value: Formatters.formatBytes(Double(avail)), color: AppTheme.running)
-                    usageStat(label: localizer.t.proxmoxTotal, value: Formatters.formatBytes(Double(total)), color: AppTheme.textSecondary)
+                    usageStat(label: localizer.t.proxmoxTotal, value: Formatters.formatBytes(Double(total)), color: AppTheme.textMuted)
                 }
             }
             .frame(maxWidth: .infinity)
-            .padding(18)
-            .glassCard()
+            .padding(AppTheme.padding)
+            .panelSurface()
         }
     }
 
@@ -275,11 +271,11 @@ struct ProxmoxCephView: View {
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(AppTheme.textMuted)
 
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                perfCard(label: localizer.t.proxmoxRead, value: Formatters.formatBytes(Double(pgmap.read_bytes_sec ?? 0)) + "/s", icon: "arrow.down.circle.fill", color: .green)
-                perfCard(label: localizer.t.proxmoxWrite, value: Formatters.formatBytes(Double(pgmap.write_bytes_sec ?? 0)) + "/s", icon: "arrow.up.circle.fill", color: .orange)
-                perfCard(label: localizer.t.proxmoxReadIops, value: "\(pgmap.read_op_per_sec ?? 0)", icon: "arrow.down.right.circle", color: .cyan)
-                perfCard(label: localizer.t.proxmoxWriteIops, value: "\(pgmap.write_op_per_sec ?? 0)", icon: "arrow.up.right.circle", color: .pink)
+            LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
+                perfCard(label: localizer.t.proxmoxRead, value: Formatters.formatBytes(Double(pgmap.read_bytes_sec ?? 0)) + "/s", icon: "arrow.down.circle.fill", color: AppTheme.running)
+                perfCard(label: localizer.t.proxmoxWrite, value: Formatters.formatBytes(Double(pgmap.write_bytes_sec ?? 0)) + "/s", icon: "arrow.up.circle.fill", color: AppTheme.warning)
+                perfCard(label: localizer.t.proxmoxReadIops, value: "\(pgmap.read_op_per_sec ?? 0)", icon: "arrow.down.right.circle", color: AppTheme.info)
+                perfCard(label: localizer.t.proxmoxWriteIops, value: "\(pgmap.write_op_per_sec ?? 0)", icon: "arrow.up.right.circle", color: AppTheme.violet)
             }
         }
     }
@@ -299,15 +295,10 @@ struct ProxmoxCephView: View {
                             .font(.subheadline)
                             .foregroundStyle(proxmoxColor)
                         Text(pool.pool_name ?? "\(localizer.t.proxmoxPool) \(pool.pool ?? 0)")
-                            .font(.subheadline.bold())
+                            .font(.subheadline.weight(.semibold))
                         Spacer()
                         if let type = pool.type {
-                            Text(type)
-                                .font(.system(size: 9, weight: .bold))
-                                .foregroundStyle(proxmoxColor)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 2)
-                                .background(proxmoxColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                            Tag(type, color: proxmoxColor)
                         }
                     }
 
@@ -328,13 +319,13 @@ struct ProxmoxCephView: View {
                                 .font(.caption2)
                                 .foregroundStyle(AppTheme.textMuted)
                             Text(crushRule)
-                                .font(.caption2.bold())
-                                .foregroundStyle(AppTheme.textSecondary)
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(AppTheme.textMuted)
                         }
                     }
                 }
-                .padding(12)
-                .glassCard()
+                .padding(AppTheme.innerPadding)
+                .panelSurface()
             }
         }
     }
@@ -347,20 +338,20 @@ struct ProxmoxCephView: View {
                 .font(.caption)
                 .foregroundStyle(color)
             Text(value)
-                .font(.title3.bold())
+                .font(.title3.weight(.semibold).monospacedDigit())
             Text(label)
                 .font(.caption2)
                 .foregroundStyle(AppTheme.textMuted)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
-        .glassCard()
+        .panelSurface()
     }
 
     private func usageStat(label: String, value: String, color: Color) -> some View {
         VStack(spacing: 3) {
             Text(value)
-                .font(.caption.bold())
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(color)
             Text(label)
                 .font(.caption2)
@@ -375,23 +366,23 @@ struct ProxmoxCephView: View {
                 .foregroundStyle(color)
             VStack(alignment: .leading, spacing: 2) {
                 Text(value)
-                    .font(.subheadline.bold())
+                    .font(.subheadline.weight(.semibold))
                 Text(label)
                     .font(.caption2)
                     .foregroundStyle(AppTheme.textMuted)
             }
             Spacer()
         }
-        .padding(12)
-        .glassCard()
+        .padding(AppTheme.innerPadding)
+        .panelSurface()
     }
 
     private func miniInfo(label: String, value: String) -> some View {
         VStack(spacing: 2) {
             Text(value)
-                .font(.caption.bold())
+                .font(.caption.weight(.semibold))
             Text(label)
-                .font(.system(size: 9))
+                .font(.caption2)
                 .foregroundStyle(AppTheme.textMuted)
         }
     }

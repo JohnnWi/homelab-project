@@ -38,9 +38,9 @@ struct PiHoleDashboard: View {
             serviceType: .pihole,
             instanceId: selectedInstanceId,
             state: state,
+            onSelectInstance: selectInstance,
             onRefresh: fetchAll
         ) {
-            instancePicker
 
             // Blocking toggle card
             blockingCard
@@ -112,52 +112,16 @@ struct PiHoleDashboard: View {
         }
     }
 
-    private var instancePicker: some View {
-        let instances = servicesStore.instances(for: .pihole)
-        return Group {
-            if instances.count > 1 {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(localizer.t.dashboardInstances.sentenceCased())
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-
-                    ForEach(instances) { instance in
-                        Button {
-                            HapticManager.light()
-                            guard selectedInstanceId != instance.id else { return }
-                            activeFetch = nil
-                            selectedInstanceId = instance.id
-                            servicesStore.setPreferredInstance(id: instance.id, for: .pihole)
-                            stats = nil
-                            blocking = nil
-                            topBlocked = []
-                            topDomains = []
-                            topClients = []
-                            history = []
-                        } label: {
-                            HStack(spacing: 10) {
-                                Circle()
-                                    .fill(instance.id == selectedInstanceId ? piholeColor : AppTheme.textMuted.opacity(0.4))
-                                    .frame(width: 10, height: 10)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(instance.displayLabel)
-                                        .font(.subheadline.weight(.semibold))
-                                        .foregroundStyle(.primary)
-                                    Text(instance.url)
-                                        .font(.caption)
-                                        .foregroundStyle(AppTheme.textMuted)
-                                        .lineLimit(1)
-                                }
-                                Spacer()
-                            }
-                            .padding(14)
-                            .glassCard(tint: instance.id == selectedInstanceId ? piholeColor.opacity(0.1) : nil)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
+    private func selectInstance(_ id: UUID) {
+        activeFetch = nil
+        selectedInstanceId = id
+        servicesStore.setPreferredInstance(id: id, for: .pihole)
+        stats = nil
+        blocking = nil
+        topBlocked = []
+        topDomains = []
+        topClients = []
+        history = []
     }
 
     // MARK: - Blocking Card
@@ -171,22 +135,15 @@ struct PiHoleDashboard: View {
             }
         } label: {
             HStack(spacing: 14) {
-                Image(systemName: isBlocking ? "shield.fill" : "shield.slash.fill")
-                    .font(.title2)
-                    .foregroundStyle(isBlocking ? AppTheme.running : AppTheme.stopped)
-                    .frame(width: 56, height: 56)
-                    .background(
-                        (isBlocking ? AppTheme.running : AppTheme.stopped).opacity(0.1),
-                        in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    )
+                IconTile(icon: isBlocking ? "shield.fill" : "shield.slash.fill", tint: isBlocking ? AppTheme.running : AppTheme.danger, size: 56)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(localizer.t.piholeBlocking)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(AppTheme.text)
                     Text(isBlocking ? localizer.t.piholeEnabled : localizer.t.piholeDisabled)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(isBlocking ? AppTheme.running : AppTheme.stopped)
+                        .foregroundStyle(isBlocking ? AppTheme.running : AppTheme.danger)
                     Text(isBlocking ? localizer.t.piholeBlockingDesc : localizer.t.piholeDisableDesc)
                         .font(.caption2)
                         .foregroundStyle(AppTheme.textMuted)
@@ -196,17 +153,17 @@ struct PiHoleDashboard: View {
                 Spacer()
 
                 Text(isBlocking ? localizer.t.statusOn : localizer.t.statusOff)
-                    .font(.caption.bold())
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
                     .background(
-                        isBlocking ? AppTheme.running : AppTheme.stopped,
+                        isBlocking ? AppTheme.running : AppTheme.danger,
                         in: Capsule()
                     )
             }
-            .padding(18)
-            .glassCard(tint: (isBlocking ? AppTheme.running : AppTheme.stopped).opacity(0.05))
+            .padding(AppTheme.padding)
+            .panelSurface()
         }
         .buttonStyle(.plain)
         .disabled(isToggling)
@@ -217,12 +174,11 @@ struct PiHoleDashboard: View {
     private func statsOverview(_ stats: PiholeStats) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(localizer.t.piholeOverview.sentenceCased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+            LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
                 statCard(icon: "magnifyingglass", iconBg: piholeColor, value: Formatters.formatNumber(stats.queries.total), label: localizer.t.piholeTotalQueries)
-                statCard(icon: "hand.raised.fill", iconBg: AppTheme.stopped, value: Formatters.formatNumber(stats.queries.blocked), label: localizer.t.piholeBlockedQueries)
+                statCard(icon: "hand.raised.fill", iconBg: AppTheme.danger, value: Formatters.formatNumber(stats.queries.blocked), label: localizer.t.piholeBlockedQueries)
                 statCard(icon: "chart.bar.fill", iconBg: AppTheme.warning, value: String(format: "%.1f%%", stats.queries.percent_blocked), label: localizer.t.piholePercentBlocked)
                 statCard(icon: "globe", iconBg: AppTheme.info, value: Formatters.formatNumber(stats.queries.unique_domains), label: localizer.t.piholeUniqueDomains)
             }
@@ -231,25 +187,21 @@ struct PiHoleDashboard: View {
 
     private func statCard(icon: String, iconBg: Color, value: String, label: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Image(systemName: icon)
-                .font(.body)
-                .foregroundStyle(iconBg)
-                .frame(width: 36, height: 36)
-                .background(iconBg.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            IconTile(icon: icon, tint: iconBg, size: 36)
 
             Text(value)
-                .font(.title3.bold())
+                .font(.title3.weight(.semibold).monospacedDigit())
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Text(label)
                 .font(.caption2.weight(.medium))
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     // MARK: - Query Activity
@@ -263,16 +215,15 @@ struct PiHoleDashboard: View {
 
         return VStack(alignment: .leading, spacing: 10) {
             Text(localizer.t.piholeQueryActivity.sentenceCased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             VStack(spacing: 10) {
-                activityBar(label: localizer.t.piholeBlockedQueries, value: blocked, max: maxQuery, color: AppTheme.stopped)
+                activityBar(label: localizer.t.piholeBlockedQueries, value: blocked, max: maxQuery, color: AppTheme.danger)
                 activityBar(label: localizer.t.piholeCached, value: cached, max: maxQuery, color: AppTheme.running)
                 activityBar(label: localizer.t.piholeForwarded, value: forwarded, max: maxQuery, color: AppTheme.info)
             }
-            .padding(16)
-            .glassCard()
+            .padding(AppTheme.padding)
+            .panelSurface()
         }
     }
 
@@ -287,14 +238,14 @@ struct PiHoleDashboard: View {
                 Spacer()
                 Text(Formatters.formatNumber(value))
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
             }
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 3)
-                        .fill(Color(.tertiarySystemFill))
+                    RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
+                        .fill(AppTheme.surfaceHigh)
                         .frame(height: 6)
-                    RoundedRectangle(cornerRadius: 3)
+                    RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
                         .fill(color)
                         .frame(width: geo.size.width * CGFloat(value) / CGFloat(max), height: 6)
                 }
@@ -308,8 +259,7 @@ struct PiHoleDashboard: View {
     private var queryHistoryChart: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(localizer.t.piholeQueriesOverTime.sentenceCased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             VStack(spacing: 12) {
                 let recent = Array(history.suffix(24))
@@ -337,13 +287,13 @@ struct PiHoleDashboard: View {
                 HStack(spacing: 16) {
                     Spacer()
                     HStack(spacing: 6) {
-                        RoundedRectangle(cornerRadius: 2).fill(AppTheme.running.opacity(0.7)).frame(width: 8, height: 8)
+                        RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous).fill(AppTheme.running.opacity(0.7)).frame(width: 8, height: 8)
                         Text(localizer.t.piholeFilterAllowed)
                             .font(.caption2)
                             .foregroundStyle(AppTheme.textMuted)
                     }
                     HStack(spacing: 6) {
-                        RoundedRectangle(cornerRadius: 2).fill(piholeColor.opacity(0.8)).frame(width: 8, height: 8)
+                        RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous).fill(piholeColor.opacity(0.8)).frame(width: 8, height: 8)
                         Text(localizer.t.piholeFilterBlocked)
                             .font(.caption2)
                             .foregroundStyle(AppTheme.textMuted)
@@ -351,8 +301,8 @@ struct PiHoleDashboard: View {
                     Spacer()
                 }
             }
-            .padding(16)
-            .glassCard()
+            .padding(AppTheme.padding)
+            .panelSurface()
         }
     }
 
@@ -366,11 +316,7 @@ struct PiHoleDashboard: View {
 
             NavigationLink(destination: PiholeDomainListView(instanceId: selectedInstanceId)) {
                 HStack(spacing: 14) {
-                    Image(systemName: "list.bullet.rectangle.portrait.fill")
-                        .font(.body)
-                        .foregroundStyle(piholeColor)
-                        .frame(width: 44, height: 44)
-                        .background(piholeColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    IconTile(icon: "list.bullet.rectangle.portrait.fill", tint: piholeColor, size: 44)
 
                     Text(localizer.t.piholeDomainManagement)
                         .font(.headline)
@@ -391,11 +337,7 @@ struct PiHoleDashboard: View {
 
             NavigationLink(destination: PiholeQueryLogView(instanceId: selectedInstanceId)) {
                 HStack(spacing: 14) {
-                    Image(systemName: "text.append")
-                        .font(.body)
-                        .foregroundStyle(AppTheme.info)
-                        .frame(width: 44, height: 44)
-                        .background(AppTheme.info.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    IconTile(icon: "text.append", tint: AppTheme.info, size: 44)
 
                     Text(localizer.t.piholeQueryLog)
                         .font(.headline)
@@ -412,23 +354,19 @@ struct PiHoleDashboard: View {
             }
             .buttonStyle(.plain)
         }
-        .glassCard()
+        .panelSurface()
     }
 
     private func gravityRow(_ stats: PiholeStats) -> some View {
         HStack(spacing: 14) {
-            Image(systemName: "cylinder.fill")
-                .font(.body)
-                .foregroundStyle(piholeColor)
-                .frame(width: 44, height: 44)
-                .background(piholeColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            IconTile(icon: "cylinder.fill", tint: piholeColor, size: 44)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(localizer.t.piholeGravity)
                     .font(.caption)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                 Text(Formatters.formatNumber(stats.gravity.domains_being_blocked))
-                    .font(.title3.bold())
+                    .font(.title3.weight(.semibold).monospacedDigit())
             }
 
             Spacer()
@@ -453,31 +391,30 @@ struct PiHoleDashboard: View {
     private func topListSection(title: String, items: [PiholeTopItem], rankColor: Color) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(title.sentenceCased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             VStack(spacing: 0) {
                 ForEach(Array(items.enumerated()), id: \.element.id) { idx, item in
                     HStack(spacing: 12) {
                         Text("\(idx + 1)")
-                            .font(.caption2.bold())
+                            .font(.caption2.weight(.semibold))
                             .foregroundStyle(rankColor)
                             .frame(width: 28, height: 28)
-                            .background(rankColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .background(rankColor.opacity(0.1), in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
                         Text(item.domain)
                             .font(.caption.weight(.medium))
                             .lineLimit(1)
                         Spacer()
                         Text(Formatters.formatNumber(item.count))
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(AppTheme.textSecondary)
+                            .foregroundStyle(AppTheme.textMuted)
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
                     if idx < items.count - 1 { Divider().padding(.leading, 56) }
                 }
             }
-            .glassCard()
+            .panelSurface()
         }
     }
 
@@ -486,29 +423,28 @@ struct PiHoleDashboard: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(localizer.t.piholeTopDomains.sentenceCased())
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
+                    .sectionLabel()
                 Spacer()
                 Text(Formatters.formatNumber(topDomains.reduce(0) { $0 + $1.count }))
                     .font(.caption2.weight(.semibold))
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
-                    .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .background(AppTheme.surfaceHigh, in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
             }
 
             VStack(spacing: 0) {
                 ForEach(Array(topDomains.enumerated()), id: \.element.id) { idx, item in
                     HStack(spacing: 12) {
                         Text("\(idx + 1)")
-                            .font(.caption2.bold())
+                            .font(.caption2.weight(.semibold))
                             .foregroundStyle(AppTheme.running)
                             .frame(width: 28, height: 28)
-                            .background(AppTheme.running.opacity(0.1), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .background(AppTheme.running.opacity(0.1), in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
 
                         ZStack(alignment: .leading) {
                             GeometryReader { geo in
-                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous)
                                     .fill(AppTheme.running.opacity(0.1))
                                     .frame(width: geo.size.width * CGFloat(item.count) / CGFloat(maxCount))
                             }
@@ -521,31 +457,26 @@ struct PiHoleDashboard: View {
 
                         Text(Formatters.formatNumber(item.count))
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(AppTheme.textSecondary)
+                            .foregroundStyle(AppTheme.textMuted)
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
                     if idx < topDomains.count - 1 { Divider().padding(.leading, 56) }
                 }
             }
-            .glassCard()
+            .panelSurface()
         }
     }
 
     private var topClientsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(localizer.t.piholeClients.sentenceCased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             VStack(spacing: 0) {
                 ForEach(Array(topClients.enumerated()), id: \.element.id) { idx, client in
                     HStack(spacing: 12) {
-                        Image(systemName: "person.fill")
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.info)
-                            .frame(width: 28, height: 28)
-                            .background(AppTheme.info.opacity(0.1), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        IconTile(icon: "person.fill", tint: AppTheme.info, size: 28)
 
                         VStack(alignment: .leading, spacing: 1) {
                             Text(client.name.isEmpty ? client.ip : client.name)
@@ -560,14 +491,14 @@ struct PiHoleDashboard: View {
                         Spacer()
                         Text(Formatters.formatNumber(client.count))
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(AppTheme.textSecondary)
+                            .foregroundStyle(AppTheme.textMuted)
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
                     if idx < topClients.count - 1 { Divider().padding(.leading, 56) }
                 }
             }
-            .glassCard()
+            .panelSurface()
         }
     }
 
@@ -753,7 +684,7 @@ struct PiholeQueryLogView: View {
 
                         Text("\(filteredEntries.count)")
                             .font(.caption)
-                            .foregroundStyle(AppTheme.textSecondary)
+                            .foregroundStyle(AppTheme.textMuted)
                     }
 
                     if filteredEntries.isEmpty {
@@ -766,7 +697,7 @@ struct PiholeQueryLogView: View {
                         List(filteredEntries) { entry in
                             HStack(alignment: .top, spacing: 12) {
                                 Circle()
-                                    .fill(entry.isBlocked ? AppTheme.stopped : AppTheme.running)
+                                    .fill(entry.isBlocked ? AppTheme.danger : AppTheme.running)
                                     .frame(width: 8, height: 8)
                                     .padding(.top, 6)
 
@@ -776,7 +707,7 @@ struct PiholeQueryLogView: View {
                                         .lineLimit(1)
                                     Text(entry.client)
                                         .font(.caption)
-                                        .foregroundStyle(AppTheme.textSecondary)
+                                        .foregroundStyle(AppTheme.textMuted)
                                         .lineLimit(1)
                                 }
 
@@ -785,7 +716,7 @@ struct PiholeQueryLogView: View {
                                 VStack(alignment: .trailing, spacing: 2) {
                                     Text(localizedStatus(entry.status))
                                         .font(.caption.weight(.semibold))
-                                        .foregroundStyle(entry.isBlocked ? AppTheme.stopped : AppTheme.running)
+                                        .foregroundStyle(entry.isBlocked ? AppTheme.danger : AppTheme.running)
                                     Text(Formatters.formatUnixDate(Int(entry.timestamp)))
                                         .font(.caption2)
                                         .foregroundStyle(AppTheme.textMuted)

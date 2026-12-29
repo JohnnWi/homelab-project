@@ -40,7 +40,7 @@ struct EditBookmarkView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            HomelabForm {
                 Section {
                     TextField(localizer.t.bookmarkTitle, text: $title)
                     TextField(localizer.t.bookmarkUrl, text: $url)
@@ -92,11 +92,11 @@ struct EditBookmarkView: View {
                                         }
                                     }
                                     .frame(width: 36, height: 36)
-                                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
 
                                     Text(localizer.t.bookmarkImagePreview)
                                         .font(.caption)
-                                        .foregroundStyle(AppTheme.textSecondary)
+                                        .foregroundStyle(AppTheme.textMuted)
                                 }
                             }
                         }
@@ -134,16 +134,16 @@ struct EditBookmarkView: View {
                                                         }
                                                     }
                                                     .frame(width: 24, height: 24)
-                                                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                                                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
 
                                                     Text(service)
                                                         .font(.subheadline)
-                                                        .foregroundStyle(.primary)
+                                                        .foregroundStyle(AppTheme.text)
                                                     Spacer()
                                                 }
                                                 .padding(.horizontal, 10)
                                                 .padding(.vertical, 8)
-                                                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 10))
+                                                .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
                                             }
                                             .buttonStyle(.plain)
                                         }
@@ -162,7 +162,7 @@ struct EditBookmarkView: View {
                                                 .scaledToFit()
                                         case .failure:
                                             Image(systemName: "exclamationmark.triangle")
-                                                .foregroundStyle(.orange)
+                                                .foregroundStyle(AppTheme.warning)
                                                 .accessibilityHidden(true)
                                         default:
                                             ProgressView()
@@ -170,11 +170,11 @@ struct EditBookmarkView: View {
                                         }
                                     }
                                     .frame(width: 36, height: 36)
-                                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
 
                                     Text(localizer.t.bookmarkPreviewSelfhst)
                                         .font(.caption)
-                                        .foregroundStyle(AppTheme.textSecondary)
+                                        .foregroundStyle(AppTheme.textMuted)
                                 }
                             } else {
                                 Text(localizer.t.bookmarkSelfhstHint)
@@ -189,7 +189,7 @@ struct EditBookmarkView: View {
                                     .id(faviconPreviewCandidates.map(\.absoluteString).joined(separator: "|"))
                                 Text(localizer.t.bookmarkAutoFavicon)
                                     .font(.caption)
-                                    .foregroundStyle(AppTheme.textSecondary)
+                                    .foregroundStyle(AppTheme.textMuted)
                                     .lineLimit(2)
                             } else {
                                 Image(systemName: "globe")
@@ -296,7 +296,7 @@ struct EditBookmarkView: View {
     private func iconTypeButton(type: BookmarkIconType, title: String) -> some View {
         let selected = iconType == type
         return Button {
-            withAnimation(.spring(duration: 0.2)) {
+            withAnimation(AppTheme.motion) {
                 iconType = type
             }
         } label: {
@@ -306,8 +306,8 @@ struct EditBookmarkView: View {
                 .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
-                .foregroundStyle(selected ? .white : AppTheme.textSecondary)
-                .background(selected ? AppTheme.primary : Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 10))
+                .foregroundStyle(selected ? .white : AppTheme.textMuted)
+                .background(selected ? AppTheme.primary : AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -391,7 +391,7 @@ private struct MultiSourceRemoteIconView: View {
             }
         }
         .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
     }
 
     private var fallbackView: some View {

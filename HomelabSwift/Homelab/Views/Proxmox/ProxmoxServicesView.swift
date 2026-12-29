@@ -31,7 +31,7 @@ struct ProxmoxServicesView: View {
                     Button(localizer.t.retry) { Task { await fetchData() } }
                 }
                 .padding()
-                .glassCard()
+                .panelSurface()
             } else if !aptPackages.isEmpty {
                 aptSection
             }
@@ -65,7 +65,7 @@ struct ProxmoxServicesView: View {
 
                 Image(systemName: "arrow.down.circle.fill")
                     .font(.caption)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(AppTheme.warning)
             }
 
             LazyVStack(spacing: 0) {
@@ -73,26 +73,26 @@ struct ProxmoxServicesView: View {
                     HStack(spacing: 8) {
                         Image(systemName: "shippingbox.fill")
                             .font(.caption2)
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(AppTheme.warning)
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text(pkg.package ?? localizer.t.proxmoxUnknownPackage)
-                                .font(.subheadline.bold())
+                                .font(.subheadline.weight(.semibold))
                                 .lineLimit(1)
 
                             HStack(spacing: 4) {
                                 if let old = pkg.old_version {
                                     Text(old)
-                                        .font(.system(size: 9, design: .monospaced))
-                                        .foregroundStyle(AppTheme.stopped)
+                                        .font(.caption2.monospaced())
+                                        .foregroundStyle(AppTheme.danger)
                                         .lineLimit(1)
                                 }
                                 Image(systemName: "arrow.right")
-                                    .font(.system(size: 7, weight: .bold))
+                                    .font(.caption2.weight(.semibold))
                                     .foregroundStyle(AppTheme.textMuted)
                                 if let ver = pkg.version {
                                     Text(ver)
-                                        .font(.system(size: 9, design: .monospaced))
+                                        .font(.caption2.monospaced())
                                         .foregroundStyle(AppTheme.running)
                                         .lineLimit(1)
                                 }
@@ -103,11 +103,11 @@ struct ProxmoxServicesView: View {
 
                         if let section = pkg.section {
                             Text(section)
-                                .font(.system(size: 9, weight: .medium))
+                                .font(.caption2.weight(.medium))
                                 .foregroundStyle(AppTheme.textMuted)
                                 .padding(.horizontal, 5)
                                 .padding(.vertical, 2)
-                                .background(AppTheme.textMuted.opacity(0.08), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                                .background(AppTheme.surfaceHigh, in: RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous))
                         }
                     }
                     .padding(.horizontal, 14)
@@ -119,7 +119,7 @@ struct ProxmoxServicesView: View {
                 }
 
             }
-            .glassCard()
+            .panelSurface()
         }
     }
 
@@ -145,7 +145,7 @@ struct ProxmoxServicesView: View {
                     .padding(.vertical, 30)
                     Spacer()
                 }
-                .glassCard()
+                .panelSurface()
             } else {
                 VStack(spacing: 0) {
                     ForEach(sortedServices) { svc in
@@ -155,7 +155,7 @@ struct ProxmoxServicesView: View {
                         }
                     }
                 }
-                .glassCard()
+                .panelSurface()
             }
         }
     }
@@ -170,12 +170,12 @@ struct ProxmoxServicesView: View {
     private func serviceRow(_ svc: ProxmoxService) -> some View {
         HStack(spacing: 10) {
             Circle()
-                .fill(svc.isRunning ? AppTheme.running : AppTheme.stopped)
+                .fill(svc.isRunning ? AppTheme.running : AppTheme.danger)
                 .frame(width: 8, height: 8)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(svc.name ?? svc.service)
-                    .font(.subheadline.bold())
+                    .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
                 if let desc = svc.desc, !desc.isEmpty {
                     Text(desc)
@@ -191,15 +191,7 @@ struct ProxmoxServicesView: View {
                 ProgressView()
                     .controlSize(.small)
             } else {
-                Text(localizedStatus(svc))
-                    .font(.caption2.bold())
-                    .foregroundStyle(svc.isRunning ? AppTheme.running : AppTheme.stopped)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(
-                        (svc.isRunning ? AppTheme.running : AppTheme.stopped).opacity(0.1),
-                        in: RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    )
+                ToneBadge(tone: svc.isRunning ? .ok : .error, label: localizedStatus(svc))
             }
         }
         .padding(.horizontal, 14)

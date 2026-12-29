@@ -119,7 +119,7 @@ struct AdGuardHomeQueryLogView: View {
 
                             Text("\(filteredEntries.count)")
                                 .font(.caption)
-                                .foregroundStyle(AppTheme.textSecondary)
+                                .foregroundStyle(AppTheme.textMuted)
                         }
                     }
                     .padding(.horizontal)
@@ -131,7 +131,7 @@ struct AdGuardHomeQueryLogView: View {
                         List(filteredEntries) { entry in
                             HStack(alignment: .top, spacing: 12) {
                                 Circle()
-                                    .fill(entry.isBlocked ? AppTheme.stopped : AppTheme.running)
+                                    .fill(entry.isBlocked ? AppTheme.danger : AppTheme.running)
                                     .frame(width: 8, height: 8)
                                     .padding(.top, 6)
 
@@ -141,7 +141,7 @@ struct AdGuardHomeQueryLogView: View {
                                         .lineLimit(1)
                                     Text(entry.client)
                                         .font(.caption)
-                                        .foregroundStyle(AppTheme.textSecondary)
+                                        .foregroundStyle(AppTheme.textMuted)
                                         .lineLimit(1)
                                 }
 
@@ -150,7 +150,7 @@ struct AdGuardHomeQueryLogView: View {
                                 VStack(alignment: .trailing, spacing: 2) {
                                     Text(entry.isBlocked ? localizer.t.adguardFilterBlocked : localizer.t.adguardFilterAllowed)
                                         .font(.caption.weight(.semibold))
-                                        .foregroundStyle(entry.isBlocked ? AppTheme.stopped : AppTheme.running)
+                                        .foregroundStyle(entry.isBlocked ? AppTheme.danger : AppTheme.running)
                                     Text(Formatters.formatDate(entry.time))
                                         .font(.caption2)
                                         .foregroundStyle(AppTheme.textMuted)

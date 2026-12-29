@@ -29,7 +29,7 @@ struct NpmRedirectionHostForm: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            HomelabForm {
                 domainsSection
                 redirectionSection
                 securitySection
@@ -132,7 +132,7 @@ struct NpmRedirectionHostForm: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .background(npmColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .background(npmColor.opacity(0.1), in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
         .foregroundStyle(npmColor)
     }
 

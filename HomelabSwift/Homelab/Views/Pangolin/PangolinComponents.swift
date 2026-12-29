@@ -36,11 +36,11 @@ struct PlaceholderCard: View {
                 .foregroundStyle(AppTheme.textMuted)
             Text(title)
                 .font(.subheadline)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
             Spacer()
         }
         .padding(AppTheme.innerPadding)
-        .glassCard()
+        .panelSurface()
     }
 }
 
@@ -55,14 +55,12 @@ struct PangolinSectionHeader: View {
     var body: some View {
         HStack {
             Text(title)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
-                .textCase(.uppercase)
+                .sectionLabel()
             Spacer()
             if let detail {
                 Text(detail)
                     .font(.caption2)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
             }
             if let actionLabel, action != nil {
                 Button(action: action!) {
@@ -106,11 +104,6 @@ struct HeroBadge: View {
     var tint: Color = AppTheme.textMuted
 
     var body: some View {
-        Text(text)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(tint)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(tint.opacity(0.12), in: Capsule())
+        Tag(text, color: tint)
     }
 }

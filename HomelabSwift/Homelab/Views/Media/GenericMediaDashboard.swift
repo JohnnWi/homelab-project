@@ -64,8 +64,8 @@ struct GenericMediaDashboard: View {
                 } else if isLoadingDetails {
                     ProgressView()
                         .frame(maxWidth: .infinity)
-                        .padding(14)
-                        .glassCard()
+                        .padding(AppTheme.padding)
+                        .panelSurface()
                 }
 
                 if let actionMessage {
@@ -90,7 +90,7 @@ struct GenericMediaDashboard: View {
 
             if showCopiedToast {
                 ToastView(message: localizer.t.settingsCopied)
-                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .transition(.opacity)
             }
         }
         .alert(pendingDecline == nil ? arr.declineOldestPending : arr.declineRequest, isPresented: $showDeclineConfirmation) {
@@ -105,7 +105,7 @@ struct GenericMediaDashboard: View {
         } message: {
             if let request = pendingDecline { Text(request.title) }
         }
-        .animation(.spring(duration: 0.3), value: showCopiedToast)
+        .animation(AppTheme.motion, value: showCopiedToast)
         .task {
             isViewVisible = true
             await refreshStatus(silent: false)
@@ -148,16 +148,16 @@ struct GenericMediaDashboard: View {
         VStack(spacing: 18) {
             ServiceIconView(type: serviceType, size: 56)
                 .frame(width: 72, height: 72)
-                .background(serviceType.colors.bg, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(serviceType.colors.bg, in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous))
                 .padding(.top, 8)
 
             VStack(spacing: 6) {
                 Text(serviceType.displayName)
-                    .font(.title.bold())
+                    .font(.title.weight(.semibold).monospacedDigit())
 
                 Text(serviceType.localizedDescription(using: localizer.translations))
                     .font(.subheadline)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 24)
             }
@@ -165,8 +165,8 @@ struct GenericMediaDashboard: View {
             statusPill
         }
         .frame(maxWidth: .infinity)
-        .padding(20)
-        .glassCard(tint: serviceType.colors.primary.opacity(0.05))
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     @ViewBuilder
@@ -176,48 +176,28 @@ struct GenericMediaDashboard: View {
                 ProgressView()
                     .controlSize(.small)
                 Text(localizer.t.statusVerifying)
-                    .font(.caption.bold())
+                    .font(.caption.weight(.semibold))
             }
             .foregroundStyle(AppTheme.info)
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .background(AppTheme.info.opacity(0.12), in: Capsule())
         } else if reachability == true {
-            HStack(spacing: 8) {
-                Circle()
-                    .fill(AppTheme.running)
-                    .frame(width: 8, height: 8)
-                Text(localizer.t.statusOnline)
-                    .font(.caption.bold())
-            }
-            .foregroundStyle(AppTheme.running)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(AppTheme.running.opacity(0.12), in: Capsule())
+            ToneBadge(tone: .ok, label: localizer.t.statusOnline)
         } else if reachability == false {
-            HStack(spacing: 8) {
-                Circle()
-                    .fill(AppTheme.danger)
-                    .frame(width: 8, height: 8)
-                Text(localizer.t.statusUnreachable)
-                    .font(.caption.bold())
-            }
-            .foregroundStyle(AppTheme.danger)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(AppTheme.danger.opacity(0.12), in: Capsule())
+            ToneBadge(tone: .error, label: localizer.t.statusUnreachable)
         } else {
             HStack(spacing: 8) {
                 Circle()
                     .fill(AppTheme.textMuted)
                     .frame(width: 8, height: 8)
                 Text(localizer.t.statusVerifying)
-                    .font(.caption.bold())
+                    .font(.caption.weight(.semibold))
             }
             .foregroundStyle(AppTheme.textMuted)
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(AppTheme.textMuted.opacity(0.12), in: Capsule())
+            .background(AppTheme.surfaceHigh, in: Capsule())
         }
     }
 
@@ -226,7 +206,7 @@ struct GenericMediaDashboard: View {
             ForEach(statusDetails) { item in
                 HStack(spacing: 8) {
                     Text(localizedDetailLabel(item.label))
-                        .font(.caption.bold())
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(AppTheme.textMuted)
                     Spacer()
                     Text(item.value)
@@ -235,8 +215,8 @@ struct GenericMediaDashboard: View {
                 }
             }
         }
-        .padding(16)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     @ViewBuilder
@@ -259,15 +239,10 @@ struct GenericMediaDashboard: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Text(arr.requests)
-                    .font(.headline.bold())
+                    .font(.headline)
                 Spacer()
                 if let version = data.version {
-                    Text("v\(version)")
-                        .font(.caption.bold())
-                        .foregroundStyle(AppTheme.info)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(AppTheme.info.opacity(0.12), in: Capsule())
+                    ToneBadge(tone: .info, label: "v\(version)")
                 }
             }
 
@@ -302,7 +277,7 @@ struct GenericMediaDashboard: View {
                     .buttonStyle(.bordered)
                     .disabled(isRunningServiceAction)
                 }
-                .font(.caption.bold())
+                .font(.caption.weight(.semibold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             }
@@ -326,7 +301,7 @@ struct GenericMediaDashboard: View {
                 .buttonStyle(.bordered)
                 .disabled(isRunningServiceAction)
             }
-            .font(.caption.bold())
+            .font(.caption.weight(.semibold))
             .lineLimit(1)
             .minimumScaleFactor(0.7)
 
@@ -335,7 +310,7 @@ struct GenericMediaDashboard: View {
             if data.recentRequests.isEmpty {
                 Text(localizer.t.noData)
                     .font(.subheadline)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
             } else {
                 ForEach(data.recentRequests.prefix(8)) { request in
                     VStack(alignment: .leading, spacing: 8) {
@@ -345,12 +320,7 @@ struct GenericMediaDashboard: View {
                                     .font(.subheadline.weight(.semibold))
                                     .lineLimit(2)
                                 HStack(spacing: 6) {
-                                    Text(request.status)
-                                        .font(.caption2.bold())
-                                        .foregroundStyle(statusColor(request.status))
-                                        .padding(.horizontal, 8)
-                                        .padding(.vertical, 3)
-                                        .background(statusColor(request.status).opacity(0.12), in: Capsule())
+                                    Tag(request.status, color: statusColor(request.status))
 
                                     if let requestedBy = request.requestedBy {
                                         Text(requestedBy)
@@ -389,32 +359,27 @@ struct GenericMediaDashboard: View {
                                 }
                                 .buttonStyle(.bordered)
                             }
-                            .font(.caption.bold())
+                            .font(.caption.weight(.semibold))
                             .disabled(pendingRequestActions.contains(request.id))
                         }
                     }
                     .padding(12)
-                    .background(AppTheme.surface.opacity(0.6), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
                 }
             }
         }
-        .padding(16)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func prowlarrCard(_ data: ProwlarrSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Text(arr.indexers)
-                    .font(.headline.bold())
+                    .font(.headline)
                 Spacer()
                 if let version = data.version {
-                    Text("v\(version)")
-                        .font(.caption.bold())
-                        .foregroundStyle(AppTheme.info)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(AppTheme.info.opacity(0.12), in: Capsule())
+                    ToneBadge(tone: .info, label: "v\(version)")
                 }
             }
 
@@ -443,7 +408,7 @@ struct GenericMediaDashboard: View {
                 .buttonStyle(.bordered)
                 .disabled(isRunningServiceAction)
             }
-            .font(.caption.bold())
+            .font(.caption.weight(.semibold))
             .lineLimit(1)
             .minimumScaleFactor(0.7)
 
@@ -455,7 +420,7 @@ struct GenericMediaDashboard: View {
             }
             .buttonStyle(.bordered)
             .disabled(isRunningServiceAction)
-            .font(.caption.bold())
+            .font(.caption.weight(.semibold))
             .lineLimit(1)
             .minimumScaleFactor(0.7)
 
@@ -472,7 +437,7 @@ struct GenericMediaDashboard: View {
                             .lineLimit(1)
                         Spacer()
                         Text(indexer.status)
-                            .font(.caption2.bold())
+                            .font(.caption2.weight(.semibold))
                             .foregroundStyle(statusColor(indexer.status))
                     }
                     .padding(.vertical, 2)
@@ -480,13 +445,13 @@ struct GenericMediaDashboard: View {
             } else {
                 Text(localizer.t.noData)
                     .font(.subheadline)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
             }
 
             if !data.healthIssues.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(arr.health)
-                        .font(.caption.bold())
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(AppTheme.textMuted)
                     ForEach(data.healthIssues.prefix(4), id: \.self) { issue in
                         HStack(alignment: .top, spacing: 8) {
@@ -495,7 +460,7 @@ struct GenericMediaDashboard: View {
                                 .foregroundStyle(AppTheme.warning)
                             Text(issue)
                                 .font(.caption)
-                                .foregroundStyle(AppTheme.textSecondary)
+                                .foregroundStyle(AppTheme.textMuted)
                         }
                     }
                 }
@@ -504,44 +469,39 @@ struct GenericMediaDashboard: View {
             if !data.recentHistory.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(localizer.arr.recentHistory)
-                        .font(.caption.bold())
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(AppTheme.textMuted)
                     ForEach(data.recentHistory.prefix(3), id: \.self) { event in
                         Text(event)
                             .font(.caption)
-                            .foregroundStyle(AppTheme.textSecondary)
+                            .foregroundStyle(AppTheme.textMuted)
                             .lineLimit(1)
                     }
                 }
             }
         }
-        .padding(16)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func bazarrCard(_ data: BazarrSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Text(arr.subtitles)
-                    .font(.headline.bold())
+                    .font(.headline)
                 Spacer()
                 if let version = data.version {
-                    Text("v\(version)")
-                        .font(.caption.bold())
-                        .foregroundStyle(AppTheme.info)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(AppTheme.info.opacity(0.12), in: Capsule())
+                    ToneBadge(tone: .info, label: "v\(version)")
                 }
             }
 
             if !data.badges.isEmpty {
-                LazyVGrid(columns: twoColumnGrid, spacing: 8) {
+                LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
                     ForEach(data.badges.prefix(6)) { badge in
                         HStack {
                             Text(badge.label)
-                                .font(.caption.bold())
-                                .foregroundStyle(AppTheme.textSecondary)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(AppTheme.textMuted)
                             Spacer()
                             Text(badge.value)
                                 .font(.subheadline.weight(.semibold))
@@ -549,7 +509,7 @@ struct GenericMediaDashboard: View {
                         }
                         .padding(.horizontal, 10)
                         .padding(.vertical, 8)
-                        .background(AppTheme.surface.opacity(0.6), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
                     }
                 }
             }
@@ -557,7 +517,7 @@ struct GenericMediaDashboard: View {
             if !data.issues.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(arr.health)
-                        .font(.caption.bold())
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(AppTheme.textMuted)
                     ForEach(data.issues.prefix(3), id: \.self) { issue in
                         HStack(alignment: .top, spacing: 8) {
@@ -566,7 +526,7 @@ struct GenericMediaDashboard: View {
                                 .foregroundStyle(AppTheme.warning)
                             Text(issue)
                                 .font(.caption)
-                                .foregroundStyle(AppTheme.textSecondary)
+                                .foregroundStyle(AppTheme.textMuted)
                         }
                     }
                 }
@@ -575,12 +535,12 @@ struct GenericMediaDashboard: View {
             if !data.tasks.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(arr.service)
-                        .font(.caption.bold())
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(AppTheme.textMuted)
                     ForEach(data.tasks.prefix(3), id: \.self) { task in
                         Text(task)
                             .font(.caption)
-                            .foregroundStyle(AppTheme.textSecondary)
+                            .foregroundStyle(AppTheme.textMuted)
                             .lineLimit(1)
                     }
                 }
@@ -589,17 +549,17 @@ struct GenericMediaDashboard: View {
             if data.badges.isEmpty && data.issues.isEmpty && data.tasks.isEmpty {
                 Text(localizer.t.noData)
                     .font(.subheadline)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
             }
         }
-        .padding(16)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func gluetunCard(_ data: GluetunSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(arr.vpn)
-                .font(.headline.bold())
+                .font(.headline)
 
             detailRow(title: arr.statusLabel, value: data.connectionStatus ?? localizer.t.notAvailable)
             detailRow(title: arr.publicIPLabel, value: data.publicIP ?? localizer.t.notAvailable)
@@ -628,26 +588,26 @@ struct GenericMediaDashboard: View {
             }
             .buttonStyle(.bordered)
             .disabled(isRunningServiceAction)
-            .font(.caption.bold())
+            .font(.caption.weight(.semibold))
             .lineLimit(1)
             .minimumScaleFactor(0.75)
         }
-        .padding(16)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func flaresolverrCard(_ data: FlaresolverrSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(arr.service)
-                    .font(.headline.bold())
+                    .font(.headline)
                 Spacer()
                 Button {
                     Task { await createFlaresolverrSession() }
                 } label: {
                     Label(arr.newSession, systemImage: "plus")
                 }
-                .font(.caption.bold())
+                .font(.caption.weight(.semibold))
                 .buttonStyle(.bordered)
                 .disabled(isRunningServiceAction)
             }
@@ -663,7 +623,7 @@ struct GenericMediaDashboard: View {
             if !data.sessions.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(arr.sessionIds)
-                        .font(.caption.bold())
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(AppTheme.textMuted)
 
                     ForEach(data.sessions.prefix(6), id: \.self) { session in
@@ -676,7 +636,7 @@ struct GenericMediaDashboard: View {
                                 Task { await destroyFlaresolverrSession(session) }
                             } label: {
                                 Image(systemName: "trash")
-                                    .font(.caption.bold())
+                                    .font(.caption.weight(.semibold))
                             }
                             .buttonStyle(.bordered)
                             .disabled(pendingSessionDeletions.contains(session))
@@ -685,8 +645,8 @@ struct GenericMediaDashboard: View {
                 }
             }
         }
-        .padding(16)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func actionMessageCard(_ text: String) -> some View {
@@ -699,7 +659,7 @@ struct GenericMediaDashboard: View {
             Spacer()
         }
         .padding(12)
-        .background(AppTheme.running.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(AppTheme.running.opacity(0.12), in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
     }
 
     private func detailsCard(_ instance: ServiceInstance) -> some View {
@@ -759,8 +719,8 @@ struct GenericMediaDashboard: View {
             .lineLimit(1)
             .minimumScaleFactor(0.75)
         }
-        .padding(16)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private var missingInstanceCard: some View {
@@ -769,17 +729,17 @@ struct GenericMediaDashboard: View {
                 .foregroundStyle(AppTheme.warning)
             Text(localizer.t.settingsNoInstances)
                 .font(.headline)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
         }
         .frame(maxWidth: .infinity)
         .padding(24)
-        .glassCard()
+        .panelSurface()
     }
 
     private func infoRow(title: String, value: String) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(title)
-                .font(.caption.bold())
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(AppTheme.textMuted)
             Text(value)
                 .font(.subheadline.weight(.semibold))
@@ -790,7 +750,7 @@ struct GenericMediaDashboard: View {
     private func detailRow(title: String, value: String) -> some View {
         HStack(spacing: 8) {
             Text(title)
-                .font(.caption.bold())
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(AppTheme.textMuted)
             Spacer()
             Text(value)
@@ -802,16 +762,16 @@ struct GenericMediaDashboard: View {
     private func infoChip(title: String, value: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
-                .font(.caption2.bold())
+                .font(.caption2.weight(.semibold))
                 .foregroundStyle(AppTheme.textMuted)
             Text(value)
-                .font(.subheadline.weight(.heavy))
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(color)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
-        .background(color.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(color.opacity(0.1), in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
     }
 
     @ViewBuilder
@@ -823,7 +783,7 @@ struct GenericMediaDashboard: View {
 
         VStack(alignment: .leading, spacing: 14) {
             Text(arr.contentSearchTitle)
-                .font(.headline.bold())
+                .font(.headline)
 
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass")
@@ -852,7 +812,7 @@ struct GenericMediaDashboard: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
-            .glassCard(cornerRadius: 14, tint: accent.opacity(0.08))
+            .panelSurface(cornerRadius: AppTheme.smallRadius)
 
             HStack(spacing: 10) {
                 Button {
@@ -891,7 +851,7 @@ struct GenericMediaDashboard: View {
             } else if !trimmedQuery.isEmpty && contentSearchResults.isEmpty {
                 Text(arr.searchNoResults)
                     .font(.caption)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
             }
 
             if !contentSearchResults.isEmpty {
@@ -1419,7 +1379,7 @@ struct MediaSearchResultRow: View {
                 if let subtitle = result.subtitle {
                     Text(subtitle)
                         .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                         .lineLimit(1)
                 }
 
@@ -1435,12 +1395,7 @@ struct MediaSearchResultRow: View {
 
             VStack(alignment: .trailing, spacing: 6) {
                 if let status = result.status {
-                    Text(status)
-                        .font(.caption2.bold())
-                        .foregroundStyle(AppTheme.info)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(AppTheme.info.opacity(0.12), in: Capsule())
+                    ToneBadge(tone: .info, label: status)
                         .lineLimit(1)
                 }
 
@@ -1452,7 +1407,7 @@ struct MediaSearchResultRow: View {
             }
         }
         .padding(10)
-        .background(AppTheme.surface.opacity(0.6), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
     }
 
     @ViewBuilder
@@ -1465,12 +1420,12 @@ struct MediaSearchResultRow: View {
         ) {
             posterPlaceholder
         }
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
     }
 
     private var posterPlaceholder: some View {
-        RoundedRectangle(cornerRadius: 8, style: .continuous)
-            .fill(AppTheme.surface.opacity(0.7))
+        RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous)
+            .fill(AppTheme.surfaceRaised)
             .frame(width: 44, height: 64)
             .overlay {
                 Image(systemName: "photo")
@@ -1500,22 +1455,17 @@ struct MediaSearchResultDetailSheet: View {
 
                         VStack(alignment: .leading, spacing: 6) {
                             Text(result.title)
-                                .font(.title3.bold())
+                                .font(.title3.weight(.semibold).monospacedDigit())
                                 .lineLimit(3)
 
                             if let subtitle = result.subtitle {
                                 Text(subtitle)
                                     .font(.subheadline)
-                                    .foregroundStyle(AppTheme.textSecondary)
+                                    .foregroundStyle(AppTheme.textMuted)
                             }
 
                             if let status = result.status {
-                                Text(status)
-                                    .font(.caption2.bold())
-                                    .foregroundStyle(AppTheme.info)
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 4)
-                                    .background(AppTheme.info.opacity(0.12), in: Capsule())
+                                ToneBadge(tone: .info, label: status)
                             }
                         }
 
@@ -1525,7 +1475,7 @@ struct MediaSearchResultDetailSheet: View {
                     if let supporting = result.supporting {
                         Text(supporting)
                             .font(.subheadline)
-                            .foregroundStyle(AppTheme.textSecondary)
+                            .foregroundStyle(AppTheme.textMuted)
                     }
 
                     if !result.details.isEmpty {
@@ -1539,14 +1489,14 @@ struct MediaSearchResultDetailSheet: View {
                                         .frame(width: 92, alignment: .leading)
                                     Text(detail.value)
                                         .font(.caption)
-                                        .foregroundStyle(AppTheme.textSecondary)
+                                        .foregroundStyle(AppTheme.textMuted)
                                         .multilineTextAlignment(.leading)
                                 }
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(10)
-                        .background(AppTheme.surface.opacity(0.4), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
                     }
 
                     if let onOpenDetails {
@@ -1596,12 +1546,12 @@ struct MediaSearchResultDetailSheet: View {
         ) {
             placeholderArtwork
         }
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
     }
 
     private var placeholderArtwork: some View {
-        RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .fill(AppTheme.surface.opacity(0.7))
+        RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
+            .fill(AppTheme.surfaceRaised)
             .frame(width: 88, height: 128)
             .overlay {
                 Image(systemName: "photo")
@@ -1669,7 +1619,7 @@ struct ArrRequestConfigurationSheet: View {
                 Section {
                     Text(messageText)
                         .font(.subheadline)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                 }
 
                 if !configuration.qualityProfiles.isEmpty {
@@ -1718,7 +1668,7 @@ struct ArrRequestConfigurationSheet: View {
                             Image(systemName: "checkmark.circle.fill")
                                 .font(.headline)
                             Text(confirmTitle)
-                                .font(.headline.weight(.semibold))
+                                .font(.headline)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.9)
                         }
@@ -1755,7 +1705,7 @@ struct ArrRequestConfigurationSheet: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(option.label)
                             .font(.body.weight(.semibold))
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(AppTheme.text)
                             .multilineTextAlignment(.leading)
                         if let path = option.pathValue, path != option.label {
                             Text(path)
@@ -2017,13 +1967,13 @@ private struct BazarrPanel: View {
                 Text(target.title).font(.headline)
             }
             if busy || loading { ProgressView() }
-            if let failure { Text(failure).foregroundStyle(.red) }
-            if done { Text(t.bazDone).foregroundStyle(.secondary) }
+            if let failure { Text(failure).foregroundStyle(AppTheme.danger) }
+            if done { Text(t.bazDone).foregroundStyle(AppTheme.textMuted) }
             if rows.isEmpty && !loading && failure == nil { Text(t.bazEmpty) }
             ForEach(rows.indices, id: \.self) { index in
                 VStack(alignment: .leading, spacing: 8) {
                     content(rows[index])
-                }.frame(maxWidth: .infinity, alignment: .leading).padding(14).glassCard()
+                }.frame(maxWidth: .infinity, alignment: .leading).padding(AppTheme.padding).panelSurface()
             }
             if target == nil {
                 HStack {

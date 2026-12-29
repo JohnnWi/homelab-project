@@ -94,7 +94,7 @@ struct BeszelSystemDetail: View {
             } else {
                 ContentUnavailableView(
                     label: { Label(localizer.t.noData, systemImage: "server.rack") },
-                    description: { Text(localizer.t.noData).foregroundStyle(AppTheme.textSecondary) }
+                    description: { Text(localizer.t.noData).foregroundStyle(AppTheme.textMuted) }
                 )
             }
         }
@@ -233,19 +233,12 @@ struct BeszelSystemDetail: View {
         let isUp = system.isOnline
 
         HStack(spacing: 14) {
-            Image(systemName: isUp ? "wifi" : "wifi.slash")
-                .font(.title2)
-                .foregroundStyle(isUp ? AppTheme.running : AppTheme.stopped)
-                .frame(width: 52, height: 52)
-                .background(
-                    (isUp ? AppTheme.running : AppTheme.stopped).opacity(0.1),
-                    in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-                )
+            IconTile(icon: isUp ? "wifi" : "wifi.slash", tint: isUp ? AppTheme.running : AppTheme.danger, size: 52)
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(system.name)
-                    .font(.title3.bold())
+                    .font(.title3.weight(.semibold).monospacedDigit())
                 if let port = system.port {
                     Text("\(system.host):\(port)")
                         .font(.subheadline)
@@ -259,23 +252,10 @@ struct BeszelSystemDetail: View {
 
             Spacer()
 
-            HStack(spacing: 5) {
-                Circle()
-                    .fill(isUp ? AppTheme.running : AppTheme.stopped)
-                    .frame(width: 8, height: 8)
-                Text(isUp ? localizer.t.beszelUp : localizer.t.beszelDown)
-                    .font(.caption.bold())
-                    .foregroundStyle(isUp ? AppTheme.running : AppTheme.stopped)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(
-                (isUp ? AppTheme.running : AppTheme.stopped).opacity(0.1),
-                in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-            )
+            ToneBadge(tone: isUp ? .ok : .error, label: isUp ? localizer.t.beszelUp : localizer.t.beszelDown)
         }
-        .padding(18)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     // MARK: - Combined Header + System Info
@@ -296,14 +276,7 @@ struct BeszelSystemDetail: View {
         return VStack(spacing: 0) {
             // Header row
             HStack(spacing: 14) {
-                Image(systemName: isUp ? "wifi" : "wifi.slash")
-                    .font(.title2)
-                    .foregroundStyle(isUp ? AppTheme.running : AppTheme.stopped)
-                    .frame(width: 44, height: 44)
-                    .background(
-                        (isUp ? AppTheme.running : AppTheme.stopped).opacity(0.1),
-                        in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    )
+                IconTile(icon: isUp ? "wifi" : "wifi.slash", tint: isUp ? AppTheme.running : AppTheme.danger, size: 44)
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 2) {
@@ -322,20 +295,7 @@ struct BeszelSystemDetail: View {
 
                 Spacer()
 
-                HStack(spacing: 5) {
-                    Circle()
-                        .fill(isUp ? AppTheme.running : AppTheme.stopped)
-                        .frame(width: 8, height: 8)
-                    Text(isUp ? localizer.t.beszelUp : localizer.t.beszelDown)
-                        .font(.caption.bold())
-                        .foregroundStyle(isUp ? AppTheme.running : AppTheme.stopped)
-                }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(
-                    (isUp ? AppTheme.running : AppTheme.stopped).opacity(0.1),
-                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-                )
+                ToneBadge(tone: isUp ? .ok : .error, label: isUp ? localizer.t.beszelUp : localizer.t.beszelDown)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
@@ -344,25 +304,25 @@ struct BeszelSystemDetail: View {
             Divider()
 
             Button {
-                withAnimation(.easeInOut(duration: 0.2)) {
+                withAnimation(AppTheme.motion) {
                     isSystemInfoExpanded.toggle()
                 }
             } label: {
                 HStack(spacing: 8) {
                     Image(systemName: "info.circle")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(beszelColor)
 
                     Text(localizer.t.beszelSystemInfo)
-                        .font(.subheadline.bold())
-                        .foregroundStyle(.primary)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppTheme.text)
 
                     if let host = hostnameDisplay, !host.isEmpty {
                         Text("•")
                             .foregroundStyle(AppTheme.textMuted)
                         Text(host)
                             .font(.caption)
-                            .foregroundStyle(AppTheme.textSecondary)
+                            .foregroundStyle(AppTheme.textMuted)
                             .lineLimit(1)
                     }
 
@@ -422,7 +382,7 @@ struct BeszelSystemDetail: View {
                 .padding(.vertical, 4)
             }
         }
-        .glassCard()
+        .panelSurface()
     }
 
     // MARK: - System Info Section (standalone fallback)
@@ -443,34 +403,30 @@ struct BeszelSystemDetail: View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(spacing: 0) {
                 Button {
-                    withAnimation(.easeInOut(duration: 0.2)) {
+                    withAnimation(AppTheme.motion) {
                         isSystemInfoExpanded.toggle()
                     }
                 } label: {
                     HStack(spacing: 10) {
-                        Image(systemName: "info.circle")
-                            .font(.system(size: 18, weight: .semibold))
-                            .foregroundStyle(beszelColor)
-                            .frame(width: 28, height: 28)
-                            .background(beszelColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+                        IconTile(icon: "info.circle", tint: beszelColor, size: 28)
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text(localizer.t.beszelSystemInfo)
-                                .font(.subheadline.bold())
-                                .foregroundStyle(.primary)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(AppTheme.text)
 
                             if (hostnameDisplay?.isEmpty == false) || uptimeSeconds > 0 {
                                 HStack(spacing: 6) {
                                     if let host = hostnameDisplay, !host.isEmpty {
                                         Text(host)
                                             .font(.caption)
-                                            .foregroundStyle(AppTheme.textSecondary)
+                                            .foregroundStyle(AppTheme.textMuted)
                                             .lineLimit(1)
                                     }
                                     if uptimeSeconds > 0 {
                                         Text("• \(localizer.t.beszelUptime): \(formatUptimeHours(uptimeSeconds))")
                                             .font(.caption)
-                                            .foregroundStyle(AppTheme.textSecondary)
+                                            .foregroundStyle(AppTheme.textMuted)
                                             .lineLimit(1)
                                     }
                                 }
@@ -532,7 +488,7 @@ struct BeszelSystemDetail: View {
                     .padding(.vertical, 4)
                 }
             }
-            .glassCard()
+            .panelSurface()
         }
     }
 
@@ -596,11 +552,7 @@ struct BeszelSystemDetail: View {
     private var containersLink: some View {
         NavigationLink(destination: BeszelContainersView(instanceId: instanceId, systemId: systemId, records: records)) {
             HStack(spacing: 12) {
-                Image(systemName: "shippingbox")
-                    .font(.body)
-                    .foregroundStyle(beszelColor)
-                    .frame(width: 36, height: 36)
-                    .background(beszelColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                IconTile(icon: "shippingbox", tint: beszelColor, size: 36)
 
                 Text(localizer.t.beszelContainers)
                     .font(.headline)
@@ -613,7 +565,7 @@ struct BeszelSystemDetail: View {
             }
             .padding(16)
             .contentShape(Rectangle())
-            .glassCard()
+            .panelSurface()
         }
         .buttonStyle(.plain)
     }
@@ -622,7 +574,7 @@ struct BeszelSystemDetail: View {
         HStack {
             Text(label)
                 .font(.subheadline)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
             Spacer()
             Text(value)
                 .font(.subheadline.weight(.medium))
@@ -693,7 +645,7 @@ private struct ResourceCard: View {
     var detailRight: String? = nil
 
     private func usageColor(_ value: Double) -> Color {
-        if value > 90 { return AppTheme.stopped }
+        if value > 90 { return AppTheme.danger }
         if value > 70 { return AppTheme.warning }
         return AppTheme.running
     }
@@ -702,33 +654,29 @@ private struct ResourceCard: View {
         VStack(alignment: .leading, spacing: 10) {
             // Header
             HStack(spacing: 10) {
-                Image(systemName: icon)
-                    .font(.title3)
-                    .foregroundStyle(iconColor)
-                    .frame(width: 36, height: 36)
-                    .background(iconColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                IconTile(icon: icon, tint: iconColor, size: 36)
 
                 Text(title)
-                    .font(.subheadline.bold())
+                    .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
 
                 Spacer()
 
                 Text(Formatters.formatPercent(percent))
-                    .font(.title3.bold())
+                    .font(.title3.weight(.semibold).monospacedDigit())
                     .foregroundStyle(usageColor(percent))
             }
 
             // Progress bar
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 4)
+                    RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
                         .fill(.white.opacity(0.1))
                         .frame(height: 8)
-                    RoundedRectangle(cornerRadius: 4)
+                    RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
                         .fill(usageColor(percent).gradient)
                         .frame(width: geo.size.width * CGFloat(min(percent, 100)) / 100, height: 8)
-                        .animation(.spring(response: 0.6, dampingFraction: 0.8), value: percent)
+                        .animation(AppTheme.motion, value: percent)
                 }
             }
             .frame(height: 8)
@@ -753,8 +701,8 @@ private struct ResourceCard: View {
                 MiniLineGraph(data: history, color: barColor, height: 40)
             }
         }
-        .padding(16)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 }
 
@@ -767,7 +715,7 @@ private struct DiskResourceCard: View {
     let onDiskFsClick: (DiskFsUsage) -> Void
 
     private func usageColor(_ value: Double) -> Color {
-        if value > 90 { return AppTheme.stopped }
+        if value > 90 { return AppTheme.danger }
         if value > 70 { return AppTheme.warning }
         return AppTheme.running
     }
@@ -780,21 +728,17 @@ private struct DiskResourceCard: View {
 
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
-                Image(systemName: "internaldrive")
-                    .font(.title3)
-                    .foregroundStyle(AppTheme.warning)
-                    .frame(width: 36, height: 36)
-                    .background(AppTheme.warning.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                IconTile(icon: "internaldrive", tint: AppTheme.warning, size: 36)
 
                 Text(localizer.t.beszelDisk)
-                    .font(.subheadline.bold())
+                    .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
 
                 Spacer()
 
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(Formatters.formatPercent(overallPercent))
-                        .font(.title3.bold())
+                        .font(.title3.weight(.semibold).monospacedDigit())
                         .foregroundStyle(overallColor)
                     if totalCapacity > 0 {
                         Text("\(BeszelFormatters.formatGB(totalUsed)) / \(BeszelFormatters.formatGB(totalCapacity))")
@@ -813,11 +757,11 @@ private struct DiskResourceCard: View {
                         HStack(spacing: 8) {
                             Text(fs.label)
                                 .font(.caption)
-                                .foregroundStyle(AppTheme.textSecondary)
+                                .foregroundStyle(AppTheme.textMuted)
                                 .lineLimit(1)
                             Spacer()
                             Text(Formatters.formatPercent(percent))
-                                .font(.caption2.bold())
+                                .font(.caption2.weight(.semibold))
                                 .foregroundStyle(usageColor(percent))
                             Image(systemName: "chevron.right")
                                 .font(.caption2)
@@ -826,10 +770,10 @@ private struct DiskResourceCard: View {
 
                         GeometryReader { geo in
                             ZStack(alignment: .leading) {
-                                RoundedRectangle(cornerRadius: 3)
-                                    .fill(.white.opacity(0.08))
+                                RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
+                                    .fill(AppTheme.surfaceRaised)
                                     .frame(height: 6)
-                                RoundedRectangle(cornerRadius: 3)
+                                RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
                                     .fill(usageColor(percent).gradient)
                                     .frame(width: geo.size.width * CGFloat(min(percent, 100)) / 100, height: 6)
                             }
@@ -844,8 +788,8 @@ private struct DiskResourceCard: View {
                 .buttonStyle(.plain)
             }
         }
-        .padding(16)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 }
 
@@ -859,26 +803,22 @@ private struct NetworkCard: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(.title3)
-                .foregroundStyle(iconColor)
-                .frame(width: 40, height: 40)
-                .background(iconColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            IconTile(icon: icon, tint: iconColor, size: 40)
 
             Text(value)
-                .font(.body.bold())
+                .font(.body.weight(.semibold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
 
             Text(label)
                 .font(.caption)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity)
-        .padding(16)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 }
 

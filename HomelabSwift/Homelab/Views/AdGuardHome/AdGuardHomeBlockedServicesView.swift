@@ -37,11 +37,11 @@ struct AdGuardHomeBlockedServicesView: View {
                 VStack(spacing: 12) {
                     Image(systemName: "exclamationmark.triangle")
                         .font(.largeTitle)
-                        .foregroundStyle(AppTheme.stopped)
+                        .foregroundStyle(AppTheme.danger)
                         .accessibilityHidden(true)
                     Text(error.localizedDescription)
                         .font(.subheadline)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                         .multilineTextAlignment(.center)
                     Button(localizer.t.retry) {
                         Task { await fetchBlockedServices() }
@@ -60,7 +60,7 @@ struct AdGuardHomeBlockedServicesView: View {
                                 Toggle(isOn: binding(for: service.id)) {
                                     Text(service.name)
                                 }
-                                .tint(AppTheme.stopped)
+                                .tint(AppTheme.danger)
                             }
                         }
                     }

@@ -22,9 +22,9 @@ struct UnraidDashboard: View {
             serviceType: .unraid,
             instanceId: selectedInstanceId,
             state: state,
+            onSelectInstance: selectInstance,
             onRefresh: fetchDashboard
         ) {
-            instancePicker
             if let snapshot {
                 let storage = snapshot.array
                 let free = storage?.capacity?.kilobytes?.free?.capacity ?? "—"
@@ -62,8 +62,8 @@ struct UnraidDashboard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .glassCard(tint: accent.opacity(0.05))
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func diskRow(_ disk: UnraidSnapshot.Disk) -> String {
@@ -89,45 +89,10 @@ struct UnraidDashboard: View {
                 t.unraidMemory + " · " + (info.memory?.formatted ?? "—")]
     }
 
-    private var instancePicker: some View {
-        let instances = servicesStore.instances(for: .unraid)
-        return Group {
-            if instances.count > 1 {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(t.unraidInstanceLabel)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-                        .textCase(.uppercase)
-
-                    ForEach(instances) { instance in
-                        Button {
-                            HapticManager.light()
-                            selectedInstanceId = instance.id
-                            servicesStore.setPreferredInstance(id: instance.id, for: .unraid)
-                            snapshot = nil
-                        } label: {
-                            HStack(spacing: 10) {
-                                Circle()
-                                    .fill(instance.id == selectedInstanceId ? accent : AppTheme.textMuted.opacity(0.4))
-                                    .frame(width: 10, height: 10)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(instance.displayLabel)
-                                        .font(.subheadline.weight(.semibold))
-                                    Text(instance.url)
-                                        .font(.caption)
-                                        .foregroundStyle(AppTheme.textMuted)
-                                        .lineLimit(1)
-                                }
-                                Spacer()
-                            }
-                            .padding(14)
-                            .glassCard(tint: instance.id == selectedInstanceId ? accent.opacity(0.1) : nil)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
+    private func selectInstance(_ id: UUID) {
+        selectedInstanceId = id
+        servicesStore.setPreferredInstance(id: id, for: .unraid)
+        snapshot = nil
     }
 
     private func fetchDashboard() async {

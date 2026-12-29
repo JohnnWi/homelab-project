@@ -26,12 +26,12 @@ struct SettingsView: View {
                 AppTheme.background.ignoresSafeArea()
 
                 ScrollView {
-                    GlassGroup(spacing: 24) {
+                    Group {
                         VStack(spacing: 24) {
                             // Title
                             HStack {
                                 Text(localizer.t.tabSettings)
-                                    .font(.system(size: 32, weight: .bold))
+                                    .font(.title.weight(.semibold).monospacedDigit())
                                 Spacer()
                             }
                             .padding(.top, 8)
@@ -111,14 +111,14 @@ struct SettingsView: View {
                         .font(.title3)
                         .foregroundStyle(AppTheme.accent)
                     Text(localizer.t.settingsUpdateBannerTitle)
-                        .font(.headline.weight(.bold))
+                        .font(.headline)
                         .foregroundStyle(AppTheme.accent)
                     Spacer()
                 }
 
                 Text(String(format: localizer.t.settingsUpdateBannerBody, latest, appVersion))
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppTheme.textMuted)
 
                 HStack(spacing: 10) {
                     Button {
@@ -142,8 +142,8 @@ struct SettingsView: View {
                     .buttonStyle(.bordered)
                 }
             }
-            .padding(16)
-            .glassCard(tint: AppTheme.accent.opacity(0.08))
+            .padding(AppTheme.padding)
+            .panelSurface()
         }
     }
 
@@ -151,7 +151,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(localizer.t.settingsTheme.sentenceCased())
                 .font(.caption2)
-                .fontWeight(.bold)
+                .fontWeight(.semibold)
                 .foregroundStyle(AppTheme.accent)
                 .padding(.leading, 8)
 
@@ -169,7 +169,7 @@ struct SettingsView: View {
                             .padding(.horizontal, 4)
                             .background(
                                 settingsStore.theme == mode ? AppTheme.accent.opacity(0.2) : Color.clear,
-                                in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous)
                             )
                             .foregroundStyle(settingsStore.theme == mode ? AppTheme.accent : .primary)
                     }
@@ -177,8 +177,8 @@ struct SettingsView: View {
                 }
             }
             .padding(4)
-            .glassCard(cornerRadius: 12)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .panelSurface(cornerRadius: AppTheme.smallRadius)
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
         }
     }
 
@@ -194,11 +194,11 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(localizer.t.settingsAppIcon.sentenceCased())
                     .font(.caption2)
-                    .fontWeight(.bold)
+                    .fontWeight(.semibold)
                     .foregroundStyle(AppTheme.accent)
                     .padding(.leading, 8)
 
-                LazyVGrid(columns: columns, spacing: 10) {
+                LazyVGrid(columns: columns, spacing: AppTheme.tileSpacing) {
                     ForEach(AppIconOption.allCases, id: \.self) { iconOption in
                         let selected = settingsStore.appIcon == iconOption
                         Button {
@@ -212,7 +212,7 @@ struct SettingsView: View {
 
                                     if selected {
                                         Image(systemName: "checkmark.circle.fill")
-                                            .font(.caption.weight(.bold))
+                                            .font(.caption.weight(.semibold))
                                             .foregroundStyle(AppTheme.accent)
                                             .offset(x: 4, y: -4)
                                     }
@@ -222,11 +222,11 @@ struct SettingsView: View {
                             .padding(.horizontal, 6)
                             .padding(.vertical, 14)
                             .background(
-                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
                                     .fill(selected ? AppTheme.accent.opacity(0.12) : Color.clear)
                             )
                             .overlay(
-                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
                                     .stroke(
                                         selected ? AppTheme.accent.opacity(0.45) : Color.primary.opacity(0.08),
                                         lineWidth: 1
@@ -238,8 +238,8 @@ struct SettingsView: View {
                         .accessibilityAddTraits(selected ? .isSelected : [])
                     }
                 }
-                .padding(10)
-                .glassCard(cornerRadius: 14)
+                .padding(AppTheme.innerPadding)
+                .panelSurface(cornerRadius: AppTheme.smallRadius)
             }
         }
     }
@@ -248,7 +248,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(localizer.t.settingsLanguage.sentenceCased())
                 .font(.caption2)
-                .fontWeight(.bold)
+                .fontWeight(.semibold)
                 .foregroundStyle(AppTheme.accent)
                 .padding(.leading, 8)
 
@@ -260,9 +260,9 @@ struct SettingsView: View {
                         HapticManager.light()
                     } label: {
                         Text(lang.flagEmoji)
-                            .font(.system(size: 32))
+                            .font(.title.monospacedDigit())
                             .frame(width: 56, height: 56)
-                            .background(settingsStore.language == lang ? AppTheme.accent.opacity(0.2) : Color(.tertiarySystemFill))
+                            .background(settingsStore.language == lang ? AppTheme.accent.opacity(0.2) : AppTheme.surfaceHigh)
                             .clipShape(Circle())
                             .overlay(
                                 Circle()
@@ -278,7 +278,7 @@ struct SettingsView: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
-            .glassCard(cornerRadius: 16)
+            .panelSurface(cornerRadius: AppTheme.smallRadius)
         }
     }
 
@@ -303,7 +303,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(localizer.t.settingsContacts.sentenceCased())
                 .font(.caption2)
-                .fontWeight(.bold)
+                .fontWeight(.semibold)
                 .foregroundStyle(AppTheme.accent)
                 .padding(.leading, 8)
                 .padding(.top, 16)
@@ -333,7 +333,7 @@ struct SettingsView: View {
                     color: Color(hex: "#24292F")
                 )
             }
-            .glassCard()
+            .panelSurface()
         }
     }
 
@@ -346,7 +346,7 @@ struct SettingsView: View {
                 .scaledToFit()
         } else {
             Image(systemName: settingsStore.appIcon == icon ? "app.badge.fill" : "app")
-                .font(.system(size: 30, weight: .semibold))
+                .font(.title2.weight(.semibold).monospacedDigit())
                 .foregroundStyle(settingsStore.appIcon == icon ? AppTheme.accent : AppTheme.textMuted)
         }
     }
@@ -355,27 +355,23 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(localizer.t.settingsVersion.sentenceCased())
                 .font(.caption2)
-                .fontWeight(.bold)
+                .fontWeight(.semibold)
                 .foregroundStyle(AppTheme.accent)
                 .padding(.leading, 8)
                 .padding(.top, 16)
 
             HStack(spacing: 12) {
-                Image(systemName: "app.badge")
-                    .font(.title3)
-                    .foregroundStyle(AppTheme.accent)
-                    .frame(width: 32, height: 32)
-                    .background(AppTheme.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                IconTile(icon: "app.badge", tint: AppTheme.accent, size: 32)
 
                 Text(appVersion)
                     .font(.system(.body, design: .monospaced).weight(.semibold))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(AppTheme.text)
 
                 Spacer()
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
-            .glassCard(tint: AppTheme.accent.opacity(0.05))
+            .panelSurface()
 
         }
     }
@@ -385,7 +381,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(localizer.t.settingsConfiguredServices.sentenceCased())
                 .font(.caption2)
-                .fontWeight(.bold)
+                .fontWeight(.semibold)
                 .foregroundStyle(AppTheme.accent)
                 .padding(.leading, 8)
                 .padding(.top, 16)
@@ -395,15 +391,11 @@ struct SettingsView: View {
                     AuthGatedConfiguredServicesView()
                 } label: {
                     HStack(spacing: 16) {
-                        Image(systemName: "server.rack")
-                            .font(.title3)
-                            .foregroundStyle(AppTheme.accent)
-                            .frame(width: 40, height: 40)
-                            .background(AppTheme.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        IconTile(icon: "server.rack", tint: AppTheme.accent, size: 40)
 
                         Text(localizer.t.settingsConfiguredServices)
                             .font(.body.weight(.medium))
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(AppTheme.text)
 
                         Spacer()
 
@@ -414,7 +406,7 @@ struct SettingsView: View {
                         }
 
                         Image(systemName: "chevron.right")
-                            .font(.caption.bold())
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(AppTheme.textMuted)
                             .accessibilityHidden(true)
                     }
@@ -424,7 +416,7 @@ struct SettingsView: View {
                 }
                 .buttonStyle(.plain)
             }
-            .glassCard()
+            .panelSurface()
         }
     }
 
@@ -433,7 +425,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(localizer.t.settingsDebug.sentenceCased())
                 .font(.caption2)
-                .fontWeight(.bold)
+                .fontWeight(.semibold)
                 .foregroundStyle(AppTheme.accent)
                 .padding(.leading, 8)
                 .padding(.top, 16)
@@ -448,20 +440,16 @@ struct SettingsView: View {
                     }
                 } label: {
                     HStack(spacing: 16) {
-                        Image(systemName: "terminal.fill")
-                            .font(.title3)
-                            .foregroundStyle(AppTheme.accent)
-                            .frame(width: 40, height: 40)
-                            .background(AppTheme.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        IconTile(icon: "terminal.fill", tint: AppTheme.accent, size: 40)
 
                         Text(localizer.t.settingsDebugLogs)
                             .font(.body.weight(.medium))
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(AppTheme.text)
 
                         Spacer()
 
                         Image(systemName: "chevron.right")
-                            .font(.caption.bold())
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(AppTheme.textMuted)
                             .accessibilityHidden(true)
                     }
@@ -471,7 +459,7 @@ struct SettingsView: View {
                 }
                 .buttonStyle(.plain)
             }
-            .glassCard()
+            .panelSurface()
         }
     }
 
@@ -482,7 +470,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(localizer.t.securityTitle.sentenceCased())
                 .font(.caption2)
-                .fontWeight(.bold)
+                .fontWeight(.semibold)
                 .foregroundStyle(AppTheme.accent)
                 .padding(.leading, 8)
                 .padding(.top, 16)
@@ -507,7 +495,7 @@ struct SettingsView: View {
                                     .font(.body.weight(.medium))
                                 Text(localizer.t.securityBiometricDesc)
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(AppTheme.textMuted)
                             }
 
                             Spacer()
@@ -541,12 +529,12 @@ struct SettingsView: View {
 
                             Text(localizer.t.securityChangePin)
                                 .font(.body.weight(.medium))
-                                .foregroundStyle(.primary)
+                                .foregroundStyle(AppTheme.text)
 
                             Spacer()
 
                             Image(systemName: "chevron.right")
-                                .font(.caption.bold())
+                                .font(.caption.weight(.semibold))
                                 .foregroundStyle(AppTheme.textMuted)
                                 .accessibilityHidden(true)
                         }
@@ -597,12 +585,12 @@ struct SettingsView: View {
 
                             Text(localizer.t.securitySetupPin)
                                 .font(.body.weight(.medium))
-                                .foregroundStyle(.primary)
+                                .foregroundStyle(AppTheme.text)
 
                             Spacer()
 
                             Image(systemName: "chevron.right")
-                                .font(.caption.bold())
+                                .font(.caption.weight(.semibold))
                                 .foregroundStyle(AppTheme.textMuted)
                                 .accessibilityHidden(true)
                         }
@@ -612,7 +600,7 @@ struct SettingsView: View {
                     .buttonStyle(.plain)
                 }
             }
-            .glassCard()
+            .panelSurface()
         }
         .alert(localizer.t.securityDisableConfirm, isPresented: $showDisableSecurityAlert) {
             Button(localizer.t.cancel, role: .cancel) { }
@@ -634,32 +622,28 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(localizer.t.backupTitle.uppercased())
                 .font(.caption2)
-                .fontWeight(.bold)
+                .fontWeight(.semibold)
                 .foregroundStyle(AppTheme.accent)
                 .padding(.leading, 8)
 
             NavigationLink(destination: BackupView()) {
                 HStack(spacing: 16) {
-                    Image(systemName: "arrow.triangle.2.circlepath")
-                        .font(.title3)
-                        .foregroundStyle(AppTheme.accent)
-                        .frame(width: 40, height: 40)
-                        .background(AppTheme.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    IconTile(icon: "arrow.triangle.2.circlepath", tint: AppTheme.accent, size: 40)
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text(localizer.t.backupTitle)
                             .font(.body.weight(.medium))
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(AppTheme.text)
                         Text(localizer.t.backupInfoDesc)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(AppTheme.textMuted)
                             .lineLimit(1)
                     }
 
                     Spacer()
 
                     Image(systemName: "chevron.right")
-                        .font(.caption.bold())
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(AppTheme.textMuted)
                 }
                 .padding(.horizontal, 16)
@@ -667,7 +651,7 @@ struct SettingsView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .glassCard()
+            .panelSurface()
         }
     }
 
@@ -685,7 +669,7 @@ struct SettingsView: View {
                     } label: {
                         Image(systemName: "xmark")
                             .font(.title3)
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(AppTheme.text)
                             .padding(12)
                     }
                     .accessibilityLabel(localizer.t.close)
@@ -845,7 +829,7 @@ struct ContactRow: View {
         } label: {
             HStack(spacing: 16) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
                         .fill(color.opacity(0.1))
                     iconAsset
                         .frame(width: 22, height: 22)
@@ -854,12 +838,12 @@ struct ContactRow: View {
 
                 Text(title)
                     .font(.body.weight(.medium))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(AppTheme.text)
 
                 Spacer()
 
                 Image(systemName: "chevron.right")
-                    .font(.caption.bold())
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(AppTheme.textMuted)
                     .accessibilityHidden(true)
             }
@@ -931,13 +915,13 @@ struct DebugLogsView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                AppTheme.premiumGradient().ignoresSafeArea()
+                AppTheme.background.ignoresSafeArea()
 
                 VStack(spacing: 0) {
                     // Filter section (animated)
                     if showFilters {
                         filterSection
-                            .transition(.move(edge: .top).combined(with: .opacity))
+                            .transition(.opacity)
                     }
 
                     // Count badge — always visible when there are logs
@@ -962,7 +946,7 @@ struct DebugLogsView: View {
                                 .foregroundStyle(AppTheme.textMuted)
                             Text(localizer.t.debugLogsEmpty)
                                 .font(.subheadline)
-                                .foregroundStyle(AppTheme.textSecondary)
+                                .foregroundStyle(AppTheme.textMuted)
                         }
                         .padding(32)
                         Spacer()
@@ -976,7 +960,7 @@ struct DebugLogsView: View {
                                 .foregroundStyle(AppTheme.textMuted)
                             Text(localizer.t.debugLogsNoResults)
                                 .font(.subheadline)
-                                .foregroundStyle(AppTheme.textSecondary)
+                                .foregroundStyle(AppTheme.textMuted)
                                 .multilineTextAlignment(.center)
                         }
                         .padding(32)
@@ -1006,14 +990,14 @@ struct DebugLogsView: View {
                     VStack {
                         Spacer()
                         Text(localizer.t.debugLogsCopied)
-                            .font(.subheadline.bold())
+                            .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.white)
                             .padding(.vertical, 12)
                             .padding(.horizontal, 24)
                             .background(AppTheme.accent.opacity(0.9), in: Capsule())
                             .shadow(radius: 10)
                             .padding(.bottom, 40)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                            .transition(.opacity)
                     }
                     .ignoresSafeArea()
                     .zIndex(1)
@@ -1063,7 +1047,7 @@ struct DebugLogsView: View {
                             HapticManager.light()
                         } label: {
                             Image(systemName: "trash")
-                                .foregroundStyle(.red)
+                                .foregroundStyle(AppTheme.danger)
                         }
                     }
                 }
@@ -1099,7 +1083,7 @@ struct DebugLogsView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
-            .glassCard(cornerRadius: AppTheme.smallRadius)
+            .panelSurface(cornerRadius: AppTheme.smallRadius)
 
             // Level chips
             GlassEffectContainer(spacing: 6) {
@@ -1145,14 +1129,14 @@ struct DebugLogsView: View {
         } label: {
             HStack(spacing: 5) {
                 Image(systemName: level.icon)
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.caption2.weight(.semibold))
                 Text(level.rawValue)
                     .font(.system(.caption2, design: .monospaced, weight: .bold))
             }
             .foregroundStyle(isSelected ? tint : AppTheme.textMuted)
             .padding(.horizontal, 10)
             .padding(.vertical, 7)
-            .glassCard(cornerRadius: AppTheme.pillRadius, tint: isSelected ? tint.opacity(0.15) : nil)
+            .panelSurface(highlight: isSelected ? AppTheme.accent : nil)
             .opacity(isSelected ? 1.0 : 0.5)
         }
         .buttonStyle(.plain)
@@ -1175,11 +1159,11 @@ struct DebugLogsView: View {
             HapticManager.light()
         } label: {
             Text(source)
-                .font(.system(.caption2, design: .rounded, weight: .semibold))
+                .font(.system(.caption2, weight: .semibold))
                 .foregroundStyle(isSelected ? AppTheme.accent : (showAll ? .primary : AppTheme.textMuted))
                 .padding(.horizontal, 10)
                 .padding(.vertical, 7)
-                .glassCard(cornerRadius: AppTheme.pillRadius, tint: isSelected ? AppTheme.accent.opacity(0.15) : nil)
+                .panelSurface(highlight: isSelected ? AppTheme.accent : nil)
                 .opacity(isSelected || showAll ? 1.0 : 0.5)
         }
         .buttonStyle(.plain)
@@ -1190,7 +1174,7 @@ struct DebugLogsView: View {
     private func logRow(_ entry: LogStore.LogEntry) -> some View {
         HStack(spacing: 0) {
             // Color accent strip
-            RoundedRectangle(cornerRadius: 2)
+            RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
                 .fill(colorForLevel(entry.level))
                 .frame(width: 3)
                 .padding(.vertical, 4)
@@ -1203,7 +1187,7 @@ struct DebugLogsView: View {
 
                     Text(entry.formattedTime)
                         .font(.system(.caption2, design: .monospaced))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppTheme.textMuted)
 
                     Text(entry.level.rawValue)
                         .font(.system(.caption2, design: .monospaced, weight: .bold))
@@ -1212,7 +1196,7 @@ struct DebugLogsView: View {
                     Spacer()
 
                     Text(entry.source)
-                        .font(.system(.caption2, design: .rounded, weight: .medium))
+                        .font(.system(.caption2, weight: .medium))
                         .foregroundStyle(AppTheme.accent.opacity(0.8))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
@@ -1221,13 +1205,13 @@ struct DebugLogsView: View {
 
                 Text(entry.message)
                     .font(.system(.caption, design: .monospaced))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(AppTheme.text)
                     .textSelection(.enabled)
             }
             .padding(.vertical, 8)
             .padding(.horizontal, 10)
         }
-        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 10))
+        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
     }
 
     // MARK: - Helpers
@@ -1235,10 +1219,10 @@ struct DebugLogsView: View {
     private func colorForLevel(_ level: LogStore.LogLevel) -> Color {
         switch level {
         case .debug: return .secondary
-        case .info: return .blue
-        case .warn: return .orange
-        case .error: return .red
-        case .network: return .purple
+        case .info: return AppTheme.info
+        case .warn: return AppTheme.warning
+        case .error: return AppTheme.danger
+        case .network: return AppTheme.violet
         }
     }
 

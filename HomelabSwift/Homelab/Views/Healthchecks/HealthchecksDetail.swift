@@ -21,7 +21,7 @@ struct HealthchecksCheckDetail: View {
     @State private var showDeleteConfirm = false
     @State private var showActionError = false
     @State private var actionError: String?
-    private let smoothAnimation = Animation.spring(response: 0.45, dampingFraction: 0.86)
+    private let smoothAnimation = AppTheme.motion
     @State private var showIntegrationsEditor = false
     @State private var pingVisibleCount = 15
     @State private var flipVisibleCount = 15
@@ -129,7 +129,7 @@ struct HealthchecksCheckDetail: View {
                 StatusBadge(status: detail.status)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(detail.name)
-                        .font(.title3.bold())
+                        .font(.title3.weight(.semibold).monospacedDigit())
                     if !statusSubtitle.isEmpty {
                         Text(statusSubtitle)
                             .font(.caption)
@@ -144,7 +144,7 @@ struct HealthchecksCheckDetail: View {
             if let desc = detail.desc, !desc.isEmpty {
                 Text(desc)
                     .font(.subheadline)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
             }
 
             if !detail.tagsList.isEmpty {
@@ -167,34 +167,30 @@ struct HealthchecksCheckDetail: View {
                             .font(.caption)
                     }
                 }
-                .padding(12)
-                .glassCard(cornerRadius: 12)
+                .padding(AppTheme.innerPadding)
+                .panelSurface(cornerRadius: AppTheme.smallRadius)
             }
         }
-        .padding(16)
-        .glassCard(tint: AppTheme.surface.opacity(0.45))
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private var readOnlyBanner: some View {
         HStack(spacing: 12) {
-            Image(systemName: "lock.fill")
-                .font(.title3)
-                .foregroundStyle(AppTheme.warning)
-                .frame(width: 40, height: 40)
-                .background(AppTheme.warning.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            IconTile(icon: "lock.fill", tint: AppTheme.warning, size: 40)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(localizer.t.healthchecksReadOnlyTitle)
-                    .font(.subheadline.bold())
+                    .font(.subheadline.weight(.semibold))
                 Text(localizer.t.healthchecksReadOnlyMessage)
                     .font(.caption)
                     .foregroundStyle(AppTheme.textMuted)
             }
             Spacer()
         }
-        .padding(14)
-        .glassCard(tint: AppTheme.surface.opacity(0.45))
-        .transition(.opacity.combined(with: .move(edge: .top)))
+        .padding(AppTheme.padding)
+        .panelSurface()
+        .transition(.opacity)
     }
 
     private var infoGrid: some View {
@@ -213,7 +209,7 @@ struct HealthchecksCheckDetail: View {
             Array(items[index..<min(index + 2, items.count)])
         }
 
-        return GlassCard(tint: AppTheme.surface.opacity(0.45)) {
+        return HomelabPanel {
             VStack(spacing: 0) {
                 ForEach(Array(rows.enumerated()), id: \.offset) { rowIndex, rowItems in
                     HStack(spacing: 0) {
@@ -240,16 +236,14 @@ struct HealthchecksCheckDetail: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(localizer.t.healthchecksIntegrations)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
-                    .textCase(.uppercase)
+                    .sectionLabel()
                 Spacer()
                 if detail.hasUUID {
                     Button(localizer.t.actionEdit) {
                         showIntegrationsEditor = true
                     }
-                    .font(.caption.bold())
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.textMuted)
                 }
             }
 
@@ -257,8 +251,8 @@ struct HealthchecksCheckDetail: View {
                 Text(localizer.t.noData)
                     .font(.caption)
                     .foregroundStyle(AppTheme.textMuted)
-                    .padding(12)
-                    .glassCard(tint: AppTheme.surface.opacity(0.45))
+                    .padding(AppTheme.innerPadding)
+                    .panelSurface()
             } else {
                 VStack(spacing: 10) {
                     ForEach(resolvedIntegrationRows, id: \.id) { row in
@@ -277,8 +271,8 @@ struct HealthchecksCheckDetail: View {
                 Text(localizer.t.noData)
                     .font(.caption)
                     .foregroundStyle(AppTheme.textMuted)
-                    .padding(12)
-                    .glassCard(tint: AppTheme.surface.opacity(0.45))
+                    .padding(AppTheme.innerPadding)
+                    .panelSurface()
             } else {
                 let visible = min(pingVisibleCount, pings.count)
                 VStack(spacing: 10) {
@@ -297,7 +291,7 @@ struct HealthchecksCheckDetail: View {
 
                     if pings.count > visible {
                         Button {
-                            withAnimation(.spring(response: 0.3)) {
+                            withAnimation(AppTheme.motion) {
                                 pingVisibleCount += 30
                             }
                         } label: {
@@ -322,8 +316,8 @@ struct HealthchecksCheckDetail: View {
                 Text(localizer.t.noData)
                     .font(.caption)
                     .foregroundStyle(AppTheme.textMuted)
-                    .padding(12)
-                    .glassCard(tint: AppTheme.surface.opacity(0.45))
+                    .padding(AppTheme.innerPadding)
+                    .panelSurface()
             } else {
                 let visible = min(flipVisibleCount, flips.count)
                 VStack(spacing: 10) {
@@ -339,13 +333,13 @@ struct HealthchecksCheckDetail: View {
                             }
                             Spacer()
                         }
-                        .padding(12)
-                        .glassCard(tint: AppTheme.surface.opacity(0.45))
+                        .padding(AppTheme.innerPadding)
+                        .panelSurface()
                     }
 
                     if flips.count > visible {
                         Button {
-                            withAnimation(.spring(response: 0.3)) {
+                            withAnimation(AppTheme.motion) {
                                 flipVisibleCount += 30
                             }
                         } label: {
@@ -392,13 +386,11 @@ struct HealthchecksCheckDetail: View {
     private func sectionHeader(_ title: String, count: Int) -> some View {
         HStack {
             Text(title)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
-                .textCase(.uppercase)
+                .sectionLabel()
             Spacer()
             if count > 0 {
                 Text("\(min(count, 15)) / \(count)")
-                    .font(.caption2.bold())
+                    .font(.caption2.weight(.semibold))
                     .foregroundStyle(AppTheme.textMuted)
             }
         }
@@ -430,7 +422,7 @@ struct HealthchecksCheckDetail: View {
             Image(systemName: row.icon)
                 .foregroundStyle(row.color)
                 .frame(width: 28, height: 28)
-                .background(AppTheme.surface.opacity(0.6), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(row.name)
@@ -449,8 +441,8 @@ struct HealthchecksCheckDetail: View {
                     .foregroundStyle(AppTheme.textMuted)
             }
         }
-        .padding(12)
-        .glassCard(tint: AppTheme.surface.opacity(0.45))
+        .padding(AppTheme.innerPadding)
+        .panelSurface()
     }
 
     private struct IntegrationRowData: Identifiable, Hashable {
@@ -465,17 +457,17 @@ struct HealthchecksCheckDetail: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: item.icon)
-                    .font(.caption.bold())
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(item.color)
                 Text(item.title)
                     .font(.caption)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                     .lineLimit(2)
                     .minimumScaleFactor(0.85)
             }
             Text(item.value)
-                .font(.title3.bold())
-                .foregroundStyle(.primary)
+                .font(.title3.weight(.semibold).monospacedDigit())
+                .foregroundStyle(AppTheme.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
@@ -603,8 +595,8 @@ private struct HealthchecksPingRow: View {
             Spacer()
             if let duration = ping.duration {
                 Text(String(format: "%.2fs", duration))
-                    .font(.caption.bold())
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.textMuted)
             }
             if ping.bodyUrl != nil {
                 Image(systemName: "doc.text.magnifyingglass")
@@ -612,8 +604,8 @@ private struct HealthchecksPingRow: View {
                     .foregroundStyle(AppTheme.textMuted)
             }
         }
-        .padding(12)
-        .glassCard(tint: AppTheme.surface.opacity(0.45))
+        .padding(AppTheme.innerPadding)
+        .panelSurface()
     }
 
     private var pingStatus: String {
@@ -654,17 +646,11 @@ private struct HealthchecksIntegrationsEditor: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     if let errorMessage {
-                        Text(errorMessage)
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.danger)
-                            .padding(10)
-                            .background(AppTheme.danger.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        ToneBadge(tone: .error, label: errorMessage)
                     }
 
                     Text(localizer.t.healthchecksIntegrations)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-                        .textCase(.uppercase)
+                        .sectionLabel()
 
                     if isLoading {
                         ProgressView()
@@ -673,8 +659,8 @@ private struct HealthchecksIntegrationsEditor: View {
                         Text(localizer.t.noData)
                             .font(.caption)
                             .foregroundStyle(AppTheme.textMuted)
-                            .padding(12)
-                            .glassCard(tint: AppTheme.surface.opacity(0.4))
+                            .padding(AppTheme.innerPadding)
+                            .panelSurface()
                     } else {
                         VStack(spacing: 10) {
                             ForEach(availableChannels) { channel in
@@ -704,7 +690,7 @@ private struct HealthchecksIntegrationsEditor: View {
                                 }
                                 .toggleStyle(.switch)
                                 .padding(10)
-                                .background(AppTheme.surface.opacity(0.45), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
                             }
                         }
                     }
@@ -717,10 +703,10 @@ private struct HealthchecksIntegrationsEditor: View {
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .padding(10)
-                            .background(AppTheme.surface.opacity(0.45), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
                     }
-                    .padding(12)
-                    .glassCard(tint: AppTheme.surface.opacity(0.4))
+                    .padding(AppTheme.innerPadding)
+                    .panelSurface()
                 }
                 .padding(AppTheme.padding)
             }
@@ -890,15 +876,15 @@ struct HealthchecksBadgesView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     Text(tag == "*" ? localizer.t.healthchecksBadgeAll : tag)
-                        .font(.subheadline.bold())
+                        .font(.subheadline.weight(.semibold))
                     Spacer()
                 }
 
                 ForEach(entries, id: \.0) { entry in
                     HStack(spacing: 8) {
                         Text(entry.0)
-                            .font(.caption.bold())
-                            .foregroundStyle(AppTheme.textSecondary)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(AppTheme.textMuted)
                             .frame(width: 60, alignment: .leading)
                         Text(entry.1)
                             .font(.caption2)
@@ -913,11 +899,11 @@ struct HealthchecksBadgesView: View {
                         }
                     }
                     .padding(8)
-                    .glassCard(cornerRadius: 8)
+                    .panelSurface(cornerRadius: AppTheme.smallRadius)
                 }
             }
-            .padding(14)
-            .glassCard()
+            .padding(AppTheme.padding)
+            .panelSurface()
         }
     }
 }
@@ -959,7 +945,7 @@ struct HealthchecksChannelsView: View {
                         Image(systemName: channel.iconName)
                             .foregroundStyle(channel.accentColor)
                             .frame(width: 28, height: 28)
-                            .background(AppTheme.surface.opacity(0.6), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
                         VStack(alignment: .leading, spacing: 2) {
                             Text(channel.name)
                                 .font(.subheadline.weight(.semibold))
@@ -977,8 +963,8 @@ struct HealthchecksChannelsView: View {
                                 .foregroundStyle(AppTheme.textMuted)
                         }
                     }
-                    .padding(12)
-                    .glassCard(tint: AppTheme.surface.opacity(0.4))
+                    .padding(AppTheme.innerPadding)
+                    .panelSurface()
                 }
             }
         }

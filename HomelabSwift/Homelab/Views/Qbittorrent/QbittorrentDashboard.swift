@@ -46,7 +46,7 @@ struct QbittorrentDashboard: View {
             } else if case .loaded = state {
                 Text(localizer.t.noData)
                     .font(.headline)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.top, 40)
             }
@@ -145,11 +145,11 @@ struct QbittorrentDashboard: View {
         VStack(spacing: 12) {
             HStack {
                 Text(arr.connection)
-                    .font(.caption.bold())
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.textMuted)
                 Spacer()
                 Text(transferInfo.connection_status.capitalized)
-                    .font(.caption.weight(.heavy))
+                    .font(.caption.weight(.semibold))
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
                     .background(transferInfo.connection_status.lowercased() == "connected" ? AppTheme.running.opacity(0.15) : AppTheme.warning.opacity(0.15), in: Capsule())
@@ -209,7 +209,7 @@ struct QbittorrentDashboard: View {
             Spacer()
         }
         .padding(12)
-        .background(AppTheme.running.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(AppTheme.running.opacity(0.12), in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
     }
 
     private var filterSection: some View {
@@ -230,7 +230,7 @@ struct QbittorrentDashboard: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
         }
         .padding(.top, 8)
     }
@@ -280,17 +280,17 @@ struct QbittorrentDashboard: View {
                     .foregroundStyle(color)
                     .font(.title3)
                 Text(title)
-                    .font(.caption.bold())
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.textMuted)
             }
             Text(value)
-                .font(.headline.weight(.heavy))
+                .font(.headline)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func secondaryStatCard(
@@ -301,15 +301,11 @@ struct QbittorrentDashboard: View {
         emphasized: Bool = false
     ) -> some View {
         HStack(alignment: .center, spacing: 12) {
-            Image(systemName: icon)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(color)
-                .frame(width: 34, height: 34)
-                .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            IconTile(icon: icon, tint: color, size: 34)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
-                    .font(.caption.bold())
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(AppTheme.textMuted)
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
@@ -324,15 +320,15 @@ struct QbittorrentDashboard: View {
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, minHeight: 92, maxHeight: 92, alignment: .leading)
-        .padding(14)
-        .glassCard(tint: color.opacity(0.08))
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
     
     private var torrentsListSection: some View {
         VStack(spacing: 14) {
             HStack {
                 Text(arr.torrents)
-                    .font(.title2.bold())
+                    .font(.title2.weight(.semibold).monospacedDigit())
                 Spacer()
                 Button {
                     Task {
@@ -443,14 +439,14 @@ struct QbittorrentDashboard: View {
                         .foregroundStyle(AppTheme.primary)
                 } else if torrent.isError {
                     Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(AppTheme.stopped)
+                        .foregroundStyle(AppTheme.danger)
                 } else {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(AppTheme.running)
                 }
                 
                 Text(torrent.name)
-                    .font(.subheadline.bold())
+                    .font(.subheadline.weight(.semibold))
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 
@@ -502,18 +498,18 @@ struct QbittorrentDashboard: View {
             }
             
             ProgressView(value: min(max(torrent.progress, 0.0), 1.0))
-                .tint(torrent.isError ? AppTheme.stopped : (torrent.isPaused ? AppTheme.textMuted : AppTheme.primary))
+                .tint(torrent.isError ? AppTheme.danger : (torrent.isPaused ? AppTheme.textMuted : AppTheme.primary))
             
             HStack {
                 Text("\(Formatters.formatBytes(Double(torrent.downloaded))) / \(Formatters.formatBytes(Double(torrent.size)))")
                     .font(.caption2.weight(.medium))
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                 
                 Spacer()
 
                 if let ratio = torrent.ratio {
                     Text("\(arr.ratioLabel): \(String(format: "%.2f", ratio))")
-                        .font(.caption2.bold())
+                        .font(.caption2.weight(.semibold))
                         .foregroundStyle(AppTheme.info)
                         .padding(.trailing, 2)
                 }
@@ -523,7 +519,7 @@ struct QbittorrentDashboard: View {
                         Image(systemName: "arrow.down")
                         Text("\(Formatters.formatBytes(Double(torrent.dlspeed)))/s")
                     }
-                    .font(.caption2.bold())
+                    .font(.caption2.weight(.semibold))
                     .foregroundStyle(AppTheme.running)
                 }
                 if torrent.upspeed > 0 {
@@ -531,7 +527,7 @@ struct QbittorrentDashboard: View {
                         Image(systemName: "arrow.up")
                         Text("\(Formatters.formatBytes(Double(torrent.upspeed)))/s")
                     }
-                    .font(.caption2.bold())
+                    .font(.caption2.weight(.semibold))
                     .foregroundStyle(AppTheme.info)
                     .padding(.leading, 6)
                 }
@@ -541,13 +537,13 @@ struct QbittorrentDashboard: View {
                 if torrent.eta > 0 {
                     Text("\(arr.etaLabel): \(formatETA(seconds: torrent.eta))")
                         .font(.caption2)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                 }
                 Spacer()
                 if let seeds = torrent.num_seeds, let leechs = torrent.num_leechs {
                     Text("\(arr.seedsLeechersLabel): \(seeds)/\(leechs)")
                         .font(.caption2)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                 }
             }
 
@@ -556,25 +552,20 @@ struct QbittorrentDashboard: View {
             if !category.isEmpty || !tags.isEmpty {
                 HStack(spacing: 6) {
                     if !category.isEmpty {
-                        Text(category)
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(AppTheme.primary)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(AppTheme.primary.opacity(0.12), in: Capsule())
+                        Tag(category, color: AppTheme.primary)
                     }
                     if !tags.isEmpty {
                         Text(tags)
                             .font(.caption2)
-                            .foregroundStyle(AppTheme.textSecondary)
+                            .foregroundStyle(AppTheme.textMuted)
                             .lineLimit(1)
                     }
                     Spacer()
                 }
             }
         }
-        .padding(16)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     @MainActor

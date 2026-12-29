@@ -29,7 +29,7 @@ struct NpmUserForm: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            HomelabForm {
                 Section {
                     TextField(localizer.t.npmUserEmail, text: $email)
                         .textInputAutocapitalization(.never)

@@ -23,9 +23,9 @@ struct HomeAssistantDashboard: View {
             serviceType: .homeAssistant,
             instanceId: selectedInstanceId,
             state: state,
+            onSelectInstance: selectInstance,
             onRefresh: fetchDashboard
         ) {
-            instancePicker
             if let snapshot {
                 let groups = snapshot.groups(matching: searchQuery)
                 infoCard(snapshot)
@@ -56,7 +56,7 @@ struct HomeAssistantDashboard: View {
 
     private func infoCard(_ snapshot: HomeAssistantDashboardSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(snapshot.name).font(.title3.bold())
+            Text(snapshot.name).font(.title3.weight(.semibold).monospacedDigit())
             Text("\(snapshot.version) · \(snapshot.config.timeZone ?? "—")")
             if !snapshot.config.units.isEmpty {
                 Text(String(format: t.haUnits, snapshot.config.units.joined(separator: " · ")))
@@ -68,8 +68,8 @@ struct HomeAssistantDashboard: View {
         }
         .font(.subheadline)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .glassCard(tint: accent.opacity(0.05))
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private var searchField: some View {
@@ -89,8 +89,8 @@ struct HomeAssistantDashboard: View {
                 }
             }
         }
-        .padding(12)
-        .glassCard()
+        .padding(AppTheme.innerPadding)
+        .panelSurface()
     }
 
     private func entityRow(_ entity: HomeAssistantEntity) -> some View {
@@ -105,56 +105,20 @@ struct HomeAssistantDashboard: View {
             if let changed = entity.lastChanged {
                 Text(String(format: t.haChanged, Formatters.formatDate(changed)))
                     .font(.caption)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
-    private var instancePicker: some View {
-        let instances = servicesStore.instances(for: .homeAssistant)
-        return Group {
-            if instances.count > 1 {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(t.haInstance)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-                        .textCase(.uppercase)
-
-                    ForEach(instances) { instance in
-                        Button {
-                            HapticManager.light()
-                            guard instance.id != selectedInstanceId else { return }
-                            selectedInstanceId = instance.id
-                            servicesStore.setPreferredInstance(id: instance.id, for: .homeAssistant)
-                            snapshot = nil
-                            searchQuery = ""
-                            state = .loading
-                        } label: {
-                            HStack(spacing: 10) {
-                                Circle()
-                                    .fill(instance.id == selectedInstanceId ? accent : AppTheme.textMuted.opacity(0.4))
-                                    .frame(width: 10, height: 10)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(instance.displayLabel)
-                                        .font(.subheadline.weight(.semibold))
-                                    Text(instance.url)
-                                        .font(.caption)
-                                        .foregroundStyle(AppTheme.textMuted)
-                                        .lineLimit(1)
-                                }
-                                Spacer()
-                            }
-                            .padding(14)
-                            .glassCard(tint: instance.id == selectedInstanceId ? accent.opacity(0.1) : nil)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
+    private func selectInstance(_ id: UUID) {
+        selectedInstanceId = id
+        servicesStore.setPreferredInstance(id: id, for: .homeAssistant)
+        snapshot = nil
+        searchQuery = ""
+        state = .loading
     }
 
     private func fetchDashboard() async {

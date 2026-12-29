@@ -1,38 +1,32 @@
 import SwiftUI
 
-/// A reusable component that displays an error message and a retry button
-/// when a LoadableState reaches the `.error` or `.offline` state.
+/// Failed or offline screen, with the message of the server and a way to try again.
 public struct ServiceErrorView: View {
     public let error: APIError
     public let retryAction: () async -> Void
-    
+    /// The instance does not answer: same layout, neutral colours.
+    let isOffline: Bool
+
     public init(error: APIError, retryAction: @escaping () async -> Void) {
+        self.init(error: error, isOffline: false, retryAction: retryAction)
+    }
+
+    init(error: APIError, isOffline: Bool, retryAction: @escaping () async -> Void) {
         self.error = error
+        self.isOffline = isOffline
         self.retryAction = retryAction
     }
-    
+
     @Environment(Localizer.self) private var localizer
     @State private var isRetrying = false
-    
+
     public var body: some View {
-        VStack(spacing: 20) {
-            Image(systemName: iconName)
-                .font(.system(size: 60))
-                .foregroundStyle(AppTheme.warning)
-                .symbolEffect(.bounce, value: isRetrying)
-            
-            VStack(spacing: 8) {
-                Text(title)
-                    .font(.title3.bold())
-                    .foregroundStyle(.primary)
-                
-                Text(error.localizedDescription)
-                    .font(.body)
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .multilineTextAlignment(.center)
-            }
-            .padding(.horizontal, 24)
-            
+        StateMessage(
+            icon: iconName,
+            title: title,
+            message: error.localizedDescription,
+            tone: isOffline ? nil : .error
+        ) {
             Button {
                 Task {
                     isRetrying = true
@@ -43,28 +37,25 @@ public struct ServiceErrorView: View {
                 HStack(spacing: 8) {
                     if isRetrying {
                         ProgressView()
-                            .tint(.white)
+                            .controlSize(.small)
                     } else {
                         Image(systemName: "arrow.clockwise")
+                            .accessibilityHidden(true)
                     }
                     Text(localizer.t.retry)
-                        .fontWeight(.semibold)
                 }
-                .frame(minWidth: 140)
-                .padding(.vertical, 12)
-                .background(AppTheme.primary, in: Capsule())
-                .foregroundStyle(.white)
+                .frame(minWidth: 120)
             }
+            .buttonStyle(.filled)
             .disabled(isRetrying)
-            .padding(.top, 10)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(24)
     }
-    
+
     // MARK: - Computed Properties
-    
+
     private var iconName: String {
+        if isOffline { return "wifi.slash" }
         switch error {
         case .notConfigured: return "gearshape.fill"
         case .invalidURL: return "link.badge.plus"
@@ -73,7 +64,7 @@ public struct ServiceErrorView: View {
         default: return "exclamationmark.triangle.fill"
         }
     }
-    
+
     private var title: String {
         switch error {
         case .notConfigured: return localizer.t.launcherNotConfigured

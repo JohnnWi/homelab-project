@@ -35,9 +35,9 @@ struct AdGuardHomeDashboard: View {
             serviceType: .adguardHome,
             instanceId: selectedInstanceId,
             state: state,
+            onSelectInstance: selectInstance,
             onRefresh: { await fetchAll(force: true) }
         ) {
-            instancePicker
             protectionCard
 
             if let stats {
@@ -54,7 +54,7 @@ struct AdGuardHomeDashboard: View {
                     topListSection(title: localizer.t.adguardTopQueried, items: stats.topQueried, accent: AppTheme.info)
                 }
                 if !stats.topBlocked.isEmpty {
-                    topListSection(title: localizer.t.adguardTopBlocked, items: stats.topBlocked, accent: AppTheme.stopped)
+                    topListSection(title: localizer.t.adguardTopBlocked, items: stats.topBlocked, accent: AppTheme.danger)
                 }
                 if !stats.topClients.isEmpty {
                     topListSection(title: localizer.t.adguardTopClients, items: stats.topClients, accent: adguardColor)
@@ -93,46 +93,11 @@ struct AdGuardHomeDashboard: View {
         }
     }
 
-    private var instancePicker: some View {
-        let instances = servicesStore.instances(for: .adguardHome)
-        return Group {
-            if instances.count > 1 {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(localizer.t.dashboardInstances.sentenceCased())
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-
-                    ForEach(instances) { instance in
-                        Button {
-                            HapticManager.light()
-                            selectedInstanceId = instance.id
-                            servicesStore.setPreferredInstance(id: instance.id, for: .adguardHome)
-                            status = nil
-                            stats = nil
-                        } label: {
-                            HStack(spacing: 10) {
-                                Circle()
-                                    .fill(instance.id == selectedInstanceId ? adguardColor : AppTheme.textMuted.opacity(0.4))
-                                    .frame(width: 10, height: 10)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(instance.displayLabel)
-                                        .font(.subheadline.weight(.semibold))
-                                        .foregroundStyle(.primary)
-                                    Text(instance.url)
-                                        .font(.caption)
-                                        .foregroundStyle(AppTheme.textMuted)
-                                        .lineLimit(1)
-                                }
-                                Spacer()
-                            }
-                            .padding(14)
-                            .glassCard(tint: instance.id == selectedInstanceId ? adguardColor.opacity(0.1) : nil)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
+    private func selectInstance(_ id: UUID) {
+        selectedInstanceId = id
+        servicesStore.setPreferredInstance(id: id, for: .adguardHome)
+        status = nil
+        stats = nil
     }
 
     private var protectionCard: some View {
@@ -144,22 +109,15 @@ struct AdGuardHomeDashboard: View {
             }
         } label: {
             HStack(spacing: 14) {
-                Image(systemName: isProtectionEnabled ? "shield.fill" : "shield.slash.fill")
-                    .font(.title2)
-                    .foregroundStyle(isProtectionEnabled ? AppTheme.running : AppTheme.stopped)
-                    .frame(width: 56, height: 56)
-                    .background(
-                        (isProtectionEnabled ? AppTheme.running : AppTheme.stopped).opacity(0.1),
-                        in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    )
+                IconTile(icon: isProtectionEnabled ? "shield.fill" : "shield.slash.fill", tint: isProtectionEnabled ? AppTheme.running : AppTheme.danger, size: 56)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(localizer.t.adguardProtection)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(AppTheme.text)
                     Text(isProtectionEnabled ? localizer.t.adguardEnabled : localizer.t.adguardDisabled)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(isProtectionEnabled ? AppTheme.running : AppTheme.stopped)
+                        .foregroundStyle(isProtectionEnabled ? AppTheme.running : AppTheme.danger)
                     Text(isProtectionEnabled ? localizer.t.adguardProtectionDesc : localizer.t.adguardDisableDesc)
                         .font(.caption2)
                         .foregroundStyle(AppTheme.textMuted)
@@ -169,17 +127,17 @@ struct AdGuardHomeDashboard: View {
                 Spacer()
 
                 Text(isProtectionEnabled ? localizer.t.statusOn : localizer.t.statusOff)
-                    .font(.caption.bold())
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
                     .background(
-                        isProtectionEnabled ? AppTheme.running : AppTheme.stopped,
+                        isProtectionEnabled ? AppTheme.running : AppTheme.danger,
                         in: Capsule()
                     )
             }
-            .padding(18)
-            .glassCard(tint: (isProtectionEnabled ? AppTheme.running : AppTheme.stopped).opacity(0.05))
+            .padding(AppTheme.padding)
+            .panelSurface()
         }
         .buttonStyle(.plain)
         .disabled(isToggling)
@@ -191,8 +149,7 @@ struct AdGuardHomeDashboard: View {
         let avgText = String(format: "%.2f ms", stats.avgProcessingTime * 1000)
         return VStack(alignment: .leading, spacing: 10) {
             Text(localizer.t.adguardOverview.sentenceCased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                 NavigationLink(destination: AdGuardHomeQueryLogView(instanceId: selectedInstanceId, initialStatusFilter: .all)) {
@@ -201,7 +158,7 @@ struct AdGuardHomeDashboard: View {
                 .buttonStyle(.plain)
 
                 NavigationLink(destination: AdGuardHomeQueryLogView(instanceId: selectedInstanceId, initialStatusFilter: .blocked)) {
-                    statCard(icon: "hand.raised.fill", iconBg: AppTheme.stopped, value: Formatters.formatNumber(stats.blockedFiltering), label: localizer.t.adguardBlockedQueries)
+                    statCard(icon: "hand.raised.fill", iconBg: AppTheme.danger, value: Formatters.formatNumber(stats.blockedFiltering), label: localizer.t.adguardBlockedQueries)
                 }
                 .buttonStyle(.plain)
 
@@ -213,14 +170,10 @@ struct AdGuardHomeDashboard: View {
 
     private func statCard(icon: String, iconBg: Color, value: String, label: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Image(systemName: icon)
-                .font(.body)
-                .foregroundStyle(iconBg)
-                .frame(width: 36, height: 36)
-                .background(iconBg.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            IconTile(icon: icon, tint: iconBg, size: 36)
 
             Text(value)
-                .font(.title3.bold())
+                .font(.title3.weight(.semibold).monospacedDigit())
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Text(label)
@@ -229,8 +182,8 @@ struct AdGuardHomeDashboard: View {
                 .lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .glassCard()
+        .padding(AppTheme.innerPadding)
+        .panelSurface()
     }
 
     @ViewBuilder
@@ -244,8 +197,7 @@ struct AdGuardHomeDashboard: View {
             let unit = count >= 60 ? "m" : "h"
             VStack(alignment: .leading, spacing: 12) {
                 Text(localizer.t.adguardQueryActivity.sentenceCased())
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
+                    .sectionLabel()
 
                 VStack(spacing: 12) {
                     Chart {
@@ -265,7 +217,7 @@ struct AdGuardHomeDashboard: View {
                                 y: .value("Blocked", blocked),
                                 width: .fixed(6)
                             )
-                            .foregroundStyle(AppTheme.stopped.opacity(0.8))
+                            .foregroundStyle(AppTheme.danger.opacity(0.8))
                         }
                     }
                     .chartXAxis {
@@ -279,12 +231,12 @@ struct AdGuardHomeDashboard: View {
                                         .foregroundStyle(AppTheme.textMuted)
                                 }
                             }
-                            AxisGridLine().foregroundStyle(AppTheme.textMuted.opacity(0.15))
+                            AxisGridLine().foregroundStyle(AppTheme.surfaceHigh)
                         }
                     }
                     .chartYAxis {
                         AxisMarks(values: yValues) { value in
-                            AxisGridLine().foregroundStyle(AppTheme.textMuted.opacity(0.15))
+                            AxisGridLine().foregroundStyle(AppTheme.surfaceHigh)
                             AxisValueLabel {
                                 if let y = value.as(Int.self) {
                                     Text(Formatters.formatNumber(y))
@@ -299,13 +251,13 @@ struct AdGuardHomeDashboard: View {
                     HStack(spacing: 16) {
                         Spacer()
                         HStack(spacing: 6) {
-                            RoundedRectangle(cornerRadius: 2).fill(AppTheme.running.opacity(0.7)).frame(width: 8, height: 8)
+                            RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous).fill(AppTheme.running.opacity(0.7)).frame(width: 8, height: 8)
                             Text(localizer.t.adguardFilterAllowed)
                                 .font(.caption2)
                                 .foregroundStyle(AppTheme.textMuted)
                         }
                         HStack(spacing: 6) {
-                            RoundedRectangle(cornerRadius: 2).fill(AppTheme.stopped.opacity(0.8)).frame(width: 8, height: 8)
+                            RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous).fill(AppTheme.danger.opacity(0.8)).frame(width: 8, height: 8)
                             Text(localizer.t.adguardFilterBlocked)
                                 .font(.caption2)
                                 .foregroundStyle(AppTheme.textMuted)
@@ -313,8 +265,8 @@ struct AdGuardHomeDashboard: View {
                         Spacer()
                     }
                 }
-                .padding(16)
-                .glassCard()
+                .padding(AppTheme.padding)
+                .panelSurface()
             }
         }
     }
@@ -325,8 +277,7 @@ struct AdGuardHomeDashboard: View {
         if total > 0 {
             VStack(alignment: .leading, spacing: 10) {
                 Text(localizer.t.adguardSafety.sentenceCased())
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
+                    .sectionLabel()
 
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                     statCard(icon: "shield.checkerboard", iconBg: AppTheme.info, value: Formatters.formatNumber(stats.replacedSafebrowsing), label: localizer.t.adguardSafeBrowsing)
@@ -344,8 +295,7 @@ struct AdGuardHomeDashboard: View {
         let version = status.version ?? "—"
         return VStack(alignment: .leading, spacing: 10) {
             Text(localizer.t.adguardServerInfo.sentenceCased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             LazyVGrid(columns: twoColumnGrid, spacing: 10) {
                 infoCard(title: localizer.t.adguardVersion, value: version, icon: "tag.fill", tint: AppTheme.accent)
@@ -358,14 +308,10 @@ struct AdGuardHomeDashboard: View {
 
     private func infoCard(title: String, value: String, icon: String, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Image(systemName: icon)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(tint)
-                .frame(width: 28, height: 28)
-                .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            IconTile(icon: icon, tint: tint, size: 28)
             Text(value)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.primary)
+                .foregroundStyle(AppTheme.text)
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .minimumScaleFactor(0.8)
@@ -376,16 +322,15 @@ struct AdGuardHomeDashboard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(minHeight: 96, alignment: .topLeading)
-        .padding(12)
-        .glassCard()
+        .padding(AppTheme.innerPadding)
+        .panelSurface()
     }
 
     private func topListSection(title: String, items: [AdGuardTopItem], accent: Color) -> some View {
         let maxCount = items.map(\.count).max() ?? 1
         return VStack(alignment: .leading, spacing: 10) {
             Text(title.sentenceCased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             VStack(spacing: 12) {
                 ForEach(Array(items.prefix(8).enumerated()), id: \.element.id) { index, item in
@@ -398,7 +343,7 @@ struct AdGuardHomeDashboard: View {
 
                             Text(item.name)
                                 .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(.primary)
+                                .foregroundStyle(AppTheme.text)
                                 .lineLimit(1)
 
                             Spacer()
@@ -432,16 +377,15 @@ struct AdGuardHomeDashboard: View {
                     }
                 }
             }
-            .padding(14)
-            .glassCard()
+            .padding(AppTheme.padding)
+            .panelSurface()
         }
     }
 
     private var toolsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(localizer.t.adguardQuickActions.sentenceCased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             NavigationLink(destination: AdGuardHomeRewritesView(instanceId: selectedInstanceId)) {
                 toolWideCard(icon: "arrow.right.circle.fill", color: AppTheme.accent, title: localizer.t.adguardRewrites)
@@ -474,16 +418,12 @@ struct AdGuardHomeDashboard: View {
 
     private func toolWideCard(icon: String, color: Color, title: String) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.title3)
-                .foregroundStyle(color)
-                .frame(width: 44, height: 44)
-                .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            IconTile(icon: icon, tint: color, size: 44)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.headline)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(AppTheme.text)
             }
 
             Spacer()
@@ -494,19 +434,15 @@ struct AdGuardHomeDashboard: View {
                 .accessibilityHidden(true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
         .contentShape(Rectangle())
     }
 
     private func toolCard(icon: String, color: Color, title: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Image(systemName: icon)
-                    .font(.body)
-                    .foregroundStyle(color)
-                    .frame(width: 36, height: 36)
-                    .background(color.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                IconTile(icon: icon, tint: color, size: 36)
                 Spacer()
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
@@ -515,13 +451,13 @@ struct AdGuardHomeDashboard: View {
 
             Text(title)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.primary)
+                .foregroundStyle(AppTheme.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .glassCard()
+        .padding(AppTheme.innerPadding)
+        .panelSurface()
         .contentShape(Rectangle())
     }
 

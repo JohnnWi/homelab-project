@@ -27,7 +27,7 @@ struct ProxmoxGuestBackupSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            HomelabForm {
                 Section {
                     if backupStorageOptions.isEmpty {
                         Text(localizer.t.proxmoxNoBackupStorage)

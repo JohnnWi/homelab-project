@@ -7,13 +7,7 @@ struct DockhandMiniPill: View {
     let tint: Color
 
     var body: some View {
-        Text(text)
-            .font(.caption2.weight(.semibold))
-            .lineLimit(1)
-            .foregroundStyle(tint)
-            .padding(.horizontal, 9)
-            .padding(.vertical, 4)
-            .background(tint.opacity(0.14), in: Capsule())
+        Tag(text, color: tint)
     }
 }
 
@@ -50,8 +44,8 @@ struct DockhandPlaceholder: View {
             .font(.subheadline)
             .foregroundStyle(AppTheme.textMuted)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14)
-            .glassCard(cornerRadius: AppTheme.smallRadius)
+            .padding(AppTheme.padding)
+            .panelSurface(cornerRadius: AppTheme.smallRadius)
     }
 }
 
@@ -65,7 +59,7 @@ struct DockhandResourceChip: View {
         HStack(spacing: 6) {
             Text("\(value)")
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.primary)
+                .foregroundStyle(AppTheme.text)
             Text(title)
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(AppTheme.textMuted)
@@ -73,7 +67,7 @@ struct DockhandResourceChip: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .background(AppTheme.surface.opacity(0.85), in: Capsule())
+        .background(AppTheme.surfaceRaised, in: Capsule())
     }
 }
 
@@ -87,18 +81,18 @@ struct DockhandResourceStatCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
-                .font(.caption.weight(.bold))
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(AppTheme.textMuted)
                 .lineLimit(1)
 
             Text("\(value)")
-                .font(.title3.weight(.bold))
+                .font(.title3.weight(.semibold).monospacedDigit())
                 .foregroundStyle(tint)
         }
         .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
-        .glassCard(cornerRadius: AppTheme.smallRadius, tint: tint.opacity(0.08))
+        .panelSurface(cornerRadius: AppTheme.smallRadius)
         .overlay {
             RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
                 .stroke(tint.opacity(0.28), lineWidth: 1)
@@ -121,7 +115,7 @@ struct DockhandContainerCard: View {
             if value.contains("healthy") { return AppTheme.running }
             return AppTheme.info
         }()
-        let borderColor = container.isIssue ? statusTint.opacity(0.34) : .white.opacity(0.05)
+        let borderColor = container.isIssue ? statusTint.opacity(0.34) : AppTheme.surfaceRaised
 
         Button(action: action) {
             VStack(alignment: .leading, spacing: 9) {
@@ -152,8 +146,8 @@ struct DockhandContainerCard: View {
                         .lineLimit(1)
                 }
             }
-            .padding(12)
-            .glassCard(cornerRadius: AppTheme.smallRadius, tint: nil)
+            .padding(AppTheme.innerPadding)
+            .panelSurface(cornerRadius: AppTheme.smallRadius)
             .overlay {
                 RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
                     .stroke(borderColor, lineWidth: 1)
@@ -172,7 +166,7 @@ struct DockhandStackCard: View {
     var body: some View {
         let running = stack.status.lowercased().contains("running") || stack.status.lowercased().contains("up")
         let tint = running ? AppTheme.running : AppTheme.warning
-        let borderColor = running ? Color.white.opacity(0.05) : tint.opacity(0.3)
+        let borderColor = running ? AppTheme.surfaceRaised : tint.opacity(0.3)
 
         Button(action: action) {
             HStack(spacing: 10) {
@@ -200,13 +194,13 @@ struct DockhandStackCard: View {
                 DockhandMiniPill(text: stack.status, tint: tint)
                 Text("\(stack.services)")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(AppTheme.textMuted)
             }
-            .padding(12)
-            .glassCard(cornerRadius: AppTheme.smallRadius, tint: nil)
+            .padding(AppTheme.innerPadding)
+            .panelSurface(cornerRadius: AppTheme.smallRadius)
             .overlay {
                 RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
                     .stroke(borderColor, lineWidth: 1)
@@ -230,7 +224,7 @@ struct DockhandDetailRow: View {
             Spacer()
             Text(value)
                 .font(.caption)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
                 .multilineTextAlignment(.trailing)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -257,8 +251,8 @@ struct DockhandDetailActionButton: View {
                 .padding(.vertical, 8)
                 .foregroundStyle(enabled ? tint : AppTheme.textMuted)
                 .background(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(enabled ? tint.opacity(0.12) : AppTheme.surface.opacity(0.7))
+                    RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
+                        .fill(enabled ? tint.opacity(0.12) : AppTheme.surfaceRaised)
                 )
         }
         .buttonStyle(.plain)
@@ -287,8 +281,8 @@ struct DockhandStackActionButton: View {
                 .padding(.vertical, 10)
                 .foregroundStyle(enabled ? tint : AppTheme.textMuted)
                 .background(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(enabled ? tint.opacity(0.12) : AppTheme.surface.opacity(0.7))
+                    RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
+                        .fill(enabled ? tint.opacity(0.12) : AppTheme.surfaceRaised)
                 )
         }
         .buttonStyle(.plain)

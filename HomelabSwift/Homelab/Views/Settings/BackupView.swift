@@ -111,12 +111,12 @@ struct BackupView: View {
             AppTheme.background.ignoresSafeArea()
 
             ScrollView {
-                GlassGroup(spacing: 24) {
+                Group {
                     VStack(spacing: 24) {
                         // Title
                         HStack {
                             Text(localizer.t.backupTitle)
-                                .font(.system(size: 32, weight: .bold))
+                                .font(.title.weight(.semibold).monospacedDigit())
                             Spacer()
                         }
                         .padding(.top, 8)
@@ -179,7 +179,7 @@ struct BackupView: View {
         .overlay(alignment: .bottom) {
             if showExportSuccess {
                 ToastView(message: localizer.t.backupExportSuccess)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .transition(.opacity)
                     .onAppear {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
                             withAnimation { showExportSuccess = false }
@@ -188,7 +188,7 @@ struct BackupView: View {
             }
             if showImportSuccess {
                 ToastView(message: String(format: localizer.t.backupImportSuccess, importedCount))
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .transition(.opacity)
                     .onAppear {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
                             withAnimation { showImportSuccess = false }
@@ -214,15 +214,15 @@ struct BackupView: View {
                     .foregroundStyle(AppTheme.accent)
                 Text(localizer.t.backupInfoTitle)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(AppTheme.text)
             }
             Text(localizer.t.backupInfoDesc)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(AppTheme.textMuted)
                 .lineSpacing(2)
         }
-        .padding(16)
-        .glassCard(tint: AppTheme.accent.opacity(0.06))
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     // MARK: - Export Section
@@ -231,7 +231,7 @@ struct BackupView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(localizer.t.backupExportTitle.uppercased())
                 .font(.caption2)
-                .fontWeight(.bold)
+                .fontWeight(.semibold)
                 .foregroundStyle(AppTheme.accent)
                 .padding(.leading, 8)
 
@@ -239,20 +239,20 @@ struct BackupView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(localizer.t.backupSelectionTitle)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(AppTheme.text)
                     Text(localizer.t.backupSelectionSubtitle)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppTheme.textMuted)
                 }
 
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(localizer.t.backupRememberSelectionTitle)
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(AppTheme.text)
                         Text(localizer.t.backupRememberSelectionSubtitle)
                             .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(AppTheme.textMuted)
                     }
                     Spacer()
                     Toggle(
@@ -267,20 +267,20 @@ struct BackupView: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
                 .background(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(Color(.tertiarySystemFill).opacity(0.65))
+                    RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
+                        .fill(AppTheme.surfaceHigh.opacity(0.65))
                 )
 
                 if configuredTypes.isEmpty {
                     Text(localizer.t.backupSelectionEmpty)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppTheme.textMuted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 10)
                         .background(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .fill(Color(.tertiarySystemFill).opacity(0.7))
+                            RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
+                                .fill(AppTheme.surfaceHigh.opacity(0.7))
                         )
                 }
 
@@ -322,7 +322,7 @@ struct BackupView: View {
 
                 Text(String(format: localizer.t.backupSelectionSelectedCount, selectedServiceCount))
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppTheme.textMuted)
 
                 Button {
                     exportPassword = ""
@@ -331,19 +331,15 @@ struct BackupView: View {
                     showExportPasswordDialog = true
                 } label: {
                     HStack(spacing: 16) {
-                        Image(systemName: "arrow.up.doc.fill")
-                            .font(.title3)
-                            .foregroundStyle(AppTheme.accent)
-                            .frame(width: 40, height: 40)
-                            .background(AppTheme.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        IconTile(icon: "arrow.up.doc.fill", tint: AppTheme.accent, size: 40)
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text(localizer.t.backupExportAction)
                                 .font(.body.weight(.medium))
-                                .foregroundStyle(.primary)
+                                .foregroundStyle(AppTheme.text)
                             Text(String(format: localizer.t.backupExportDesc, selectedServiceCount))
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(AppTheme.textMuted)
                         }
 
                         Spacer()
@@ -353,7 +349,7 @@ struct BackupView: View {
                                 .tint(AppTheme.accent)
                         } else {
                             Image(systemName: "chevron.right")
-                                .font(.caption.bold())
+                                .font(.caption.weight(.semibold))
                                 .foregroundStyle(AppTheme.textMuted)
                         }
                     }
@@ -364,8 +360,8 @@ struct BackupView: View {
                 .buttonStyle(.plain)
                 .disabled(!hasValidSelection || isExporting)
             }
-            .padding(16)
-            .glassCard()
+            .padding(AppTheme.padding)
+            .panelSurface()
         }
     }
 
@@ -375,7 +371,7 @@ struct BackupView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(localizer.t.backupImportTitle.uppercased())
                 .font(.caption2)
-                .fontWeight(.bold)
+                .fontWeight(.semibold)
                 .foregroundStyle(AppTheme.accent)
                 .padding(.leading, 8)
 
@@ -384,19 +380,15 @@ struct BackupView: View {
                 showFilePicker = true
             } label: {
                 HStack(spacing: 16) {
-                    Image(systemName: "arrow.down.doc.fill")
-                        .font(.title3)
-                        .foregroundStyle(AppTheme.accent)
-                        .frame(width: 40, height: 40)
-                        .background(AppTheme.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    IconTile(icon: "arrow.down.doc.fill", tint: AppTheme.accent, size: 40)
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text(localizer.t.backupImportAction)
                             .font(.body.weight(.medium))
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(AppTheme.text)
                         Text(localizer.t.backupImportDesc)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(AppTheme.textMuted)
                     }
 
                     Spacer()
@@ -406,7 +398,7 @@ struct BackupView: View {
                             .tint(AppTheme.accent)
                     } else {
                         Image(systemName: "chevron.right")
-                            .font(.caption.bold())
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(AppTheme.textMuted)
                     }
                 }
@@ -416,7 +408,7 @@ struct BackupView: View {
             }
             .buttonStyle(.plain)
             .disabled(isImporting)
-            .glassCard()
+            .panelSurface()
         }
     }
 
@@ -436,11 +428,11 @@ struct BackupView: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 7)
                 .background(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(selected ? tint.opacity(0.16) : Color(.tertiarySystemFill).opacity(0.65))
+                    RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
+                        .fill(selected ? tint.opacity(0.16) : AppTheme.surfaceHigh.opacity(0.65))
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
                         .stroke(selected ? tint.opacity(0.45) : Color.primary.opacity(0.08), lineWidth: 1)
                 )
         }
@@ -567,7 +559,7 @@ struct BackupView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     Text(localizer.t.backupImportPreviewTitle)
-                        .font(.title2.weight(.bold))
+                        .font(.title2.weight(.semibold).monospacedDigit())
 
                     Text(String(format: localizer.t.backupPreviewServices, preview.totalCount))
                         .font(.subheadline)
@@ -581,10 +573,10 @@ struct BackupView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(localizer.t.backupSelectionTitle)
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(AppTheme.text)
                         Text(localizer.t.backupSelectionSubtitle)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(AppTheme.textMuted)
                     }
 
                     FlowLayout(spacing: 8) {
@@ -624,7 +616,7 @@ struct BackupView: View {
 
                     Text(String(format: localizer.t.backupSelectionSelectedCount, selectedImportServiceCount))
                         .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppTheme.textMuted)
 
                     Text(localizer.t.backupPreviewWarning)
                         .font(.caption)

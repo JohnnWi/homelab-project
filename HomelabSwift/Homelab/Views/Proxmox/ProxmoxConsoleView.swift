@@ -31,7 +31,7 @@ struct ProxmoxConsoleView: View {
                         .font(.headline)
                     Text(consoleError)
                         .font(.subheadline)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: 320)
                     Button {
@@ -44,7 +44,7 @@ struct ProxmoxConsoleView: View {
                         }
                         .padding(.horizontal, 24)
                         .padding(.vertical, 12)
-                        .background(proxmoxColor, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .background(proxmoxColor, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
                         .foregroundStyle(.white)
                     }
                 }
@@ -56,7 +56,7 @@ struct ProxmoxConsoleView: View {
                         .foregroundStyle(AppTheme.textMuted)
                     Text(localizer.t.proxmoxConsoleLoading)
                         .font(.subheadline)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                     ProgressView()
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -23,9 +23,9 @@ struct ImmichDashboard: View {
             serviceType: .immich,
             instanceId: selectedInstanceId,
             state: state,
+            onSelectInstance: selectInstance,
             onRefresh: fetchDashboard
         ) {
-            instancePicker
             if let snapshot {
                 serverCard(snapshot)
                 libraryCard(snapshot)
@@ -48,7 +48,7 @@ struct ImmichDashboard: View {
 
     private func serverCard(_ snapshot: ImmichDashboardSnapshot) -> some View {
         card(t.immichServer) {
-            Text(snapshot.version).font(.title3.bold())
+            Text(snapshot.version).font(.title3.weight(.semibold).monospacedDigit())
             panelContent(snapshot.about) { about in
                 if let build = about.build {
                     Text(String(format: t.immichBuild, build))
@@ -56,7 +56,7 @@ struct ImmichDashboard: View {
                 if !about.components.isEmpty {
                     Text(String(format: t.immichComponents, about.components.joined(separator: " · ")))
                         .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                 }
             }
         }
@@ -110,7 +110,7 @@ struct ImmichDashboard: View {
                             String(format: t.immichVideosCount, count(user.videos))
                     )
                     .font(.caption)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                 }
             }
         }
@@ -157,8 +157,8 @@ struct ImmichDashboard: View {
         }
         .font(.subheadline)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     @ViewBuilder
@@ -182,47 +182,11 @@ struct ImmichDashboard: View {
             .foregroundStyle(AppTheme.textMuted)
     }
 
-    private var instancePicker: some View {
-        let instances = servicesStore.instances(for: .immich)
-        return Group {
-            if instances.count > 1 {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(t.immichInstance)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-                        .textCase(.uppercase)
-
-                    ForEach(instances) { instance in
-                        Button {
-                            HapticManager.light()
-                            guard instance.id != selectedInstanceId else { return }
-                            selectedInstanceId = instance.id
-                            servicesStore.setPreferredInstance(id: instance.id, for: .immich)
-                            snapshot = nil
-                            state = .loading
-                        } label: {
-                            HStack(spacing: 10) {
-                                Circle()
-                                    .fill(instance.id == selectedInstanceId ? accent : AppTheme.textMuted.opacity(0.4))
-                                    .frame(width: 10, height: 10)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(instance.displayLabel)
-                                        .font(.subheadline.weight(.semibold))
-                                    Text(instance.url)
-                                        .font(.caption)
-                                        .foregroundStyle(AppTheme.textMuted)
-                                        .lineLimit(1)
-                                }
-                                Spacer()
-                            }
-                            .padding(14)
-                            .glassCard(tint: instance.id == selectedInstanceId ? accent.opacity(0.1) : nil)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
+    private func selectInstance(_ id: UUID) {
+        selectedInstanceId = id
+        servicesStore.setPreferredInstance(id: id, for: .immich)
+        snapshot = nil
+        state = .loading
     }
 
     private func fetchDashboard() async {

@@ -83,7 +83,7 @@ struct ProxmoxTaskLogView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 8) {
                         Image(systemName: displayTask.isRunning ? "arrow.triangle.2.circlepath" : (displayTask.isOk ? "checkmark.circle.fill" : "xmark.circle.fill"))
-                            .foregroundStyle(displayTask.isRunning ? .blue : (displayTask.isOk ? AppTheme.running : AppTheme.stopped))
+                            .foregroundStyle(displayTask.isRunning ? AppTheme.info : (displayTask.isOk ? AppTheme.running : AppTheme.danger))
                             .font(.title2)
                             .symbolEffect(.pulse, isActive: displayTask.isRunning)
 
@@ -117,19 +117,11 @@ struct ProxmoxTaskLogView: View {
                 infoRow(label: localizer.t.proxmoxExitStatus, value: exitstatus)
             }
         }
-        .glassCard()
+        .panelSurface()
     }
 
     private var statusBadge: some View {
-        Text(displayTask.isRunning ? localizer.t.proxmoxRunning : (displayTask.isOk ? localizer.t.proxmoxOk : localizer.t.error.uppercased()))
-            .font(.caption.bold())
-            .foregroundStyle(displayTask.isRunning ? .blue : (displayTask.isOk ? AppTheme.running : AppTheme.stopped))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .background(
-                (displayTask.isRunning ? Color.blue : (displayTask.isOk ? AppTheme.running : AppTheme.stopped)).opacity(0.12),
-                in: RoundedRectangle(cornerRadius: 8, style: .continuous)
-            )
+        ToneBadge(tone: displayTask.isRunning ? .info : (displayTask.isOk ? .ok : .error), label: displayTask.isRunning ? localizer.t.proxmoxRunning : (displayTask.isOk ? localizer.t.proxmoxOk : localizer.t.error.uppercased()))
     }
 
     // MARK: - Log Output
@@ -160,7 +152,7 @@ struct ProxmoxTaskLogView: View {
             ScrollView {
                 if logText.isEmpty {
                     Text(localizer.t.proxmoxNoLogData)
-                        .font(.system(size: 12, weight: .regular, design: .monospaced))
+                        .font(.caption.monospaced())
                         .foregroundStyle(AppTheme.textMuted)
                         .padding(14)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -187,7 +179,7 @@ struct ProxmoxTaskLogView: View {
                                 Image(systemName: "arrow.down.circle")
                                     .font(.caption)
                                 Text(String(format: localizer.t.proxmoxShowAllLogs, allLines.count - maxVisibleLines))
-                                    .font(.caption.bold())
+                                    .font(.caption.weight(.semibold))
                             }
                             .foregroundStyle(proxmoxColor)
                             .frame(maxWidth: .infinity)
@@ -198,7 +190,7 @@ struct ProxmoxTaskLogView: View {
                 }
             }
             .frame(minHeight: 250)
-            .glassCard()
+            .panelSurface()
         }
     }
 
@@ -210,16 +202,16 @@ struct ProxmoxTaskLogView: View {
         var prefixIcon: String? = nil
 
         if lowercased.contains("error") || lowercased.contains("failed") || lowercased.contains("fatal") || lowercased.contains("critical") {
-            lineColor = .red
+            lineColor = AppTheme.danger
             prefixIcon = "xmark.circle.fill"
         } else if lowercased.contains("warning") || lowercased.contains("warn") || lowercased.contains("deprecated") {
-            lineColor = .orange
+            lineColor = AppTheme.warning
             prefixIcon = "exclamationmark.triangle.fill"
         } else if lowercased.contains("success") || lowercased.contains("completed") || lowercased.contains("finished") || lowercased.contains("ok") {
-            lineColor = .green
+            lineColor = AppTheme.running
             prefixIcon = "checkmark.circle.fill"
         } else if lowercased.contains("start") || lowercased.contains("begin") {
-            lineColor = .blue
+            lineColor = AppTheme.info
             prefixIcon = "play.circle.fill"
         }
 
@@ -231,7 +223,7 @@ struct ProxmoxTaskLogView: View {
                     .frame(width: 14)
             }
             Text(trimmedLine)
-                .font(.system(size: 11, weight: .regular, design: .monospaced))
+                .font(.caption2.monospaced())
                 .foregroundStyle(lineColor)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .textSelection(.enabled)
@@ -244,11 +236,11 @@ struct ProxmoxTaskLogView: View {
         HStack {
             Text(label)
                 .font(.subheadline)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
             Spacer()
             Text(value)
                 .font(.subheadline.weight(.medium))
-                .foregroundStyle(.primary)
+                .foregroundStyle(AppTheme.text)
                 .lineLimit(1)
         }
         .padding(.horizontal, 16)

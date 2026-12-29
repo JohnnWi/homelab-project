@@ -30,9 +30,9 @@ struct LinuxUpdateDashboard: View {
             serviceType: .linuxUpdate,
             instanceId: selectedInstanceId,
             state: state,
+            onSelectInstance: selectInstance,
             onRefresh: { await fetchDashboard(forceLoading: false) }
         ) {
-            instancePicker
             overviewSection
 
             if filteredSystems.isEmpty && !state.isLoading {
@@ -153,7 +153,7 @@ struct LinuxUpdateDashboard: View {
                                 .foregroundStyle(AppTheme.warning)
                             Text(error.localizedDescription)
                                 .font(.subheadline)
-                                .foregroundStyle(AppTheme.textSecondary)
+                                .foregroundStyle(AppTheme.textMuted)
                                 .multilineTextAlignment(.center)
                             Button(localizer.t.retry) {
                                 Task { await fetchSystemDetail(systemId: systemId, forceLoading: true) }
@@ -170,7 +170,7 @@ struct LinuxUpdateDashboard: View {
                                 .foregroundStyle(AppTheme.warning)
                             Text(localizer.t.error)
                                 .font(.subheadline)
-                                .foregroundStyle(AppTheme.textSecondary)
+                                .foregroundStyle(AppTheme.textMuted)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 24)
@@ -184,51 +184,14 @@ struct LinuxUpdateDashboard: View {
         }
     }
 
-    private var instancePicker: some View {
-        let instances = servicesStore.instances(for: .linuxUpdate)
-        return Group {
-            if instances.count > 1 {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(localizer.t.dashboardInstances)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-                        .textCase(.uppercase)
-
-                    ForEach(instances) { instance in
-                        Button {
-                            HapticManager.light()
-                            selectedInstanceId = instance.id
-                            servicesStore.setPreferredInstance(id: instance.id, for: .linuxUpdate)
-                            selectedFilter = .all
-                            systems = []
-                            stats = nil
-                            selectedSystemId = nil
-                            selectedSystemDetail = .idle
-                        } label: {
-                            HStack(spacing: 10) {
-                                Circle()
-                                    .fill(instance.id == selectedInstanceId ? linuxUpdateColor : AppTheme.textMuted.opacity(0.4))
-                                    .frame(width: 10, height: 10)
-
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(instance.displayLabel)
-                                        .font(.subheadline.weight(.semibold))
-                                    Text(instance.url)
-                                        .font(.caption)
-                                        .foregroundStyle(AppTheme.textMuted)
-                                        .lineLimit(1)
-                                }
-
-                                Spacer()
-                            }
-                            .padding(14)
-                            .glassCard(tint: instance.id == selectedInstanceId ? linuxUpdateColor.opacity(0.1) : nil)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
+    private func selectInstance(_ id: UUID) {
+        selectedInstanceId = id
+        servicesStore.setPreferredInstance(id: id, for: .linuxUpdate)
+        selectedFilter = .all
+        systems = []
+        stats = nil
+        selectedSystemId = nil
+        selectedSystemDetail = .idle
     }
 
     private var overviewSection: some View {
@@ -236,12 +199,10 @@ struct LinuxUpdateDashboard: View {
 
         return VStack(alignment: .leading, spacing: 12) {
             Text(localizer.t.summaryTitle)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
-                .textCase(.uppercase)
+                .sectionLabel()
 
             LazyVGrid(
-                columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)],
+                columns: twoColumnGrid,
                 spacing: 8
             ) {
                 summaryCard(
@@ -290,27 +251,27 @@ struct LinuxUpdateDashboard: View {
 
         return Button {
             HapticManager.light()
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+            withAnimation(AppTheme.motion) {
                 selectedFilter = (selectedFilter == filter && filter != .all) ? .all : filter
             }
         } label: {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 6) {
                     Image(systemName: icon)
-                        .font(.caption.bold())
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(iconColor)
 
                     Text(title)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                         .lineLimit(2)
                         .minimumScaleFactor(0.78)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
                 Text(value)
-                    .font(.title2.bold())
-                    .foregroundStyle(.primary)
+                    .font(.title2.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(AppTheme.text)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
             }
@@ -327,7 +288,7 @@ struct LinuxUpdateDashboard: View {
             .overlay {
                 RoundedRectangle(cornerRadius: AppTheme.cardRadius, style: .continuous)
                     .stroke(
-                        isSelected ? linuxUpdateColor.opacity(0.55) : .white.opacity(0.04),
+                        isSelected ? linuxUpdateColor.opacity(0.55) : AppTheme.surfaceRaised,
                         lineWidth: isSelected ? 1.8 : 1
                     )
             }
@@ -353,13 +314,13 @@ struct LinuxUpdateDashboard: View {
                 }
 
                 Image(systemName: "chevron.right")
-                    .font(.caption.weight(.bold))
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(AppTheme.textMuted)
             }
 
             Text(system.osSummary)
                 .font(.subheadline)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
                 .lineLimit(2)
 
             HStack(spacing: 8) {
@@ -399,21 +360,21 @@ struct LinuxUpdateDashboard: View {
                 }
             }
         }
-        .padding(16)
-        .glassCard(tint: tintForSystem(system))
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func detailContent(_ detail: LinuxUpdateSystemDetailResponse) -> some View {
         VStack(alignment: .leading, spacing: AppTheme.gridSpacing) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(detail.system.name)
-                    .font(.title2.weight(.bold))
+                    .font(.title2.weight(.semibold).monospacedDigit())
                 Text(detail.system.osSummary)
                     .font(.subheadline)
                     .foregroundStyle(AppTheme.textMuted)
             }
 
-            LazyVGrid(columns: twoColumnGrid, spacing: 10) {
+            LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
                 actionButton(title: localizer.t.refresh, icon: "arrow.clockwise", tint: linuxUpdateColor, enabled: !isRunningAction) {
                     Task { await fetchSystemDetail(systemId: detail.system.id, forceLoading: false) }
                 }
@@ -467,8 +428,8 @@ struct LinuxUpdateDashboard: View {
                 detailRow(localizer.t.statusOnline, statusTitle(for: detail.system))
                 detailRow(localizer.t.healthchecksLastPing, detail.system.lastCheck?.completedAt ?? detail.system.lastCheck?.startedAt ?? localizer.t.notAvailable)
             }
-            .padding(14)
-            .glassCard()
+            .padding(AppTheme.padding)
+            .panelSurface()
         }
     }
 
@@ -533,12 +494,7 @@ struct LinuxUpdateDashboard: View {
                     metricBadge(value: 1, tint: AppTheme.danger)
                 }
                 if update.isKeptBackFlag {
-                    Text(localizer.t.linuxUpdateKeptBack)
-                        .font(.caption2.bold())
-                        .foregroundStyle(AppTheme.warning)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(AppTheme.warning.opacity(0.15), in: Capsule())
+                    ToneBadge(tone: .warning, label: localizer.t.linuxUpdateKeptBack)
                 }
             }
 
@@ -568,8 +524,8 @@ struct LinuxUpdateDashboard: View {
                 }
             }
         }
-        .padding(14)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func historyRow(_ entry: LinuxUpdateHistoryEntry) -> some View {
@@ -583,12 +539,7 @@ struct LinuxUpdateDashboard: View {
 
                 Spacer()
 
-                Text(entry.status.capitalized)
-                    .font(.caption2.bold())
-                    .foregroundStyle(color)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(color.opacity(0.14), in: Capsule())
+                Tag(entry.status.capitalized, color: color)
             }
 
             if let completedAt = entry.completedAt, !completedAt.isEmpty {
@@ -600,12 +551,12 @@ struct LinuxUpdateDashboard: View {
             if let body = firstNonEmpty(entry.error, entry.output) {
                 Text(body)
                     .font(.caption)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                     .lineLimit(6)
             }
         }
-        .padding(14)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func actionButton(
@@ -618,7 +569,7 @@ struct LinuxUpdateDashboard: View {
         Button(action: action) {
             HStack(spacing: 7) {
                 Image(systemName: icon)
-                    .font(.subheadline.weight(.bold))
+                    .font(.subheadline.weight(.semibold))
                 Text(title)
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
@@ -629,10 +580,10 @@ struct LinuxUpdateDashboard: View {
             .frame(maxWidth: .infinity, minHeight: 48)
             .padding(.horizontal, 10)
             .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(enabled ? tint.opacity(0.14) : Color.gray.opacity(0.12))
+                RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous)
+                    .fill(enabled ? tint.opacity(0.14) : AppTheme.surfaceHigh)
             )
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous))
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
@@ -642,9 +593,7 @@ struct LinuxUpdateDashboard: View {
     private func sectionTitle(_ title: String, trailing: String?) -> some View {
         HStack {
             Text(title)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
-                .textCase(.uppercase)
+                .sectionLabel()
             Spacer()
             if let trailing {
                 Text(trailing)
@@ -662,7 +611,7 @@ struct LinuxUpdateDashboard: View {
             Spacer()
             Text(value)
                 .font(.caption)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
                 .multilineTextAlignment(.trailing)
         }
     }
@@ -672,23 +621,18 @@ struct LinuxUpdateDashboard: View {
             .font(.caption)
             .foregroundStyle(AppTheme.textMuted)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14)
-            .glassCard()
+            .padding(AppTheme.padding)
+            .panelSurface()
     }
 
     private func metricBadge(value: Int, tint: Color) -> some View {
-        Text("\(value)")
-            .font(.caption2.bold())
-            .foregroundStyle(tint)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(tint.opacity(0.15), in: Capsule())
+        Tag("\(value)", color: tint)
     }
 
     private func miniMetric(title: String, value: Int, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text("\(value)")
-                .font(.subheadline.bold())
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(tint)
             Text(title)
                 .font(.caption2)
@@ -697,7 +641,7 @@ struct LinuxUpdateDashboard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
-        .background(AppTheme.surface.opacity(0.7), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
     }
 
     private func statusPill(for system: LinuxUpdateSystem) -> some View {
@@ -718,16 +662,7 @@ struct LinuxUpdateDashboard: View {
             title = localizer.t.statusOnline
         }
 
-        return HStack(spacing: 5) {
-            Circle().fill(color).frame(width: 6, height: 6)
-            Text(title)
-                .font(.caption2.bold())
-                .lineLimit(1)
-        }
-        .foregroundStyle(color)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(color.opacity(0.12), in: Capsule())
+        return Tag(title, color: color)
     }
 
     private func tintForSystem(_ system: LinuxUpdateSystem) -> Color? {
@@ -899,7 +834,7 @@ struct LinuxUpdateDashboard: View {
                 .foregroundStyle(AppTheme.textMuted)
             Text(localizer.t.noData)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
             Text(selectedFilter == .all ? localizer.t.launcherNotConfigured : localizer.t.healthchecksNoChecks)
                 .font(.caption)
                 .foregroundStyle(AppTheme.textMuted)
@@ -907,7 +842,7 @@ struct LinuxUpdateDashboard: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 32)
-        .glassCard()
+        .panelSurface()
     }
 
     @MainActor

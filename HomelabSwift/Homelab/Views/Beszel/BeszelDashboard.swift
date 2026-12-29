@@ -25,9 +25,9 @@ struct BeszelDashboard: View {
             serviceType: .beszel,
             instanceId: selectedInstanceId,
             state: state,
+            onSelectInstance: selectInstance,
             onRefresh: fetchSystems
         ) {
-            instancePicker
 
             overviewCard
 
@@ -55,45 +55,10 @@ struct BeszelDashboard: View {
         .task(id: selectedInstanceId) { await fetchSystems() }
     }
 
-    private var instancePicker: some View {
-        let instances = servicesStore.instances(for: .beszel)
-        return Group {
-            if instances.count > 1 {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(localizer.t.dashboardInstances)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-                        .textCase(.uppercase)
-
-                    ForEach(instances) { instance in
-                        Button {
-                            HapticManager.light()
-                            selectedInstanceId = instance.id
-                            servicesStore.setPreferredInstance(id: instance.id, for: .beszel)
-                            systems = []
-                        } label: {
-                            HStack(spacing: 10) {
-                                Circle()
-                                    .fill(instance.id == selectedInstanceId ? beszelColor : AppTheme.textMuted.opacity(0.4))
-                                    .frame(width: 10, height: 10)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(instance.displayLabel)
-                                        .font(.subheadline.weight(.semibold))
-                                    Text(instance.url)
-                                        .font(.caption)
-                                        .foregroundStyle(AppTheme.textMuted)
-                                        .lineLimit(1)
-                                }
-                                Spacer()
-                            }
-                            .padding(14)
-                            .glassCard(tint: instance.id == selectedInstanceId ? beszelColor.opacity(0.1) : nil)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
+    private func selectInstance(_ id: UUID) {
+        selectedInstanceId = id
+        servicesStore.setPreferredInstance(id: id, for: .beszel)
+        systems = []
     }
 
     // MARK: - Overview Card
@@ -102,19 +67,15 @@ struct BeszelDashboard: View {
         let onlineCount = systems.filter(\.isOnline).count
 
         return HStack(spacing: 14) {
-            Image(systemName: "server.rack")
-                .font(.title3)
-                .foregroundStyle(beszelColor)
-                .frame(width: 48, height: 48)
-                .background(beszelColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            IconTile(icon: "server.rack", tint: beszelColor, size: 48)
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(localizer.t.beszelSystems)
                     .font(.subheadline)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                 Text("\(systems.count)")
-                    .font(.system(size: 28, weight: .bold))
+                    .font(.title2.weight(.semibold).monospacedDigit())
             }
 
             Spacer()
@@ -123,19 +84,19 @@ struct BeszelDashboard: View {
                 HStack(spacing: 5) {
                     Circle().fill(AppTheme.running).frame(width: 7, height: 7)
                     Text("\(onlineCount) \(localizer.t.beszelUp)")
-                        .font(.caption2.bold())
+                        .font(.caption2.weight(.semibold))
                         .foregroundStyle(AppTheme.running)
                 }
                 HStack(spacing: 5) {
-                    Circle().fill(AppTheme.stopped).frame(width: 7, height: 7)
+                    Circle().fill(AppTheme.danger).frame(width: 7, height: 7)
                     Text("\(systems.count - onlineCount) \(localizer.t.beszelDown)")
-                        .font(.caption2.bold())
-                        .foregroundStyle(AppTheme.stopped)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(AppTheme.danger)
                 }
             }
         }
-        .padding(18)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     // MARK: - Empty State
@@ -148,7 +109,7 @@ struct BeszelDashboard: View {
                 .accessibilityHidden(true)
             Text(localizer.t.beszelNoSystems)
                 .font(.subheadline)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 60)
@@ -196,11 +157,11 @@ private struct SystemCard: View {
             HStack {
                 HStack(spacing: 8) {
                     Circle()
-                        .fill(isUp ? AppTheme.running : AppTheme.stopped)
+                        .fill(isUp ? AppTheme.running : AppTheme.danger)
                         .frame(width: 10, height: 10)
                     Text(system.name)
-                        .font(.body.bold())
-                        .foregroundStyle(.primary)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(AppTheme.text)
                 }
 
                 Spacer()
@@ -282,8 +243,8 @@ private struct SystemCard: View {
                     .foregroundStyle(AppTheme.textMuted)
             }
         }
-        .padding(16)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     @ViewBuilder
@@ -292,14 +253,14 @@ private struct SystemCard: View {
             Image(systemName: isUp ? "wifi" : "wifi.slash")
                 .font(.caption2)
             Text(isUp ? t.beszelUp : t.beszelDown)
-                .font(.caption2.bold())
+                .font(.caption2.weight(.semibold))
         }
-        .foregroundStyle(isUp ? AppTheme.running : AppTheme.stopped)
+        .foregroundStyle(isUp ? AppTheme.running : AppTheme.danger)
         .padding(.horizontal, 10)
         .padding(.vertical, 4)
         .background(
-            (isUp ? AppTheme.running : AppTheme.stopped).opacity(0.1),
-            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+            (isUp ? AppTheme.running : AppTheme.danger).opacity(0.1),
+            in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
         )
     }
 }
@@ -321,22 +282,22 @@ private struct MetricBar: View {
                     .foregroundStyle(iconColor)
                 Text(label)
                     .font(.caption)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                 Spacer()
                 Text(Formatters.formatPercent(value))
-                    .font(.caption.bold())
-                    .foregroundStyle(.primary)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.text)
             }
 
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 3)
+                    RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
                         .fill(.white.opacity(0.1))
                         .frame(height: 6)
-                    RoundedRectangle(cornerRadius: 3)
+                    RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
                         .fill(barColor.gradient)
                         .frame(width: geo.size.width * CGFloat(min(value, 100)) / 100, height: 6)
-                        .animation(.spring(response: 0.6, dampingFraction: 0.8), value: value)
+                        .animation(AppTheme.motion, value: value)
                 }
             }
             .frame(height: 6)
@@ -354,15 +315,15 @@ private struct InfoChip: View {
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: icon)
-                .font(.system(size: 10))
+                .font(.caption2)
                 .foregroundStyle(iconColor)
             Text(text)
-                .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(AppTheme.textSecondary)
+                .font(.caption2.weight(.medium))
+                .foregroundStyle(AppTheme.textMuted)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
-        .background(.gray.opacity(0.1), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .background(AppTheme.surfaceHigh, in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
     }
 }
 

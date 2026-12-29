@@ -59,9 +59,9 @@ struct TechnitiumDashboard: View {
             serviceType: .technitium,
             instanceId: selectedInstanceId,
             state: state,
+            onSelectInstance: selectInstance,
             onRefresh: { await fetchDashboard(forceLoading: false) }
         ) {
-            instancePicker
             rangeSelector
             blockingCard
             summarySection
@@ -164,54 +164,17 @@ struct TechnitiumDashboard: View {
         "\(selectedInstanceId.uuidString)-\(selectedRange.rawValue)"
     }
 
-    private var instancePicker: some View {
-        let instances = servicesStore.instances(for: .technitium)
-        return Group {
-            if instances.count > 1 {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(localizer.t.dashboardInstances.sentenceCased())
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-
-                    ForEach(instances) { instance in
-                        Button {
-                            HapticManager.light()
-                            selectedInstanceId = instance.id
-                            servicesStore.setPreferredInstance(id: instance.id, for: .technitium)
-                            dashboard = nil
-                            selectedPanel = .clients
-                        } label: {
-                            HStack(spacing: 10) {
-                                Circle()
-                                    .fill(instance.id == selectedInstanceId ? technitiumColor : AppTheme.textMuted.opacity(0.4))
-                                    .frame(width: 10, height: 10)
-
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(instance.displayLabel)
-                                        .font(.subheadline.weight(.semibold))
-                                    Text(instance.url)
-                                        .font(.caption)
-                                        .foregroundStyle(AppTheme.textMuted)
-                                        .lineLimit(1)
-                                }
-
-                                Spacer()
-                            }
-                            .padding(14)
-                            .glassCard(tint: instance.id == selectedInstanceId ? technitiumColor.opacity(0.1) : nil)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
+    private func selectInstance(_ id: UUID) {
+        selectedInstanceId = id
+        servicesStore.setPreferredInstance(id: id, for: .technitium)
+        dashboard = nil
+        selectedPanel = .clients
     }
 
     private var rangeSelector: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(localizer.t.technitiumRange.sentenceCased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             HStack(spacing: 8) {
                 ForEach(TechnitiumStatsRange.allCases, id: \.rawValue) { range in
@@ -230,16 +193,16 @@ struct TechnitiumDashboard: View {
         } label: {
             Text(rangeTitle(range))
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(selected ? technitiumColor : AppTheme.textSecondary)
+                .foregroundStyle(selected ? technitiumColor : AppTheme.textMuted)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .background(
                     Capsule()
-                        .fill(selected ? technitiumColor.opacity(0.16) : AppTheme.surface.opacity(0.9))
+                        .fill(selected ? technitiumColor.opacity(0.16) : AppTheme.surfaceRaised)
                 )
                 .overlay(
                     Capsule()
-                        .stroke(selected ? technitiumColor.opacity(0.55) : .white.opacity(0.05), lineWidth: 1)
+                        .stroke(selected ? technitiumColor.opacity(0.55) : AppTheme.surfaceRaised, lineWidth: 1)
                 )
         }
         .buttonStyle(.plain)
@@ -255,21 +218,14 @@ struct TechnitiumDashboard: View {
             }
         } label: {
             HStack(spacing: 14) {
-                Image(systemName: enabled ? "shield.fill" : "shield.slash.fill")
-                    .font(.title2)
-                    .foregroundStyle(enabled ? AppTheme.running : AppTheme.stopped)
-                    .frame(width: 54, height: 54)
-                    .background(
-                        (enabled ? AppTheme.running : AppTheme.stopped).opacity(0.12),
-                        in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    )
+                IconTile(icon: enabled ? "shield.fill" : "shield.slash.fill", tint: enabled ? AppTheme.running : AppTheme.danger, size: 54)
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(localizer.t.technitiumDnsBlocking)
                         .font(.subheadline.weight(.semibold))
                     Text(enabled ? localizer.t.technitiumEnabled : localizer.t.technitiumDisabled)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(enabled ? AppTheme.running : AppTheme.stopped)
+                        .foregroundStyle(enabled ? AppTheme.running : AppTheme.danger)
                     if let until = dashboard?.settings.temporaryDisableBlockingTill, !until.isEmpty {
                         Text(String(format: localizer.t.technitiumDisabledUntil, until))
                             .font(.caption2)
@@ -281,14 +237,14 @@ struct TechnitiumDashboard: View {
                 Spacer()
 
                 Text(enabled ? localizer.t.statusOn : localizer.t.statusOff)
-                    .font(.caption.bold())
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 7)
-                    .background((enabled ? AppTheme.running : AppTheme.stopped), in: Capsule())
+                    .background((enabled ? AppTheme.running : AppTheme.danger), in: Capsule())
             }
-            .padding(16)
-            .glassCard(tint: (enabled ? AppTheme.running : AppTheme.stopped).opacity(0.05))
+            .padding(AppTheme.padding)
+            .panelSurface()
         }
         .buttonStyle(.plain)
         .disabled(isRunningAction)
@@ -310,10 +266,9 @@ struct TechnitiumDashboard: View {
 
         return VStack(alignment: .leading, spacing: 10) {
             Text(localizer.t.summaryTitle.sentenceCased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
-            LazyVGrid(columns: twoColumnGrid, spacing: 10) {
+            LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
                 summaryCard(
                     icon: "magnifyingglass",
                     tint: technitiumColor,
@@ -323,7 +278,7 @@ struct TechnitiumDashboard: View {
 
                 summaryCard(
                     icon: "hand.raised.fill",
-                    tint: AppTheme.stopped,
+                    tint: AppTheme.danger,
                     title: localizer.t.technitiumBlockedQueries,
                     value: Formatters.formatNumber(summary.totalBlocked)
                 )
@@ -352,26 +307,22 @@ struct TechnitiumDashboard: View {
         value: String
     ) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Image(systemName: icon)
-                .font(.body)
-                .foregroundStyle(tint)
-                .frame(width: 34, height: 34)
-                .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            IconTile(icon: icon, tint: tint, size: 34)
 
             Text(value)
-                .font(.title3.bold())
+                .font(.title3.weight(.semibold).monospacedDigit())
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
 
             Text(title)
                 .font(.caption2.weight(.medium))
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
                 .lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(minHeight: 104, alignment: .topLeading)
-        .padding(12)
-        .glassCard()
+        .padding(AppTheme.innerPadding)
+        .panelSurface()
     }
 
     @ViewBuilder
@@ -379,8 +330,7 @@ struct TechnitiumDashboard: View {
         if let dashboard, let chart = makeChartSnapshot(from: dashboard) {
             VStack(alignment: .leading, spacing: 10) {
                 Text(localizer.t.piholeQueryActivity.sentenceCased())
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
+                    .sectionLabel()
 
                 VStack(spacing: 12) {
                     if chart.count > 1 {
@@ -405,7 +355,7 @@ struct TechnitiumDashboard: View {
                                         yEnd: .value("Total", allowed + blocked),
                                         width: .fixed(8)
                                     )
-                                    .foregroundStyle(AppTheme.stopped.opacity(0.82))
+                                    .foregroundStyle(AppTheme.danger.opacity(0.82))
                                 }
                             }
                         }
@@ -420,12 +370,12 @@ struct TechnitiumDashboard: View {
                                             .foregroundStyle(AppTheme.textMuted)
                                     }
                                 }
-                                AxisGridLine().foregroundStyle(AppTheme.textMuted.opacity(0.15))
+                                AxisGridLine().foregroundStyle(AppTheme.surfaceHigh)
                             }
                         }
                         .chartYAxis {
                             AxisMarks(position: .leading, values: chart.yValues) { value in
-                                AxisGridLine().foregroundStyle(AppTheme.textMuted.opacity(0.15))
+                                AxisGridLine().foregroundStyle(AppTheme.surfaceHigh)
                                 AxisValueLabel {
                                     if let number = value.as(Int.self) {
                                         Text(Formatters.formatNumber(number))
@@ -448,13 +398,13 @@ struct TechnitiumDashboard: View {
                         Spacer()
                         chartLegendDot(chart.allowedLabel, color: AppTheme.running.opacity(0.72))
                         if let blockedLabel = chart.blockedLabel {
-                            chartLegendDot(blockedLabel, color: AppTheme.stopped.opacity(0.82))
+                            chartLegendDot(blockedLabel, color: AppTheme.danger.opacity(0.82))
                         }
                         Spacer()
                     }
                 }
-                .padding(14)
-                .glassCard()
+                .padding(AppTheme.padding)
+                .panelSurface()
             }
         }
     }
@@ -494,8 +444,7 @@ struct TechnitiumDashboard: View {
     private var panelSelector: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(localizer.t.detailInfo.sentenceCased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             HStack(spacing: 8) {
                 ForEach(TechnitiumPanel.allCases) { panel in
@@ -504,16 +453,16 @@ struct TechnitiumDashboard: View {
                     } label: {
                         Text(panelTitle(panel))
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(selectedPanel == panel ? technitiumColor : AppTheme.textSecondary)
+                            .foregroundStyle(selectedPanel == panel ? technitiumColor : AppTheme.textMuted)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
                             .background(
                                 Capsule()
-                                    .fill(selectedPanel == panel ? technitiumColor.opacity(0.16) : AppTheme.surface.opacity(0.9))
+                                    .fill(selectedPanel == panel ? technitiumColor.opacity(0.16) : AppTheme.surfaceRaised)
                             )
                             .overlay(
                                 Capsule()
-                                    .stroke(selectedPanel == panel ? technitiumColor.opacity(0.55) : .white.opacity(0.05), lineWidth: 1)
+                                    .stroke(selectedPanel == panel ? technitiumColor.opacity(0.55) : AppTheme.surfaceRaised, lineWidth: 1)
                             )
                     }
                     .buttonStyle(.plain)
@@ -553,7 +502,7 @@ struct TechnitiumDashboard: View {
                     if !dashboard.topBlockedDomains.isEmpty {
                         let maxHits = max(1, dashboard.topBlockedDomains.map(\.hits).max() ?? 1)
                         ForEach(dashboard.topBlockedDomains.prefix(12)) { domain in
-                            domainRow(domain, maxHits: maxHits, accent: AppTheme.stopped)
+                            domainRow(domain, maxHits: maxHits, accent: AppTheme.danger)
                         }
                     }
 
@@ -569,13 +518,13 @@ struct TechnitiumDashboard: View {
                                 Task { await runRemoveBlockedDomain(domain) }
                             } label: {
                                 Text(localizer.t.delete)
-                                    .font(.caption.bold())
+                                    .font(.caption.weight(.semibold))
                             }
                             .buttonStyle(.bordered)
                             .disabled(isRunningAction)
                         }
-                        .padding(14)
-                        .glassCard()
+                        .padding(AppTheme.padding)
+                        .panelSurface()
                     }
                 }
 
@@ -599,8 +548,8 @@ struct TechnitiumDashboard: View {
                             }
                             Spacer()
                         }
-                        .padding(14)
-                        .glassCard()
+                        .padding(AppTheme.padding)
+                        .panelSurface()
                     }
                 }
             }
@@ -611,10 +560,10 @@ struct TechnitiumDashboard: View {
 
     private func zoneOverviewCard(_ dashboard: TechnitiumDashboardData) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            LazyVGrid(columns: twoColumnGrid, spacing: 10) {
+            LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
                 infoCard(title: localizer.t.technitiumZones, value: Formatters.formatNumber(dashboard.zoneCount), icon: "globe", tint: AppTheme.warning)
                 infoCard(title: localizer.t.technitiumCacheEntries, value: Formatters.formatNumber(dashboard.cacheRecordCount), icon: "tray.full.fill", tint: AppTheme.running)
-                infoCard(title: localizer.t.technitiumBlocklistZones, value: Formatters.formatNumber(dashboard.summary.blockListZones), icon: "shield.fill", tint: AppTheme.stopped)
+                infoCard(title: localizer.t.technitiumBlocklistZones, value: Formatters.formatNumber(dashboard.summary.blockListZones), icon: "shield.fill", tint: AppTheme.danger)
                 infoCard(title: localizer.t.technitiumVersion, value: dashboard.settings.version ?? "—", icon: "tag.fill", tint: technitiumColor)
             }
 
@@ -623,19 +572,15 @@ struct TechnitiumDashboard: View {
                 .foregroundStyle(AppTheme.textMuted)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(14)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func infoCard(title: String, value: String, icon: String, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: icon)
-                .font(.caption.bold())
-                .foregroundStyle(tint)
-                .frame(width: 28, height: 28)
-                .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            IconTile(icon: icon, tint: tint, size: 28)
             Text(value)
-                .font(.subheadline.bold())
+                .font(.subheadline.weight(.semibold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Text(title)
@@ -644,8 +589,8 @@ struct TechnitiumDashboard: View {
                 .lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .glassCard()
+        .padding(AppTheme.innerPadding)
+        .panelSurface()
     }
 
     private func clientRow(_ client: TechnitiumTopClient, maxHits: Int) -> some View {
@@ -670,16 +615,11 @@ struct TechnitiumDashboard: View {
                 .tint(technitiumColor)
 
             if client.rateLimited {
-                Text(localizer.t.technitiumRateLimited)
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(AppTheme.warning)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(AppTheme.warning.opacity(0.14), in: Capsule())
+                ToneBadge(tone: .warning, label: localizer.t.technitiumRateLimited)
             }
         }
-        .padding(14)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func domainRow(_ domain: TechnitiumTopDomain, maxHits: Int, accent: Color) -> some View {
@@ -696,13 +636,13 @@ struct TechnitiumDashboard: View {
             ProgressView(value: Double(domain.hits), total: Double(maxHits))
                 .tint(accent)
         }
-        .padding(14)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func chartLegendDot(_ title: String, color: Color) -> some View {
         HStack(spacing: 6) {
-            RoundedRectangle(cornerRadius: 2, style: .continuous)
+            RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
                 .fill(color)
                 .frame(width: 8, height: 8)
             Text(title)
@@ -716,8 +656,8 @@ struct TechnitiumDashboard: View {
             .font(.subheadline)
             .foregroundStyle(AppTheme.textMuted)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14)
-            .glassCard()
+            .padding(AppTheme.padding)
+            .panelSurface()
     }
 
     private func rangeTitle(_ range: TechnitiumStatsRange) -> String {

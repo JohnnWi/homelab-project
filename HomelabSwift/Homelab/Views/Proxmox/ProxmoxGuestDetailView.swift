@@ -313,35 +313,26 @@ struct ProxmoxGuestDetailView: View {
     private var statusHeaderSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
-                Image(systemName: guestType == .qemu ? "desktopcomputer" : "shippingbox.fill")
-                    .font(.title2)
-                    .foregroundStyle(isRunning ? proxmoxColor : AppTheme.textMuted)
-                    .frame(width: 48, height: 48)
-                .background((isRunning ? proxmoxColor : AppTheme.textMuted).opacity(0.1), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                IconTile(icon: guestType == .qemu ? "desktopcomputer" : "shippingbox.fill", tint: isRunning ? proxmoxColor : AppTheme.textMuted, size: 48)
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(guestName.isEmpty ? "\(guestKindLabel) \(vmid)" : guestName)
-                        .font(.title3.bold())
+                        .font(.title3.weight(.semibold).monospacedDigit())
                     HStack(spacing: 8) {
                         HStack(spacing: 4) {
                             Circle()
-                                .fill(isRunning ? AppTheme.running : (isStopped ? AppTheme.stopped : .yellow))
+                                .fill(isRunning ? AppTheme.running : (isStopped ? AppTheme.danger : AppTheme.warning))
                                 .frame(width: 8, height: 8)
                             Text(statusLabel(status))
-                                .font(.subheadline.bold())
-                                .foregroundStyle(isRunning ? AppTheme.running : (isStopped ? AppTheme.stopped : .yellow))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(isRunning ? AppTheme.running : (isStopped ? AppTheme.danger : AppTheme.warning))
                         }
 
                         Text("\(localizer.t.proxmoxVmidLabel) \(vmid)")
                             .font(.caption)
                             .foregroundStyle(AppTheme.textMuted)
 
-                        Text(guestPlatformLabel)
-                            .font(.caption2.bold())
-                            .foregroundStyle(proxmoxColor)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(proxmoxColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                        Tag(guestPlatformLabel, color: proxmoxColor)
                     }
                 }
 
@@ -353,7 +344,7 @@ struct ProxmoxGuestDetailView: View {
                             .font(.caption2)
                             .foregroundStyle(AppTheme.textMuted)
                         Text(formatUptime(uptime))
-                            .font(.caption.bold())
+                            .font(.caption.weight(.semibold))
                     }
                 }
             }
@@ -372,10 +363,10 @@ struct ProxmoxGuestDetailView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
                         if isTemplateGuest {
-                            tagChip(localizer.t.proxmoxTemplate, color: .indigo)
+                            tagChip(localizer.t.proxmoxTemplate, color: AppTheme.violet)
                         }
                         if let guestLock, !guestLock.isEmpty {
-                            tagChip("\(localizer.t.proxmoxLocked): \(guestLock)", color: .orange)
+                            tagChip("\(localizer.t.proxmoxLocked): \(guestLock)", color: AppTheme.warning)
                         }
                     }
                 }
@@ -384,12 +375,7 @@ struct ProxmoxGuestDetailView: View {
     }
 
     private func tagChip(_ label: String, color: Color) -> some View {
-        Text(label)
-            .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(color)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(color.opacity(0.1), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        Tag(label, color: color)
     }
 
     // MARK: - Resource Stats
@@ -397,42 +383,37 @@ struct ProxmoxGuestDetailView: View {
     private var resourceStatsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(localizer.t.proxmoxResources.sentenceCased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+            LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
                 resourceCard(icon: "cpu", label: localizer.t.proxmoxCpu, value: String(format: "%.1f%%", cpuPercent), detail: "\(cpuCores) \(localizer.t.proxmoxCpuCores)", color: proxmoxColor)
                 resourceCard(icon: "memorychip", label: localizer.t.proxmoxRam, value: String(format: "%.0f%%", memPercent), detail: "\(Formatters.formatBytes(Double(memUsed))) / \(Formatters.formatBytes(Double(memTotal)))", color: AppTheme.info)
                 resourceCard(icon: "externaldrive.fill", label: localizer.t.proxmoxDisk, value: Formatters.formatBytes(Double(diskUsed)), detail: "/ \(Formatters.formatBytes(Double(diskTotal)))", color: AppTheme.paused)
-                resourceCard(icon: "network", label: localizer.t.proxmoxNetwork, value: "↓\(Formatters.formatBytes(Double(netIn)))", detail: "↑\(Formatters.formatBytes(Double(netOut)))", color: .green)
+                resourceCard(icon: "network", label: localizer.t.proxmoxNetwork, value: "↓\(Formatters.formatBytes(Double(netIn)))", detail: "↑\(Formatters.formatBytes(Double(netOut)))", color: AppTheme.running)
             }
         }
     }
 
     private func resourceCard(icon: String, label: String, value: String, detail: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: icon)
-                .font(.body.bold())
-                .foregroundStyle(color)
-                .frame(width: 32, height: 32)
-                .background(color.opacity(0.1), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            IconTile(icon: icon, tint: color, size: 32)
 
             Text(value)
-                .font(.headline.bold())
+                .font(.headline)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Text(detail)
                 .font(.caption2)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Text(label)
-                .font(.caption2.bold())
+                .font(.caption2.weight(.semibold))
                 .foregroundStyle(AppTheme.textMuted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     // MARK: - Performance
@@ -441,8 +422,7 @@ struct ProxmoxGuestDetailView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(localizer.t.proxmoxPerformance.sentenceCased())
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
+                    .sectionLabel()
                 Spacer()
                 Picker(localizer.t.proxmoxTimeframe, selection: $performanceTimeframe) {
                     Text(localizedPerformanceTimeframe(.hour)).tag(ProxmoxRRDTimeframe.hour)
@@ -454,7 +434,7 @@ struct ProxmoxGuestDetailView: View {
             }
 
             if let latestHistorySample {
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
                     historySummaryCard(
                         label: localizer.t.proxmoxCpu,
                         value: String(format: "%.1f%%", latestHistorySample.cpuPercent),
@@ -471,13 +451,13 @@ struct ProxmoxGuestDetailView: View {
                         label: localizer.t.proxmoxTraffic,
                         value: formattedRate(latestHistorySample.networkRate),
                         icon: "network",
-                        color: .green
+                        color: AppTheme.running
                     )
                     historySummaryCard(
                         label: localizer.t.proxmoxDiskActivity,
                         value: formattedRate(latestHistorySample.diskRate),
                         icon: "internaldrive.fill",
-                        color: .orange
+                        color: AppTheme.warning
                     )
                 }
             }
@@ -486,7 +466,7 @@ struct ProxmoxGuestDetailView: View {
                 ProgressView()
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 24)
-                    .glassCard()
+                    .panelSurface()
             } else if !utilizationSeries.isEmpty {
                 GuestPerformanceChart(
                     title: localizer.t.proxmoxUtilization,
@@ -513,35 +493,31 @@ struct ProxmoxGuestDetailView: View {
                         .foregroundStyle(AppTheme.textMuted)
                     Text(performanceError ?? localizer.t.proxmoxNoMetricsAvailable)
                         .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                         .multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 20)
-                .glassCard()
+                .panelSurface()
             }
         }
     }
 
     private func historySummaryCard(label: String, value: String, icon: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Image(systemName: icon)
-                .font(.body.bold())
-                .foregroundStyle(color)
-                .frame(width: 32, height: 32)
-                .background(color.opacity(0.1), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            IconTile(icon: icon, tint: color, size: 32)
 
             Text(value)
-                .font(.headline.bold())
+                .font(.headline)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Text(label)
-                .font(.caption2.bold())
+                .font(.caption2.weight(.semibold))
                 .foregroundStyle(AppTheme.textMuted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     // MARK: - Actions
@@ -549,16 +525,11 @@ struct ProxmoxGuestDetailView: View {
     private func currentOperationSection(_ operation: ProxmoxGuestTrackedTask) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(localizer.t.proxmoxCurrentOperation.sentenceCased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 12) {
-                    Image(systemName: operation.iconName)
-                        .font(.title3.bold())
-                        .foregroundStyle(operation.tintColor)
-                        .frame(width: 42, height: 42)
-                        .background(operation.tintColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    IconTile(icon: operation.iconName, tint: operation.tintColor, size: 42)
                         .symbolEffect(.pulse, isActive: operation.isRunning)
 
                     VStack(alignment: .leading, spacing: 3) {
@@ -566,17 +537,12 @@ struct ProxmoxGuestDetailView: View {
                             .font(.headline)
                         Text(operation.statusLabel(localizer))
                             .font(.caption)
-                            .foregroundStyle(AppTheme.textSecondary)
+                            .foregroundStyle(AppTheme.textMuted)
                     }
 
                     Spacer()
 
-                    Text(operation.statusLabel(localizer))
-                        .font(.caption.bold())
-                        .foregroundStyle(operation.tintColor)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(operation.tintColor.opacity(0.12), in: Capsule())
+                    Tag(operation.statusLabel(localizer), color: operation.tintColor)
                 }
 
                 VStack(spacing: 0) {
@@ -596,7 +562,7 @@ struct ProxmoxGuestDetailView: View {
                         operationInfoRow(label: localizer.t.proxmoxExitStatus, value: exitstatus)
                     }
                 }
-                .glassCard()
+                .panelSurface()
 
                 NavigationLink(
                     value: ProxmoxRoute.taskLog(
@@ -607,18 +573,18 @@ struct ProxmoxGuestDetailView: View {
                 ) {
                     HStack(spacing: 10) {
                         Image(systemName: "doc.text.magnifyingglass")
-                            .font(.body.bold())
+                            .font(.body.weight(.semibold))
                             .foregroundStyle(proxmoxColor)
                         Text(localizer.t.proxmoxOpenTaskLog)
-                            .font(.subheadline.bold())
+                            .font(.subheadline.weight(.semibold))
                             .foregroundStyle(proxmoxColor)
                         Spacer()
                         Image(systemName: "chevron.right")
-                            .font(.caption.bold())
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(AppTheme.textMuted)
                     }
-                    .padding(14)
-                    .glassCard(tint: proxmoxColor.opacity(0.08))
+                    .padding(AppTheme.padding)
+                    .panelSurface()
                 }
                 .buttonStyle(.plain)
             }
@@ -628,20 +594,19 @@ struct ProxmoxGuestDetailView: View {
     private var actionsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(localizer.t.proxmoxActions.sentenceCased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             if isTemplateGuest || hasGuestLock {
                 VStack(alignment: .leading, spacing: 8) {
                     if isTemplateGuest {
-                        guestNoticeRow(icon: "square.on.square", text: localizer.t.proxmoxTemplateGuestHint, color: .indigo)
+                        guestNoticeRow(icon: "square.on.square", text: localizer.t.proxmoxTemplateGuestHint, color: AppTheme.violet)
                     }
                     if hasGuestLock {
-                        guestNoticeRow(icon: "lock.fill", text: localizer.t.proxmoxLockedGuestHint, color: .orange)
+                        guestNoticeRow(icon: "lock.fill", text: localizer.t.proxmoxLockedGuestHint, color: AppTheme.warning)
                     }
                 }
-                .padding(14)
-                .glassCard()
+                .padding(AppTheme.padding)
+                .panelSurface()
             }
 
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
@@ -675,14 +640,10 @@ struct ProxmoxGuestDetailView: View {
 
     private func guestNoticeRow(icon: String, text: String, color: Color) -> some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: icon)
-                .font(.caption.bold())
-                .foregroundStyle(color)
-                .frame(width: 20, height: 20)
-                .background(color.opacity(0.12), in: Circle())
+            IconTile(icon: icon, tint: color, size: 28)
             Text(text)
                 .font(.caption)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
         }
     }
 
@@ -697,19 +658,19 @@ struct ProxmoxGuestDetailView: View {
                         .frame(width: 24, height: 24)
                 } else {
                     Image(systemName: action.icon)
-                        .font(.body.bold())
+                        .font(.body.weight(.semibold))
                         .foregroundStyle(action.color)
                         .frame(width: 24, height: 24)
                 }
                 Text(action.label(localizer))
-                    .font(.caption2.bold())
+                    .font(.caption2.weight(.semibold))
                     .foregroundStyle(action.color)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
-            .glassCard(tint: action.color.opacity(0.08))
+            .panelSurface()
         }
         .buttonStyle(.plain)
         .disabled(actionInProgress != nil || hasActiveTask || hasGuestLock)
@@ -721,8 +682,7 @@ struct ProxmoxGuestDetailView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(localizer.t.proxmoxConfiguration.sentenceCased())
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
+                    .sectionLabel()
                 Spacer()
                 Button {
                     showConfigEdit = true
@@ -731,7 +691,7 @@ struct ProxmoxGuestDetailView: View {
                         Image(systemName: "pencil")
                             .font(.caption)
                         Text(localizer.t.actionEdit)
-                            .font(.caption.bold())
+                            .font(.caption.weight(.semibold))
                     }
                     .foregroundStyle(proxmoxColor)
                 }
@@ -805,7 +765,7 @@ struct ProxmoxGuestDetailView: View {
                         configRow(label: localizer.t.proxmoxProtection, value: protection == 1 ? localizer.t.yes : localizer.t.no)
                     }
                 }
-                .glassCard()
+                .panelSurface()
             }
 
             configSubsection(title: localizer.t.proxmoxDisks) {
@@ -835,11 +795,11 @@ struct ProxmoxGuestDetailView: View {
                             ForEach(config.rawConfigEntries, id: \.key) { item in
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(item.key)
-                                        .font(.caption.bold())
+                                        .font(.caption.weight(.semibold))
                                         .foregroundStyle(AppTheme.textMuted)
                                     Text(item.value)
                                         .font(.caption)
-                                        .foregroundStyle(AppTheme.textSecondary)
+                                        .foregroundStyle(AppTheme.textMuted)
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                 }
                                 if item.key != config.rawConfigEntries.last?.key {
@@ -850,8 +810,8 @@ struct ProxmoxGuestDetailView: View {
                         .padding(.top, 8)
                     }
                     .font(.subheadline.weight(.semibold))
-                    .padding(14)
-                    .glassCard()
+                    .padding(AppTheme.padding)
+                    .panelSurface()
                 }
             }
         }
@@ -874,21 +834,17 @@ struct ProxmoxGuestDetailView: View {
                 .foregroundStyle(AppTheme.textMuted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func guestDiskCard(_ device: ProxmoxGuestDiskDevice) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
-                Image(systemName: "internaldrive.fill")
-                    .font(.body.bold())
-                    .foregroundStyle(.orange)
-                    .frame(width: 34, height: 34)
-                    .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                IconTile(icon: "internaldrive.fill", tint: AppTheme.warning, size: 34)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(device.displayName)
-                        .font(.subheadline.bold())
+                        .font(.subheadline.weight(.semibold))
                     if let storage = device.storage {
                         Text(storage)
                             .font(.caption)
@@ -897,19 +853,14 @@ struct ProxmoxGuestDetailView: View {
                 }
                 Spacer()
                 if let size = device.size {
-                    Text(size)
-                        .font(.caption.bold())
-                        .foregroundStyle(.orange)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(Color.orange.opacity(0.12), in: Capsule())
+                    ToneBadge(tone: .warning, label: size)
                 }
             }
 
             if let volume = device.volume {
                 Text(volume)
                     .font(.caption)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                     .textSelection(.enabled)
             }
 
@@ -940,21 +891,17 @@ struct ProxmoxGuestDetailView: View {
                     configRow(label: localizer.t.proxmoxRawConfiguration, value: device.rawValue, multiline: true)
                 }
             }
-            .glassCard()
+            .panelSurface()
         }
     }
 
     private func guestInterfaceCard(_ interface: ProxmoxGuestNetworkInterface) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
-                Image(systemName: "network")
-                    .font(.body.bold())
-                    .foregroundStyle(.green)
-                    .frame(width: 34, height: 34)
-                    .background(Color.green.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                IconTile(icon: "network", tint: AppTheme.running, size: 34)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(interface.displayName)
-                        .font(.subheadline.bold())
+                        .font(.subheadline.weight(.semibold))
                     if let model = interface.model {
                         Text(model.uppercased())
                             .font(.caption)
@@ -963,12 +910,7 @@ struct ProxmoxGuestDetailView: View {
                 }
                 Spacer()
                 if let bridge = interface.bridge {
-                    Text(bridge)
-                        .font(.caption.bold())
-                        .foregroundStyle(.green)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(Color.green.opacity(0.12), in: Capsule())
+                    ToneBadge(tone: .ok, label: bridge)
                 }
             }
 
@@ -1007,7 +949,7 @@ struct ProxmoxGuestDetailView: View {
                 }
                 configRow(label: localizer.t.proxmoxRawConfiguration, value: interface.rawIpConfig ?? interface.rawValue, multiline: true)
             }
-            .glassCard()
+            .panelSurface()
         }
     }
 
@@ -1015,7 +957,7 @@ struct ProxmoxGuestDetailView: View {
         HStack {
             Text(label)
                 .font(.subheadline)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
             Spacer()
             Text(value)
                 .font(.subheadline.weight(.medium))
@@ -1032,16 +974,11 @@ struct ProxmoxGuestDetailView: View {
     private var guestAgentSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(localizer.t.proxmoxAgent.sentenceCased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 12) {
-                    Image(systemName: "wave.3.forward.circle.fill")
-                        .font(.title3.bold())
-                        .foregroundStyle(guestAgentTintColor)
-                        .frame(width: 42, height: 42)
-                        .background(guestAgentTintColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    IconTile(icon: "wave.3.forward.circle.fill", tint: guestAgentTintColor, size: 42)
                         .symbolEffect(.pulse, isActive: guestAgentLoading)
 
                     VStack(alignment: .leading, spacing: 3) {
@@ -1049,7 +986,7 @@ struct ProxmoxGuestDetailView: View {
                             .font(.headline)
                         Text(guestAgentStatusText)
                             .font(.caption)
-                            .foregroundStyle(AppTheme.textSecondary)
+                            .foregroundStyle(AppTheme.textMuted)
                     }
 
                     Spacer()
@@ -1058,12 +995,7 @@ struct ProxmoxGuestDetailView: View {
                         ProgressView()
                             .controlSize(.small)
                     } else {
-                        Text(guestAgentStatusText)
-                            .font(.caption.bold())
-                            .foregroundStyle(guestAgentTintColor)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 5)
-                            .background(guestAgentTintColor.opacity(0.12), in: Capsule())
+                        Tag(guestAgentStatusText, color: guestAgentTintColor)
                     }
                 }
 
@@ -1102,12 +1034,12 @@ struct ProxmoxGuestDetailView: View {
                         operationInfoRow(label: localizer.t.proxmoxGuestTimezone, value: timezone.displayName, multiline: true)
                     }
                 }
-                .glassCard()
+                .panelSurface()
 
                 if let error = guestAgentError, !error.isEmpty {
-                    guestNoticeRow(icon: "exclamationmark.triangle.fill", text: error, color: .orange)
-                        .padding(14)
-                        .glassCard()
+                    guestNoticeRow(icon: "exclamationmark.triangle.fill", text: error, color: AppTheme.warning)
+                        .padding(AppTheme.padding)
+                        .panelSurface()
                 }
 
                 if !guestAgentLoading || hasGuestAgentData || guestAgentError != nil {
@@ -1121,11 +1053,11 @@ struct ProxmoxGuestDetailView: View {
                                         ForEach(guestAgentEnabledCommands) { command in
                                             HStack(alignment: .firstTextBaseline, spacing: 10) {
                                                 Image(systemName: command.successResponse == false ? "bolt.slash.fill" : "checkmark.circle.fill")
-                                                    .font(.caption.bold())
-                                                    .foregroundStyle(command.successResponse == false ? .orange : AppTheme.running)
+                                                    .font(.caption.weight(.semibold))
+                                                    .foregroundStyle(command.successResponse == false ? AppTheme.warning : AppTheme.running)
                                                 Text(command.name)
                                                     .font(.caption.weight(.semibold))
-                                                    .foregroundStyle(AppTheme.textSecondary)
+                                                    .foregroundStyle(AppTheme.textMuted)
                                                     .textSelection(.enabled)
                                                 Spacer(minLength: 8)
                                             }
@@ -1145,13 +1077,13 @@ struct ProxmoxGuestDetailView: View {
                                         guestAgentCompactMetric(
                                             label: localizer.t.proxmoxDisabled,
                                             value: "\(guestAgentDisabledCommandCount)",
-                                            color: guestAgentDisabledCommandCount == 0 ? AppTheme.textMuted : .orange
+                                            color: guestAgentDisabledCommandCount == 0 ? AppTheme.textMuted : AppTheme.warning
                                         )
                                     }
                                 }
                                 .font(.subheadline.weight(.semibold))
-                                .padding(14)
-                                .glassCard()
+                                .padding(AppTheme.padding)
+                                .panelSurface()
                             }
                         }
                     }
@@ -1203,7 +1135,7 @@ struct ProxmoxGuestDetailView: View {
             return proxmoxColor
         }
         if guestAgentError != nil && !hasGuestAgentData {
-            return .orange
+            return AppTheme.warning
         }
         return AppTheme.running
     }
@@ -1211,7 +1143,7 @@ struct ProxmoxGuestDetailView: View {
     private func guestAgentCompactMetric(label: String, value: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value)
-                .font(.subheadline.bold())
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(color)
             Text(label)
                 .font(.caption2)
@@ -1222,15 +1154,11 @@ struct ProxmoxGuestDetailView: View {
     private func guestAgentUserCard(_ user: ProxmoxGuestAgentUser) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
-                Image(systemName: "person.crop.circle.fill")
-                    .font(.body.bold())
-                    .foregroundStyle(proxmoxColor)
-                    .frame(width: 34, height: 34)
-                    .background(proxmoxColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                IconTile(icon: "person.crop.circle.fill", tint: proxmoxColor, size: 34)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(user.user)
-                        .font(.subheadline.bold())
+                        .font(.subheadline.weight(.semibold))
                     if let domain = user.domain, !domain.isEmpty {
                         Text(domain)
                             .font(.caption)
@@ -1248,22 +1176,18 @@ struct ProxmoxGuestDetailView: View {
                     operationInfoRow(label: localizer.t.proxmoxLoginTime, value: formattedGuestAgentDate(user.loginDate), multiline: true)
                 }
             }
-            .glassCard()
+            .panelSurface()
         }
     }
 
     private func guestAgentFilesystemCard(_ filesystem: ProxmoxGuestAgentFilesystem) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
-                Image(systemName: "externaldrive.fill")
-                    .font(.body.bold())
-                    .foregroundStyle(.orange)
-                    .frame(width: 34, height: 34)
-                    .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                IconTile(icon: "externaldrive.fill", tint: AppTheme.warning, size: 34)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(filesystem.mountpoint)
-                        .font(.subheadline.bold())
+                        .font(.subheadline.weight(.semibold))
                     Text("\(filesystem.type) • \(filesystem.name)")
                         .font(.caption)
                         .foregroundStyle(AppTheme.textMuted)
@@ -1274,27 +1198,22 @@ struct ProxmoxGuestDetailView: View {
                 Spacer()
 
                 if filesystem.usedBytes != nil, let capacityBytes = filesystem.capacityBytes, capacityBytes > 0 {
-                    Text("\(Int((filesystem.usagePercent * 100).rounded()))%")
-                        .font(.caption.bold())
-                        .foregroundStyle(.orange)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(Color.orange.opacity(0.12), in: Capsule())
+                    ToneBadge(tone: .warning, label: "\(Int((filesystem.usagePercent * 100).rounded()))%")
                 }
             }
 
             if let usedBytes = filesystem.usedBytes, let capacityBytes = filesystem.capacityBytes, capacityBytes > 0 {
                 VStack(alignment: .leading, spacing: 8) {
                     ProgressView(value: filesystem.usagePercent)
-                        .tint(.orange)
+                        .tint(AppTheme.warning)
                     HStack {
                         Text("\(Formatters.formatBytes(Double(usedBytes))) / \(Formatters.formatBytes(Double(capacityBytes)))")
                             .font(.caption)
-                            .foregroundStyle(AppTheme.textSecondary)
+                            .foregroundStyle(AppTheme.textMuted)
                         Spacer()
                         Text(String(format: "%.0f%%", filesystem.usagePercent * 100))
-                            .font(.caption.bold())
-                            .foregroundStyle(.orange)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(AppTheme.warning)
                     }
                 }
             }
@@ -1308,22 +1227,18 @@ struct ProxmoxGuestDetailView: View {
                     operationInfoRow(label: localizer.t.proxmoxDisk, value: diskSummary, multiline: true)
                 }
             }
-            .glassCard()
+            .panelSurface()
         }
     }
 
     private func guestAgentInterfaceCard(_ interface: ProxmoxGuestAgentNetworkInterface) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
-                Image(systemName: "point.3.connected.trianglepath.dotted")
-                    .font(.body.bold())
-                    .foregroundStyle(.green)
-                    .frame(width: 34, height: 34)
-                    .background(Color.green.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                IconTile(icon: "point.3.connected.trianglepath.dotted", tint: AppTheme.running, size: 34)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(interface.name)
-                        .font(.subheadline.bold())
+                        .font(.subheadline.weight(.semibold))
                     if let hardwareAddress = interface.hardwareAddress, !hardwareAddress.isEmpty {
                         Text(hardwareAddress)
                             .font(.caption)
@@ -1333,12 +1248,7 @@ struct ProxmoxGuestDetailView: View {
 
                 Spacer()
 
-                Text("\(interface.visibleAddresses.count)")
-                    .font(.caption.bold())
-                    .foregroundStyle(.green)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(Color.green.opacity(0.12), in: Capsule())
+                ToneBadge(tone: .ok, label: "\(interface.visibleAddresses.count)")
             }
 
             VStack(spacing: 0) {
@@ -1349,7 +1259,7 @@ struct ProxmoxGuestDetailView: View {
                     }
                 }
             }
-            .glassCard()
+            .panelSurface()
         }
     }
 
@@ -1359,8 +1269,7 @@ struct ProxmoxGuestDetailView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(localizer.t.proxmoxSnapshots.sentenceCased())
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
+                    .sectionLabel()
                 Spacer()
                 Button {
                     HapticManager.light()
@@ -1373,7 +1282,7 @@ struct ProxmoxGuestDetailView: View {
                         Image(systemName: "plus")
                         Text(localizer.t.proxmoxCreateSnapshot)
                     }
-                    .font(.caption.bold())
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(proxmoxColor)
                 }
                 .disabled(actionInProgress != nil || hasActiveTask || isTemplateGuest || hasGuestLock)
@@ -1382,19 +1291,19 @@ struct ProxmoxGuestDetailView: View {
             if let currentSnapshot {
                 HStack(spacing: 10) {
                     Image(systemName: "camera.metering.center.weighted")
-                        .foregroundStyle(.indigo)
+                        .foregroundStyle(AppTheme.violet)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(localizer.t.proxmoxCurrentSnapshot)
-                            .font(.caption.bold())
-                            .foregroundStyle(.indigo)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(AppTheme.violet)
                         Text(currentSnapshot.formattedDate)
                             .font(.caption2)
                             .foregroundStyle(AppTheme.textMuted)
                     }
                     Spacer()
                 }
-                .padding(12)
-                .glassCard(tint: Color.indigo.opacity(0.06))
+                .padding(AppTheme.innerPadding)
+                .panelSurface()
             }
 
             if visibleSnapshots.isEmpty {
@@ -1407,7 +1316,7 @@ struct ProxmoxGuestDetailView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .center)
                 .padding(.vertical, 20)
-                .glassCard()
+                .panelSurface()
             } else {
                 ForEach(visibleSnapshots) { snapshot in
                     HStack(spacing: 12) {
@@ -1417,24 +1326,19 @@ struct ProxmoxGuestDetailView: View {
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text(snapshot.name)
-                                .font(.subheadline.bold())
+                                .font(.subheadline.weight(.semibold))
                             HStack(spacing: 6) {
                                 Text(snapshot.formattedDate)
                                     .font(.caption2)
                                     .foregroundStyle(AppTheme.textMuted)
                                 if snapshot.hasVMState {
-                                    Text(localizer.t.proxmoxRam)
-                                        .font(.system(size: 9, weight: .bold))
-                                        .foregroundStyle(.purple)
-                                        .padding(.horizontal, 4)
-                                        .padding(.vertical, 1)
-                                        .background(Color.purple.opacity(0.1), in: RoundedRectangle(cornerRadius: 3, style: .continuous))
+                                    Tag(localizer.t.proxmoxRam, color: AppTheme.violet)
                                 }
                             }
                             if let desc = snapshot.description, !desc.isEmpty {
                                 Text(desc)
                                     .font(.caption2)
-                                    .foregroundStyle(AppTheme.textSecondary)
+                                    .foregroundStyle(AppTheme.textMuted)
                                     .lineLimit(2)
                             }
                         }
@@ -1446,11 +1350,7 @@ struct ProxmoxGuestDetailView: View {
                             HapticManager.medium()
                             Task { await rollbackSnapshot(snapshot.name) }
                         } label: {
-                            Image(systemName: "arrow.uturn.backward")
-                                .font(.caption)
-                                .foregroundStyle(AppTheme.info)
-                                .frame(width: 28, height: 28)
-                                .background(AppTheme.info.opacity(0.1), in: Circle())
+                            IconTile(icon: "arrow.uturn.backward", tint: AppTheme.info, size: 28)
                         }
                         .buttonStyle(.plain)
                         .disabled(actionInProgress != nil || hasActiveTask || isTemplateGuest || hasGuestLock)
@@ -1460,17 +1360,13 @@ struct ProxmoxGuestDetailView: View {
                             HapticManager.medium()
                             Task { await deleteSnapshot(snapshot.name) }
                         } label: {
-                            Image(systemName: "trash")
-                                .font(.caption)
-                                .foregroundStyle(AppTheme.stopped)
-                                .frame(width: 28, height: 28)
-                                .background(AppTheme.stopped.opacity(0.1), in: Circle())
+                            IconTile(icon: "trash", tint: AppTheme.danger, size: 28)
                         }
                         .buttonStyle(.plain)
                         .disabled(actionInProgress != nil || hasActiveTask || isTemplateGuest || hasGuestLock)
                     }
-                    .padding(12)
-                    .glassCard()
+                    .padding(AppTheme.innerPadding)
+                    .panelSurface()
                 }
             }
         }
@@ -1481,8 +1377,7 @@ struct ProxmoxGuestDetailView: View {
     private var consoleSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(localizer.t.proxmoxConsole.sentenceCased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             Button {
                 HapticManager.medium()
@@ -1490,18 +1385,18 @@ struct ProxmoxGuestDetailView: View {
             } label: {
                 HStack(spacing: 10) {
                     Image(systemName: "terminal.fill")
-                        .font(.body.bold())
+                        .font(.body.weight(.semibold))
                         .foregroundStyle(proxmoxColor)
                     Text(localizer.t.proxmoxOpenConsole)
-                        .font(.subheadline.bold())
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(proxmoxColor)
                     Spacer()
                     Image(systemName: "chevron.right")
-                        .font(.caption.bold())
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(AppTheme.textMuted)
                 }
-                .padding(14)
-                .glassCard(tint: proxmoxColor.opacity(0.08))
+                .padding(AppTheme.padding)
+                .panelSurface()
             }
             .buttonStyle(.plain)
             .disabled(hasActiveTask)
@@ -1515,18 +1410,18 @@ struct ProxmoxGuestDetailView: View {
             NavigationLink(value: ProxmoxRoute.firewall(instanceId: instanceId, scope: .guest(node: currentNodeName, vmid: vmid, guestType: guestType))) {
                 HStack(spacing: 10) {
                     Image(systemName: "flame.fill")
-                        .font(.body.bold())
-                        .foregroundStyle(.orange)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(AppTheme.warning)
                     Text(localizer.t.proxmoxFirewallRules)
-                        .font(.subheadline.bold())
-                        .foregroundStyle(.orange)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppTheme.warning)
                     Spacer()
                     Image(systemName: "chevron.right")
-                        .font(.caption.bold())
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(AppTheme.textMuted)
                 }
-                .padding(14)
-                .glassCard(tint: Color.orange.opacity(0.06))
+                .padding(AppTheme.padding)
+                .panelSurface()
             }
             .buttonStyle(.plain)
         }
@@ -1536,7 +1431,7 @@ struct ProxmoxGuestDetailView: View {
 
     private var createSnapshotSheet: some View {
         NavigationStack {
-            Form {
+            HomelabForm {
                 Section {
                     TextField(localizer.t.proxmoxSnapshotName, text: $newSnapshotName)
                     TextField(localizer.t.proxmoxSnapshotDescription, text: $newSnapshotDesc)
@@ -1825,13 +1720,13 @@ struct ProxmoxGuestDetailView: View {
         HStack(alignment: multiline ? .top : .center, spacing: 12) {
             Text(label)
                 .font(.subheadline)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
 
             Spacer(minLength: 12)
 
             Text(value)
                 .font(.subheadline.weight(.medium))
-                .foregroundStyle(.primary)
+                .foregroundStyle(AppTheme.text)
                 .multilineTextAlignment(.trailing)
                 .lineLimit(multiline ? 3 : 1)
                 .textSelection(.enabled)
@@ -1948,7 +1843,7 @@ struct ProxmoxGuestDetailView: View {
             GuestMetricChartSeries(
                 id: "netin",
                 label: localizer.t.proxmoxIn,
-                color: .green,
+                color: AppTheme.running,
                 points: performanceHistory.compactMap { sample in
                     guard let date = sample.date, let value = sample.netin else { return nil }
                     return GuestMetricChartPoint(date: date, value: max(value, 0))
@@ -1972,7 +1867,7 @@ struct ProxmoxGuestDetailView: View {
             GuestMetricChartSeries(
                 id: "diskread",
                 label: localizer.t.proxmoxRead,
-                color: .orange,
+                color: AppTheme.warning,
                 points: performanceHistory.compactMap { sample in
                     guard let date = sample.date, let value = sample.diskread else { return nil }
                     return GuestMetricChartPoint(date: date, value: max(value, 0))
@@ -1981,7 +1876,7 @@ struct ProxmoxGuestDetailView: View {
             GuestMetricChartSeries(
                 id: "diskwrite",
                 label: localizer.t.proxmoxWrite,
-                color: .purple,
+                color: AppTheme.violet,
                 points: performanceHistory.compactMap { sample in
                     guard let date = sample.date, let value = sample.diskwrite else { return nil }
                     return GuestMetricChartPoint(date: date, value: max(value, 0))
@@ -2298,9 +2193,9 @@ private struct ProxmoxGuestTrackedTask: Identifiable {
 
     var tintColor: Color {
         if task.isRunning {
-            return .blue
+            return AppTheme.info
         }
-        return task.isOk ? AppTheme.running : AppTheme.stopped
+        return task.isOk ? AppTheme.running : AppTheme.danger
     }
 
     var formattedLastUpdated: String {
@@ -2385,7 +2280,7 @@ private struct GuestPerformanceChart: View {
                                 .frame(width: 6, height: 6)
                             Text(item.label)
                                 .font(.caption2)
-                                .foregroundStyle(AppTheme.textSecondary)
+                                .foregroundStyle(AppTheme.textMuted)
                         }
                     }
                 }
@@ -2410,7 +2305,7 @@ private struct GuestPerformanceChart: View {
                     AxisValueLabel {
                         if let raw = value.as(Double.self) {
                             Text(valueFormatter(raw))
-                                .font(.system(size: 9))
+                                .font(.caption2)
                         }
                     }
                 }
@@ -2434,8 +2329,8 @@ private struct GuestPerformanceChart: View {
             }
             .frame(height: 170)
         }
-        .padding(16)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 }
 
@@ -2493,14 +2388,14 @@ private enum GuestAction: Identifiable {
     var color: Color {
         switch self {
         case .start, .resume: return AppTheme.running
-        case .stop: return AppTheme.stopped
-        case .shutdown: return .orange
+        case .stop: return AppTheme.danger
+        case .shutdown: return AppTheme.warning
         case .reboot: return AppTheme.info
-        case .suspend: return .yellow
-        case .template: return .indigo
-        case .backup: return .green
-        case .clone: return .purple
-        case .migrate: return .blue
+        case .suspend: return AppTheme.warning
+        case .template: return AppTheme.violet
+        case .backup: return AppTheme.running
+        case .clone: return AppTheme.violet
+        case .migrate: return AppTheme.info
         }
     }
 

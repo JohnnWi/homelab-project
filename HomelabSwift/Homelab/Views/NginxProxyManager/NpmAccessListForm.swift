@@ -35,7 +35,7 @@ struct NpmAccessListForm: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            HomelabForm {
                 Section {
                     TextField(localizer.t.npmAccessList, text: $name)
                 }

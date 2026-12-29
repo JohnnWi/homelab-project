@@ -76,7 +76,7 @@ struct ContainerListView: View {
                 } description: {
                     Text(localizer.t.containersEmpty)
                         .font(.subheadline)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                 }
                 Spacer()
             } else {
@@ -126,9 +126,9 @@ struct ContainerListView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 12)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
                 .stroke(Color(.separator), lineWidth: 1)
         )
         .padding(.horizontal, 16)
@@ -147,13 +147,13 @@ struct ContainerListView: View {
                     } label: {
                         Text("\(filterLabel(f)) (\(filterCount(f)))")
                             .font(.caption.weight(.medium))
-                            .foregroundStyle(filter == f ? portainerColor : AppTheme.textSecondary)
+                            .foregroundStyle(filter == f ? portainerColor : AppTheme.textMuted)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 7)
                             .background(
                                 filter == f
                                     ? portainerColor.opacity(0.1)
-                                    : Color(.tertiarySystemFill)
+                                    : AppTheme.surfaceHigh
                             )
                             .clipShape(Capsule())
                             .overlay(
@@ -320,11 +320,11 @@ struct ContainerRow: View {
                     } else {
                         let state = container.State ?? ""
                         if state == "running" {
-                            actionIconButton(action: .stop, color: AppTheme.stopped)
+                            actionIconButton(action: .stop, color: AppTheme.danger)
                             actionIconButton(action: .pause, color: AppTheme.info)
                             actionIconButton(action: .restart, color: AppTheme.warning)
                         } else if state == "paused" {
-                            actionIconButton(action: .stop, color: AppTheme.stopped)
+                            actionIconButton(action: .stop, color: AppTheme.danger)
                             actionIconButton(action: .unpause, color: AppTheme.running)
                             actionIconButton(action: .restart, color: AppTheme.warning)
                         } else {
@@ -344,11 +344,11 @@ struct ContainerRow: View {
                 // Status + created
                 HStack {
                     Label(container.Status ?? "", systemImage: "clock")
-                        .font(.system(size: 9))
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .font(.caption2)
+                        .foregroundStyle(AppTheme.textMuted)
                     Spacer()
                     Text(Formatters.formatUnixDate(container.Created ?? 0))
-                        .font(.system(size: 9))
+                        .font(.caption2)
                         .foregroundStyle(AppTheme.textMuted)
                 }
             }
@@ -359,12 +359,7 @@ struct ContainerRow: View {
                 if !visiblePorts.isEmpty {
                     HStack(spacing: 6) {
                         ForEach(Array(visiblePorts.enumerated()), id: \.offset) { _, port in
-                            Text("\(port.PublicPort ?? 0):\(port.PrivatePort)/\(port.portType)")
-                                .font(.system(size: 9, weight: .medium))
-                                .foregroundStyle(AppTheme.info)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(AppTheme.info.opacity(0.1), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                            ToneBadge(tone: .info, label: "\(port.PublicPort ?? 0):\(port.PrivatePort)/\(port.portType)")
                         }
                     }
                 }
@@ -377,8 +372,8 @@ struct ContainerRow: View {
                 statsGrid
             }
         }
-        .padding(14)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private var statsGrid: some View {
@@ -417,24 +412,24 @@ struct ContainerRow: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 4) {
                 Image(systemName: icon)
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.caption2.weight(.semibold))
                     .foregroundStyle(color)
                 Text(label)
-                    .font(.system(size: 10))
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .font(.caption2)
+                    .foregroundStyle(AppTheme.textMuted)
             }
             
             Text(value)
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(.primary)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(AppTheme.text)
                 .lineLimit(1)
             
             if let percent = percent {
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
-                        RoundedRectangle(cornerRadius: 1)
+                        RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
                             .fill(color.opacity(0.1))
-                        RoundedRectangle(cornerRadius: 1)
+                        RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
                             .fill(color.gradient)
                             .frame(width: geo.size.width * CGFloat(min(max(percent / 100, 0), 1)))
                     }
@@ -446,7 +441,7 @@ struct ContainerRow: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(8)
-        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 8))
+        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
     }
 
     private var cpuPercent: Double {
@@ -494,7 +489,7 @@ struct ContainerRow: View {
             onAction(action)
         } label: {
             Image(systemName: action.symbolName)
-                .font(.system(size: 14, weight: .bold))
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(color)
                 .frame(width: 32, height: 32)
                 .contentShape(Circle())

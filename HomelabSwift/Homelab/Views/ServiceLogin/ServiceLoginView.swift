@@ -150,7 +150,7 @@ struct ServiceLoginView: View {
                         dismiss()
                     } label: {
                         Image(systemName: "xmark")
-                            .font(.system(size: 14, weight: .bold))
+                            .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Color(uiColor: .secondaryLabel))
                             .padding(8)
                             .background(Color(uiColor: .tertiarySystemFill), in: Circle())
@@ -206,15 +206,15 @@ struct ServiceLoginView: View {
         VStack(spacing: 16) {
             ServiceIconView(type: serviceType, size: 46)
                 .frame(width: 80, height: 80)
-                .background(serviceType.colors.bg, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .background(serviceType.colors.bg, in: RoundedRectangle(cornerRadius: AppTheme.cardRadius, style: .continuous))
 
             Text(isEditing ? String(format: localizer.t.loginEditTitle, serviceType.displayName) : serviceType.displayName)
-                .font(.title.bold())
-                .foregroundStyle(.primary)
+                .font(.title.weight(.semibold).monospacedDigit())
+                .foregroundStyle(AppTheme.text)
 
             Text(isEditing ? localizer.t.loginEditSubtitle : (supportsCredentiallessAuth ? localizer.t.loginUrlOnlySubtitle : localizer.t.loginSubtitle))
                 .font(.subheadline)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 20)
@@ -235,9 +235,9 @@ struct ServiceLoginView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(14)
-                    .background(AppTheme.info.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(AppTheme.info.opacity(0.08), in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
                     .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
                             .stroke(AppTheme.info.opacity(0.2), lineWidth: 1)
                     )
 
@@ -252,9 +252,9 @@ struct ServiceLoginView: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(14)
-                        .background(AppTheme.danger.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .background(AppTheme.danger.opacity(0.08), in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
                         .overlay(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
                                 .stroke(AppTheme.danger.opacity(0.2), lineWidth: 1)
                         )
                     }
@@ -275,9 +275,9 @@ struct ServiceLoginView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(14)
-                .background(AppTheme.danger.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(AppTheme.danger.opacity(0.08), in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
                         .stroke(AppTheme.danger.opacity(0.2), lineWidth: 1)
                 )
             }
@@ -402,21 +402,14 @@ struct ServiceLoginView: View {
 
             // TLS validation toggle
             HStack(spacing: 12) {
-                Image(systemName: allowSelfSigned ? "lock.open.fill" : "lock.fill")
-                    .font(.title3)
-                    .foregroundStyle(allowSelfSigned ? AppTheme.warning : AppTheme.running)
-                    .frame(width: 32, height: 32)
-                    .background(
-                        (allowSelfSigned ? AppTheme.warning : AppTheme.running).opacity(0.1),
-                        in: RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    )
+                IconTile(icon: allowSelfSigned ? "lock.open.fill" : "lock.fill", tint: allowSelfSigned ? AppTheme.warning : AppTheme.running, size: 32)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(allowSelfSigned ? localizer.t.loginAllowSelfSigned : localizer.t.loginRequireValidTLS)
                         .font(.body.weight(.medium))
                     Text(localizer.t.loginTLSDesc)
                         .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                 }
 
                 Spacer()
@@ -427,7 +420,7 @@ struct ServiceLoginView: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
-            .glassCard()
+            .panelSurface()
 
             Button(action: handleSave) {
                 Group {
@@ -447,7 +440,7 @@ struct ServiceLoginView: View {
             }
             .buttonStyle(.borderedProminent)
             .tint(serviceColor)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
             .disabled(isLoading || !canSubmit)
             .padding(.top, 6)
 
@@ -466,7 +459,7 @@ struct ServiceLoginView: View {
 
                 Text(localizer.t.unifiDemoInfo)
                     .font(.caption)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
@@ -517,25 +510,21 @@ struct ServiceLoginView: View {
 
     private var healthchecksApiKeyBanner: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "key.fill")
-                .foregroundStyle(serviceColor)
-                .font(.subheadline)
-                .frame(width: 24, height: 24)
-                .background(serviceColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            IconTile(icon: "key.fill", tint: serviceColor, size: 28)
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(localizer.t.healthchecksApiKeyBannerTitle)
-                    .font(.subheadline.bold())
-                    .foregroundStyle(.primary)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.text)
                 Text(localizer.t.healthchecksApiKeyBannerBody)
                     .font(.caption)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer()
         }
-        .padding(14)
-        .glassCard(tint: serviceColor.opacity(0.08))
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private var unifiAuthSection: some View {
@@ -548,11 +537,11 @@ struct ServiceLoginView: View {
 
             Text(unifiAuthMode == .siteManager ? localizer.t.unifiSiteManagerHelp : localizer.t.unifiLocalNetworkHelp)
                 .font(.caption)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(14)
-        .glassCard(tint: serviceColor.opacity(0.06))
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func prefillIfNeeded() {
@@ -1749,7 +1738,7 @@ struct ServiceLoginView: View {
     private func showError(_ message: String) {
         errorMessage = message
         HapticManager.error()
-        let shake = Animation.easeInOut(duration: 0.06)
+        let shake = AppTheme.motion
         withAnimation(shake) { shakeOffset = 8 }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
             withAnimation(shake) { shakeOffset = -8 }
@@ -1758,7 +1747,7 @@ struct ServiceLoginView: View {
             withAnimation(shake) { shakeOffset = 8 }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-            withAnimation(.spring(response: 0.2, dampingFraction: 0.75)) { shakeOffset = 0 }
+            withAnimation(AppTheme.motion) { shakeOffset = 0 }
         }
     }
 
@@ -1800,38 +1789,34 @@ struct ServiceLoginView: View {
 
     private func proxmoxInfoCard(icon: String, title: String, body: String, tint: Color) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: icon)
-                .font(.subheadline.bold())
-                .foregroundStyle(tint)
-                .frame(width: 28, height: 28)
-                .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            IconTile(icon: icon, tint: tint, size: 28)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
-                    .font(.subheadline.bold())
-                    .foregroundStyle(.primary)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.text)
                 Text(body)
                     .font(.caption)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             Spacer()
         }
-        .padding(14)
-        .glassCard(tint: tint.opacity(0.06))
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func proxmoxInlineNotice(icon: String, message: String, tint: Color) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: icon)
-                .font(.caption.bold())
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(tint)
                 .frame(width: 18, height: 18)
 
             Text(message)
                 .font(.caption)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
                 .fixedSize(horizontal: false, vertical: true)
 
             Spacer(minLength: 0)
@@ -1855,7 +1840,7 @@ struct ServiceLoginView: View {
                             realm.wrappedValue = suggestion
                         } label: {
                             Text(suggestion.uppercased())
-                                .font(.caption.bold())
+                                .font(.caption.weight(.semibold))
                                 .foregroundStyle(realm.wrappedValue.caseInsensitiveCompare(suggestion) == .orderedSame ? .white : serviceColor)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 7)
@@ -1884,8 +1869,7 @@ struct ServiceLoginView: View {
     private var proxmoxAuthSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(localizer.t.proxmoxAuthMode.sentenceCased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             Picker(localizer.t.proxmoxAuthMode, selection: $proxmoxAuthMode) {
                 Text(localizer.t.proxmoxCredentialsMode).tag(0)
@@ -1903,8 +1887,7 @@ struct ServiceLoginView: View {
                 )
 
                 Text(localizer.t.proxmoxApiTokenMode.sentenceCased())
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
+                    .sectionLabel()
                     .padding(.horizontal, 2)
 
                 Picker(localizer.t.proxmoxApiTokenMode, selection: $proxmoxApiTokenEntryMode) {
@@ -1954,7 +1937,7 @@ struct ServiceLoginView: View {
                 proxmoxInlineNotice(
                     icon: "terminal.fill",
                     message: localizer.t.proxmoxConsoleCredentialsOnly,
-                    tint: .orange
+                    tint: AppTheme.warning
                 )
 
                 Text(localizer.t.proxmoxApiTokenHint)
@@ -2054,9 +2037,9 @@ private struct InputField: View {
             }
         }
         .padding(.vertical, 16)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
                 .stroke(Color(.separator), lineWidth: 1)
         )
     }

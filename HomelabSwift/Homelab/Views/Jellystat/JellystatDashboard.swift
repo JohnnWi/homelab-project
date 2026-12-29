@@ -22,14 +22,14 @@ struct JellystatDashboard: View {
     private let activeTone = Color(hex: "#22D3EE")
     private let topLibraryTone = Color(hex: "#8B5CF6")
     private let averageTone = Color(hex: "#F59E0B")
-    private let smoothAnimation = Animation.spring(response: 0.44, dampingFraction: 0.86)
+    private let smoothAnimation = AppTheme.motion
 
     private var sectionTransition: AnyTransition {
-        .opacity.combined(with: .move(edge: .bottom))
+        .opacity
     }
 
     private var mutedGlassTint: Color {
-        AppTheme.surface.opacity(colorScheme == .light ? 0.65 : 0.45)
+        AppTheme.surfaceRaised
     }
 
     init(instanceId: UUID) {
@@ -42,9 +42,9 @@ struct JellystatDashboard: View {
             serviceType: .jellystat,
             instanceId: selectedInstanceId,
             state: state,
+            onSelectInstance: selectInstance,
             onRefresh: { await fetchDashboard(force: true) }
         ) {
-            instancePicker
             heroCard
 
             if let summary {
@@ -75,64 +75,26 @@ struct JellystatDashboard: View {
         }
     }
 
-    private var instancePicker: some View {
-        let instances = servicesStore.instances(for: .jellystat)
-        return Group {
-            if instances.count > 1 {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(localizer.t.dashboardInstances)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-                        .textCase(.uppercase)
-
-                    ForEach(instances) { instance in
-                        Button {
-                            HapticManager.light()
-                            withAnimation(smoothAnimation) {
-                                selectedInstanceId = instance.id
-                                servicesStore.setPreferredInstance(id: instance.id, for: .jellystat)
-                                summary = nil
-                                state = .idle
-                            }
-                        } label: {
-                            HStack(spacing: 10) {
-                                ServiceIconView(type: .jellystat, size: 22)
-                                    .frame(width: 36, height: 36)
-                                    .background(jellyColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(instance.displayLabel)
-                                        .font(.subheadline.weight(.semibold))
-                                        .lineLimit(1)
-                                        .minimumScaleFactor(0.8)
-                                    Text(instance.url)
-                                        .font(.caption)
-                                        .foregroundStyle(AppTheme.textMuted)
-                                        .lineLimit(1)
-                                }
-                                Spacer()
-                            }
-                            .padding(14)
-                            .glassCard(tint: instance.id == selectedInstanceId ? jellyColor.opacity(0.1) : mutedGlassTint)
-                        }
-                        .buttonStyle(PressableCardButtonStyle())
-                    }
-                }
-            }
+    private func selectInstance(_ id: UUID) {
+        withAnimation(AppTheme.motion) {
+            selectedInstanceId = id
+            servicesStore.setPreferredInstance(id: id, for: .jellystat)
+            summary = nil
+            state = .idle
         }
     }
 
     private var heroCard: some View {
-        GlassCard(tint: jellyColor.opacity(colorScheme == .light ? 0.16 : 0.12)) {
+        HomelabPanel {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 12) {
                     ServiceIconView(type: .jellystat, size: 34)
                         .frame(width: 56, height: 56)
-                        .background(jellyColor.opacity(0.13), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .background(jellyColor.opacity(0.13), in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous))
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text(localizer.t.serviceJellystat)
-                            .font(.headline.bold())
+                            .font(.headline)
                             .lineLimit(1)
                         Text(localizer.t.jellystatOverviewSubtitle)
                             .font(.caption)
@@ -142,14 +104,9 @@ struct JellystatDashboard: View {
 
                     Spacer()
 
-                    Text("\(selectedDays)d")
-                        .font(.caption.bold())
-                        .foregroundStyle(jellyColor)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(jellyColor.opacity(0.14), in: Capsule())
+                    Tag("\(selectedDays)d", color: jellyColor)
                         .scaleEffect(rangePulseActive ? 1.07 : 1.0)
-                        .animation(.spring(response: 0.32, dampingFraction: 0.62), value: rangePulseActive)
+                        .animation(AppTheme.motion, value: rangePulseActive)
                 }
 
                 ViewThatFits(in: .horizontal) {
@@ -196,15 +153,11 @@ struct JellystatDashboard: View {
 
     private func metricPill(title: String, value: String, symbol: String, tint: Color) -> some View {
         HStack(spacing: 10) {
-            Image(systemName: symbol)
-                .font(.caption.bold())
-                .foregroundStyle(tint)
-                .frame(width: 28, height: 28)
-                .background(tint.opacity(0.16), in: Circle())
+            IconTile(icon: symbol, tint: tint, size: 28)
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(value)
-                    .font(.subheadline.bold())
+                    .font(.subheadline.weight(.semibold))
                     .contentTransition(.numericText())
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
@@ -217,7 +170,7 @@ struct JellystatDashboard: View {
             Spacer(minLength: 0)
         }
         .padding(10)
-        .background(mutedGlassTint, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(mutedGlassTint, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
     }
 
     private func tinyTrendStrip(points: [JellystatSeriesPoint]) -> some View {
@@ -227,7 +180,7 @@ struct JellystatDashboard: View {
             HStack {
                 Text(localizer.t.jellystatRecentTrend)
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                     .lineLimit(1)
                 Spacer()
             }
@@ -237,7 +190,7 @@ struct JellystatDashboard: View {
                     let hours = point.totalDurationSeconds / 3600.0
                     let ratio = max(0.07, hours / maxHours)
                     let displayedRatio = animateCharts ? ratio : 0.06
-                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
                         .fill(
                             LinearGradient(
                                 colors: [jellyColor.opacity(colorScheme == .light ? 0.45 : 0.35), jellyColor],
@@ -248,7 +201,7 @@ struct JellystatDashboard: View {
                         .frame(maxWidth: .infinity)
                         .frame(height: 46 * displayedRatio)
                         .animation(
-                            .spring(response: 0.55, dampingFraction: 0.84)
+                            AppTheme.motion
                                 .delay(Double(index) * 0.018),
                             value: animateCharts
                         )
@@ -274,7 +227,7 @@ struct JellystatDashboard: View {
                     } label: {
                         Text("\(days)d")
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(isSelected ? .white : AppTheme.textSecondary)
+                            .foregroundStyle(isSelected ? .white : AppTheme.textMuted)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                             .frame(minWidth: 70)
@@ -285,7 +238,7 @@ struct JellystatDashboard: View {
                                 radius: isSelected ? (rangePulseActive ? 14 : 7) : 0,
                                 y: isSelected ? 4 : 0
                             )
-                            .animation(.spring(response: 0.3, dampingFraction: 0.62), value: rangePulseActive)
+                            .animation(AppTheme.motion, value: rangePulseActive)
                             .background {
                                 if isSelected {
                                     Capsule(style: .continuous)
@@ -307,17 +260,17 @@ struct JellystatDashboard: View {
     private func overviewUnifiedCard(_ summary: JellystatWatchSummary) -> some View {
         let averageHours = summary.days > 0 ? summary.totalHours / Double(summary.days) : 0
 
-        return GlassCard(tint: mutedGlassTint) {
+        return HomelabPanel {
             VStack(alignment: .leading, spacing: 14) {
                 rangeSelectorRow
                     .padding(10)
-                    .background(mutedGlassTint.opacity(0.62), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(mutedGlassTint.opacity(0.62), in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous))
 
                 Rectangle()
-                    .fill(AppTheme.textMuted.opacity(0.18))
+                    .fill(AppTheme.surfaceHigh)
                     .frame(height: 1)
 
-                LazyVGrid(columns: twoColumnGrid, spacing: 10) {
+                LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
                     UnifiedMetricTile(
                         title: localizer.t.jellystatTopLibrary,
                         value: summary.topLibraryName ?? localizer.t.jellystatNoActivity,
@@ -388,7 +341,7 @@ struct JellystatDashboard: View {
     private func statsGrid(_ summary: JellystatWatchSummary) -> some View {
         let averageHours = summary.days > 0 ? summary.totalHours / Double(summary.days) : 0
 
-        return LazyVGrid(columns: twoColumnGrid, spacing: 10) {
+        return LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
             JellystatMetricCard(
                 title: localizer.t.jellystatViews,
                 value: Formatters.formatNumber(summary.totalViews),
@@ -434,7 +387,7 @@ struct JellystatDashboard: View {
         let total = max(summary.viewsByType.totalViews, 1)
         let segments = ringSegments(items: items, total: total)
 
-        return GlassCard(tint: mutedGlassTint) {
+        return HomelabPanel {
             VStack(alignment: .leading, spacing: 14) {
                 Text(localizer.t.jellystatMediaTypeBreakdown)
                     .font(.subheadline.weight(.semibold))
@@ -475,13 +428,13 @@ struct JellystatDashboard: View {
             HStack {
                 Label(item.title, systemImage: item.symbol)
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                     .lineLimit(1)
 
                 Spacer(minLength: 8)
 
                 Text(Formatters.formatNumber(item.value))
-                    .font(.caption.bold())
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(item.color)
                     .lineLimit(1)
             }
@@ -494,7 +447,7 @@ struct JellystatDashboard: View {
                         .fill(item.color.gradient)
                         .frame(width: geo.size.width * CGFloat(displayedRatio))
                         .animation(
-                            .spring(response: 0.6, dampingFraction: 0.86)
+                            AppTheme.motion
                                 .delay(Double(index) * 0.05),
                             value: animateCharts
                         )
@@ -505,7 +458,7 @@ struct JellystatDashboard: View {
         .opacity(animateCharts ? 1.0 : 0.0)
         .offset(y: animateCharts ? 0 : 8)
         .animation(
-            .spring(response: 0.58, dampingFraction: 0.84)
+            AppTheme.motion
                 .delay(Double(index) * 0.045),
             value: animateCharts
         )
@@ -525,12 +478,12 @@ struct JellystatDashboard: View {
                         style: StrokeStyle(lineWidth: 13, lineCap: .round)
                     )
                     .rotationEffect(.degrees(-90))
-                    .animation(.spring(response: 0.62, dampingFraction: 0.86), value: animateCharts)
+                    .animation(AppTheme.motion, value: animateCharts)
             }
 
             VStack(spacing: 2) {
                 Text(Formatters.formatNumber(total))
-                    .font(.headline.bold())
+                    .font(.headline)
                     .contentTransition(.numericText())
                     .lineLimit(1)
                 Text(localizer.t.jellystatViews)
@@ -544,26 +497,21 @@ struct JellystatDashboard: View {
         }
         .frame(width: 114, height: 114)
         .padding(6)
-        .background(mutedGlassTint.opacity(0.45), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(mutedGlassTint.opacity(0.45), in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous))
     }
 
     private func trendCard(_ summary: JellystatWatchSummary) -> some View {
         let recent = Array(summary.points.suffix(8))
         let maxHours = max(1.0, recent.map { $0.totalDurationSeconds / 3600.0 }.max() ?? 1)
 
-        return GlassCard(tint: mutedGlassTint) {
+        return HomelabPanel {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     Text(localizer.t.jellystatRecentTrend)
                         .font(.subheadline.weight(.semibold))
                         .lineLimit(1)
                     Spacer()
-                    Text("\(recent.count)")
-                        .font(.caption2.bold())
-                        .foregroundStyle(jellyColor)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(jellyColor.opacity(0.14), in: Capsule())
+                    Tag("\(recent.count)", color: jellyColor)
                 }
 
                 if recent.isEmpty {
@@ -588,7 +536,7 @@ struct JellystatDashboard: View {
         return HStack(spacing: 10) {
             Text(shortDate(point.key))
                 .font(.caption)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
                 .frame(width: 56, alignment: .leading)
                 .lineLimit(1)
 
@@ -607,7 +555,7 @@ struct JellystatDashboard: View {
                         )
                         .frame(width: geo.size.width * CGFloat(displayedRatio))
                         .animation(
-                            .spring(response: 0.62, dampingFraction: 0.86)
+                            AppTheme.motion
                                 .delay(Double(index) * 0.035),
                             value: animateCharts
                         )
@@ -617,8 +565,8 @@ struct JellystatDashboard: View {
 
             VStack(alignment: .trailing, spacing: 1) {
                 Text(formatHours(hours))
-                    .font(.caption2.bold())
-                    .foregroundStyle(.primary)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(AppTheme.text)
                     .contentTransition(.numericText())
                     .lineLimit(1)
 
@@ -633,7 +581,7 @@ struct JellystatDashboard: View {
         .opacity(animateCharts ? 1.0 : 0.0)
         .offset(y: animateCharts ? 0 : 10)
         .animation(
-            .spring(response: 0.6, dampingFraction: 0.86)
+            AppTheme.motion
                 .delay(Double(index) * 0.03),
             value: animateCharts
         )
@@ -646,7 +594,7 @@ struct JellystatDashboard: View {
                 .foregroundStyle(AppTheme.textMuted)
             Text(localizer.t.jellystatNoData)
                 .font(.subheadline)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
         }
@@ -687,7 +635,7 @@ struct JellystatDashboard: View {
             withAnimation(smoothAnimation) {
                 summary = loaded
             }
-            withAnimation(.spring(response: 0.6, dampingFraction: 0.84)) {
+            withAnimation(AppTheme.motion) {
                 animateCharts = true
             }
             state = .loaded(())
@@ -705,7 +653,7 @@ struct JellystatDashboard: View {
             .offset(y: animateCharts ? 0 : 18)
             .scaleEffect(animateCharts ? 1.0 : 0.985, anchor: .top)
             .animation(
-                .spring(response: 0.62, dampingFraction: 0.86)
+                AppTheme.motion
                     .delay(Double(index) * 0.08),
                 value: animateCharts
             )
@@ -763,24 +711,20 @@ private struct JellystatMetricCard: View {
     let subtitle: String
 
     var body: some View {
-        GlassCard(tint: AppTheme.surface.opacity(0.45)) {
+        HomelabPanel {
             VStack(alignment: .leading, spacing: 7) {
                 HStack(spacing: 7) {
-                    Image(systemName: icon)
-                        .font(.caption.bold())
-                        .foregroundStyle(iconColor)
-                        .frame(width: 22, height: 22)
-                        .background(iconColor.opacity(0.14), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    IconTile(icon: icon, tint: iconColor, size: 28)
 
                     Text(title)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                         .lineLimit(1)
                 }
 
                 Text(value)
-                    .font(.title3.bold())
-                    .foregroundStyle(.primary)
+                    .font(.title3.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(AppTheme.text)
                     .contentTransition(.numericText())
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
@@ -809,22 +753,18 @@ private struct UnifiedMetricTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                Image(systemName: icon)
-                    .font(.caption.bold())
-                    .foregroundStyle(iconColor)
-                    .frame(width: 24, height: 24)
-                    .background(iconColor.opacity(0.15), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                IconTile(icon: icon, tint: iconColor, size: 28)
 
                 Text(title)
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                     .lineLimit(2)
                     .minimumScaleFactor(0.75)
             }
 
             Text(value)
-                .font(.title3.bold())
-                .foregroundStyle(.primary)
+                .font(.title3.weight(.semibold).monospacedDigit())
+                .foregroundStyle(AppTheme.text)
                 .contentTransition(.numericText())
                 .lineLimit(2)
                 .minimumScaleFactor(0.72)
@@ -838,15 +778,15 @@ private struct UnifiedMetricTile: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(minHeight: 112, alignment: .topLeading)
         .padding(10)
-        .background(mutedTile, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(mutedTile, in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous)
                 .stroke(borderTone, lineWidth: 1)
         )
     }
 
     private var mutedTile: Color {
-        AppTheme.surface.opacity(tileOpacity)
+        AppTheme.surfaceRaised
     }
 
     private var tileOpacity: Double {
@@ -867,11 +807,7 @@ private struct InsightChip: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: icon)
-                .font(.caption.bold())
-                .foregroundStyle(tint)
-                .frame(width: 26, height: 26)
-                .background(tint.opacity(0.13), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            IconTile(icon: icon, tint: tint, size: 28)
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
@@ -887,15 +823,15 @@ private struct InsightChip: View {
                 if let subtitle {
                     Text(subtitle)
                         .font(.caption2)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                         .lineLimit(1)
                 }
             }
             Spacer(minLength: 0)
         }
-        .padding(12)
+        .padding(AppTheme.innerPadding)
         .frame(minHeight: 92)
-        .glassCard(tint: AppTheme.surface.opacity(0.5))
+        .panelSurface()
     }
 }
 

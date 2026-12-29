@@ -91,7 +91,7 @@ struct ProxmoxPoolDetailView: View {
         }
         .sheet(isPresented: $isEditingComment) {
             NavigationStack {
-                Form {
+                HomelabForm {
                     Section(localizer.t.proxmoxComment) {
                         TextField(localizer.t.proxmoxComment, text: $draftComment, axis: .vertical)
                             .lineLimit(3...6)
@@ -120,19 +120,15 @@ struct ProxmoxPoolDetailView: View {
     private func poolInfoHeader(_ detail: ProxmoxPoolDetail) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
-                Image(systemName: "square.stack.3d.up.fill")
-                    .font(.title2)
-                    .foregroundStyle(proxmoxColor)
-                    .frame(width: 48, height: 48)
-                    .background(proxmoxColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                IconTile(icon: "square.stack.3d.up.fill", tint: proxmoxColor, size: 48)
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(poolId)
-                        .font(.title3.bold())
+                        .font(.title3.weight(.semibold).monospacedDigit())
                     if let comment = detail.comment, !comment.isEmpty {
                         Text(comment)
                             .font(.subheadline)
-                            .foregroundStyle(AppTheme.textSecondary)
+                            .foregroundStyle(AppTheme.textMuted)
                             .lineLimit(2)
                     } else {
                         Text(localizer.t.proxmoxNoComment)
@@ -162,14 +158,14 @@ struct ProxmoxPoolDetailView: View {
                 .font(.body)
                 .foregroundStyle(color)
             Text(value)
-                .font(.title3.bold())
+                .font(.title3.weight(.semibold).monospacedDigit())
             Text(label.sentenceCased())
                 .font(.caption2)
                 .foregroundStyle(AppTheme.textMuted)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
-        .glassCard(tint: color.opacity(0.08))
+        .panelSurface()
     }
 
     // MARK: - Members Section
@@ -178,11 +174,10 @@ struct ProxmoxPoolDetailView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(localizer.t.proxmoxPoolMembers.sentenceCased())
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
+                    .sectionLabel()
                 Spacer()
                 Text("\(members.count)")
-                    .font(.caption2.bold())
+                    .font(.caption2.weight(.semibold))
                     .foregroundStyle(AppTheme.textMuted)
             }
 
@@ -197,7 +192,7 @@ struct ProxmoxPoolDetailView: View {
                         }
                     }
                 }
-                .glassCard()
+                .panelSurface()
             }
         }
     }
@@ -213,7 +208,7 @@ struct ProxmoxPoolDetailView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 30)
-        .glassCard()
+        .panelSurface()
     }
 
     private func memberRow(_ member: ProxmoxPoolMember) -> some View {
@@ -247,17 +242,13 @@ struct ProxmoxPoolDetailView: View {
         let memberName = memberDisplayName(member)
 
         return HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.body)
-                .foregroundStyle(isRunning ? color : AppTheme.textMuted)
-                .frame(width: 36, height: 36)
-                .background((isRunning ? color : AppTheme.textMuted).opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            IconTile(icon: icon, tint: isRunning ? color : AppTheme.textMuted, size: 36)
 
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(memberName)
-                        .font(.subheadline.bold())
-                        .foregroundStyle(.primary)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppTheme.text)
                         .lineLimit(1)
                     if let vmid = member.vmid {
                         Text("#\(vmid)")
@@ -268,7 +259,7 @@ struct ProxmoxPoolDetailView: View {
 
                 HStack(spacing: 6) {
                     Circle()
-                        .fill(isRunning ? AppTheme.running : AppTheme.stopped)
+                        .fill(isRunning ? AppTheme.running : AppTheme.danger)
                         .frame(width: 6, height: 6)
                     Text(memberTypeLabel(for: member.type))
                         .font(.caption2)
@@ -286,7 +277,7 @@ struct ProxmoxPoolDetailView: View {
 
             if isNavigable {
                 Image(systemName: "chevron.right")
-                    .font(.caption.bold())
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(AppTheme.textMuted)
             }
         }
@@ -299,8 +290,7 @@ struct ProxmoxPoolDetailView: View {
     private var actionsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(localizer.t.proxmoxActions.sentenceCased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             actionChip(icon: "square.and.pencil", title: localizer.t.proxmoxEditComment, color: proxmoxColor) {
                 draftComment = poolDetail?.comment ?? ""
@@ -319,16 +309,16 @@ struct ProxmoxPoolDetailView: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 Image(systemName: icon)
-                    .font(.body.bold())
+                    .font(.body.weight(.semibold))
                 Text(title)
-                    .font(.subheadline.bold())
+                    .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
                 Spacer(minLength: 0)
             }
             .foregroundStyle(color)
-            .padding(14)
+            .padding(AppTheme.padding)
             .frame(maxWidth: .infinity)
-            .glassCard(tint: color.opacity(0.08))
+            .panelSurface()
         }
         .buttonStyle(.plain)
     }
@@ -347,7 +337,7 @@ struct ProxmoxPoolDetailView: View {
     private func memberColor(for type: String?) -> Color {
         switch type {
         case "qemu": return proxmoxColor
-        case "lxc": return .green
+        case "lxc": return AppTheme.running
         case "storage": return AppTheme.info
         default: return AppTheme.textMuted
         }

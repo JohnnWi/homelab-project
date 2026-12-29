@@ -31,7 +31,6 @@ struct CalagopusDashboard: View {
     @State private var actionErrorMessage: String?
 
     private let accentColor = ServiceType.calagopus.colors.primary
-    private let twoColumnGrid = [GridItem(.flexible()), GridItem(.flexible())]
     private let actionGrid = [GridItem(.adaptive(minimum: 132), spacing: 8)]
 
     init(instanceId: UUID) {
@@ -44,9 +43,9 @@ struct CalagopusDashboard: View {
             serviceType: .calagopus,
             instanceId: selectedInstanceId,
             state: state,
+            onSelectInstance: selectInstance,
             onRefresh: fetchDashboard
         ) {
-            instancePicker
 
             if let dashboard {
                 overviewSection(dashboard)
@@ -54,10 +53,10 @@ struct CalagopusDashboard: View {
                 if dashboard.rows.isEmpty {
                     Text(localizer.t.calagopusNoServers)
                         .font(.subheadline)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(16)
-                        .glassCard()
+                        .padding(AppTheme.padding)
+                        .panelSurface()
                 } else {
                     ForEach(dashboard.rows) { row in
                         serverCard(row)
@@ -71,53 +70,16 @@ struct CalagopusDashboard: View {
         }
     }
 
-    // MARK: - Instance Picker
-
-    private var instancePicker: some View {
-        let instances = servicesStore.instances(for: .calagopus)
-        return Group {
-            if instances.count > 1 {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(localizer.t.dashboardInstances)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-                        .textCase(.uppercase)
-
-                    ForEach(instances) { instance in
-                        Button {
-                            HapticManager.light()
-                            selectedInstanceId = instance.id
-                            servicesStore.setPreferredInstance(id: instance.id, for: .calagopus)
-                            dashboard = nil
-                        } label: {
-                            HStack(spacing: 10) {
-                                Circle()
-                                    .fill(instance.id == selectedInstanceId ? accentColor : AppTheme.textMuted.opacity(0.4))
-                                    .frame(width: 10, height: 10)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(instance.displayLabel)
-                                        .font(.subheadline.weight(.semibold))
-                                    Text(instance.url)
-                                        .font(.caption)
-                                        .foregroundStyle(AppTheme.textMuted)
-                                        .lineLimit(1)
-                                }
-                                Spacer()
-                            }
-                            .padding(14)
-                            .glassCard(tint: instance.id == selectedInstanceId ? accentColor.opacity(0.1) : nil)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
+    private func selectInstance(_ id: UUID) {
+        selectedInstanceId = id
+        servicesStore.setPreferredInstance(id: id, for: .calagopus)
+        dashboard = nil
     }
 
     // MARK: - Overview
 
     private func overviewSection(_ dashboard: CalagopusDashboardData) -> some View {
-        LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.gridSpacing) {
+        LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
             metricCard(
                 title: localizer.t.calagopusRunningServers,
                 value: "\(dashboard.runningCount)/\(dashboard.rows.count)",
@@ -138,14 +100,14 @@ struct CalagopusDashboard: View {
             Image(systemName: icon)
                 .foregroundStyle(tint)
             Text(value)
-                .font(.system(size: 30, weight: .bold))
+                .font(.title2.weight(.semibold).monospacedDigit())
             Text(title)
                 .font(.caption)
                 .foregroundStyle(AppTheme.textMuted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .glassCard(tint: tint.opacity(0.08))
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     // MARK: - Server Card
@@ -167,12 +129,7 @@ struct CalagopusDashboard: View {
                         .foregroundStyle(AppTheme.textMuted)
                 }
                 Spacer()
-                Text(statusText(for: row))
-                    .font(.caption.bold())
-                    .foregroundStyle(accent)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(accent.opacity(0.12), in: Capsule())
+                Tag(statusText(for: row), color: accent)
 
                 if isActionRunning {
                     ProgressView()
@@ -181,7 +138,7 @@ struct CalagopusDashboard: View {
                 }
             }
 
-            LazyVGrid(columns: twoColumnGrid, spacing: 12) {
+            LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
                 detailPill(
                     title: localizer.t.calagopusCPU,
                     value: res.map { String(format: "%.1f%%", $0.cpuAbsolute) } ?? localizer.t.notAvailable,
@@ -211,7 +168,7 @@ struct CalagopusDashboard: View {
                     .lineLimit(2)
             }
 
-            LazyVGrid(columns: actionGrid, spacing: 8) {
+            LazyVGrid(columns: actionGrid, spacing: AppTheme.tileSpacing) {
                 actionButton(
                     title: localizer.t.actionStart,
                     icon: "play.fill",
@@ -244,8 +201,8 @@ struct CalagopusDashboard: View {
                 }
             }
         }
-        .padding(16)
-        .glassCard(tint: accent.opacity(0.06))
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func detailPill(title: String, value: String, icon: String) -> some View {
@@ -253,14 +210,14 @@ struct CalagopusDashboard: View {
             Image(systemName: icon)
                 .foregroundStyle(accentColor)
             Text(value)
-                .font(.subheadline.weight(.bold))
+                .font(.subheadline.weight(.semibold))
             Text(title)
                 .font(.caption)
                 .foregroundStyle(AppTheme.textMuted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(AppTheme.surface.opacity(0.7), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous))
     }
 
     private func actionButton(
@@ -277,7 +234,7 @@ struct CalagopusDashboard: View {
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: icon)
-                    .font(.caption.weight(.bold))
+                    .font(.caption.weight(.semibold))
                 Text(title)
                     .font(.subheadline.weight(.semibold))
                     .multilineTextAlignment(.center)
@@ -289,7 +246,7 @@ struct CalagopusDashboard: View {
             .padding(.vertical, 10)
             .background(
                 (destructive ? AppTheme.danger : accentColor).opacity(enabled ? (primary ? 0.18 : 0.14) : 0.06),
-                in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
             )
         }
         .foregroundStyle(enabled ? (destructive ? AppTheme.danger : accentColor) : AppTheme.textMuted)
@@ -374,7 +331,7 @@ struct CalagopusDashboard: View {
                 rows.append(contentsOf: chunkRows)
             }
 
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+            withAnimation(AppTheme.motion) {
                 dashboard = CalagopusDashboardData(rows: rows.sorted { $0.server.name < $1.server.name })
                 state = .loaded(())
             }

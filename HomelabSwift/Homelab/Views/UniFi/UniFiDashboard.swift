@@ -35,9 +35,9 @@ struct UniFiDashboard: View {
             serviceType: .unifiNetwork,
             instanceId: selectedInstanceId,
             state: state,
+            onSelectInstance: selectInstance,
             onRefresh: { await fetchDashboard(forceLoading: false) }
         ) {
-            instancePicker
 
             if let data {
                 let scoped = data.scoped(to: selectedSiteId)
@@ -94,47 +94,10 @@ struct UniFiDashboard: View {
         }
     }
 
-    // MARK: - Instance Picker
-
-    private var instancePicker: some View {
-        let instances = servicesStore.instances(for: .unifiNetwork)
-        return Group {
-            if instances.count > 1 {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(localizer.t.dashboardInstances.sentenceCased())
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-
-                    ForEach(instances) { instance in
-                        Button {
-                            HapticManager.light()
-                            selectedInstanceId = instance.id
-                            servicesStore.setPreferredInstance(id: instance.id, for: .unifiNetwork)
-                            data = nil
-                        } label: {
-                            HStack(spacing: 10) {
-                                Circle()
-                                    .fill(instance.id == selectedInstanceId ? color : AppTheme.textMuted.opacity(0.4))
-                                    .frame(width: 10, height: 10)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(instance.displayLabel)
-                                        .font(.subheadline.weight(.semibold))
-                                        .foregroundStyle(.primary)
-                                    Text(instance.url)
-                                        .font(.caption)
-                                        .foregroundStyle(AppTheme.textMuted)
-                                        .lineLimit(1)
-                                }
-                                Spacer()
-                            }
-                            .padding(14)
-                            .glassCard(tint: instance.id == selectedInstanceId ? color.opacity(0.1) : nil)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
+    private func selectInstance(_ id: UUID) {
+        selectedInstanceId = id
+        servicesStore.setPreferredInstance(id: id, for: .unifiNetwork)
+        data = nil
     }
 
     // MARK: - Site Filter
@@ -173,7 +136,7 @@ struct UniFiDashboard: View {
         } label: {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.caption.bold())
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(selected ? .white : .primary)
                 Text(subtitle)
                     .font(.caption2)
@@ -182,7 +145,7 @@ struct UniFiDashboard: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 9)
             .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
                     .fill(selected ? color : color.opacity(colorScheme == .dark ? 0.14 : 0.09))
             )
         }
@@ -198,7 +161,7 @@ struct UniFiDashboard: View {
         return VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .top, spacing: 14) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous)
                         .fill(color.opacity(colorScheme == .dark ? 0.24 : 0.12))
                     ServiceIconView(type: .unifiNetwork, size: 34)
                 }
@@ -206,14 +169,14 @@ struct UniFiDashboard: View {
 
                 VStack(alignment: .leading, spacing: 5) {
                     Text(heroTitle(data, totalSiteCount: totalSiteCount))
-                        .font(.title2.bold())
-                        .foregroundStyle(.primary)
+                        .font(.title2.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(AppTheme.text)
                     Text(data.mode == .siteManager ? localizer.t.unifiSiteManager : localizer.t.unifiLocalNetwork)
                         .font(.subheadline)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                     if let isp = data.primarySite?.ispName ?? data.latestWAN?.wan?.ispName {
                         Text(isp)
-                            .font(.caption.bold())
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(color)
                             .lineLimit(1)
                     }
@@ -239,7 +202,7 @@ struct UniFiDashboard: View {
             }
 
             if let latestWAN {
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
                     heroTelemetryTile(localizer.t.unifiLatency, value: formatMilliseconds(latestWAN.avgLatency), tint: color)
                     heroTelemetryTile(localizer.t.unifiUptime, value: formatPercent(latestWAN.uptime), tint: AppTheme.running)
                     heroTelemetryTile(localizer.t.unifiDownload, value: formatMbps(latestWAN.downloadKbps), tint: AppTheme.running)
@@ -247,8 +210,8 @@ struct UniFiDashboard: View {
                 }
             }
         }
-        .padding(18)
-        .glassCard(tint: color.opacity(colorScheme == .dark ? 0.13 : 0.07))
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func heroTitle(_ data: UniFiDashboardData, totalSiteCount: Int) -> String {
@@ -287,9 +250,9 @@ struct UniFiDashboard: View {
     private func alertChip(_ text: String, icon: String, color: Color) -> some View {
         HStack(spacing: 5) {
             Image(systemName: icon)
-                .font(.caption.bold())
+                .font(.caption.weight(.semibold))
             Text(text)
-                .font(.caption.bold())
+                .font(.caption.weight(.semibold))
         }
         .foregroundStyle(color)
         .padding(.horizontal, 10)
@@ -309,7 +272,7 @@ struct UniFiDashboard: View {
                 heroMetaPill(
                     icon: mode == .siteManager ? "building.2.fill" : "network",
                     text: mode == .siteManager ? localizer.t.unifiSiteManager : localizer.t.unifiLocalNetwork,
-                    tint: AppTheme.textSecondary
+                    tint: AppTheme.textMuted
                 )
             }
         }
@@ -318,9 +281,9 @@ struct UniFiDashboard: View {
     private func heroMetaPill(icon: String, text: String, tint: Color) -> some View {
         HStack(spacing: 6) {
             Image(systemName: icon)
-                .font(.caption2.bold())
+                .font(.caption2.weight(.semibold))
             Text(text)
-                .font(.caption.bold())
+                .font(.caption.weight(.semibold))
                 .lineLimit(1)
         }
         .foregroundStyle(tint)
@@ -332,7 +295,7 @@ struct UniFiDashboard: View {
     private func heroTelemetryTile(_ title: String, value: String, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(value)
-                .font(.subheadline.bold())
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(tint)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -342,7 +305,7 @@ struct UniFiDashboard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
     }
 
     // MARK: - Operations Board
@@ -402,20 +365,20 @@ struct UniFiDashboard: View {
                 if attentionCount > 0 {
                     HStack(spacing: 8) {
                         Image(systemName: "exclamationmark.triangle.fill")
-                            .font(.caption.bold())
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(AppTheme.warning)
                         Text("\(attentionCount) \(localizer.t.unifiNeedsAttention.lowercased())")
-                            .font(.caption.bold())
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(AppTheme.warning)
                         Spacer()
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 9)
-                    .background(AppTheme.warning.opacity(colorScheme == .dark ? 0.13 : 0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(AppTheme.warning.opacity(colorScheme == .dark ? 0.13 : 0.08), in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
                 }
             }
-            .padding(16)
-            .glassCard(tint: color.opacity(colorScheme == .dark ? 0.08 : 0.05))
+            .padding(AppTheme.padding)
+            .panelSurface()
         }
     }
 
@@ -516,8 +479,8 @@ struct UniFiDashboard: View {
                     }
                 }
             }
-            .padding(16)
-            .glassCard(tint: color.opacity(colorScheme == .dark ? 0.08 : 0.05))
+            .padding(AppTheme.padding)
+            .panelSurface()
         }
     }
 
@@ -686,7 +649,7 @@ struct UniFiDashboard: View {
                         iconBox("bolt.horizontal.circle.fill", tint: color)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(busiestClient.0.displayName)
-                                .font(.subheadline.bold())
+                                .font(.subheadline.weight(.semibold))
                                 .lineLimit(1)
                             let details = [busiestClient.0.accessPointName, busiestClient.0.networkName]
                                 .compactMap { value -> String? in
@@ -698,14 +661,14 @@ struct UniFiDashboard: View {
                             if !details.isEmpty {
                                 Text(details)
                                     .font(.caption)
-                                    .foregroundStyle(AppTheme.textSecondary)
+                                    .foregroundStyle(AppTheme.textMuted)
                                     .lineLimit(1)
                             }
                         }
                         Spacer()
                         VStack(alignment: .trailing, spacing: 4) {
                             Text(rateString(busiestClient.1))
-                                .font(.subheadline.bold())
+                                .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(color)
                             if let experience = busiestClient.0.wifiExperience {
                                 Text("\(Int(experience.rounded()))% \(localizer.t.unifiQuality.lowercased())")
@@ -715,7 +678,7 @@ struct UniFiDashboard: View {
                         }
                     }
                     .padding(14)
-                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous))
                 }
 
                 if !rankedAPs.isEmpty {
@@ -730,8 +693,8 @@ struct UniFiDashboard: View {
                     }
                 }
             }
-            .padding(16)
-            .glassCard(tint: color.opacity(colorScheme == .dark ? 0.08 : 0.05))
+            .padding(AppTheme.padding)
+            .panelSurface()
         }
     }
 
@@ -746,14 +709,9 @@ struct UniFiDashboard: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
                     Text(localizer.t.unifiSiteDistribution)
-                        .font(.headline.bold())
+                        .font(.headline)
                     Spacer()
-                    Text("\(sites.count)")
-                        .font(.caption.bold())
-                        .foregroundStyle(color)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 5)
-                        .background(color.opacity(0.12), in: Capsule())
+                    Tag("\(sites.count)", color: color)
                 }
 
                 Chart(sites) { site in
@@ -790,19 +748,19 @@ struct UniFiDashboard: View {
                             Spacer()
                             if site.statistics?.percentages?.wanUptime != nil {
                                 Text(Formatters.formatPercent(site.statistics?.percentages?.wanUptime ?? 0))
-                                    .font(.caption.bold())
+                                    .font(.caption.weight(.semibold))
                                     .foregroundStyle(AppTheme.running)
                             } else if site.offlineDevices > 0 {
                                 Text("\(site.offlineDevices)")
-                                    .font(.caption.bold())
+                                    .font(.caption.weight(.semibold))
                                     .foregroundStyle(AppTheme.warning)
                             }
                         }
                     }
                 }
             }
-            .padding(16)
-            .glassCard(tint: color.opacity(colorScheme == .dark ? 0.08 : 0.05))
+            .padding(AppTheme.padding)
+            .panelSurface()
         }
     }
 
@@ -859,8 +817,8 @@ struct UniFiDashboard: View {
                     }
                 }
             }
-            .padding(16)
-            .glassCard(tint: color.opacity(colorScheme == .dark ? 0.08 : 0.05))
+            .padding(AppTheme.padding)
+            .panelSurface()
         }
     }
 
@@ -926,8 +884,8 @@ struct UniFiDashboard: View {
                     }
                 }
             }
-            .padding(16)
-            .glassCard(tint: color.opacity(colorScheme == .dark ? 0.08 : 0.05))
+            .padding(AppTheme.padding)
+            .panelSurface()
         }
     }
 
@@ -943,12 +901,12 @@ struct UniFiDashboard: View {
                 HStack(spacing: 14) {
                     ServiceIconView(type: .unifiNetwork, size: 24)
                         .frame(width: 44, height: 44)
-                        .background(color.opacity(colorScheme == .dark ? 0.18 : 0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .background(color.opacity(colorScheme == .dark ? 0.18 : 0.1), in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
 
                     VStack(alignment: .leading, spacing: 5) {
                         HStack(spacing: 6) {
                             Text("\(data.onlineDevices) online")
-                                .font(.headline.bold())
+                                .font(.headline)
                                 .foregroundStyle(AppTheme.running)
                             Text("/ \(max(data.totalDevices, data.onlineDevices))")
                                 .font(.headline)
@@ -961,20 +919,15 @@ struct UniFiDashboard: View {
 
                     HStack(spacing: 8) {
                         if data.pendingUpdates > 0 {
-                            Text(String(format: localizer.t.unifiPendingUpdatesFormat, data.pendingUpdates))
-                                .font(.caption2.bold())
-                                .foregroundStyle(AppTheme.info)
-                                .padding(.horizontal, 7)
-                                .padding(.vertical, 3)
-                                .background(AppTheme.info.opacity(0.12), in: Capsule())
+                            ToneBadge(tone: .info, label: String(format: localizer.t.unifiPendingUpdatesFormat, data.pendingUpdates))
                         }
                         Image(systemName: "chevron.right")
-                            .font(.caption.bold())
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(AppTheme.textMuted)
                     }
                 }
-                .padding(16)
-                .glassCard()
+                .padding(AppTheme.padding)
+                .panelSurface()
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -1008,16 +961,12 @@ struct UniFiDashboard: View {
 
             NavigationLink(destination: UniFiClientsView(instanceId: selectedInstanceId, initialClients: data.clients, sites: sites, selectedSiteId: selectedSiteId, onRefresh: { self.data = $0 })) {
                 HStack(spacing: 14) {
-                    Image(systemName: "person.2.fill")
-                        .font(.body.bold())
-                        .foregroundStyle(color)
-                        .frame(width: 44, height: 44)
-                        .background(color.opacity(colorScheme == .dark ? 0.18 : 0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    IconTile(icon: "person.2.fill", tint: color, size: 44)
 
                     VStack(alignment: .leading, spacing: 5) {
                         Text("\(data.totalClients) \(localizer.t.unifiClients)")
-                            .font(.headline.bold())
-                            .foregroundStyle(.primary)
+                            .font(.headline)
+                            .foregroundStyle(AppTheme.text)
                         Text("\(data.wirelessClients) \(localizer.t.unifiWifiClients)  •  \(data.wiredClients) \(localizer.t.unifiWiredClients)")
                             .font(.caption)
                             .foregroundStyle(AppTheme.textMuted)
@@ -1027,20 +976,15 @@ struct UniFiDashboard: View {
 
                     HStack(spacing: 8) {
                         if data.unauthorizedGuests > 0 {
-                            Text("\(data.unauthorizedGuests) \(localizer.t.unifiGuest)")
-                                .font(.caption2.bold())
-                                .foregroundStyle(AppTheme.warning)
-                                .padding(.horizontal, 7)
-                                .padding(.vertical, 3)
-                                .background(AppTheme.warning.opacity(0.12), in: Capsule())
+                            ToneBadge(tone: .warning, label: "\(data.unauthorizedGuests) \(localizer.t.unifiGuest)")
                         }
                         Image(systemName: "chevron.right")
-                            .font(.caption.bold())
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(AppTheme.textMuted)
                     }
                 }
-                .padding(16)
-                .glassCard()
+                .padding(AppTheme.padding)
+                .panelSurface()
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -1086,19 +1030,19 @@ struct UniFiDashboard: View {
                     throughputChart(pointsArray, selectedPoint: selectedPoint)
                 }
             }
-            .padding(16)
-            .glassCard(tint: color.opacity(0.05))
+            .padding(AppTheme.padding)
+            .panelSurface()
         }
     }
 
     private func wanMetricTile(_ label: String, value: String, icon: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             Image(systemName: icon)
-                .font(.caption.bold())
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(color)
             Text(value)
-                .font(.subheadline.bold())
-                .foregroundStyle(.primary)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(AppTheme.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Text(label)
@@ -1107,13 +1051,13 @@ struct UniFiDashboard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
-        .background(color.opacity(colorScheme == .dark ? 0.1 : 0.06), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(color.opacity(colorScheme == .dark ? 0.1 : 0.06), in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
     }
 
     private func throughputTile(_ label: String, value: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value)
-                .font(.headline.bold())
+                .font(.headline)
                 .foregroundStyle(color)
             Text(label)
                 .font(.caption2)
@@ -1261,19 +1205,19 @@ struct UniFiDashboard: View {
                         iconBox("building.2.fill", tint: color)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(site.displayName)
-                                .font(.subheadline.bold())
+                                .font(.subheadline.weight(.semibold))
                             let meta = [site.gatewayName, site.meta?.timezone].compactMap { $0 }.joined(separator: "  •  ")
                             if !meta.isEmpty {
                                 Text(meta)
                                     .font(.caption)
-                                    .foregroundStyle(AppTheme.textSecondary)
+                                    .foregroundStyle(AppTheme.textMuted)
                                     .lineLimit(1)
                             }
                         }
                         Spacer()
                         VStack(alignment: .trailing, spacing: 3) {
                             Text("\(site.totalClients)")
-                                .font(.headline.bold())
+                                .font(.headline)
                             Text(localizer.t.unifiClients)
                                 .font(.caption2)
                                 .foregroundStyle(AppTheme.textMuted)
@@ -1291,7 +1235,7 @@ struct UniFiDashboard: View {
                     }
                 }
             }
-            .glassCard()
+            .panelSurface()
         }
     }
 
@@ -1311,14 +1255,9 @@ struct UniFiDashboard: View {
                         VStack(alignment: .leading, spacing: 3) {
                             HStack(spacing: 6) {
                                 Text(network.displayName)
-                                    .font(.subheadline.bold())
+                                    .font(.subheadline.weight(.semibold))
                                 if network.isGuestNetwork {
-                                    Text(localizer.t.unifiGuest)
-                                        .font(.caption2.bold())
-                                        .foregroundStyle(AppTheme.warning)
-                                        .padding(.horizontal, 6)
-                                        .padding(.vertical, 2)
-                                        .background(AppTheme.warning.opacity(0.12), in: Capsule())
+                                    ToneBadge(tone: .warning, label: localizer.t.unifiGuest)
                                 }
                             }
                             let sub = [network.ipSubnet, network.vlanId.map { "\(localizer.t.unifiVlan) \($0)" }]
@@ -1326,18 +1265,13 @@ struct UniFiDashboard: View {
                             if !sub.isEmpty {
                                 Text(sub)
                                     .font(.caption)
-                                    .foregroundStyle(AppTheme.textSecondary)
+                                    .foregroundStyle(AppTheme.textMuted)
                                     .lineLimit(1)
                             }
                         }
                         Spacer()
                         if network.dhcpEnabled == true {
-                            Text(localizer.t.unifiDhcp)
-                                .font(.caption2.bold())
-                                .foregroundStyle(AppTheme.running)
-                                .padding(.horizontal, 7)
-                                .padding(.vertical, 3)
-                                .background(AppTheme.running.opacity(0.1), in: Capsule())
+                            ToneBadge(tone: .ok, label: localizer.t.unifiDhcp)
                         }
                     }
                     .padding(.horizontal, 16)
@@ -1347,7 +1281,7 @@ struct UniFiDashboard: View {
                     }
                 }
             }
-            .glassCard()
+            .panelSurface()
         }
     }
 
@@ -1366,17 +1300,17 @@ struct UniFiDashboard: View {
                                 tint: host.isConnected ? AppTheme.running : AppTheme.danger)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(host.displayName)
-                                .font(.subheadline.bold())
+                                .font(.subheadline.weight(.semibold))
                             let detail = [host.ipAddress, host.reportedState?.version].compactMap { $0 }.joined(separator: "  •  ")
                             if !detail.isEmpty {
                                 Text(detail)
                                     .font(.caption)
-                                    .foregroundStyle(AppTheme.textSecondary)
+                                    .foregroundStyle(AppTheme.textMuted)
                             }
                         }
                         Spacer()
                         Text(host.state.capitalized)
-                            .font(.caption.bold())
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(host.isConnected ? AppTheme.running : AppTheme.warning)
                     }
                     .padding(.horizontal, 16)
@@ -1386,7 +1320,7 @@ struct UniFiDashboard: View {
                     }
                 }
             }
-            .glassCard()
+            .panelSurface()
         }
     }
 
@@ -1412,35 +1346,26 @@ struct UniFiDashboard: View {
         HStack(spacing: 10) {
             iconBox(icon, tint: color)
             Text(title)
-                .font(.headline.bold())
+                .font(.headline)
             Spacer()
         }
     }
 
     private func iconBox(_ systemName: String, tint: Color) -> some View {
-        Image(systemName: systemName)
-            .font(.subheadline.bold())
-            .foregroundStyle(tint)
-            .frame(width: 34, height: 34)
-            .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        IconTile(icon: systemName, tint: tint, size: 34)
     }
 
     private func statusPill(_ ok: Bool) -> some View {
-        Text(ok ? localizer.t.statusOnline : localizer.t.unifiNeedsAttention)
-            .font(.caption.bold())
-            .foregroundStyle(ok ? AppTheme.running : AppTheme.warning)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background((ok ? AppTheme.running : AppTheme.warning).opacity(0.12), in: Capsule())
+        ToneBadge(tone: ok ? .ok : .warning, label: ok ? localizer.t.statusOnline : localizer.t.unifiNeedsAttention)
     }
 
     private func miniMetric(_ title: String, value: String, icon: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Image(systemName: icon)
-                .font(.caption.bold())
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(color)
             Text(value)
-                .font(.headline.bold())
+                .font(.headline)
             Text(title)
                 .font(.caption2)
                 .foregroundStyle(AppTheme.textMuted)
@@ -1455,17 +1380,17 @@ struct UniFiDashboard: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Image(systemName: icon)
-                    .font(.caption.bold())
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(tint)
                 Text(title)
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                     .lineLimit(1)
                 Spacer(minLength: 0)
             }
 
             Text(value)
-                .font(.title3.bold())
+                .font(.title3.weight(.semibold).monospacedDigit())
                 .foregroundStyle(tint)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
@@ -1478,25 +1403,25 @@ struct UniFiDashboard: View {
         }
         .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
         .padding(14)
-        .background(tint.opacity(colorScheme == .dark ? 0.11 : 0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(tint.opacity(colorScheme == .dark ? 0.11 : 0.07), in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous))
     }
 
     private func overviewPanel<Content: View>(title: String, icon: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 Image(systemName: icon)
-                    .font(.caption.bold())
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(color)
                 Text(title)
-                    .font(.subheadline.bold())
-                    .foregroundStyle(.primary)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.text)
             }
 
             content()
         }
         .frame(maxWidth: .infinity, minHeight: 148, alignment: .topLeading)
         .padding(14)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous))
     }
 
     private func overviewSplitRow(label: String, value: Int, total: Int, tint: Color) -> some View {
@@ -1505,18 +1430,18 @@ struct UniFiDashboard: View {
             HStack {
                 Text(label)
                     .font(.caption.weight(.medium))
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                 Spacer()
                 Text("\(value)")
-                    .font(.caption.bold())
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(tint)
             }
 
             GeometryReader { geometry in
-                RoundedRectangle(cornerRadius: 999, style: .continuous)
-                    .fill(AppTheme.textMuted.opacity(0.12))
+                RoundedRectangle(cornerRadius: AppTheme.sheetRadius, style: .continuous)
+                    .fill(AppTheme.surfaceHigh)
                     .overlay(alignment: .leading) {
-                        RoundedRectangle(cornerRadius: 999, style: .continuous)
+                        RoundedRectangle(cornerRadius: AppTheme.sheetRadius, style: .continuous)
                             .fill(tint.gradient)
                             .frame(width: max(10, geometry.size.width * ratio))
                     }
@@ -1532,11 +1457,11 @@ struct UniFiDashboard: View {
                 .frame(width: 8, height: 8)
             Text(label)
                 .font(.caption.weight(.medium))
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
             Spacer()
             Text("\(value)")
-                .font(.caption.bold())
-                .foregroundStyle(.primary)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(AppTheme.text)
         }
     }
 
@@ -1544,30 +1469,30 @@ struct UniFiDashboard: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 Image(systemName: icon)
-                    .font(.caption.bold())
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(tint)
                 Text(title)
-                    .font(.subheadline.bold())
-                    .foregroundStyle(.primary)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.text)
             }
 
             Text(value)
-                .font(.title3.bold())
+                .font(.title3.weight(.semibold).monospacedDigit())
                 .foregroundStyle(tint)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
 
             Text(subtitle)
                 .font(.caption)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
                 .lineLimit(2)
 
             if let progress {
                 GeometryReader { geometry in
-                    RoundedRectangle(cornerRadius: 999, style: .continuous)
-                        .fill(AppTheme.textMuted.opacity(0.12))
+                    RoundedRectangle(cornerRadius: AppTheme.sheetRadius, style: .continuous)
+                        .fill(AppTheme.surfaceHigh)
                         .overlay(alignment: .leading) {
-                            RoundedRectangle(cornerRadius: 999, style: .continuous)
+                            RoundedRectangle(cornerRadius: AppTheme.sheetRadius, style: .continuous)
                                 .fill(tint.gradient)
                                 .frame(width: max(10, geometry.size.width * min(max(progress, 0), 1)))
                         }
@@ -1576,8 +1501,8 @@ struct UniFiDashboard: View {
             }
         }
         .frame(maxWidth: .infinity, minHeight: 138, alignment: .topLeading)
-        .padding(14)
-        .glassCard(tint: tint.opacity(colorScheme == .dark ? 0.09 : 0.05))
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func accessPointQualityRow(_ device: UniFiDevice) -> some View {
@@ -1594,19 +1519,19 @@ struct UniFiDashboard: View {
                         .lineLimit(1)
                     Text("\(load) \(localizer.t.unifiClients.lowercased())")
                         .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                 }
                 Spacer()
                 Text(quality.map { "\($0)%" } ?? localizer.t.notAvailable)
-                    .font(.caption.bold())
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(qualityTint(for: quality))
             }
 
             GeometryReader { geometry in
-                RoundedRectangle(cornerRadius: 999, style: .continuous)
-                    .fill(AppTheme.textMuted.opacity(0.12))
+                RoundedRectangle(cornerRadius: AppTheme.sheetRadius, style: .continuous)
+                    .fill(AppTheme.surfaceHigh)
                     .overlay(alignment: .leading) {
-                        RoundedRectangle(cornerRadius: 999, style: .continuous)
+                        RoundedRectangle(cornerRadius: AppTheme.sheetRadius, style: .continuous)
                             .fill(qualityTint(for: quality).gradient)
                             .frame(width: max(14, geometry.size.width * progress))
                     }
@@ -1614,7 +1539,7 @@ struct UniFiDashboard: View {
             .frame(height: 8)
         }
         .padding(12)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous))
     }
 
     private func trafficLaneSection<Content: View>(title: String, tint: Color, @ViewBuilder content: () -> Content) -> some View {
@@ -1642,12 +1567,12 @@ struct UniFiDashboard: View {
                         .lineLimit(1)
                     Text(device.model ?? device.kindLabel)
                         .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                         .lineLimit(1)
                 }
                 Spacer()
                 Text(rateString(value))
-                    .font(.caption.bold())
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(color)
             }
             trafficBar(value: value, maximum: maximum, tint: color)
@@ -1673,13 +1598,13 @@ struct UniFiDashboard: View {
                     if !subtitle.isEmpty {
                         Text(subtitle)
                             .font(.caption)
-                            .foregroundStyle(AppTheme.textSecondary)
+                            .foregroundStyle(AppTheme.textMuted)
                             .lineLimit(1)
                     }
                 }
                 Spacer()
                 Text(rateString(value))
-                    .font(.caption.bold())
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(AppTheme.running)
             }
             trafficBar(value: value, maximum: maximum, tint: AppTheme.running)
@@ -1689,10 +1614,10 @@ struct UniFiDashboard: View {
     private func trafficBar(value: Double, maximum: Double, tint: Color) -> some View {
         let share = maximum > 0 ? min(max(value / maximum, 0), 1) : 0
         return GeometryReader { geometry in
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
+            RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous)
                 .fill(tint.opacity(0.12))
                 .overlay(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous)
                         .fill(
                             LinearGradient(
                                 colors: [tint, tint.opacity(0.55)],
@@ -1800,7 +1725,7 @@ struct UniFiDashboard: View {
             VStack(spacing: 2) {
                 Text(device.displayName)
                     .font(emphasis ? .subheadline.bold() : .caption.bold())
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(AppTheme.text)
                     .lineLimit(1)
                 Text(device.model ?? device.kindLabel)
                     .font(.caption2)
@@ -1830,25 +1755,25 @@ struct UniFiDashboard: View {
                 if !detail.isEmpty {
                     Text(detail)
                         .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                         .lineLimit(1)
                 }
             }
             Spacer()
             if let traffic = device.liveTrafficBytesPerSecond {
                 Text(rateString(traffic))
-                    .font(.caption.bold())
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(color)
             }
         }
         .padding(12)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous))
     }
 
     private func statCapsule(_ value: String, label: String, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(value)
-                .font(.subheadline.bold())
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(tint)
             Text(label)
                 .font(.caption2)
@@ -1856,7 +1781,7 @@ struct UniFiDashboard: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
-        .background(tint.opacity(colorScheme == .dark ? 0.12 : 0.07), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(tint.opacity(colorScheme == .dark ? 0.12 : 0.07), in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
     }
 
     private func averageInt(_ values: [Double]) -> Int? {
@@ -1865,7 +1790,7 @@ struct UniFiDashboard: View {
     }
 
     private func qualityTint(for value: Int?) -> Color {
-        guard let value else { return AppTheme.textSecondary }
+        guard let value else { return AppTheme.textMuted }
         switch value {
         case 90...: return AppTheme.running
         case 75..<90: return color
@@ -1875,7 +1800,7 @@ struct UniFiDashboard: View {
     }
 
     private func signalTint(for dbm: Int?) -> Color {
-        guard let dbm else { return AppTheme.textSecondary }
+        guard let dbm else { return AppTheme.textMuted }
         switch dbm {
         case (-55)...: return AppTheme.running
         case (-67)..<(-55): return color

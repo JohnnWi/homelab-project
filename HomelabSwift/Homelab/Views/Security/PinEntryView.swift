@@ -27,10 +27,10 @@ extension SecurityPalette {
                 primaryText: .white,
                 secondaryText: Color.white.opacity(0.62),
                 dotEmpty: Color.white.opacity(0.12),
-                keypadFill: Color.white.opacity(0.075),
+                keypadFill: AppTheme.surfaceRaised,
                 keypadStroke: Color(hex: "#35507B").opacity(0.72),
                 keypadText: Color(hex: "#12D6B3"),
-                iconFill: Color.white.opacity(0.085),
+                iconFill: AppTheme.surfaceRaised,
                 iconStroke: Color.white.opacity(0.12)
             )
         }
@@ -108,7 +108,7 @@ struct PinEntryView: View {
             // Header
             VStack(spacing: 12) {
                 Image(systemName: "lock.fill")
-                    .font(.system(size: 36, weight: .medium))
+                    .font(.title.weight(.medium).monospacedDigit())
                     .foregroundStyle(palette.primaryText)
                     .frame(width: 72, height: 72)
                     .background(
@@ -121,7 +121,7 @@ struct PinEntryView: View {
                     )
 
                 Text(title)
-                    .font(.title2.bold())
+                    .font(.title2.weight(.semibold).monospacedDigit())
                     .foregroundStyle(palette.primaryText)
 
                 Text(subtitle)
@@ -138,7 +138,7 @@ struct PinEntryView: View {
                         .fill(index < pin.count ? palette.accent : palette.dotEmpty)
                         .frame(width: 14, height: 14)
                         .scaleEffect(index < pin.count ? 1.2 : 1.0)
-                        .animation(.spring(duration: 0.2), value: pin.count)
+                        .animation(AppTheme.motion, value: pin.count)
                 }
             }
             .padding(.vertical, 4)
@@ -228,7 +228,7 @@ struct PinEntryView: View {
             }
         } label: {
             Text(digit)
-                .font(.title.bold())
+                .font(.title.weight(.semibold).monospacedDigit())
                 .foregroundStyle(isLockedOut ? palette.keypadText.opacity(0.3) : palette.keypadText)
                 .frame(width: buttonSize, height: buttonSize)
         }
@@ -255,11 +255,11 @@ struct ShakeModifier: ViewModifier {
             .offset(x: shakeOffset)
             .onChange(of: shaking) { _, newValue in
                 if newValue {
-                    withAnimation(.easeInOut(duration: 0.06).repeatCount(3, autoreverses: true)) {
+                    withAnimation(AppTheme.motion.repeatCount(3, autoreverses: true)) {
                         shakeOffset = 8
                     }
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.36) {
-                        withAnimation(.spring(response: 0.2, dampingFraction: 0.8)) {
+                        withAnimation(AppTheme.motion) {
                             shakeOffset = 0
                         }
                     }

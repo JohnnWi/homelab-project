@@ -15,8 +15,7 @@ struct HomeView: View {
     @State private var summaryRefreshID = UUID()
     @State private var isViewVisible = false
 
-    private let columns = [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)]
-    private let tailscaleIconURL = URL(string: "https://cdn.jsdelivr.net/gh/selfhst/icons/png/tailscale.png")
+    private let columns = [GridItem(.adaptive(minimum: 150), spacing: AppTheme.gridSpacing, alignment: .top)]
 
     private var hiddenServiceKeys: Set<String> {
         settingsStore.hiddenServices
@@ -36,16 +35,18 @@ struct HomeView: View {
         }
     }
 
-    private var gridEntries: [ServiceGridEntry] {
-        visibleTypes.flatMap { type -> [ServiceGridEntry] in
-            let instances = servicesStore.instances(for: type)
-            if instances.isEmpty {
-                return [ServiceGridEntry.disconnected(type: type)]
-            }
-            return instances.map { instance in
-                ServiceGridEntry.connected(type: type, instance: instance)
-            }
+    private var connectedEntries: [(type: ServiceType, instance: ServiceInstance)] {
+        visibleTypes.flatMap { type in
+            servicesStore.instances(for: type).map { (type: type, instance: $0) }
         }
+    }
+
+    private var disconnectedTypes: [ServiceType] {
+        visibleTypes.filter { servicesStore.instances(for: $0).isEmpty }
+    }
+
+    private var instanceTones: [StatusTone] {
+        connectedEntries.map { StatusTone(reachable: servicesStore.reachability(for: $0.instance.id)) }
     }
 
     private var hasUnreachableService: Bool {
@@ -75,15 +76,18 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVStack(spacing: 0) {
+                LazyVStack(spacing: AppTheme.gridSpacing) {
                     headerSection
+                    if !instanceTones.isEmpty {
+                        InstancesOverview(tones: instanceTones, t: localizer.translations)
+                    }
                     if (hasUnreachableService || servicesStore.isTailscaleConnected) && !suppressTailscaleSection {
                         tailscaleSection
                     }
                     serviceGrid
                     footerSection
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, AppTheme.padding)
             }
             .background(AppTheme.background)
             .navigationBarHidden(true)
@@ -91,7 +95,7 @@ struct HomeView: View {
                 ServiceLoginView(serviceType: type)
             }
             .sheet(isPresented: $showingServiceOrder) {
-                ServiceOrderSheet()
+                ServiceOrderSheet(services: ServiceType.homeServices)
             }
             .navigationDestination(for: HomeServiceRoute.self) { route in
                 serviceDestination(for: route)
@@ -129,163 +133,73 @@ struct HomeView: View {
     private var headerSection: some View {
         HStack {
             Text(localizer.t.launcherTitle)
-                .font(.largeTitle)
-                .fontWeight(.heavy)
-                .foregroundStyle(.primary)
+                .font(.largeTitle.weight(.semibold))
+                .foregroundStyle(AppTheme.text)
+                .accessibilityAddTraits(.isHeader)
 
             Spacer()
 
-            HStack(spacing: 8) {
-                HStack(spacing: 5) {
-                    Image(systemName: "bolt.fill")
-                        .font(.caption2)
-                        .accessibilityHidden(true)
-                    Text("\(connectedHomeCount)")
-                        .font(.subheadline.bold())
-                }
-                .foregroundStyle(AppTheme.accent)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .glassCard(cornerRadius: 20, tint: AppTheme.accent.opacity(0.15))
-
-                Button {
-                    HapticManager.light()
-                    showingServiceOrder = true
-                } label: {
-                    Image(systemName: "arrow.up.arrow.down")
-                        .font(.subheadline.bold())
-                        .foregroundStyle(AppTheme.accent)
-                        .frame(width: 36, height: 36)
-                        .background(AppTheme.accent.opacity(0.12), in: Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(localizer.t.homeReorderServices)
+            Button {
+                HapticManager.light()
+                showingServiceOrder = true
+            } label: {
+                Image(systemName: "arrow.up.arrow.down")
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(AppTheme.textMuted)
+                    .frame(width: AppTheme.minTarget, height: AppTheme.minTarget)
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel(localizer.t.homeReorderServices)
         }
         .padding(.top, 8)
-        .padding(.bottom, 16)
     }
+
+    /// How many instances answer, and where the ones that do not are in the list below.
 
     private var tailscaleSection: some View {
-        Button {
-            HapticManager.medium()
-            if let url = URL(string: "tailscale://app") {
-                UIApplication.shared.open(url, options: [:]) { success in
-                    if !success, let appStoreUrl = URL(string: "https://apps.apple.com/app/tailscale/id1475387142") {
-                        UIApplication.shared.open(appStoreUrl)
-                    }
-                }
-            }
-        } label: {
-            HStack(spacing: 16) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(AppTheme.surface.opacity(0.95))
-                        .frame(width: 44, height: 44)
-
-                    AsyncImage(url: tailscaleIconURL) { phase in
-                        switch phase {
-                        case .success(let image):
-                            image
-                                .resizable()
-                                .scaledToFit()
-                                .frame(width: 26, height: 26)
-                        case .failure:
-                            Image(systemName: servicesStore.isTailscaleConnected ? "shield.checkered" : "network.badge.shield.half.filled")
-                                .font(.title3)
-                                .foregroundStyle(servicesStore.isTailscaleConnected ? AppTheme.running : AppTheme.textMuted)
-                        case .empty:
-                            ProgressView()
-                                .scaleEffect(0.7)
-                        @unknown default:
-                            EmptyView()
-                        }
-                    }
-                    .accessibilityHidden(true)
-                }
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(servicesStore.isTailscaleConnected ? localizer.t.tailscaleConnected : localizer.t.tailscaleOpen)
-                        .font(.subheadline.bold())
-                        .foregroundStyle(.primary)
-
-                    Text(servicesStore.isTailscaleConnected ? localizer.t.tailscaleSecure : localizer.t.tailscaleOpenDesc)
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textMuted)
-                }
-
-                Spacer(minLength: 0)
-
-                if servicesStore.isTailscaleConnected {
-                    Image(systemName: "checkmark.seal.fill")
-                        .foregroundStyle(AppTheme.running)
-                        .font(.title3)
-                        .accessibilityHidden(true)
-                } else {
-                    HStack(spacing: 4) {
-                        Text(localizer.t.tailscaleBadge)
-                            .font(.caption2.bold())
-                            .foregroundStyle(AppTheme.textMuted)
-                        Image(systemName: "chevron.right")
-                            .font(.caption2)
-                            .foregroundStyle(AppTheme.textMuted)
-                            .accessibilityHidden(true)
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(Color.gray.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                }
-            }
-            .padding(12)
-            .frame(maxWidth: .infinity)
-            .glassCard(tint: servicesStore.isTailscaleConnected ? AppTheme.running.opacity(0.05) : nil)
-        }
-        .buttonStyle(.plain)
-        .padding(.bottom, 16)
+        TailscaleCard(isConnected: servicesStore.isTailscaleConnected, t: localizer.translations)
     }
 
+    @ViewBuilder
     private var serviceGrid: some View {
-        GlassGroup(spacing: 16) {
-            LazyVGrid(columns: columns, spacing: 14) {
-                ForEach(gridEntries) { entry in
-                    switch entry {
-                    case .disconnected(let type):
-                        Button {
-                            HapticManager.medium()
-                            showLogin = type
-                        } label: {
-                            ServiceCardContent(
-                                type: type,
-                                label: type.displayName,
-                                isConnected: false,
-                                isPreferred: false,
-                                reachable: nil,
-                                isPinging: false,
-                                summary: nil,
-                                isSummaryLoading: false,
-                                t: localizer.translations
-                            )
+        if !connectedEntries.isEmpty {
+            LazyVGrid(columns: columns, spacing: AppTheme.gridSpacing) {
+                ForEach(connectedEntries, id: \.instance.id) { entry in
+                    NavigationLink(value: HomeServiceRoute(type: entry.type, instanceId: entry.instance.id)) {
+                        InstanceCard(
+                            type: entry.type,
+                            label: entry.instance.displayLabel,
+                            reachable: servicesStore.reachability(for: entry.instance.id),
+                            isPinging: servicesStore.isPinging(instanceId: entry.instance.id),
+                            summary: summaryData[entry.instance.id],
+                            isSummaryLoading: summaryData[entry.instance.id] == nil && summaryLoading,
+                            t: localizer.translations
+                        ) {
+                            Task { await servicesStore.checkReachability(for: entry.instance.id) }
                         }
-                        .buttonStyle(.plain)
-                    case .connected(let type, let instance):
-                        let isPreferred = servicesStore.preferredInstance(for: type)?.id == instance.id
-                        NavigationLink(value: HomeServiceRoute(type: type, instanceId: instance.id)) {
-                            ServiceCardContent(
-                                type: type,
-                                label: instance.displayLabel,
-                                isConnected: true,
-                                isPreferred: isPreferred,
-                                reachable: servicesStore.reachability(for: instance.id),
-                                isPinging: servicesStore.isPinging(instanceId: instance.id),
-                                summary: summaryData[instance.id],
-                                isSummaryLoading: summaryData[instance.id] == nil && summaryLoading,
-                                t: localizer.translations
-                            ) {
-                                Task { await servicesStore.checkReachability(for: instance.id) }
-                            }
-                        }
-                        .buttonStyle(.plain)
                     }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+
+        if !disconnectedTypes.isEmpty {
+            Text(localizer.t.launcherNotConfigured)
+                .sectionLabel()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, connectedEntries.isEmpty ? 0 : AppTheme.tileSpacing)
+
+            LazyVGrid(columns: columns, spacing: AppTheme.tileSpacing) {
+                ForEach(disconnectedTypes) { type in
+                    Button {
+                        HapticManager.medium()
+                        showLogin = type
+                    } label: {
+                        ConnectServiceCard(type: type)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(localizer.t.launcherTapToConnect)
                 }
             }
         }
@@ -296,8 +210,8 @@ struct HomeView: View {
             .font(.caption)
             .foregroundStyle(AppTheme.textMuted)
             .frame(maxWidth: .infinity)
-            .padding(.top, 28)
-            .padding(.bottom, 40)
+            .padding(.top, 16)
+            .padding(.bottom, 32)
     }
 
     @ViewBuilder
@@ -684,20 +598,6 @@ private struct HomeServiceRoute: Hashable {
     let instanceId: UUID
 }
 
-private enum ServiceGridEntry: Identifiable {
-    case disconnected(type: ServiceType)
-    case connected(type: ServiceType, instance: ServiceInstance)
-
-    var id: String {
-        switch self {
-        case .disconnected(let type):
-            return "disconnected-\(type.rawValue)"
-        case .connected(_, let instance):
-            return "connected-\(instance.id.uuidString)"
-        }
-    }
-}
-
 struct ServiceSummaryInfo {
     let value: String
     let subValue: String?
@@ -710,7 +610,125 @@ struct ServiceSummaryInfo {
     }
 }
 
-private struct ServiceOrderSheet: View {
+extension StatusTone {
+    /// Result of the last reachability check, `nil` while there is none.
+    init(reachable: Bool?) {
+        switch reachable {
+        case true?:  self = .ok
+        case false?: self = .error
+        case nil:    self = .unknown
+        }
+    }
+}
+
+/// How many instances answer, and where the ones that do not are in the list below.
+struct InstancesOverview: View {
+    let tones: [StatusTone]
+    let t: Translations
+
+    var body: some View {
+        let online = tones.filter { $0 == .ok }.count
+        let offlineLabel = "\(tones.filter { $0 == .error }.count) \(t.statusUnreachable)"
+        let pendingLabel = "\(tones.filter { $0 == .unknown }.count) \(t.statusVerifying)"
+        let hasOffline = tones.contains(.error)
+        let hasPending = tones.contains(.unknown)
+        let description = [
+            "\(online) \(t.statusOnline)",
+            hasOffline ? offlineLabel : nil,
+            hasPending ? pendingLabel : nil
+        ].compactMap { $0 }.joined(separator: ", ")
+
+        HomelabPanel(spacing: AppTheme.innerPadding) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(online, format: .number)
+                    .font(.largeTitle.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(AppTheme.text)
+                    .contentTransition(.numericText())
+                Text("/ \(tones.count)")
+                    .font(.title2.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(AppTheme.textMuted)
+                Text(t.statusOnline)
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.textMuted)
+                    .lineLimit(1)
+                    .padding(.leading, 4)
+            }
+            .accessibilityHidden(true)
+            StatusRail(tones: tones, description: description)
+            if hasOffline || hasPending {
+                HStack(spacing: AppTheme.tileSpacing) {
+                    if hasOffline {
+                        ToneBadge(tone: .error, label: offlineLabel)
+                    }
+                    if hasPending {
+                        ToneBadge(tone: .unknown, label: pendingLabel)
+                    }
+                }
+                .accessibilityHidden(true)
+            }
+        }
+    }
+}
+
+/// Shortcut to the Tailscale app, or the confirmation that the tunnel is up.
+struct TailscaleCard: View {
+    @Environment(\.colorScheme) private var colorScheme
+    let isConnected: Bool
+    let t: Translations
+
+    // The regular logo is black and would disappear on a dark tile.
+    private var iconURL: URL? {
+        URL(string: "https://cdn.jsdelivr.net/gh/selfhst/icons/png/tailscale\(colorScheme == .dark ? "-light" : "").png")
+    }
+
+    var body: some View {
+        Button {
+            HapticManager.medium()
+            if let url = URL(string: "tailscale://app") {
+                UIApplication.shared.open(url, options: [:]) { success in
+                    if !success, let appStoreUrl = URL(string: "https://apps.apple.com/app/tailscale/id1475387142") {
+                        UIApplication.shared.open(appStoreUrl)
+                    }
+                }
+            }
+        } label: {
+            PanelRow(
+                title: isConnected ? t.tailscaleConnected : t.tailscaleOpen,
+                detail: isConnected ? t.tailscaleSecure : t.tailscaleOpenDesc
+            ) {
+                AsyncImage(url: iconURL) { phase in
+                    if case .success(let image) = phase {
+                        image
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 26, height: 26)
+                    } else {
+                        Image(systemName: "network.badge.shield.half.filled")
+                            .font(.body)
+                            .foregroundStyle(AppTheme.textMuted)
+                    }
+                }
+                .frame(width: 40, height: 40)
+                .iconTileBackground()
+                .accessibilityHidden(true)
+            } trailing: {
+                if isConnected {
+                    StatusDot(tone: .ok, label: t.statusOnline)
+                } else {
+                    Tag(t.tailscaleBadge)
+                }
+            }
+            .padding(.horizontal, AppTheme.innerPadding)
+            .padding(.vertical, 4)
+            .panelSurface()
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Order and visibility of the services of a tab.
+struct ServiceOrderSheet: View {
+    let services: [ServiceType]
     @Environment(SettingsStore.self) private var settingsStore
     @Environment(Localizer.self) private var localizer
     @Environment(\.dismiss) private var dismiss
@@ -718,59 +736,15 @@ private struct ServiceOrderSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                ForEach(settingsStore.serviceOrder.filter { ServiceType.homeServices.contains($0) }) { type in
-                    let isHidden = settingsStore.isServiceHidden(type)
-                    HStack {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(type.displayName)
-                                .font(.body.weight(.semibold))
-                            if isHidden {
-                                Text(localizer.t.settingsHiddenBadge)
-                                    .font(.caption2.bold())
-                                    .foregroundStyle(.secondary)
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 3)
-                                    .background(Color.secondary.opacity(0.12), in: Capsule())
-                            }
-                        }
-                        Spacer()
-                        HStack(spacing: 12) {
-                            Button {
-                                settingsStore.toggleServiceVisibility(type)
-                                HapticManager.light()
-                            } label: {
-                                Image(systemName: isHidden ? "eye.slash" : "eye")
-                            }
-                            .buttonStyle(.borderless)
-                            .accessibilityLabel(isHidden ? localizer.t.settingsShowServiceGeneric : localizer.t.settingsHideServiceGeneric)
-
-                            Button {
-                                settingsStore.moveService(type, offset: -1, within: ServiceType.homeServices)
-                                HapticManager.light()
-                            } label: {
-                                Image(systemName: "chevron.up")
-                            }
-                            .buttonStyle(.borderless)
-                            .disabled(!settingsStore.canMoveService(type, offset: -1, within: ServiceType.homeServices))
-                            .accessibilityLabel(localizer.t.settingsMoveUp)
-
-                            Button {
-                                settingsStore.moveService(type, offset: 1, within: ServiceType.homeServices)
-                                HapticManager.light()
-                            } label: {
-                                Image(systemName: "chevron.down")
-                            }
-                            .buttonStyle(.borderless)
-                            .disabled(!settingsStore.canMoveService(type, offset: 1, within: ServiceType.homeServices))
-                            .accessibilityLabel(localizer.t.settingsMoveDown)
-                        }
-                    }
+                ForEach(settingsStore.serviceOrder.filter { services.contains($0) }) { type in
+                    row(type)
+                        .listRowBackground(AppTheme.surface)
                 }
             }
             .navigationTitle(localizer.t.homeReorderServices)
+            .navigationBarTitleDisplayMode(.inline)
             .listStyle(.insetGrouped)
-            .scrollContentBackground(.hidden)
-            .background(AppTheme.background)
+            .pageBackground()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(localizer.t.done) { dismiss() }
@@ -778,197 +752,189 @@ private struct ServiceOrderSheet: View {
             }
         }
     }
+
+    private func row(_ type: ServiceType) -> some View {
+        let isHidden = settingsStore.isServiceHidden(type)
+        return HStack(spacing: AppTheme.innerPadding) {
+            ServiceIconTile(type: type)
+                .opacity(isHidden ? 0.5 : 1)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(type.displayName)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(isHidden ? AppTheme.textMuted : AppTheme.text)
+                if isHidden {
+                    Tag(localizer.t.settingsHiddenBadge)
+                }
+            }
+            Spacer(minLength: 0)
+            HStack(spacing: 0) {
+                control(
+                    isHidden ? "eye.slash" : "eye",
+                    label: isHidden ? localizer.t.settingsShowServiceGeneric : localizer.t.settingsHideServiceGeneric
+                ) {
+                    settingsStore.toggleServiceVisibility(type)
+                }
+                control("chevron.up", label: localizer.t.settingsMoveUp) {
+                    settingsStore.moveService(type, offset: -1, within: services)
+                }
+                .disabled(!settingsStore.canMoveService(type, offset: -1, within: services))
+                control("chevron.down", label: localizer.t.settingsMoveDown) {
+                    settingsStore.moveService(type, offset: 1, within: services)
+                }
+                .disabled(!settingsStore.canMoveService(type, offset: 1, within: services))
+            }
+        }
+    }
+
+    private func control(_ icon: String, label: String, action: @escaping () -> Void) -> some View {
+        Button {
+            action()
+            HapticManager.light()
+        } label: {
+            Image(systemName: icon)
+                .font(.subheadline.weight(.medium))
+                .frame(width: 40, height: AppTheme.minTarget)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(label)
+    }
 }
 
-private struct ServiceCardContent: View {
-    @Environment(\.colorScheme) private var colorScheme
-
+/// A configured instance: logo and state on top, then name, figure and what the figure counts.
+private struct InstanceCard: View {
     let type: ServiceType
     let label: String
-    let isConnected: Bool
-    let isPreferred: Bool
     let reachable: Bool?
     let isPinging: Bool
     let summary: ServiceSummaryInfo?
     let isSummaryLoading: Bool
     let t: Translations
-    var onRefresh: (() -> Void)? = nil
-    
-    private var cardShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: AppTheme.cardRadius, style: .continuous)
-    }
-
-    private var defaultCardTint: Color? {
-        if isConnected && reachable == false {
-            return type.colors.primary.opacity(0.06)
-        }
-        return nil
-    }
-
-    private var cardGradient: LinearGradient {
-        let dark = colorScheme == .dark
-        let topAlpha: Double = dark ? (reachable == false ? 0.11 : 0.07) : (reachable == false ? 0.08 : 0.05)
-        let bottomAlpha: Double = dark ? (reachable == false ? 0.04 : 0.015) : (reachable == false ? 0.025 : 0.01)
-        return LinearGradient(
-            colors: [
-                type.colors.primary.opacity(topAlpha),
-                type.colors.dark.opacity(bottomAlpha),
-                Color.clear
-            ],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
-    }
-
-    private var cardBorderColor: Color {
-        let dark = colorScheme == .dark
-        if reachable == false {
-            return type.colors.primary.opacity(dark ? 0.9 : 0.76)
-        }
-        if !isConnected {
-            return type.colors.primary.opacity(dark ? 0.62 : 0.5)
-        }
-        return type.colors.primary.opacity(dark ? 0.74 : 0.6)
-    }
-
-    private var cardGlassTint: Color? {
-        let dark = colorScheme == .dark
-        if reachable == false {
-            return type.colors.primary.opacity(dark ? 0.08 : 0.06)
-        }
-        return type.colors.primary.opacity(dark ? 0.05 : 0.03)
-    }
+    let onRefresh: () -> Void
 
     var body: some View {
-        let cardCore = VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: AppTheme.tileSpacing) {
             HStack(alignment: .top) {
-                ServiceIconView(type: type, size: 34)
-                .frame(width: 56, height: 56)
-                .background(type.colors.bg, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .accessibilityHidden(true)
-
-                Spacer(minLength: 6)
-
-                if isConnected && reachable == true, let summary {
-                    VStack(alignment: .trailing, spacing: 2) {
-                        HStack(alignment: .firstTextBaseline, spacing: 3) {
-                            Text(summary.value)
-                                .font(.system(size: 20, weight: .bold, design: .rounded))
-                                .foregroundStyle(type.colors.primary)
-                            if let sub = summary.subValue {
-                                Text(sub)
-                                    .font(.caption)
-                                    .foregroundStyle(AppTheme.textSecondary)
-                            }
-                        }
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-
-                        Text(summary.label.sentenceCased())
-                            .font(.caption2)
-                            .foregroundStyle(AppTheme.textMuted)
-                            .lineLimit(2)
-                            .minimumScaleFactor(0.72)
-                            .multilineTextAlignment(.trailing)
-                            .frame(maxWidth: .infinity, alignment: .trailing)
-                    }
-                    .frame(maxWidth: 122, alignment: .trailing)
-                } else if isConnected && reachable == true && isSummaryLoading {
-                    SkeletonLoader(height: 16, cornerRadius: 4)
-                        .frame(width: 60)
-                } else if isConnected && reachable == false, let onRefresh {
-                    Button(action: onRefresh) {
-                        Image(systemName: "arrow.clockwise")
-                            .font(.subheadline.bold())
-                            .foregroundStyle(type.colors.primary)
-                            .frame(width: 36, height: 36)
-                            .background(type.colors.primary.opacity(0.1), in: Circle())
-                            .rotationEffect(.degrees(isPinging ? 360 : 0))
-                            .animation(isPinging ? .linear(duration: 1).repeatForever(autoreverses: false) : .default, value: isPinging)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(t.refresh)
-                } else if isConnected && reachable == nil {
-                    ProgressView()
-                        .controlSize(.small)
-                        .tint(type.colors.primary)
-                }
+                ServiceIconTile(type: type)
+                Spacer(minLength: AppTheme.tileSpacing)
+                state
             }
-            .padding(.bottom, 10)
 
             Text(label)
-                .font(.body.bold())
-                .foregroundStyle(.primary)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(AppTheme.text)
                 .lineLimit(1)
 
-            Spacer(minLength: 6)
-
-            HStack(spacing: 6) {
-                statusBadge
-
-
-
-            }
+            Spacer(minLength: 0)
+            figures
         }
-        .frame(maxWidth: .infinity, minHeight: 140, alignment: .leading)
-        .padding(14)
-        .contentShape(Rectangle())
-
-        cardCore
-            .glassCard(tint: defaultCardTint)
+        .frame(maxWidth: .infinity, minHeight: 128, alignment: .topLeading)
+        .padding(AppTheme.innerPadding)
+        .panelSurface(highlight: reachable == false ? AppTheme.danger.opacity(0.45) : nil)
         .task {
-            if isConnected, reachable == nil, !isPinging {
-                onRefresh?()
+            if reachable == nil, !isPinging {
+                onRefresh()
             }
         }
     }
 
     @ViewBuilder
-    private var statusBadge: some View {
-        if !isConnected {
-            HStack(spacing: 5) {
-                Text(t.launcherTapToConnect)
-                    .font(.caption2.bold())
-                    .foregroundStyle(AppTheme.textMuted)
-                Image(systemName: "chevron.right")
-                    .font(.caption2)
-                    .foregroundStyle(AppTheme.textMuted)
-                    .accessibilityHidden(true)
+    private var state: some View {
+        if reachable == false {
+            Button(action: onRefresh) {
+                Group {
+                    if isPinging {
+                        ProgressView()
+                            .controlSize(.small)
+                    } else {
+                        Image(systemName: "arrow.clockwise")
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(AppTheme.textMuted)
+                    }
+                }
+                .frame(width: AppTheme.minTarget, height: AppTheme.minTarget)
+                .contentShape(Rectangle())
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .background(.gray.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        } else if reachable == false {
-            HStack(spacing: 5) {
-                Circle().fill(Color.red).frame(width: 6, height: 6)
-                Text(t.statusUnreachable)
-                    .font(.caption2.bold())
-                    .foregroundStyle(Color.red)
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .background(Color.red.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        } else if reachable == true {
-            HStack(spacing: 5) {
-                Circle().fill(Color.green).frame(width: 6, height: 6)
-                Text(t.statusOnline)
-                    .font(.caption2.bold())
-                    .foregroundStyle(Color.green)
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .background(Color.green.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .buttonStyle(.plain)
+            .disabled(isPinging)
+            // The target is larger than the drawing: keep the symbol on the corner of the card.
+            .padding(.top, -10)
+            .padding(.trailing, -10)
+            .accessibilityLabel(t.refresh)
         } else {
-            HStack(spacing: 5) {
-                Circle().fill(AppTheme.info).frame(width: 6, height: 6)
-                Text(t.statusVerifying)
-                    .font(.caption2.bold())
-                    .foregroundStyle(AppTheme.info)
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .background(AppTheme.info.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            StatusDot(
+                tone: reachable == true ? .ok : .unknown,
+                label: reachable == true ? t.statusOnline : t.statusVerifying
+            )
+            .padding(4)
         }
+    }
+
+    @ViewBuilder
+    private var figures: some View {
+        if reachable == false {
+            ToneBadge(tone: .error, label: t.statusUnreachable)
+        } else if let summary {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(summary.value)
+                        .font(.title2.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(AppTheme.text)
+                        .contentTransition(.numericText())
+                    if let sub = summary.subValue {
+                        Text(sub)
+                            .font(.footnote.monospacedDigit())
+                            .foregroundStyle(AppTheme.textMuted)
+                    }
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+
+                Text(summary.label.sentenceCased())
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.textMuted)
+                    .lineLimit(2)
+            }
+        } else if reachable == nil || isSummaryLoading {
+            VStack(alignment: .leading, spacing: 6) {
+                SkeletonLoader(height: 22)
+                    .frame(width: 64)
+                SkeletonLoader(height: 10)
+                    .frame(width: 96)
+            }
+        } else {
+            Text(t.statusOnline)
+                .font(.caption)
+                .foregroundStyle(AppTheme.textMuted)
+        }
+    }
+}
+
+/// A service without instances: smaller, so it does not compete with the ones in use.
+struct ConnectServiceCard: View {
+    let type: ServiceType
+
+    var body: some View {
+        HStack(spacing: AppTheme.tileSpacing) {
+            ServiceIconTile(type: type, size: 32)
+            Text(type.displayName)
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(AppTheme.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Image(systemName: "plus")
+                .font(.caption.weight(.medium))
+                .foregroundStyle(AppTheme.textMuted)
+                .accessibilityHidden(true)
+        }
+        .padding(.horizontal, AppTheme.innerPadding)
+        .frame(minHeight: 56)
+        .overlay {
+            RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous)
+                .strokeBorder(AppTheme.border, lineWidth: 1)
+        }
+        .contentShape(Rectangle())
     }
 }
 
@@ -978,12 +944,31 @@ struct ServiceIconView: View {
     let type: ServiceType
     let size: CGFloat
 
+    @Environment(\.colorScheme) private var colorScheme
+
     private var candidates: [URL] { type.iconCandidates }
     private var localAssetName: String { type.localIconAssetName }
 
+    /// Logos with black parts disappear on a dark tile: these have a variant for it.
+    private var darkVariant: URL? {
+        guard colorScheme == .dark, type == .proxmox else { return nil }
+        return URL(string: "https://cdn.jsdelivr.net/gh/selfhst/icons/png/proxmox-light.png")
+    }
+
     var body: some View {
         Group {
-            if type == .truenas, let primary = candidates.first {
+            if let darkVariant {
+                AsyncImage(url: darkVariant) { phase in
+                    if case .success(let image) = phase {
+                        image
+                            .resizable()
+                            .renderingMode(.original)
+                            .scaledToFit()
+                    } else {
+                        fallbackView
+                    }
+                }
+            } else if type == .truenas, let primary = candidates.first {
                 primaryIconView(primary)
             } else if let local = UIImage(named: localAssetName) {
                 Image(uiImage: local)
@@ -999,7 +984,6 @@ struct ServiceIconView: View {
             }
         }
         .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
     @ViewBuilder

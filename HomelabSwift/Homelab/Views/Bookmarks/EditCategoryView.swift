@@ -47,7 +47,7 @@ struct EditCategoryView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            HomelabForm {
                 Section {
                     TextField(localizer.t.categoryName, text: $name)
                 }
@@ -72,7 +72,7 @@ struct EditCategoryView: View {
                                         icon = iconName
                                     }
                                 }
-                                .animation(.spring(duration: 0.2), value: icon)
+                                .animation(AppTheme.motion, value: icon)
                         }
                     }
                     .padding(.vertical, 8)
@@ -89,7 +89,7 @@ struct EditCategoryView: View {
                                         .strokeBorder(.white, lineWidth: selectedColor == catColor.rawValue ? 3 : 0)
                                 )
                                 .scaleEffect(selectedColor == catColor.rawValue ? 1.15 : 1.0)
-                                .animation(.spring(duration: 0.2), value: selectedColor)
+                                .animation(AppTheme.motion, value: selectedColor)
                                 .onTapGesture {
                                     selectedColor = catColor.rawValue
                                 }

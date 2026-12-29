@@ -104,16 +104,16 @@ struct ProxmoxFirewallView: View {
                 VStack(spacing: 6) {
                     Image(systemName: opts.isEnabled ? "flame.fill" : "flame")
                         .font(.title2)
-                        .foregroundStyle(opts.isEnabled ? .orange : AppTheme.textMuted)
+                        .foregroundStyle(opts.isEnabled ? AppTheme.warning : AppTheme.textMuted)
                         .symbolEffect(.bounce, value: opts.isEnabled)
 
                     Text(opts.isEnabled ? localizer.t.piholeEnabled : localizer.t.piholeDisabled)
-                        .font(.caption.bold())
-                        .foregroundStyle(opts.isEnabled ? AppTheme.running : AppTheme.stopped)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(opts.isEnabled ? AppTheme.running : AppTheme.danger)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 14)
-                .glassCard()
+                .panelSurface()
                 .onTapGesture {
                     showToggleConfirm = !opts.isEnabled
                 }
@@ -121,24 +121,24 @@ struct ProxmoxFirewallView: View {
                 VStack(spacing: 6) {
                     HStack(spacing: 4) {
                         Text("\(localizer.t.proxmoxIn):")
-                            .font(.caption2.bold())
+                            .font(.caption2.weight(.semibold))
                             .foregroundStyle(AppTheme.textMuted)
                         Text(opts.policy_in?.uppercased() ?? "DROP")
-                            .font(.caption.bold())
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(policyColor(opts.policy_in))
                     }
                     HStack(spacing: 4) {
                         Text("\(localizer.t.proxmoxOut):")
-                            .font(.caption2.bold())
+                            .font(.caption2.weight(.semibold))
                             .foregroundStyle(AppTheme.textMuted)
                         Text(opts.policy_out?.uppercased() ?? "ACCEPT")
-                            .font(.caption.bold())
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(policyColor(opts.policy_out))
                     }
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 14)
-                .glassCard()
+                .panelSurface()
             }
         }
     }
@@ -168,7 +168,7 @@ struct ProxmoxFirewallView: View {
                     .padding(.vertical, 30)
                     Spacer()
                 }
-                .glassCard()
+                .panelSurface()
             } else {
                 VStack(spacing: 0) {
                     ForEach(rules) { rule in
@@ -178,7 +178,7 @@ struct ProxmoxFirewallView: View {
                         }
                     }
                 }
-                .glassCard()
+                .panelSurface()
             }
         }
     }
@@ -187,47 +187,47 @@ struct ProxmoxFirewallView: View {
         HStack(spacing: 10) {
             // Direction badge
             Text(rule.displayDirection)
-                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                .font(.caption2.weight(.semibold).monospaced())
                 .foregroundStyle(.white)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 3)
                 .background(
-                    rule.type == "in" ? Color.blue : (rule.type == "out" ? Color.orange : Color.purple),
-                    in: RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    rule.type == "in" ? AppTheme.info : (rule.type == "out" ? AppTheme.warning : AppTheme.violet),
+                    in: RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
                 )
 
             // Action badge
             Text(rule.displayAction)
-                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                .font(.caption2.weight(.semibold).monospaced())
                 .foregroundStyle(.white)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 3)
                 .background(
                     actionColor(rule.action),
-                    in: RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    in: RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
                 )
 
             VStack(alignment: .leading, spacing: 2) {
                 if let macro = rule.macro, !macro.isEmpty {
                     Text(macro)
-                        .font(.subheadline.bold())
+                        .font(.subheadline.weight(.semibold))
                         .lineLimit(1)
                 }
 
                 HStack(spacing: 4) {
                     if let proto = rule.proto, !proto.isEmpty {
                         Text(proto.uppercased())
-                            .font(.system(size: 9, weight: .medium, design: .monospaced))
+                            .font(.caption2.weight(.medium).monospaced())
                             .foregroundStyle(proxmoxColor)
                     }
                     if let dport = rule.dport, !dport.isEmpty {
                         Text(":\(dport)")
-                            .font(.system(size: 9, weight: .medium, design: .monospaced))
-                            .foregroundStyle(AppTheme.textSecondary)
+                            .font(.caption2.weight(.medium).monospaced())
+                            .foregroundStyle(AppTheme.textMuted)
                     }
                     if let source = rule.source, !source.isEmpty {
                         Text("← \(source)")
-                            .font(.system(size: 9, design: .monospaced))
+                            .font(.caption2.monospaced())
                             .foregroundStyle(AppTheme.textMuted)
                             .lineLimit(1)
                     }
@@ -245,7 +245,7 @@ struct ProxmoxFirewallView: View {
 
             // Enabled indicator
             Circle()
-                .fill(rule.isEnabled ? AppTheme.running : AppTheme.stopped)
+                .fill(rule.isEnabled ? AppTheme.running : AppTheme.danger)
                 .frame(width: 7, height: 7)
         }
         .padding(.horizontal, 14)
@@ -268,13 +268,13 @@ struct ProxmoxFirewallView: View {
             HStack {
                 Image(systemName: "plus.circle.fill")
                 Text(localizer.t.proxmoxAddRule)
-                    .font(.subheadline.bold())
+                    .font(.subheadline.weight(.semibold))
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
             .foregroundStyle(proxmoxColor)
         }
-        .glassCard()
+        .panelSurface()
     }
 
     // MARK: - Helpers
@@ -282,8 +282,8 @@ struct ProxmoxFirewallView: View {
     private func actionColor(_ action: String?) -> Color {
         switch action?.uppercased() {
         case "ACCEPT": return AppTheme.running
-        case "DROP": return AppTheme.stopped
-        case "REJECT": return .orange
+        case "DROP": return AppTheme.danger
+        case "REJECT": return AppTheme.warning
         default: return AppTheme.textMuted
         }
     }
@@ -291,8 +291,8 @@ struct ProxmoxFirewallView: View {
     private func policyColor(_ policy: String?) -> Color {
         switch policy?.uppercased() {
         case "ACCEPT": return AppTheme.running
-        case "DROP": return AppTheme.stopped
-        case "REJECT": return .orange
+        case "DROP": return AppTheme.danger
+        case "REJECT": return AppTheme.warning
         default: return AppTheme.textMuted
         }
     }
@@ -385,7 +385,7 @@ struct ProxmoxAddFirewallRuleSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            HomelabForm {
                 Section("\(localizer.t.proxmoxDirection) & \(localizer.t.actionConfirm)") {
                     Picker(localizer.t.proxmoxDirection, selection: $direction) {
                         ForEach(directions, id: \.self) { d in
@@ -432,7 +432,7 @@ struct ProxmoxAddFirewallRuleSheet: View {
                 if let errorMessage {
                     Section {
                         Text(errorMessage)
-                            .foregroundStyle(.red)
+                            .foregroundStyle(AppTheme.danger)
                             .font(.caption)
                     }
                 }

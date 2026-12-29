@@ -17,7 +17,7 @@ struct NpmStreamForm: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            HomelabForm {
                 Section {
                     TextField(localizer.t.npmIncomingPort, text: $incomingPort)
                         .keyboardType(.numberPad)

@@ -27,11 +27,11 @@ struct PiholeDomainListView: View {
                 VStack(spacing: 12) {
                     Image(systemName: "exclamationmark.triangle")
                         .font(.largeTitle)
-                        .foregroundStyle(AppTheme.stopped)
+                        .foregroundStyle(AppTheme.danger)
                         .accessibilityHidden(true)
                     Text(error.localizedDescription)
                         .font(.subheadline)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                         .multilineTextAlignment(.center)
                     Button(localizer.t.retry) {
                         Task { await fetchDomains() }
@@ -67,7 +67,7 @@ struct PiholeDomainListView: View {
                             ForEach(filtered) { domain in
                                 HStack {
                                     Image(systemName: selectedTab == .allow ? "checkmark.circle.fill" : "xmark.circle.fill")
-                                        .foregroundStyle(selectedTab == .allow ? AppTheme.running : AppTheme.stopped)
+                                        .foregroundStyle(selectedTab == .allow ? AppTheme.running : AppTheme.danger)
                                         .accessibilityHidden(true)
                                     Text(domain.domain)
                                         .font(.body)

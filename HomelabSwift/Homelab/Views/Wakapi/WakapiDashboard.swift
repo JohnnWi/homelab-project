@@ -114,9 +114,9 @@ struct WakapiDashboard: View {
             serviceType: .wakapi,
             instanceId: selectedInstanceId,
             state: state,
+            onSelectInstance: selectInstance,
             onRefresh: refreshAll
         ) {
-            instancePicker
             intervalPicker
             activeFilterBanner
 
@@ -208,47 +208,12 @@ struct WakapiDashboard: View {
         }
     }
 
-    private var instancePicker: some View {
-        let instances = servicesStore.instances(for: .wakapi)
-        return Group {
-            if instances.count > 1 {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(localizer.t.dashboardInstances)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-                        .textCase(.uppercase)
-
-                    ForEach(instances) { instance in
-                        Button {
-                            HapticManager.light()
-                            selectedInstanceId = instance.id
-                            servicesStore.setPreferredInstance(id: instance.id, for: .wakapi)
-                            summary = nil
-                            recentActivity = nil
-                            activeFilter = nil
-                        } label: {
-                            HStack(spacing: 10) {
-                                Circle()
-                                    .fill(instance.id == selectedInstanceId ? wakapiColor : AppTheme.textMuted.opacity(0.4))
-                                    .frame(width: 10, height: 10)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(instance.displayLabel)
-                                        .font(.subheadline.weight(.semibold))
-                                    Text(instance.url)
-                                        .font(.caption)
-                                        .foregroundStyle(AppTheme.textMuted)
-                                        .lineLimit(1)
-                                }
-                                Spacer()
-                            }
-                            .padding(14)
-                            .glassCard(tint: instance.id == selectedInstanceId ? wakapiColor.opacity(0.1) : nil)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
+    private func selectInstance(_ id: UUID) {
+        selectedInstanceId = id
+        servicesStore.setPreferredInstance(id: id, for: .wakapi)
+        summary = nil
+        recentActivity = nil
+        activeFilter = nil
     }
 
     private var intervalPicker: some View {
@@ -257,13 +222,13 @@ struct WakapiDashboard: View {
                 ForEach(WakapiInterval.allCases) { interval in
                     Button {
                         HapticManager.light()
-                        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                        withAnimation(AppTheme.motion) {
                             selectedInterval = interval
                         }
                     } label: {
                         Text(interval.label(using: localizer.translations))
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(selectedInterval == interval ? .white : AppTheme.textSecondary)
+                            .foregroundStyle(selectedInterval == interval ? .white : AppTheme.textMuted)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
                             .background {
@@ -272,7 +237,7 @@ struct WakapiDashboard: View {
                                         .fill(wakapiColor)
                                 } else {
                                     Capsule(style: .continuous)
-                                        .fill(AppTheme.surface.opacity(0.75))
+                                        .fill(AppTheme.surfaceRaised)
                                 }
                             }
                     }
@@ -289,9 +254,7 @@ struct WakapiDashboard: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(localizer.t.wakapiActiveFilter)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-                        .textCase(.uppercase)
+                        .sectionLabel()
                     Text(activeFilter.value)
                         .font(.subheadline.weight(.semibold))
                 }
@@ -300,7 +263,7 @@ struct WakapiDashboard: View {
 
                 Button(localizer.t.wakapiClearFilter) {
                     HapticManager.light()
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+                    withAnimation(AppTheme.motion) {
                         self.activeFilter = nil
                         self.recentActivity = nil
                     }
@@ -308,11 +271,11 @@ struct WakapiDashboard: View {
                 .font(.caption.weight(.semibold))
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
-                .background(AppTheme.surface.opacity(0.8), in: Capsule())
+                .background(AppTheme.surfaceRaised, in: Capsule())
                 .buttonStyle(.plain)
             }
-            .padding(16)
-            .glassCard(tint: wakapiColor.opacity(0.08))
+            .padding(AppTheme.padding)
+            .panelSurface()
         }
     }
 
@@ -324,30 +287,28 @@ struct WakapiDashboard: View {
             HStack {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(localizer.t.wakapiTotalTimeCoded)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-                        .textCase(.uppercase)
+                        .sectionLabel()
 
                     if hasActivity {
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
                             Text("\(total.hours ?? 0)")
-                                .font(.system(size: 38, weight: .bold))
+                                .font(.title.weight(.semibold).monospacedDigit())
                                 .foregroundStyle(wakapiColor)
                             Text(localizer.t.unitHours)
                                 .font(.headline)
-                                .foregroundStyle(AppTheme.textSecondary)
+                                .foregroundStyle(AppTheme.textMuted)
                             Text("\(total.minutes ?? 0)")
-                                .font(.system(size: 38, weight: .bold))
+                                .font(.title.weight(.semibold).monospacedDigit())
                                 .foregroundStyle(wakapiColor)
                             Text(localizer.t.unitMinutes)
                                 .font(.headline)
-                                .foregroundStyle(AppTheme.textSecondary)
+                                .foregroundStyle(AppTheme.textMuted)
                         }
 
                         if let text = total.text ?? total.digital {
                             Text(text)
                                 .font(.subheadline)
-                                .foregroundStyle(AppTheme.textSecondary)
+                                .foregroundStyle(AppTheme.textMuted)
                         }
                     } else {
                         Text(localizer.t.wakapiNoRecentActivity)
@@ -380,8 +341,8 @@ struct WakapiDashboard: View {
                 }
             }
         }
-        .padding(20)
-        .glassCard(tint: colorScheme == .dark ? wakapiColor.opacity(0.11) : wakapiColor.opacity(0.055))
+        .padding(AppTheme.padding)
+        .panelSurface(highlight: colorScheme == .dark ? AppTheme.accent : nil)
     }
 
     private func activityTrendCard(_ snapshot: WakapiActivitySnapshot) -> some View {
@@ -397,12 +358,7 @@ struct WakapiDashboard: View {
 
                 Spacer()
 
-                Text(recentActivity?.dailyAverage?.textIncludingOtherLanguage ?? recentActivity?.dailyAverage?.text ?? GrandTotal.format(totalSeconds: snapshot.averageSeconds))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(wakapiColor)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(wakapiColor.opacity(0.12), in: Capsule())
+                Tag(recentActivity?.dailyAverage?.textIncludingOtherLanguage ?? recentActivity?.dailyAverage?.text ?? GrandTotal.format(totalSeconds: snapshot.averageSeconds), color: wakapiColor)
             }
 
             Chart {
@@ -411,7 +367,7 @@ struct WakapiDashboard: View {
                         x: .value("Day", point.date, unit: .day),
                         y: .value("Hours", point.totalHours)
                     )
-                    .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
                     .foregroundStyle(point.date == snapshot.bestDay?.date ? wakapiColor : wakapiColor.opacity(0.42))
                 }
 
@@ -425,7 +381,7 @@ struct WakapiDashboard: View {
             .chartYAxis {
                 AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { _ in
                     AxisGridLine(stroke: StrokeStyle(lineWidth: 0.75))
-                        .foregroundStyle(AppTheme.textMuted.opacity(0.12))
+                        .foregroundStyle(AppTheme.surfaceHigh)
                     AxisValueLabel()
                         .font(.caption2)
                         .foregroundStyle(AppTheme.textMuted)
@@ -460,8 +416,8 @@ struct WakapiDashboard: View {
                 )
             }
         }
-        .padding(18)
-        .glassCard(tint: colorScheme == .dark ? wakapiColor.opacity(0.1) : wakapiColor.opacity(0.05))
+        .padding(AppTheme.padding)
+        .panelSurface(highlight: colorScheme == .dark ? AppTheme.accent : nil)
     }
 
     private func activityHeatmapCard(_ snapshot: WakapiActivitySnapshot) -> some View {
@@ -488,7 +444,7 @@ struct WakapiDashboard: View {
                         ForEach(snapshot.heatmapWeeks.indices, id: \.self) { weekIdx in
                             VStack(spacing: cellSpacing) {
                                 ForEach(snapshot.heatmapWeeks[weekIdx].indices, id: \.self) { dayIdx in
-                                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                    RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
                                         .fill(colors[snapshot.heatmapWeeks[weekIdx][dayIdx].level])
                                         .frame(width: cellSize, height: cellSize)
                                 }
@@ -502,47 +458,43 @@ struct WakapiDashboard: View {
                 VStack(spacing: 4) {
                     Text(localizer.t.giteaLessActive)
                     ForEach(colors.indices, id: \.self) { idx in
-                        RoundedRectangle(cornerRadius: 2)
+                        RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
                             .fill(colors[idx])
                             .frame(width: 12, height: 12)
                     }
                     Text(localizer.t.giteaMoreActive)
                 }
-                .font(.system(size: 10))
+                .font(.caption2)
                 .foregroundStyle(AppTheme.textMuted)
                 .frame(width: legendWidth)
             }
         }
-        .padding(18)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func summaryPill(title: String, value: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title)
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
-                .textCase(.uppercase)
+                .sectionLabel()
             Text(value)
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.primary)
+                .foregroundStyle(AppTheme.text)
                 .lineLimit(1)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppTheme.surface.opacity(0.9), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
     }
 
     private func activityMetricCard(title: String, value: String, caption: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
-                .textCase(.uppercase)
+                .sectionLabel()
             Text(value)
-                .font(.subheadline.weight(.bold))
-                .foregroundStyle(.primary)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(AppTheme.text)
             if let caption {
                 Text(caption)
                     .font(.caption2)
@@ -552,7 +504,7 @@ struct WakapiDashboard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(AppTheme.surface.opacity(0.72), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
     }
 
     private func statListCard(
@@ -582,8 +534,8 @@ struct WakapiDashboard: View {
                 }
             }
         }
-        .padding(16)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     @ViewBuilder
@@ -597,7 +549,7 @@ struct WakapiDashboard: View {
         if let filterDimension, let name = item.displayName, !name.isEmpty {
             Button {
                 HapticManager.light()
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+                withAnimation(AppTheme.motion) {
                     activeFilter = WakapiSummaryFilter(dimension: filterDimension, value: name)
                     recentActivity = nil
                 }
@@ -621,7 +573,7 @@ struct WakapiDashboard: View {
                 Spacer()
                 Text(item.displayText ?? formatTime(hours: item.effectiveHours, minutes: item.effectiveMinutes))
                     .font(.caption.monospacedDigit())
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
             }
 
             GeometryReader { geo in
@@ -687,7 +639,7 @@ struct WakapiDashboard: View {
                 forceRefresh: forceRefresh
             )
 
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+            withAnimation(AppTheme.motion) {
                 self.summary = response
                 self.state = .loaded(())
             }
@@ -717,7 +669,7 @@ struct WakapiDashboard: View {
                 filter: activeFilter,
                 forceRefresh: forceRefresh
             )
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+            withAnimation(AppTheme.motion) {
                 recentActivity = response
             }
         } catch {

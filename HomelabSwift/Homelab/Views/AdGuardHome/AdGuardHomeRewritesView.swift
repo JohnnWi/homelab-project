@@ -27,11 +27,11 @@ struct AdGuardHomeRewritesView: View {
                 VStack(spacing: 12) {
                     Image(systemName: "exclamationmark.triangle")
                         .font(.largeTitle)
-                        .foregroundStyle(AppTheme.stopped)
+                        .foregroundStyle(AppTheme.danger)
                         .accessibilityHidden(true)
                     Text(error.localizedDescription)
                         .font(.subheadline)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                         .multilineTextAlignment(.center)
                     Button(localizer.t.retry) {
                         Task { await fetchRewrites() }
@@ -184,16 +184,12 @@ struct AdGuardHomeRewritesView: View {
 
     private func rewriteRow(_ entry: AdGuardRewriteEntry) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: "arrow.triangle.2.circlepath.circle.fill")
-                .font(.title3)
-                .foregroundStyle(AppTheme.accent)
-                .frame(width: 40, height: 40)
-                .background(AppTheme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            IconTile(icon: "arrow.triangle.2.circlepath.circle.fill", tint: AppTheme.accent, size: 40)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(entry.domain)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(AppTheme.text)
                     .lineLimit(1)
                 Text(entry.answer)
                     .font(.caption2)
@@ -203,8 +199,8 @@ struct AdGuardHomeRewritesView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
         }
-        .padding(12)
-        .glassCard()
+        .padding(AppTheme.innerPadding)
+        .panelSurface()
         .contentShape(Rectangle())
         .onTapGesture { beginEdit(entry) }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
@@ -229,19 +225,19 @@ struct AdGuardHomeRewritesView: View {
                             TextField(localizer.t.adguardRewriteDomain, text: $newDomain)
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
-                                .padding(12)
-                                .glassCard()
+                                .padding(AppTheme.innerPadding)
+                                .panelSurface()
                             TextField(localizer.t.adguardRewriteAnswer, text: $newAnswer)
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
-                                .padding(12)
-                                .glassCard()
+                                .padding(AppTheme.innerPadding)
+                                .panelSurface()
                             if editingEntry == nil {
                                 Toggle(localizer.t.adguardEnabled, isOn: $newEnabled)
                             }
                         }
-                        .padding(12)
-                        .glassCard()
+                        .padding(AppTheme.innerPadding)
+                        .panelSurface()
                     }
                 }
                 .padding(AppTheme.padding)

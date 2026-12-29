@@ -27,7 +27,7 @@ struct HealthchecksCheckEditor: View {
     @State private var customChannels: String = ""
     @State private var isLoadingChannels = false
     @State private var initialChannelsRaw: String = ""
-    private let smoothAnimation = Animation.spring(response: 0.45, dampingFraction: 0.86)
+    private let smoothAnimation = AppTheme.motion
 
     init(instanceId: UUID, existing: HealthchecksCheck? = nil, onComplete: @escaping () async -> Void) {
         self.instanceId = instanceId
@@ -40,11 +40,7 @@ struct HealthchecksCheckEditor: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     if let errorMessage {
-                        Text(errorMessage)
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.danger)
-                            .padding(10)
-                            .background(AppTheme.danger.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        ToneBadge(tone: .error, label: errorMessage)
                     }
 
                     sectionCard(title: localizer.t.healthchecksBasics, icon: "list.bullet.rectangle", color: AppTheme.info) {
@@ -246,20 +242,14 @@ struct HealthchecksCheckEditor: View {
     private func sectionCard(title: String, icon: String, color: Color, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
-                Image(systemName: icon)
-                    .font(.caption.bold())
-                    .foregroundStyle(color)
-                    .frame(width: 26, height: 26)
-                    .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                IconTile(icon: icon, tint: color, size: 28)
                 Text(title)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
-                    .textCase(.uppercase)
+                    .sectionLabel()
             }
             content()
         }
-        .padding(16)
-        .glassCard(tint: AppTheme.surface.opacity(0.45))
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func fieldRow(
@@ -267,7 +257,7 @@ struct HealthchecksCheckEditor: View {
         text: Binding<String>,
         placeholder: String,
         icon: String,
-        tint: Color = AppTheme.textSecondary,
+        tint: Color = AppTheme.textMuted,
         keyboardType: UIKeyboardType = .default
     ) -> some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -288,7 +278,7 @@ struct HealthchecksCheckEditor: View {
         }
     }
 
-    private func textEditorRow(title: String, text: Binding<String>, placeholder: String, icon: String, tint: Color = AppTheme.textSecondary) -> some View {
+    private func textEditorRow(title: String, text: Binding<String>, placeholder: String, icon: String, tint: Color = AppTheme.textMuted) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 Image(systemName: icon)
@@ -315,7 +305,7 @@ struct HealthchecksCheckEditor: View {
         }
     }
 
-    private func toggleRow(title: String, icon: String, tint: Color = AppTheme.textSecondary, isOn: Binding<Bool>) -> some View {
+    private func toggleRow(title: String, icon: String, tint: Color = AppTheme.textMuted, isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) {
             HStack(spacing: 8) {
                 Image(systemName: icon)
@@ -341,10 +331,7 @@ struct HealthchecksCheckEditor: View {
             }
         )) {
             HStack(spacing: 10) {
-                Image(systemName: channel.iconName)
-                    .foregroundStyle(channel.accentColor)
-                    .frame(width: 24, height: 24)
-                    .background(channel.accentColor.opacity(0.14), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                IconTile(icon: channel.iconName, tint: channel.accentColor, size: 28)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(channel.name)
                         .font(.subheadline.weight(.semibold))
@@ -373,10 +360,10 @@ struct HealthchecksCheckEditor: View {
 
     private func inputBackground(cornerRadius: CGFloat = 12) -> some View {
         RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-            .fill(AppTheme.surface.opacity(0.55))
+            .fill(AppTheme.surfaceRaised)
             .overlay(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .stroke(Color.white.opacity(0.06), lineWidth: 1)
+                    .stroke(AppTheme.surfaceRaised, lineWidth: 1)
             )
     }
 
