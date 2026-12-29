@@ -82,8 +82,8 @@ enum Formatters {
         return formatter.string(from: NSNumber(value: n)) ?? "\(n)"
     }
 
-    static func formatPercent(_ value: Double) -> String {
-        value.formatted(.percent.scale(1).precision(.fractionLength(0...1)).rounded(rule: .toNearestOrAwayFromZero))
+    static func formatPercent(_ value: Double, decimals: Int = 1) -> String {
+        return String(format: "%.\(decimals)f%%", value)
     }
 
     static func formatGB(_ gb: Double, decimals: Int = 1) -> String {
