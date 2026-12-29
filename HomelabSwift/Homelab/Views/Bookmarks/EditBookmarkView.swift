@@ -62,11 +62,13 @@ struct EditBookmarkView: View {
                 }
 
                 Section(header: Text(localizer.t.bookmarkIcon)) {
-                    HStack(spacing: 8) {
-                        iconTypeButton(type: .favicon, title: localizer.t.bookmarkFavicon)
-                        iconTypeButton(type: .selfhst, title: localizer.t.bookmarkSelfhst)
-                        iconTypeButton(type: .systemSymbol, title: localizer.t.bookmarkSymbol)
+                    Picker(localizer.t.bookmarkIcon, selection: $iconType.animation(AppTheme.motion)) {
+                        Text(localizer.t.bookmarkFavicon).tag(BookmarkIconType.favicon)
+                        Text(localizer.t.bookmarkSelfhst).tag(BookmarkIconType.selfhst)
+                        Text(localizer.t.bookmarkSymbol).tag(BookmarkIconType.systemSymbol)
                     }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
 
                     if iconType == .systemSymbol {
                         VStack(alignment: .leading, spacing: 10) {
@@ -115,7 +117,7 @@ struct EditBookmarkView: View {
 
                             if !suggestedSelfhstServices.isEmpty {
                                 ScrollView {
-                                    LazyVStack(alignment: .leading, spacing: 6) {
+                                    LazyVStack(alignment: .leading, spacing: 0) {
                                         ForEach(suggestedSelfhstServices, id: \.self) { service in
                                             Button {
                                                 selfhstService = service
@@ -141,9 +143,8 @@ struct EditBookmarkView: View {
                                                         .foregroundStyle(AppTheme.text)
                                                     Spacer()
                                                 }
-                                                .padding(.horizontal, 10)
-                                                .padding(.vertical, 8)
-                                                .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
+                                                .frame(minHeight: AppTheme.minTarget)
+                                                .contentShape(Rectangle())
                                             }
                                             .buttonStyle(.plain)
                                         }
@@ -291,25 +292,6 @@ struct EditBookmarkView: View {
             return Array(source.prefix(12))
         }
         return Array(source.filter { $0.contains(query) }.prefix(8))
-    }
-
-    private func iconTypeButton(type: BookmarkIconType, title: String) -> some View {
-        let selected = iconType == type
-        return Button {
-            withAnimation(AppTheme.motion) {
-                iconType = type
-            }
-        } label: {
-            Text(title)
-                .font(.caption.weight(.semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
-                .foregroundStyle(selected ? .white : AppTheme.textMuted)
-                .background(selected ? AppTheme.primary : AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
-        }
-        .buttonStyle(.plain)
     }
 
     private func extractSelfhstService(from rawValue: String) -> String? {

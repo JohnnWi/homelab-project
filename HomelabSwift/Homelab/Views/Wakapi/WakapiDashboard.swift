@@ -297,7 +297,9 @@ struct WakapiDashboard: View {
                     BarMark(
                         x: .value("Day", point.date, unit: .day),
                         y: .value("Hours", point.totalHours)
-                    ).cornerRadius(2).foregroundStyle(point.date == snapshot.bestDay?.date ? wakapiColor : wakapiColor.opacity(0.5))
+                    )
+                    .cornerRadius(2)
+                    .foregroundStyle(point.date == snapshot.bestDay?.date ? wakapiColor : wakapiColor.opacity(0.5))
                 }
                 if snapshot.averageSeconds > 0 {
                     RuleMark(y: .value("Average", snapshot.averageSeconds / 3600))
