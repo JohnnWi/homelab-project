@@ -3,7 +3,7 @@ options:
   bundleIdPrefix: com.homelab
   deploymentTarget:
     iOS: "26.0"
-  xcodeVersion: "26.0"
+  xcodeVersion: "26.6"
   generateEmptyDirectories: true
 
 settings:
