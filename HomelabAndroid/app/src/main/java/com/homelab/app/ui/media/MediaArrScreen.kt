@@ -1195,7 +1195,12 @@ fun MediaServiceDashboardScreen(
                     )
                 }
 
-                MediaServiceDashboardBody(
+                val active = instance
+                if (serviceType == ServiceType.BAZARR && active != null) {
+                    androidx.compose.runtime.key(active.id) {
+                        BazarrDashboard(active, current, error, isLoading, viewModel)
+                    }
+                } else MediaServiceDashboardBody(
                     snapshot = current,
                     instance = instance,
                     error = error,
@@ -4173,7 +4178,7 @@ private fun actionResultLabel(result: MediaArrActionResult): String {
 }
 
 @Composable
-private fun localizedMetricLabel(label: String): String {
+internal fun localizedMetricLabel(label: String): String {
     return when (label) {
         "Torrents" -> stringResource(R.string.media_metric_torrents)
         "Downloading" -> stringResource(R.string.media_metric_downloading)
@@ -4227,7 +4232,7 @@ private fun localizedMetricLabel(label: String): String {
 }
 
 @Composable
-private fun localizedMetricValue(metric: MediaArrMetric): String {
+internal fun localizedMetricValue(metric: MediaArrMetric): String {
     if (metric.label == "Alt Speed") {
         return when (metric.value.uppercase()) {
             "ON" -> "ON"

@@ -884,6 +884,31 @@ class MediaArrRepository @Inject constructor(
         )
     }
 
+    internal suspend fun bazarrPage(instance: ServiceInstance, route: String): BazarrPage =
+        withContext(Dispatchers.IO) {
+            require(instance.type == ServiceType.BAZARR)
+            val envelope = requestInstance(instance, "/api/$route").asJsonObject
+                ?: throw org.json.JSONException("data")
+            val data = envelope.getJSONArray("data")
+            val rows = List(data.length()) { data.getJSONObject(it) }
+            BazarrPage(rows, envelope.optInt("total", rows.size))
+        }
+
+    internal suspend fun bazarrAction(instance: ServiceInstance, action: BazarrAction) =
+        withContext(Dispatchers.IO) {
+            require(instance.type == ServiceType.BAZARR)
+            val form = FormBody.Builder().apply {
+                action.fields.forEach { (key, value) -> add(key, value) }
+            }.build()
+            val buffer = okio.Buffer()
+            form.writeTo(buffer)
+            requestInstance(
+                instance, "/api/${action.route}", action.method, buffer.readUtf8(),
+                mapOf("Content-Type" to "application/x-www-form-urlencoded"), expectJson = false
+            )
+            Unit
+        }
+
     private fun bazarrHealth(instance: ServiceInstance): JSONArray {
         val response = requestInstance(instance, "/api/system/health")
         return response.asJsonObject?.optJSONArray("data") ?: response.asJsonArray ?: JSONArray()
