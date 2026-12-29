@@ -1986,4 +1986,26 @@
     <string name="ha_search">Entitäten suchen</string>
     <string name="ha_empty">Keine Entitäten gefunden</string>
     <string name="ha_changed">Zuletzt geändert: %1$s</string>
+    <string name="service_immich">Immich</string>
+    <string name="login_hint_immich">Erstelle in Immich unter Kontoeinstellungen → API-Schlüssel einen API-Schlüssel. Nützliche Berechtigungen: user.read, asset.statistics, album.read, server.about, server.statistics (nur Administratoren).</string>
+    <string name="immich_instance">Immich-Instanz</string>
+    <string name="immich_server">Server</string>
+    <string name="immich_build">Build: %1$s</string>
+    <string name="immich_components">Komponenten: %1$s</string>
+    <string name="immich_library">Bibliothek</string>
+    <string name="immich_photos_count">Fotos: %1$s</string>
+    <string name="immich_videos_count">Videos: %1$s</string>
+    <string name="immich_total_count">Elemente insgesamt: %1$s</string>
+    <string name="immich_account">Konto</string>
+    <string name="immich_used">Belegter Speicher: %1$s</string>
+    <string name="immich_quota">Kontingent: %1$s von %2$s</string>
+    <string name="immich_server_wide">Gesamter Server</string>
+    <string name="immich_users">Nutzung nach Benutzer</string>
+    <string name="immich_albums">Alben: %1$s</string>
+    <string name="immich_top_albums">Größte Alben</string>
+    <string name="immich_no_albums">Keine Alben gefunden</string>
+    <string name="immich_album_assets">Elemente: %1$s</string>
+    <string name="immich_shared">Geteilt</string>
+    <string name="immich_forbidden">Daten nicht verfügbar: Dem API-Schlüssel fehlt die erforderliche Berechtigung.</string>
+    <string name="immich_failed">Daten vorübergehend nicht verfügbar.</string>
 </resources>

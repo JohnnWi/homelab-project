@@ -1989,4 +1989,26 @@
     <string name="ha_search">Cerca entità</string>
     <string name="ha_empty">Nessuna entità trovata</string>
     <string name="ha_changed">Ultima modifica: %1$s</string>
+    <string name="service_immich">Immich</string>
+    <string name="login_hint_immich">Crea una chiave API in Immich in Impostazioni account → Chiavi API. Permessi utili: user.read, asset.statistics, album.read, server.about, server.statistics (solo amministratori).</string>
+    <string name="immich_instance">Istanza Immich</string>
+    <string name="immich_server">Server</string>
+    <string name="immich_build">Build: %1$s</string>
+    <string name="immich_components">Componenti: %1$s</string>
+    <string name="immich_library">Libreria</string>
+    <string name="immich_photos_count">Foto: %1$s</string>
+    <string name="immich_videos_count">Video: %1$s</string>
+    <string name="immich_total_count">Elementi totali: %1$s</string>
+    <string name="immich_account">Account</string>
+    <string name="immich_used">Spazio usato: %1$s</string>
+    <string name="immich_quota">Quota: %1$s di %2$s</string>
+    <string name="immich_server_wide">Intero server</string>
+    <string name="immich_users">Utilizzo per utente</string>
+    <string name="immich_albums">Album: %1$s</string>
+    <string name="immich_top_albums">Album più grandi</string>
+    <string name="immich_no_albums">Nessun album trovato</string>
+    <string name="immich_album_assets">Elementi: %1$s</string>
+    <string name="immich_shared">Condiviso</string>
+    <string name="immich_forbidden">Dati non disponibili: la chiave API non ha il permesso necessario.</string>
+    <string name="immich_failed">Dati temporaneamente non disponibili.</string>
 </resources>

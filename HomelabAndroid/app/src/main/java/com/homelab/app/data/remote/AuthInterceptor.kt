@@ -547,6 +547,7 @@ class AuthInterceptor @Inject constructor(
             ServiceType.LIDARR,
             ServiceType.JELLYSEERR,
             ServiceType.PROWLARR,
+            ServiceType.IMMICH,
             ServiceType.BAZARR -> {
                 if (!instance.apiKey.isNullOrBlank()) {
                     builder.addHeader("X-Api-Key", instance.apiKey)

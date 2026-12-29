@@ -53,6 +53,28 @@ class BackupModelsTest {
     }
 
     @Test
+    fun `immich credentials and connection settings survive backup`() {
+        val entry = BackupServiceEntry(
+            type = "immich",
+            label = "Immich",
+            url = "https://primary.invalid/prefix",
+            apiKey = "test-key",
+            fallbackUrl = "https://fallback.invalid/prefix",
+            allowSelfSigned = true,
+            isPreferred = true
+        )
+        val instance = requireNotNull(entry.toServiceInstance())
+        assertEquals(ServiceType.IMMICH, instance.type)
+        assertEquals(ServiceType.IMMICH, ServiceType.fromStoredName("IMMICH"))
+        val restored = instance.toBackupEntry(isPreferred = true)
+        assertEquals(entry.type, restored.type)
+        assertEquals(entry.url, restored.url)
+        assertEquals(entry.fallbackUrl, restored.fallbackUrl)
+        assertEquals(entry.apiKey, restored.apiKey)
+        assertEquals(entry.allowSelfSigned, restored.allowSelfSigned)
+    }
+
+    @Test
     fun `backup mapper roundtrip covers home and arr services`() {
         val covered = ServiceType.entries.filter { it != ServiceType.UNKNOWN }
 

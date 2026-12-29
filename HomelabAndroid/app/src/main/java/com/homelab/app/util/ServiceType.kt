@@ -39,6 +39,7 @@ enum class ServiceType(val displayName: String) {
     PROXMOX("Proxmox VE"),
     TRUENAS("TrueNAS"),
     HOME_ASSISTANT("Home Assistant"),
+    IMMICH("Immich"),
     UNRAID("Unraid"),
     PTERODACTYL("Pterodactyl"),
     CALAGOPUS("Calagopus"),
@@ -82,6 +83,7 @@ enum class ServiceType(val displayName: String) {
                 "CRAFTY",
                 "CRAFTY_CONTROLLER" -> CRAFTY_CONTROLLER
                 "HOMEASSISTANT", "HOME_ASSISTANT" -> HOME_ASSISTANT
+                "IMMICH" -> IMMICH
                 "UNRAID" -> UNRAID
                 "TRUENAS",
                 "TRUENAS_SCALE",

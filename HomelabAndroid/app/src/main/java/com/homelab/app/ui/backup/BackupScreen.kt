@@ -690,6 +690,7 @@ private fun backupServiceDisplayName(type: ServiceType): String {
         ServiceType.PROXMOX -> stringResource(R.string.service_proxmox)
         ServiceType.TRUENAS -> stringResource(R.string.service_truenas)
         ServiceType.HOME_ASSISTANT -> stringResource(R.string.service_home_assistant)
+        ServiceType.IMMICH -> stringResource(R.string.service_immich)
         ServiceType.UNRAID -> stringResource(R.string.service_unraid)
         ServiceType.PTERODACTYL -> stringResource(R.string.service_pterodactyl)
         ServiceType.CALAGOPUS -> stringResource(R.string.service_calagopus)

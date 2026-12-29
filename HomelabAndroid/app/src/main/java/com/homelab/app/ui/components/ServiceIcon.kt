@@ -46,6 +46,8 @@ fun ServiceIcon(
     val localServiceIcon = remember(type) {
         if (type == ServiceType.HOME_ASSISTANT) {
             com.homelab.app.R.drawable.service_home_assistant
+        } else if (type == ServiceType.IMMICH) {
+            com.homelab.app.R.drawable.service_immich
         } else if (type == ServiceType.UNRAID) {
             com.homelab.app.R.drawable.service_unraid
         } else if (type == ServiceType.UNIFI_NETWORK) {

@@ -137,6 +137,7 @@ class ServicesRepository @Inject constructor(
                     ServiceType.WAKAPI -> listOf("/api/health", "/api/summary", "")
                     ServiceType.PROXMOX -> listOf("/api2/json/version", "")
                     ServiceType.HOME_ASSISTANT -> listOf("/api/")
+                    ServiceType.IMMICH -> listOf("/api/server/ping", "")
                     ServiceType.UNRAID -> listOf("")
                     ServiceType.TRUENAS -> listOf("/api/current", "/ui", "")
                     else -> listOf("")

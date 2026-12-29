@@ -1996,4 +1996,26 @@
     <string name="ha_search">Search entities</string>
     <string name="ha_empty">No entities found</string>
     <string name="ha_changed">Last changed: %1$s</string>
+    <string name="service_immich">Immich</string>
+    <string name="login_hint_immich">Create an API key in Immich under Account Settings → API Keys. Useful permissions: user.read, asset.statistics, album.read, server.about, server.statistics (administrators only).</string>
+    <string name="immich_instance">Immich instance</string>
+    <string name="immich_server">Server</string>
+    <string name="immich_build">Build: %1$s</string>
+    <string name="immich_components">Components: %1$s</string>
+    <string name="immich_library">Library</string>
+    <string name="immich_photos_count">Photos: %1$s</string>
+    <string name="immich_videos_count">Videos: %1$s</string>
+    <string name="immich_total_count">Total items: %1$s</string>
+    <string name="immich_account">Account</string>
+    <string name="immich_used">Used space: %1$s</string>
+    <string name="immich_quota">Quota: %1$s of %2$s</string>
+    <string name="immich_server_wide">Entire server</string>
+    <string name="immich_users">Usage by user</string>
+    <string name="immich_albums">Albums: %1$s</string>
+    <string name="immich_top_albums">Largest albums</string>
+    <string name="immich_no_albums">No albums found</string>
+    <string name="immich_album_assets">Items: %1$s</string>
+    <string name="immich_shared">Shared</string>
+    <string name="immich_forbidden">Data not available: the API key lacks the required permission.</string>
+    <string name="immich_failed">Data temporarily unavailable.</string>
 </resources>

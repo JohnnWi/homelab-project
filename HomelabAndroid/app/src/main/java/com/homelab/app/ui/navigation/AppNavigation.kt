@@ -101,6 +101,7 @@ private fun dashboardRoute(type: ServiceType, instanceId: String): String {
         ServiceType.PROXMOX -> "proxmox/$instanceId/dashboard"
         ServiceType.TRUENAS -> "truenas/$instanceId/dashboard"
         ServiceType.HOME_ASSISTANT -> "homeassistant/$instanceId/dashboard"
+        ServiceType.IMMICH -> "immich/$instanceId/dashboard"
         ServiceType.UNRAID -> "unraid/$instanceId/dashboard"
         ServiceType.PTERODACTYL -> "pterodactyl/$instanceId/dashboard"
         ServiceType.CALAGOPUS -> "calagopus/$instanceId/dashboard"
@@ -1065,6 +1066,23 @@ fun AppNavigation() {
                         if (newInstanceId != instanceId) {
                             navController.navigate(dashboardRoute(ServiceType.HOME_ASSISTANT, newInstanceId)) {
                                 popUpTo("homeassistant/$instanceId/dashboard") { inclusive = true }
+                            }
+                        }
+                    }
+                )
+            }
+
+            composable(
+                route = "immich/{instanceId}/dashboard",
+                arguments = listOf(androidx.navigation.navArgument("instanceId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val instanceId = backStackEntry.arguments?.getString("instanceId") ?: return@composable
+                com.homelab.app.ui.immich.ImmichDashboardScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToInstance = { newInstanceId ->
+                        if (newInstanceId != instanceId) {
+                            navController.navigate(dashboardRoute(ServiceType.IMMICH, newInstanceId)) {
+                                popUpTo("immich/$instanceId/dashboard") { inclusive = true }
                             }
                         }
                     }
