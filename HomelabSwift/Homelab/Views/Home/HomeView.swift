@@ -525,16 +525,17 @@ struct HomeView: View {
             case .proxmox:
                 guard let client = await servicesStore.proxmoxClient(instanceId: instanceId) else { return nil }
                 let nodes = try await client.getNodes()
-                let onlineNodes = nodes.filter { $0.isOnline }
-                var totalRunning = 0
-                var totalGuests = 0
-                for node in onlineNodes {
-                    let vms = (try? await client.getVMs(node: node.node)) ?? []
-                    let lxcs = (try? await client.getLXCs(node: node.node)) ?? []
-                    totalGuests += vms.count + lxcs.count
-                    totalRunning += vms.filter { $0.isRunning }.count + lxcs.filter { $0.isRunning }.count
-                }
-                return ServiceSummaryInfo(value: "\(totalRunning)", subValue: "/ \(totalGuests)", label: localizer.t.proxmoxGuestsRunning)
+                let inventory = await client.loadInventory(nodes: nodes)
+                let vms = inventory.vmsByNode.values.joined().filter { !$0.isTemplate }
+                let lxcs = inventory.lxcsByNode.values.joined().filter { !$0.isTemplate }
+                let totalGuests = vms.count + lxcs.count
+                let totalRunning = vms.filter(\.isRunning).count + lxcs.filter(\.isRunning).count
+                let warning = inventory.missing.isEmpty ? "" : " ⚠︎"
+                return ServiceSummaryInfo(
+                    value: "\(totalRunning)",
+                    subValue: "/ \(totalGuests)\(warning)",
+                    label: localizer.t.proxmoxGuestsRunning
+                )
             case .truenas:
                 guard let client = await servicesStore.truenasClient(instanceId: instanceId) else { return nil }
                 let snapshot = try await client.getDashboardSnapshot()
