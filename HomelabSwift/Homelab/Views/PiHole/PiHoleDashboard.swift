@@ -127,46 +127,19 @@ struct PiHoleDashboard: View {
     // MARK: - Blocking Card
 
     private var blockingCard: some View {
-        Button {
+        BlockingCard(
+            title: localizer.t.piholeBlocking,
+            isEnabled: isBlocking,
+            stateLabel: isBlocking ? localizer.t.piholeEnabled : localizer.t.piholeDisabled,
+            detail: isBlocking ? localizer.t.piholeBlockingDesc : localizer.t.piholeDisableDesc,
+            isBusy: isToggling
+        ) {
             if isBlocking {
                 showDisableOptions = true
             } else {
                 handleToggle(timer: nil)
             }
-        } label: {
-            HStack(spacing: 14) {
-                IconTile(icon: isBlocking ? "shield.fill" : "shield.slash.fill", tint: isBlocking ? AppTheme.running : AppTheme.danger, size: 56)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(localizer.t.piholeBlocking)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(AppTheme.text)
-                    Text(isBlocking ? localizer.t.piholeEnabled : localizer.t.piholeDisabled)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(isBlocking ? AppTheme.running : AppTheme.danger)
-                    Text(isBlocking ? localizer.t.piholeBlockingDesc : localizer.t.piholeDisableDesc)
-                        .font(.caption2)
-                        .foregroundStyle(AppTheme.textMuted)
-                        .lineLimit(2)
-                }
-
-                Spacer()
-
-                Text(isBlocking ? localizer.t.statusOn : localizer.t.statusOff)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
-                    .background(
-                        isBlocking ? AppTheme.running : AppTheme.danger,
-                        in: Capsule()
-                    )
-            }
-            .padding(AppTheme.padding)
-            .panelSurface()
         }
-        .buttonStyle(.plain)
-        .disabled(isToggling)
     }
 
     // MARK: - Stats Overview
@@ -186,123 +159,59 @@ struct PiHoleDashboard: View {
     }
 
     private func statCard(icon: String, iconBg: Color, value: String, label: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            IconTile(icon: icon, tint: iconBg, size: 36)
-
-            Text(value)
-                .font(.title3.weight(.semibold).monospacedDigit())
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            Text(label)
-                .font(.caption2.weight(.medium))
-                .foregroundStyle(AppTheme.textMuted)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(AppTheme.padding)
-        .panelSurface()
+        MetricTile(label: label, value: value, icon: icon, tint: iconBg)
     }
 
     // MARK: - Query Activity
 
     private func queryActivitySection(_ stats: PiholeStats) -> some View {
-        let total = stats.queries.total
-        let blocked = stats.queries.blocked
-        let cached = stats.queries.cached
-        let forwarded = stats.queries.forwarded
-        let maxQuery = max(total, 1)
+        let maxQuery = max(stats.queries.total, 1)
 
-        return VStack(alignment: .leading, spacing: 10) {
-            Text(localizer.t.piholeQueryActivity.sentenceCased())
-                .sectionLabel()
-
-            VStack(spacing: 10) {
-                activityBar(label: localizer.t.piholeBlockedQueries, value: blocked, max: maxQuery, color: AppTheme.danger)
-                activityBar(label: localizer.t.piholeCached, value: cached, max: maxQuery, color: AppTheme.running)
-                activityBar(label: localizer.t.piholeForwarded, value: forwarded, max: maxQuery, color: AppTheme.info)
-            }
-            .padding(AppTheme.padding)
-            .panelSurface()
+        return HomelabPanel(title: localizer.t.piholeQueryActivity.sentenceCased(), icon: "waveform.path.ecg", accent: piholeColor) {
+            activityBar(label: localizer.t.piholeBlockedQueries, value: stats.queries.blocked, max: maxQuery, color: AppTheme.danger)
+            activityBar(label: localizer.t.piholeCached, value: stats.queries.cached, max: maxQuery, color: AppTheme.running)
+            activityBar(label: localizer.t.piholeForwarded, value: stats.queries.forwarded, max: maxQuery, color: AppTheme.info)
         }
     }
 
     private func activityBar(label: String, value: Int, max: Int, color: Color) -> some View {
-        VStack(spacing: 4) {
-            HStack {
-                HStack(spacing: 8) {
-                    Circle().fill(color).frame(width: 8, height: 8)
-                    Text(label)
-                        .font(.caption.weight(.medium))
-                }
-                Spacer()
-                Text(Formatters.formatNumber(value))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
-            }
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
-                        .fill(AppTheme.surfaceHigh)
-                        .frame(height: 6)
-                    RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
-                        .fill(color)
-                        .frame(width: geo.size.width * CGFloat(value) / CGFloat(max), height: 6)
-                }
-            }
-            .frame(height: 6)
-        }
+        ShareRow(
+            label: label,
+            value: Formatters.formatNumber(value),
+            percent: Double(value) / Double(max) * 100,
+            tint: color
+        )
     }
 
     // MARK: - Query History Chart (Swift Charts)
 
     private var queryHistoryChart: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(localizer.t.piholeQueriesOverTime.sentenceCased())
-                .sectionLabel()
-
-            VStack(spacing: 12) {
-                let recent = Array(history.suffix(24))
-                Chart {
-                    ForEach(Array(recent.enumerated()), id: \.offset) { idx, entry in
-                        let allowed = entry.total - entry.blocked
-                        BarMark(
-                            x: .value("Time", idx),
-                            y: .value("Allowed", allowed)
-                        )
-                        .foregroundStyle(AppTheme.running.opacity(0.7))
-
-                        BarMark(
-                            x: .value("Time", idx),
-                            y: .value("Blocked", entry.blocked)
-                        )
-                        .foregroundStyle(piholeColor.opacity(0.8))
-                    }
-                }
-                .chartXAxis(.hidden)
-                .chartYAxis(.hidden)
-                .frame(height: 100)
-
-                // Legend
-                HStack(spacing: 16) {
-                    Spacer()
-                    HStack(spacing: 6) {
-                        RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous).fill(AppTheme.running.opacity(0.7)).frame(width: 8, height: 8)
-                        Text(localizer.t.piholeFilterAllowed)
-                            .font(.caption2)
-                            .foregroundStyle(AppTheme.textMuted)
-                    }
-                    HStack(spacing: 6) {
-                        RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous).fill(piholeColor.opacity(0.8)).frame(width: 8, height: 8)
-                        Text(localizer.t.piholeFilterBlocked)
-                            .font(.caption2)
-                            .foregroundStyle(AppTheme.textMuted)
-                    }
-                    Spacer()
+        let recent = Array(history.suffix(24))
+        return HomelabPanel(title: localizer.t.piholeQueriesOverTime.sentenceCased(), icon: "chart.bar.xaxis", accent: piholeColor, spacing: AppTheme.innerPadding) {
+            Chart {
+                ForEach(Array(recent.enumerated()), id: \.offset) { idx, entry in
+                    BarMark(
+                        x: .value("Time", idx),
+                        y: .value("Allowed", entry.total - entry.blocked)
+                    )
+                    .foregroundStyle(AppTheme.running)
+                    BarMark(
+                        x: .value("Time", idx),
+                        y: .value("Blocked", entry.blocked)
+                    )
+                    .foregroundStyle(AppTheme.danger)
                 }
             }
-            .padding(AppTheme.padding)
-            .panelSurface()
+            .chartXAxis(.hidden)
+            .chartYAxis {
+                AxisMarks(position: .leading, values: .automatic(desiredCount: 3))
+            }
+            .frame(height: 140)
+
+            ChartLegend(items: [
+                (localizer.t.piholeFilterAllowed, AppTheme.running),
+                (localizer.t.piholeFilterBlocked, AppTheme.danger)
+            ])
         }
     }
 
@@ -311,194 +220,67 @@ struct PiHoleDashboard: View {
     private func toolsCard(_ stats: PiholeStats) -> some View {
         VStack(spacing: 0) {
             gravityRow(stats)
-
-            Divider().padding(.leading, 68)
-
+            Hairline()
             NavigationLink(destination: PiholeDomainListView(instanceId: selectedInstanceId)) {
-                HStack(spacing: 14) {
-                    IconTile(icon: "list.bullet.rectangle.portrait.fill", tint: piholeColor, size: 44)
-
-                    Text(localizer.t.piholeDomainManagement)
-                        .font(.headline)
-
-                    Spacer()
-
-                    Image(systemName: "chevron.right")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color(.tertiaryLabel))
-                        .accessibilityHidden(true)
-                }
-                .padding(16)
-                .contentShape(Rectangle())
+                NavigationRow(icon: "list.bullet.rectangle.portrait", title: localizer.t.piholeDomainManagement, tint: piholeColor)
             }
             .buttonStyle(.plain)
-
-            Divider().padding(.leading, 68)
-
+            Hairline()
             NavigationLink(destination: PiholeQueryLogView(instanceId: selectedInstanceId)) {
-                HStack(spacing: 14) {
-                    IconTile(icon: "text.append", tint: AppTheme.info, size: 44)
-
-                    Text(localizer.t.piholeQueryLog)
-                        .font(.headline)
-
-                    Spacer()
-
-                    Image(systemName: "chevron.right")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color(.tertiaryLabel))
-                        .accessibilityHidden(true)
-                }
-                .padding(16)
-                .contentShape(Rectangle())
+                NavigationRow(icon: "text.append", title: localizer.t.piholeQueryLog, tint: piholeColor)
             }
             .buttonStyle(.plain)
         }
+        .padding(.horizontal, AppTheme.padding)
+        .padding(.vertical, 4)
         .panelSurface()
     }
 
     private func gravityRow(_ stats: PiholeStats) -> some View {
-        HStack(spacing: 14) {
-            IconTile(icon: "cylinder.fill", tint: piholeColor, size: 44)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(localizer.t.piholeGravity)
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textMuted)
-                Text(Formatters.formatNumber(stats.gravity.domains_being_blocked))
-                    .font(.title3.weight(.semibold).monospacedDigit())
-            }
-
-            Spacer()
-
-            if stats.gravity.last_update > 0 {
-                HStack(spacing: 4) {
-                    Image(systemName: "clock")
-                        .font(.caption2)
-                        .foregroundStyle(AppTheme.textMuted)
-                        .accessibilityHidden(true)
-                    Text(Formatters.formatUnixDate(stats.gravity.last_update))
-                        .font(.caption2)
-                        .foregroundStyle(AppTheme.textMuted)
-                }
-            }
+        PanelRow(
+            title: localizer.t.piholeGravity,
+            detail: stats.gravity.last_update > 0 ? Formatters.formatUnixDate(stats.gravity.last_update) : nil
+        ) {
+            IconTile(icon: "cylinder.split.1x2", tint: piholeColor)
+        } trailing: {
+            Text(Formatters.formatNumber(stats.gravity.domains_being_blocked))
+                .font(.headline.monospacedDigit())
+                .foregroundStyle(AppTheme.text)
         }
-        .padding(16)
     }
 
     // MARK: - Top Lists
 
     private func topListSection(title: String, items: [PiholeTopItem], rankColor: Color) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(title.sentenceCased())
-                .sectionLabel()
-
-            VStack(spacing: 0) {
-                ForEach(Array(items.enumerated()), id: \.element.id) { idx, item in
-                    HStack(spacing: 12) {
-                        Text("\(idx + 1)")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(rankColor)
-                            .frame(width: 28, height: 28)
-                            .background(rankColor.opacity(0.1), in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
-                        Text(item.domain)
-                            .font(.caption.weight(.medium))
-                            .lineLimit(1)
-                        Spacer()
-                        Text(Formatters.formatNumber(item.count))
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(AppTheme.textMuted)
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                    if idx < items.count - 1 { Divider().padding(.leading, 56) }
-                }
+        let maxCount = max(1, items.map(\.count).max() ?? 1)
+        return HomelabPanel(title: title.sentenceCased()) {
+            ForEach(items) { item in
+                ShareRow(
+                    label: item.domain,
+                    value: Formatters.formatNumber(item.count),
+                    percent: Double(item.count) / Double(maxCount) * 100,
+                    tint: rankColor
+                )
             }
-            .panelSurface()
         }
     }
 
     private var topDomainsSection: some View {
-        let maxCount = max(1, topDomains.map(\.count).max() ?? 1)
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(localizer.t.piholeTopDomains.sentenceCased())
-                    .sectionLabel()
-                Spacer()
-                Text(Formatters.formatNumber(topDomains.reduce(0) { $0 + $1.count }))
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(AppTheme.surfaceHigh, in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
-            }
-
-            VStack(spacing: 0) {
-                ForEach(Array(topDomains.enumerated()), id: \.element.id) { idx, item in
-                    HStack(spacing: 12) {
-                        Text("\(idx + 1)")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(AppTheme.running)
-                            .frame(width: 28, height: 28)
-                            .background(AppTheme.running.opacity(0.1), in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
-
-                        ZStack(alignment: .leading) {
-                            GeometryReader { geo in
-                                RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous)
-                                    .fill(AppTheme.running.opacity(0.1))
-                                    .frame(width: geo.size.width * CGFloat(item.count) / CGFloat(maxCount))
-                            }
-                            Text(item.domain)
-                                .font(.caption.weight(.medium))
-                                .lineLimit(1)
-                                .padding(.horizontal, 4)
-                                .padding(.vertical, 2)
-                        }
-
-                        Text(Formatters.formatNumber(item.count))
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(AppTheme.textMuted)
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                    if idx < topDomains.count - 1 { Divider().padding(.leading, 56) }
-                }
-            }
-            .panelSurface()
-        }
+        topListSection(title: localizer.t.piholeTopDomains, items: topDomains, rankColor: AppTheme.info)
     }
 
     private var topClientsSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(localizer.t.piholeClients.sentenceCased())
-                .sectionLabel()
-
-            VStack(spacing: 0) {
-                ForEach(Array(topClients.enumerated()), id: \.element.id) { idx, client in
-                    HStack(spacing: 12) {
-                        IconTile(icon: "person.fill", tint: AppTheme.info, size: 28)
-
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(client.name.isEmpty ? client.ip : client.name)
-                                .font(.caption.weight(.medium))
-                                .lineLimit(1)
-                            if !client.name.isEmpty {
-                                Text(client.ip)
-                                    .font(.caption2)
-                                    .foregroundStyle(AppTheme.textMuted)
-                            }
-                        }
-                        Spacer()
-                        Text(Formatters.formatNumber(client.count))
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(AppTheme.textMuted)
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                    if idx < topClients.count - 1 { Divider().padding(.leading, 56) }
-                }
+        let maxCount = max(1, topClients.map(\.count).max() ?? 1)
+        return HomelabPanel(title: localizer.t.piholeClients.sentenceCased()) {
+            ForEach(topClients) { client in
+                ShareRow(
+                    label: client.name.isEmpty ? client.ip : client.name,
+                    value: Formatters.formatNumber(client.count),
+                    percent: Double(client.count) / Double(maxCount) * 100,
+                    detail: client.name.isEmpty ? nil : client.ip,
+                    tint: piholeColor
+                )
             }
-            .panelSurface()
         }
     }
 
@@ -627,8 +409,7 @@ struct PiholeQueryLogView: View {
         Group {
             switch state {
             case .idle, .loading:
-                ProgressView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                SkeletonList()
             case .offline:
                 ServiceErrorView(error: .networkError(NSError(domain: "Network", code: -1009))) {
                     await loadRecent(showLoading: true)
@@ -688,48 +469,27 @@ struct PiholeQueryLogView: View {
                     }
 
                     if filteredEntries.isEmpty {
-                        ContentUnavailableView(
-                            localizer.t.piholeNoQueryResults,
-                            systemImage: "tray"
-                        )
+                        StateMessage(icon: "tray", title: localizer.t.piholeNoQueryResults)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     } else {
                         List(filteredEntries) { entry in
-                            HStack(alignment: .top, spacing: 12) {
-                                Circle()
-                                    .fill(entry.isBlocked ? AppTheme.danger : AppTheme.running)
-                                    .frame(width: 8, height: 8)
-                                    .padding(.top, 6)
-
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(entry.domain)
-                                        .font(.body.weight(.medium))
-                                        .lineLimit(1)
-                                    Text(entry.client)
-                                        .font(.caption)
-                                        .foregroundStyle(AppTheme.textMuted)
-                                        .lineLimit(1)
-                                }
-
-                                Spacer()
-
-                                VStack(alignment: .trailing, spacing: 2) {
-                                    Text(localizedStatus(entry.status))
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(entry.isBlocked ? AppTheme.danger : AppTheme.running)
-                                    Text(Formatters.formatUnixDate(Int(entry.timestamp)))
-                                        .font(.caption2)
-                                        .foregroundStyle(AppTheme.textMuted)
-                                }
+                            PanelRow(title: entry.domain, detail: "\(entry.client) · \(Formatters.formatUnixDate(Int(entry.timestamp)))", detailLines: 1) {
+                                StatusMark(
+                                    tone: entry.isBlocked ? .error : .ok,
+                                    label: localizedStatus(entry.status)
+                                )
                             }
                             .padding(.vertical, 4)
                         }
                         .listStyle(.insetGrouped)
+                        .pageBackground()
+                        .padding(.horizontal, -16)
                     }
                 }
                 .padding(.horizontal)
             }
         }
+        .background(AppTheme.background)
         .navigationTitle(localizer.t.piholeQueryLog)
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $searchText, prompt: localizer.t.piholeFilterSearch)

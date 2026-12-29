@@ -21,24 +21,11 @@ struct PiholeDomainListView: View {
     var body: some View {
         Group {
             if isLoading {
-                ProgressView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                SkeletonList()
             } else if let error = error {
-                VStack(spacing: 12) {
-                    Image(systemName: "exclamationmark.triangle")
-                        .font(.largeTitle)
-                        .foregroundStyle(AppTheme.danger)
-                        .accessibilityHidden(true)
-                    Text(error.localizedDescription)
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.textMuted)
-                        .multilineTextAlignment(.center)
-                    Button(localizer.t.retry) {
-                        Task { await fetchDomains() }
-                    }
-                    .buttonStyle(.bordered)
+                RetryMessage(message: error.localizedDescription) {
+                    await fetchDomains()
                 }
-                .padding()
             } else {
                 VStack(spacing: 0) {
                     ViewThatFits(in: .horizontal) {
@@ -56,13 +43,12 @@ struct PiholeDomainListView: View {
                     }
                     .padding()
 
-                    List {
+                    HomelabList {
                         let filtered = filteredDomains
                         if filtered.isEmpty {
                             Text(localizer.t.piholeNoDomains)
                                 .font(.subheadline)
                                 .foregroundStyle(AppTheme.textMuted)
-                                .listRowBackground(Color.clear)
                         } else {
                             ForEach(filtered) { domain in
                                 HStack {
@@ -82,10 +68,11 @@ struct PiholeDomainListView: View {
                             }
                         }
                     }
-                    .listStyle(.insetGrouped)
+
                 }
             }
         }
+                .background(AppTheme.background)
         .navigationTitle(localizer.t.piholeDomainManagement)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

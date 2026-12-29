@@ -129,3 +129,114 @@ struct StatusRail: View {
         .accessibilityLabel(description)
     }
 }
+
+/// Part of a whole or of the largest item: name and figure above a thin meter.
+struct ShareRow: View {
+    let label: String
+    let value: String
+    let percent: Double
+    var icon: String? = nil
+    var detail: String? = nil
+    var tint: Color = AppTheme.accent
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: AppTheme.tileSpacing) {
+                if let icon {
+                    Image(systemName: icon)
+                        .font(.subheadline)
+                        .foregroundStyle(tint)
+                        .frame(width: 20)
+                        .accessibilityHidden(true)
+                }
+                Text(label)
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.text)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Spacer(minLength: AppTheme.tileSpacing)
+                if let detail {
+                    Text(detail)
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(AppTheme.textMuted)
+                        .lineLimit(1)
+                }
+                Text(value)
+                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(AppTheme.text)
+                    .lineLimit(1)
+                    .contentTransition(.numericText())
+            }
+            Meter(percent: percent, fill: tint, height: 4)
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Healthy out of total for a set of systems, with a mark per system and a badge per problem.
+struct InstancesSummary: View {
+    let label: String
+    let tones: [StatusTone]
+    let okLabel: String
+    var problems: [(tone: StatusTone, label: String)] = []
+
+    var body: some View {
+        let healthy = tones.filter { $0 == .ok }.count
+        HomelabPanel(spacing: AppTheme.innerPadding) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(healthy, format: .number)
+                    .font(.title.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(AppTheme.text)
+                    .contentTransition(.numericText())
+                Text("/ \(tones.count)")
+                    .font(.title3.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(AppTheme.textMuted)
+                Text(label)
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.textMuted)
+                    .lineLimit(1)
+                    .padding(.leading, 4)
+            }
+            if !tones.isEmpty {
+                StatusRail(tones: tones, description: "\(healthy) \(okLabel)")
+            }
+            if !problems.isEmpty {
+                HStack(spacing: AppTheme.tileSpacing) {
+                    ForEach(problems, id: \.label) { ToneBadge(tone: $0.tone, label: $0.label) }
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Charts
+
+/// Names of the series under a chart: a line sample and the name in the text colour.
+struct ChartLegend: View {
+    let items: [(label: String, color: Color)]
+
+    var body: some View {
+        HStack(spacing: AppTheme.padding) {
+            ForEach(items, id: \.label) { item in
+                HStack(spacing: 6) {
+                    RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                        .fill(item.color)
+                        .frame(width: 12, height: 3)
+                    Text(item.label)
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textMuted)
+                        .lineLimit(1)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+extension Color {
+    /// Fill under a line: the series colour fading out, never stronger than 18%.
+    var chartFill: LinearGradient {
+        LinearGradient(colors: [opacity(0.18), opacity(0)], startPoint: .top, endPoint: .bottom)
+    }
+}

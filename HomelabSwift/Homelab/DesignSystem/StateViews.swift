@@ -74,6 +74,35 @@ struct LoadingScreen: View {
     }
 }
 
+/// First load of a screen that is only a list.
+struct SkeletonList: View {
+    var body: some View {
+        VStack(spacing: AppTheme.innerPadding) {
+            ForEach(0..<6) { _ in SkeletonRow() }
+        }
+        .padding(AppTheme.padding)
+        .panelSurface()
+        .padding(AppTheme.padding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(AppTheme.background)
+        .accessibilityHidden(true)
+    }
+}
+
+ /// Rows still loading inside a page or a sheet that already shows its header.
+struct SkeletonPanel: View {
+    var rows = 4
+
+    var body: some View {
+        VStack(spacing: AppTheme.innerPadding) {
+            ForEach(0..<rows, id: \.self) { _ in SkeletonRow() }
+        }
+        .padding(AppTheme.padding)
+        .panelSurface()
+        .accessibilityHidden(true)
+    }
+}
+
 // MARK: - Empty and error
 
 /// Empty or failed screen: icon, title, one sentence and at most one action.

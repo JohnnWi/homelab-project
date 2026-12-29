@@ -5,9 +5,9 @@ struct NpmStreamCard: View {
     let npmColor: Color
     let t: Translations
 
-    private var statusColor: Color {
-        if !stream.isEnabled { return AppTheme.textMuted }
-        return stream.isOnline ? AppTheme.running : AppTheme.danger
+    private var statusTone: StatusTone {
+        if !stream.isEnabled { return .unknown }
+        return stream.isOnline ? .ok : .error
     }
 
     private var statusLabel: String {
@@ -17,29 +17,24 @@ struct NpmStreamCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                HStack(spacing: 8) {
-                    Circle()
-                        .fill(statusColor)
-                        .frame(width: 10, height: 10)
-
-                    Text(":\(stream.incomingPort)")
-                        .font(.body.weight(.semibold))
-                        .lineLimit(1)
-                }
-
-                Spacer()
-
-                Tag(statusLabel, color: statusColor)
+            HStack(spacing: AppTheme.tileSpacing) {
+                Text(":\(stream.incomingPort)")
+                    .font(.headline)
+                    .foregroundStyle(AppTheme.text)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Spacer(minLength: AppTheme.tileSpacing)
+                StatusMark(tone: statusTone, label: statusLabel)
             }
 
             HStack(spacing: 6) {
                 Image(systemName: "arrow.right")
-                    .font(.caption2)
-                    .foregroundStyle(AppTheme.textMuted)
-                Text("\(stream.forwardingHost):\(stream.forwardingPort)")
                     .font(.caption)
                     .foregroundStyle(AppTheme.textMuted)
+                    .accessibilityHidden(true)
+                Text("\(stream.forwardingHost):\(stream.forwardingPort)")
+                    .font(.footnote.monospaced())
+                    .foregroundStyle(AppTheme.text)
             }
             .padding(.top, 10)
 

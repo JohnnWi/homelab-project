@@ -74,3 +74,25 @@ public struct ServiceErrorView: View {
         }
     }
 }
+
+/// A screen reached from a dashboard that could not load its data.
+struct RetryMessage: View {
+    @Environment(Localizer.self) private var localizer
+    let message: String
+    let retry: () async -> Void
+
+    var body: some View {
+        StateMessage(
+            icon: "exclamationmark.triangle",
+            title: localizer.t.error,
+            message: message,
+            tone: .error
+        ) {
+            Button(localizer.t.retry) {
+                Task { await retry() }
+            }
+            .buttonStyle(.filled)
+        }
+        .frame(maxHeight: .infinity)
+    }
+}

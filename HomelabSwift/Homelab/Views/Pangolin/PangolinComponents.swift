@@ -4,24 +4,13 @@ import SwiftUI
 
 struct FlexiblePillRow: View {
     let items: [String]
-    let tint: Color
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(items, id: \.self) { item in
-                    Text(item)
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(tint)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(
-                            Capsule()
-                                .fill(tint.opacity(0.12))
-                        )
-                }
-            }
-        }
+        Text(items.joined(separator: " · "))
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(AppTheme.textMuted)
+            .lineSpacing(2)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -31,79 +20,14 @@ struct PlaceholderCard: View {
     let title: String
 
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "tray")
-                .foregroundStyle(AppTheme.textMuted)
-            Text(title)
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.textMuted)
-            Spacer()
-        }
-        .padding(AppTheme.innerPadding)
-        .panelSurface()
+        PanelNote(title)
+            .padding(AppTheme.padding)
+            .panelSurface()
     }
 }
 
 // MARK: - Section Header
 
-struct PangolinSectionHeader: View {
-    let title: String
-    let detail: String?
-    var actionLabel: String? = nil
-    var action: (() -> Void)? = nil
-
-    var body: some View {
-        HStack {
-            Text(title)
-                .sectionLabel()
-            Spacer()
-            if let detail {
-                Text(detail)
-                    .font(.caption2)
-                    .foregroundStyle(AppTheme.textMuted)
-            }
-            if let actionLabel, action != nil {
-                Button(action: action!) {
-                    Text(actionLabel)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.accent)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-}
-
 // MARK: - Info Pill
 
-struct InfoPill: View {
-    let label: String
-    let value: String
-    var tint: Color = AppTheme.textMuted
-
-    var body: some View {
-        HStack(spacing: 6) {
-            Text(label)
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(tint.opacity(0.75))
-            Text(value)
-                .font(.caption2)
-                .foregroundStyle(tint)
-                .lineLimit(1)
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .background(tint.opacity(0.12), in: Capsule())
-    }
-}
-
 // MARK: - Hero Badge
-
-struct HeroBadge: View {
-    let text: String
-    var tint: Color = AppTheme.textMuted
-
-    var body: some View {
-        Tag(text, color: tint)
-    }
-}

@@ -77,16 +77,7 @@ struct NpmDeadHostForm: View {
     }
 
     private func domainChip(_ domain: String) -> some View {
-        HStack(spacing: 4) {
-            Text(domain).font(.caption).lineLimit(1)
-            Button { domainNames.removeAll { $0 == domain } } label: {
-                Image(systemName: "xmark.circle.fill").font(.caption2)
-            }
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(npmColor.opacity(0.1), in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
-        .foregroundStyle(npmColor)
+        RemovableTag(label: domain, removeLabel: localizer.t.delete) { domainNames.removeAll { $0 == domain } }
     }
 
     private func addDomain() {

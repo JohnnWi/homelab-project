@@ -235,6 +235,16 @@ struct KeyValueRow: View {
     }
 }
 
+extension KeyValueRow {
+    /// Splits a "Label: %@" string of the catalogue, so the value lines up with the other rows.
+    init(format: String, value: String) {
+        let label = format
+            .replacingOccurrences(of: "%@", with: "")
+            .trimmingCharacters(in: CharacterSet(charactersIn: ": \u{00A0}\u{202F}"))
+        self.init(label: label, value: value)
+    }
+}
+
 /// List row: leading mark, title and detail, trailing value or badge.
 struct PanelRow<Leading: View, Trailing: View>: View {
     let title: String
@@ -380,6 +390,39 @@ struct ServiceIconTile: View {
                 )
             )
             .accessibilityHidden(true)
+    }
+}
+
+/// Search box inside a page, where the system one would leave the screen.
+struct SearchField: View {
+    @Environment(Localizer.self) private var localizer
+    let prompt: String
+    @Binding var text: String
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        HStack(spacing: AppTheme.tileSpacing) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(AppTheme.textMuted)
+                .accessibilityHidden(true)
+            TextField(prompt, text: $text)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .focused($isFocused)
+            if !text.isEmpty {
+                Button {
+                    text = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(AppTheme.textMuted)
+                        .frame(width: 36, height: AppTheme.minTarget)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(localizer.t.actionClear)
+            }
+        }
+        .fieldSurface(isFocused: isFocused)
     }
 }
 
@@ -550,6 +593,20 @@ struct HomelabForm<Content: View>: View {
     }
 }
 
+/// Grouped list on the page and panel colours of the app.
+struct HomelabList<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        List {
+            Group(content: content)
+                .listRowBackground(AppTheme.surface)
+        }
+        .listStyle(.insetGrouped)
+        .pageBackground()
+    }
+}
+
 /// Text field outside a form: outlined, radius `field`.
 extension View {
     func fieldSurface(isFocused: Bool = false) -> some View {
@@ -562,5 +619,99 @@ extension View {
                 shape.strokeBorder(isFocused ? AppTheme.accent : AppTheme.outline, lineWidth: isFocused ? 2 : 1)
                     .allowsHitTesting(false)
             }
+    }
+}
+
+// MARK: - Controls
+
+/// Row that opens another screen: icon, title and optional detail, chevron.
+struct NavigationRow: View {
+    let icon: String
+    let title: String
+    var detail: String? = nil
+    var tint: Color = AppTheme.accent
+
+    var body: some View {
+        PanelRow(title: title, detail: detail) {
+            IconTile(icon: icon, tint: tint)
+        } trailing: {
+            Image(systemName: "chevron.right")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(AppTheme.textMuted)
+                .accessibilityHidden(true)
+        }
+        .contentShape(Rectangle())
+    }
+}
+
+/// Protection of a DNS filter, as a switch: the whole panel is the target.
+struct BlockingCard: View {
+    let title: String
+    let isEnabled: Bool
+    let stateLabel: String
+    var detail: String? = nil
+    let isBusy: Bool
+    let action: () -> Void
+
+    var body: some View {
+        let tone: StatusTone = isEnabled ? .ok : .error
+        Button(action: action) {
+            HStack(spacing: AppTheme.innerPadding) {
+                IconTile(icon: isEnabled ? "shield.fill" : "shield.slash.fill", tint: tone.color, size: 48)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.headline)
+                        .foregroundStyle(AppTheme.text)
+                    if let detail {
+                        Text(detail)
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.textMuted)
+                            .lineLimit(3)
+                            .multilineTextAlignment(.leading)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if isBusy {
+                    ProgressView()
+                        .controlSize(.small)
+                } else {
+                    ToneBadge(tone: tone, label: stateLabel)
+                }
+            }
+            .padding(AppTheme.padding)
+            .panelSurface()
+        }
+        .buttonStyle(.plain)
+        .disabled(isBusy)
+    }
+}
+
+/// Entry of an editable list, with the button that removes it.
+struct RemovableTag: View {
+    let label: String
+    let removeLabel: String
+    let onRemove: () -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Text(label)
+                .font(.subheadline)
+                .foregroundStyle(AppTheme.text)
+                .lineLimit(1)
+                .padding(.leading, AppTheme.innerPadding)
+            Button(action: onRemove) {
+                Image(systemName: "xmark")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.textMuted)
+                    .frame(width: 40, height: 36)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(removeLabel) \(label)")
+        }
+        .background(
+            AppTheme.surfaceHigh,
+            in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous)
+        )
     }
 }

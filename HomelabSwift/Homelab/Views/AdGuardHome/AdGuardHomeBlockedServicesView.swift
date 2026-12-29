@@ -31,29 +31,16 @@ struct AdGuardHomeBlockedServicesView: View {
     var body: some View {
         Group {
             if isLoading {
-                ProgressView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                SkeletonList()
             } else if let error {
-                VStack(spacing: 12) {
-                    Image(systemName: "exclamationmark.triangle")
-                        .font(.largeTitle)
-                        .foregroundStyle(AppTheme.danger)
-                        .accessibilityHidden(true)
-                    Text(error.localizedDescription)
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.textMuted)
-                        .multilineTextAlignment(.center)
-                    Button(localizer.t.retry) {
-                        Task { await fetchBlockedServices() }
-                    }
-                    .buttonStyle(.bordered)
+                RetryMessage(message: error.localizedDescription) {
+                    await fetchBlockedServices()
                 }
-                .padding()
             } else if services.isEmpty {
-                ContentUnavailableView(localizer.t.adguardNoBlockedServices, systemImage: "nosign")
+                StateMessage(icon: "nosign", title: localizer.t.adguardNoBlockedServices)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                List {
+                HomelabList {
                     ForEach(groupedServices, id: \.0) { groupName, items in
                         Section(groupName) {
                             ForEach(items) { service in
@@ -65,12 +52,12 @@ struct AdGuardHomeBlockedServicesView: View {
                         }
                     }
                 }
-                .listStyle(.insetGrouped)
+
                 .overlay(alignment: .bottom) {
                     if isSaving {
                         ProgressView()
                             .padding(12)
-                            .background(.ultraThinMaterial, in: Capsule())
+                            .panelSurface(cornerRadius: AppTheme.smallRadius)
                             .padding(.bottom, 8)
                     }
                 }

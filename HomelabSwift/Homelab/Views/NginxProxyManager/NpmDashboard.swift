@@ -342,7 +342,7 @@ struct NpmDashboard: View {
                 }
                 .buttonStyle(.plain)
                 if item.id != secondaryItems.last?.id {
-                    Divider().padding(.leading, 64)
+                    Hairline().padding(.leading, 64)
                 }
             }
         }
@@ -385,24 +385,7 @@ struct NpmDashboard: View {
     }
 
     private func primaryStatCard(_ item: MenuItem) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                IconTile(icon: item.icon, tint: item.color, size: 32)
-                Spacer()
-                Text(item.value)
-                    .font(.title3.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(AppTheme.text)
-            }
-            Text(item.label.sentenceCased())
-                .font(.caption2.weight(.medium))
-                .foregroundStyle(AppTheme.textMuted)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-        }
-        .padding(AppTheme.innerPadding)
-        .frame(maxWidth: .infinity, minHeight: 70, maxHeight: 70, alignment: .leading)
-        .panelSurface(cornerRadius: AppTheme.smallRadius)
-        .contentShape(Rectangle())
+        MetricTile(label: item.label.sentenceCased(), value: item.value, icon: item.icon, tint: item.color)
     }
 
     private func secondaryRow(_ item: MenuItem) -> some View {
@@ -441,12 +424,12 @@ struct NpmDashboard: View {
             Button(deleteLabel, role: .destructive) { onDelete() }
         } label: {
             Image(systemName: "ellipsis")
-                .font(.caption.weight(.semibold))
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(AppTheme.textMuted)
-                .padding(8)
-                .background(Color.black.opacity(0.08), in: Circle())
+                .frame(width: AppTheme.minTarget, height: AppTheme.minTarget)
+                .contentShape(Rectangle())
         }
-        .padding(10)
+        .padding(4)
     }
 
     // MARK: - Proxy Hosts Tab
@@ -694,12 +677,7 @@ struct NpmDashboard: View {
                 Spacer()
 
                 if user.isDisabled == true {
-                    Text(localizer.t.npmDisabled)
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(AppTheme.surfaceHigh, in: Capsule())
+                    ToneBadge(tone: .unknown, label: localizer.t.npmDisabled)
                 }
             }
 
@@ -779,9 +757,9 @@ struct NpmDashboard: View {
 
     private func auditActionColor(_ action: String?) -> Color {
         let normalized = action?.lowercased() ?? ""
-        if normalized.contains("create") { return Color(hex: "#34C759") }
-        if normalized.contains("update") { return Color(hex: "#FF9500") }
-        if normalized.contains("delete") { return Color(hex: "#FF453A") }
+        if normalized.contains("create") { return AppTheme.running }
+        if normalized.contains("update") { return AppTheme.info }
+        if normalized.contains("delete") { return AppTheme.danger }
         return npmColor
     }
 
@@ -806,16 +784,7 @@ struct NpmDashboard: View {
     // MARK: - Empty State
 
     private func emptyState(icon: String, message: String) -> some View {
-        VStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.largeTitle)
-                .foregroundStyle(AppTheme.textMuted)
-            Text(message)
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.textMuted)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 60)
+        StateMessage(icon: icon, title: message)
     }
 
     private func placeholderContent(icon: String, message: String) -> some View {
@@ -845,11 +814,10 @@ struct NpmDashboard: View {
         if let message = actionMessage {
             Text(message)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(AppTheme.text)
                 .padding(.horizontal, 20)
-                .padding(.vertical, 12)
-                .background(npmColor, in: Capsule())
-                .shadow(color: .black.opacity(0.15), radius: 8, y: 4)
+                .padding(.vertical, AppTheme.innerPadding)
+                .glassEffect(.regular, in: Capsule())
                 .padding(.bottom, 20)
                 .transition(.opacity)
         }

@@ -5,9 +5,9 @@ struct NpmProxyHostCard: View {
     let npmColor: Color
     let t: Translations
 
-    private var statusColor: Color {
-        if !proxyHost.isEnabled { return AppTheme.textMuted }
-        return proxyHost.isOnline ? AppTheme.running : AppTheme.danger
+    private var statusTone: StatusTone {
+        if !proxyHost.isEnabled { return .unknown }
+        return proxyHost.isOnline ? .ok : .error
     }
 
     private var statusLabel: String {
@@ -17,20 +17,14 @@ struct NpmProxyHostCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                HStack(spacing: 8) {
-                    Circle()
-                        .fill(statusColor)
-                        .frame(width: 10, height: 10)
-
-                    Text(proxyHost.primaryDomain)
-                        .font(.body.weight(.semibold))
-                        .lineLimit(1)
-                }
-
-                Spacer()
-
-                Tag(statusLabel, color: statusColor)
+            HStack(spacing: AppTheme.tileSpacing) {
+                Text(proxyHost.primaryDomain)
+                    .font(.headline)
+                    .foregroundStyle(AppTheme.text)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Spacer(minLength: AppTheme.tileSpacing)
+                StatusMark(tone: statusTone, label: statusLabel)
             }
 
             if proxyHost.domainNames.count > 1 {
@@ -43,11 +37,12 @@ struct NpmProxyHostCard: View {
 
             HStack(spacing: 6) {
                 Image(systemName: "arrow.right")
-                    .font(.caption2)
-                    .foregroundStyle(AppTheme.textMuted)
-                Text(proxyHost.forwardTarget)
                     .font(.caption)
                     .foregroundStyle(AppTheme.textMuted)
+                    .accessibilityHidden(true)
+                Text(proxyHost.forwardTarget)
+                    .font(.footnote.monospaced())
+                    .foregroundStyle(AppTheme.text)
             }
             .padding(.top, 10)
 
@@ -72,15 +67,6 @@ struct NpmProxyHostCard: View {
     }
 
     private func featureChip(icon: String, text: String) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: icon)
-                .font(.caption2)
-            Text(text)
-                .font(.caption2.weight(.medium))
-        }
-        .foregroundStyle(AppTheme.textMuted)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .background(AppTheme.surfaceHigh, in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
+        FeatureTag(icon: icon, label: text)
     }
 }

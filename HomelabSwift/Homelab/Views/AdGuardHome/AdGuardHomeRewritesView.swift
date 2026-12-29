@@ -21,26 +21,13 @@ struct AdGuardHomeRewritesView: View {
     var body: some View {
         Group {
             if isLoading {
-                ProgressView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                SkeletonList()
             } else if let error = error {
-                VStack(spacing: 12) {
-                    Image(systemName: "exclamationmark.triangle")
-                        .font(.largeTitle)
-                        .foregroundStyle(AppTheme.danger)
-                        .accessibilityHidden(true)
-                    Text(error.localizedDescription)
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.textMuted)
-                        .multilineTextAlignment(.center)
-                    Button(localizer.t.retry) {
-                        Task { await fetchRewrites() }
-                    }
-                    .buttonStyle(.bordered)
+                RetryMessage(message: error.localizedDescription) {
+                    await fetchRewrites()
                 }
-                .padding()
             } else {
-                List {
+                HomelabList {
                     if let rewritesEnabled {
                         Toggle(localizer.t.adguardRewrites, isOn: Binding(
                             get: { rewritesEnabled },
@@ -49,25 +36,17 @@ struct AdGuardHomeRewritesView: View {
                             }
                         ))
                         .disabled(isUpdatingSettings)
-                        .listRowBackground(Color.clear)
                     }
                     if rewrites.isEmpty {
                         Text(localizer.t.adguardNoRewrites)
                             .font(.subheadline)
                             .foregroundStyle(AppTheme.textMuted)
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
                     } else {
                         ForEach(rewrites) { entry in
                             rewriteRow(entry)
-                                .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
-                                .listRowBackground(Color.clear)
-                                .listRowSeparator(.hidden)
                         }
                     }
                 }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
             }
         }
         .navigationTitle(localizer.t.adguardRewrites)
@@ -183,31 +162,22 @@ struct AdGuardHomeRewritesView: View {
     }
 
     private func rewriteRow(_ entry: AdGuardRewriteEntry) -> some View {
-        HStack(spacing: 12) {
-            IconTile(icon: "arrow.triangle.2.circlepath.circle.fill", tint: AppTheme.accent, size: 40)
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(entry.domain)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(AppTheme.text)
-                    .lineLimit(1)
-                Text(entry.answer)
-                    .font(.caption2)
-                    .foregroundStyle(AppTheme.textMuted)
-                    .lineLimit(1)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
+        PanelRow(title: entry.domain, detail: entry.answer, detailLines: 1) {
+            IconTile(icon: "arrow.triangle.turn.up.right.diamond", tint: ServiceType.adguardHome.colors.primary)
+        } trailing: {
+            Image(systemName: "chevron.right")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(AppTheme.textMuted)
+                .accessibilityHidden(true)
         }
-        .padding(AppTheme.innerPadding)
-        .panelSurface()
         .contentShape(Rectangle())
         .onTapGesture { beginEdit(entry) }
+        .accessibilityAddTraits(.isButton)
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button(role: .destructive) {
                 Task { await removeRewrite(entry) }
             } label: {
-                Image(systemName: "trash")
+                Label(localizer.t.delete, systemImage: "trash")
             }
         }
     }
@@ -218,20 +188,17 @@ struct AdGuardHomeRewritesView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(localizer.t.adguardAddRewriteDesc)
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.textMuted)
+                            .sectionLabel()
 
                         VStack(spacing: 10) {
                             TextField(localizer.t.adguardRewriteDomain, text: $newDomain)
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
-                                .padding(AppTheme.innerPadding)
-                                .panelSurface()
+                                .fieldSurface()
                             TextField(localizer.t.adguardRewriteAnswer, text: $newAnswer)
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
-                                .padding(AppTheme.innerPadding)
-                                .panelSurface()
+                                .fieldSurface()
                             if editingEntry == nil {
                                 Toggle(localizer.t.adguardEnabled, isOn: $newEnabled)
                             }

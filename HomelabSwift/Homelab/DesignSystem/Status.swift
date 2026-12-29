@@ -117,6 +117,29 @@ struct Tag: View {
     }
 }
 
+/// Tag with a symbol, for options that are turned on: SSL, cache, protocol.
+struct FeatureTag: View {
+    let icon: String
+    let label: String
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: icon)
+                .accessibilityHidden(true)
+            Text(label)
+                .lineLimit(1)
+        }
+        .font(.caption2.weight(.medium))
+        .foregroundStyle(AppTheme.textMuted)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(
+            AppTheme.surfaceHigh,
+            in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous)
+        )
+    }
+}
+
 /// Message that concerns the whole screen: something failed, is partial or needs attention.
 struct Notice<Action: View>: View {
     @Environment(\.colorScheme) private var colorScheme
