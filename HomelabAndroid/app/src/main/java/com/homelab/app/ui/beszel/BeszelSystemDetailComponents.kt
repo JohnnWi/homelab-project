@@ -1,5 +1,6 @@
 package com.homelab.app.ui.beszel
 
+import com.homelab.app.util.ResourceFormatters
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -518,7 +519,7 @@ internal fun DiskResourceCard(
                 Spacer(modifier = Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        String.format("%.1f%%", overallPercent),
+                        ResourceFormatters.formatPercent(overallPercent),
                         style = MaterialTheme.typography.titleMedium,
                         color = overallColor
                     )
@@ -555,7 +556,7 @@ internal fun DiskResourceCard(
                             modifier = Modifier.weight(1f)
                         )
                         Text(
-                            String.format("%.1f%%", percent),
+                            ResourceFormatters.formatPercent(percent),
                             style = MaterialTheme.typography.labelSmall,
                             color = capacityColor(fraction, MaterialTheme.colorScheme.onSurface)
                         )
@@ -785,10 +786,10 @@ private fun GpuMetricsCard(
             val vramLabel = stringResource(R.string.beszel_gpu_vram_label_full)
             val powerLabel = stringResource(R.string.beszel_gpu_power_label_full)
 
-            val usageText = String.format("%.1f%%", latestUsage)
+            val usageText = ResourceFormatters.formatPercent(latestUsage)
             val vramText = if (latestVramTotalMb != null && latestVramUsedMb != null && latestVramTotalMb > 0.0) {
                 val pct = latestVramPercent.coerceIn(0.0, 100.0)
-                "${String.format("%.1f%%", pct)} • ${formatMB(latestVramUsedMb)} / ${formatMB(latestVramTotalMb)}"
+                "${ResourceFormatters.formatPercent(pct)} • ${formatMB(latestVramUsedMb)} / ${formatMB(latestVramTotalMb)}"
             } else {
                 stringResource(R.string.not_available)
             }
@@ -892,7 +893,7 @@ internal fun ResourceCard(
                 Text(title, style = MaterialTheme.typography.titleSmall)
                 Spacer(modifier = Modifier.weight(1f))
                 Text(
-                    String.format("%.1f%%", percent),
+                    ResourceFormatters.formatPercent(percent),
                     style = MaterialTheme.typography.titleMedium,
                     color = loadColor(load, MaterialTheme.colorScheme.onSurface)
                 )
@@ -936,7 +937,7 @@ internal fun DockerMetricsSection(
                 icon = Icons.Default.Memory,
                 accentColor = ServiceType.BESZEL.primaryColor,
                 label = stringResource(R.string.beszel_docker_cpu_usage),
-                value = String.format("%.1f%%", summary.cpuPercent),
+                value = ResourceFormatters.formatPercent(summary.cpuPercent),
                 onClick = onCpuClick
             )
             ExtraMetricChip(
@@ -1023,7 +1024,7 @@ private fun PerCoreBarTile(label: String, value: Double) {
         }
 
         Text(
-            text = String.format("%.0f%%", clamped),
+            text = ResourceFormatters.formatPercent(clamped),
             style = MaterialTheme.typography.labelSmall,
             color = loadColor(load, MaterialTheme.colorScheme.onSurface)
         )
@@ -1066,7 +1067,7 @@ internal fun ContainersSection(containers: List<BeszelContainer>, onNavigateToCo
                         )
 
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            ContainerStat(icon = Icons.Default.Memory, value = String.format("%.1f%%", container.cpuValue))
+                            ContainerStat(icon = Icons.Default.Memory, value = ResourceFormatters.formatPercent(container.cpuValue))
                             ContainerStat(icon = Icons.Default.Dns, value = formatMB(container.mValue))
                         }
                     }

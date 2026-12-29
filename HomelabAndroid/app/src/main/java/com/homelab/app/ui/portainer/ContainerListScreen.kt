@@ -326,7 +326,7 @@ fun ContainerRowCard(
                 MiniStatChip(
                     icon = Icons.Default.Memory,
                     label = stringResource(R.string.portainer_cpu_short),
-                    value = cpuPercent?.let { String.format("%.1f%%", it) } ?: stringResource(R.string.not_available),
+                    value = cpuPercent?.let { ResourceFormatters.formatPercent(it) } ?: stringResource(R.string.not_available),
                     color = ServiceType.PORTAINER.primaryColor,
                     modifier = Modifier.weight(1f)
                 )

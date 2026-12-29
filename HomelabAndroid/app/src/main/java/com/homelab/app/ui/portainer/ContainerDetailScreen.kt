@@ -395,7 +395,7 @@ private fun StatsTabContent(stats: com.homelab.app.data.remote.dto.portainer.Con
 
     val cpuProgress = (cpuPercent / 100.0).coerceIn(0.0, 1.0).toFloat()
     val memProgress = (memPercent / 100.0).coerceIn(0.0, 1.0).toFloat()
-    val memPercentLabel = if (memLimit > 0) String.format("%.2f%%", memPercent) else stringResource(R.string.not_available)
+    val memPercentLabel = if (memLimit > 0) ResourceFormatters.formatPercent(memPercent) else stringResource(R.string.not_available)
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         TileCard {
@@ -406,7 +406,7 @@ private fun StatsTabContent(stats: com.homelab.app.data.remote.dto.portainer.Con
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = String.format("%.2f%%", cpuPercent),
+                    text = ResourceFormatters.formatPercent(cpuPercent),
                     style = MaterialTheme.typography.titleLarge
                 )
                 Meter(cpuProgress, fill = loadColor(cpuProgress, ServiceType.PORTAINER.primaryColor), height = 6.dp)

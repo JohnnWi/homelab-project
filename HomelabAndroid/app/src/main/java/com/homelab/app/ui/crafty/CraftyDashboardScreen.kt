@@ -1,5 +1,6 @@
 package com.homelab.app.ui.crafty
 
+import com.homelab.app.util.ResourceFormatters
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -86,7 +87,6 @@ import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -359,7 +359,7 @@ private fun CraftyServerCard(
                 listOf(
                     stringResource(R.string.crafty_players) to "${stats?.online ?: 0}/${stats?.max ?: 0}",
                     stringResource(R.string.crafty_cpu) to
-                        (stats?.cpu?.let { String.format(Locale.getDefault(), "%.1f%%", it) } ?: unavailable),
+                        (stats?.cpu?.let { ResourceFormatters.formatPercent(it) } ?: unavailable),
                     stringResource(R.string.crafty_memory) to (stats?.mem ?: unavailable),
                     stringResource(R.string.crafty_version) to (stats?.version ?: unavailable)
                 ),

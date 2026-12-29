@@ -1,5 +1,6 @@
 package com.homelab.app.ui.beszel
 
+import com.homelab.app.util.ResourceFormatters
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -256,7 +257,7 @@ private fun BeszelSystemDetailContent(
                     title = stringResource(R.string.beszel_docker_cpu_usage),
                     data = model.dockerCpuHistoryPercent,
                     accent = ServiceType.BESZEL.primaryColor,
-                    unitFormatter = { value -> String.format("%.1f%%", value) },
+                    unitFormatter = { value -> ResourceFormatters.formatPercent(value) },
                     onDismiss = { expandedDockerMetric.value = null }
                 )
             }

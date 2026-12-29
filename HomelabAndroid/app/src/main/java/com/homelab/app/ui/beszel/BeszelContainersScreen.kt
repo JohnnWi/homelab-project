@@ -1,5 +1,6 @@
 package com.homelab.app.ui.beszel
 
+import com.homelab.app.util.ResourceFormatters
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -361,10 +362,10 @@ fun BeszelContainersScreen(
                                     StackedChartCard(
                                         title = stringResource(R.string.beszel_docker_cpu_usage),
                                         points = cpuPoints,
-                                        formatY = { String.format("%.0f%%", it) },
+                                        formatY = { ResourceFormatters.formatPercent(it) },
                                         onClick = { selectedChartType = StackedChartType.CPU },
                                         showPercentAxis = true,
-                                        yAxisFormatter = { v -> String.format("%.0f%%", v) }
+                                        yAxisFormatter = { v -> ResourceFormatters.formatPercent(v) }
                                     )
                                 }
                                 else -> {
@@ -464,7 +465,7 @@ fun BeszelContainersScreen(
             StackedChartType.NETWORK -> stringResource(R.string.beszel_docker_network_io)
         }
         val formatter: (Double) -> String = when (chartType) {
-            StackedChartType.CPU -> { v -> String.format("%.1f%%", v) }
+            StackedChartType.CPU -> { v -> ResourceFormatters.formatPercent(v) }
             StackedChartType.MEMORY -> { v -> formatMB(v) }
             StackedChartType.NETWORK -> { v -> formatNetRateBytesPerSec(v) }
         }
@@ -517,7 +518,7 @@ private fun ContainerRow(
                 overflow = TextOverflow.Ellipsis
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ContainerStat(icon = Icons.Default.Memory, value = String.format("%.1f%%", container.cpuValue))
+                ContainerStat(icon = Icons.Default.Memory, value = ResourceFormatters.formatPercent(container.cpuValue))
                 ContainerStat(icon = Icons.Default.Dns, value = formatMB(container.memoryValue))
                 if (container.netValue > 0) {
                     ContainerStat(icon = Icons.Default.NetworkCheck, value = formatNetRateBytesPerSec(container.netValue))
@@ -614,13 +615,7 @@ private fun StackedChartCard(
     val showAxis = percentAxis || customAxisTicks.isNotEmpty()
     val usedAxisTicks = if (percentAxis) percentAxisTicks else customAxisTicks
     val usedAxisMax = if (percentAxis) axisMaxPadded else (customAxisTicks.firstOrNull() ?: axisMaxPadded)
-    val percentLabelFormatter: (Double) -> String = { v ->
-        when {
-            axisMaxPadded < 1.0 -> String.format("%.2f%%", v)
-            axisMaxPadded < 10.0 -> String.format("%.1f%%", v)
-            else -> String.format("%.0f%%", v)
-        }
-    }
+    val percentLabelFormatter: (Double) -> String = ResourceFormatters::formatPercent
 
     PanelCard(
         onClick = onClick
@@ -1090,7 +1085,7 @@ private fun ContainerDetailSheet(
                     // Info tab
                     PanelCard {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            InfoRow(stringResource(R.string.beszel_cpu), String.format("%.1f%%", container.cpuValue))
+                            InfoRow(stringResource(R.string.beszel_cpu), ResourceFormatters.formatPercent(container.cpuValue))
                             InfoRow(stringResource(R.string.beszel_memory), formatMB(container.memoryValue))
                             if (container.netValue > 0) {
                                 InfoRow(stringResource(R.string.beszel_network), formatNetRateBytesPerSec(container.netValue))
@@ -1114,7 +1109,7 @@ private fun ContainerDetailSheet(
                                 title = stringResource(R.string.beszel_cpu),
                                 data = series.cpu,
                                 accent = ServiceType.BESZEL.primaryColor,
-                                valueFormatter = { v -> String.format("%.1f%%", v) },
+                                valueFormatter = { v -> ResourceFormatters.formatPercent(v) },
                                 showPercentAxis = true
                             )
                             ContainerSeriesCard(
@@ -1553,13 +1548,7 @@ private fun ContainerSeriesCard(
     val showAxis = percentAxis || (customAxisTicks.isNotEmpty())
     val usedAxisTicks = if (percentAxis) percentAxisTicks else customAxisTicks
     val usedAxisMax = if (percentAxis) axisMaxPaddedLine else (customAxisTicks.firstOrNull() ?: axisMaxPaddedLine)
-    val percentLabelFormatter: (Double) -> String = { v ->
-        when {
-            axisMaxPaddedLine < 1.0 -> String.format("%.2f%%", v)
-            axisMaxPaddedLine < 10.0 -> String.format("%.1f%%", v)
-            else -> String.format("%.0f%%", v)
-        }
-    }
+    val percentLabelFormatter: (Double) -> String = ResourceFormatters::formatPercent
 
     PanelCard {
         Column(

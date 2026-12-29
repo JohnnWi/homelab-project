@@ -1,5 +1,6 @@
 package com.homelab.app.ui.beszel
 
+import com.homelab.app.util.ResourceFormatters
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -225,7 +226,7 @@ internal fun ExtraMetricDetailsSheet(
             ExtraMetricType.LOAD -> { v -> String.format("%.2f", v) }
             ExtraMetricType.NETWORK -> { v -> formatNetRateBytesPerSec(v) }
             ExtraMetricType.DISK -> { v -> formatNetRateBytesPerSec(v) }
-            ExtraMetricType.BATTERY -> { v -> String.format("%.0f%%", v) }
+            ExtraMetricType.BATTERY -> { v -> ResourceFormatters.formatPercent(v) }
             ExtraMetricType.SWAP -> { v -> formatGB(v) }
         }
         val secondaryColor = when (metric) {
@@ -336,7 +337,7 @@ internal fun CpuDetailsSheet(
         MetricHistoryBlock(
             data = series,
             accent = ServiceType.BESZEL.primaryColor,
-            unitFormatter = { value -> String.format("%.1f%%", value) },
+            unitFormatter = { value -> ResourceFormatters.formatPercent(value) },
             valueLabel = stringResource(R.string.beszel_cpu)
         )
 
@@ -411,7 +412,7 @@ internal fun DiskFsDetailsSheet(
         MetricHistoryBlock(
             data = data,
             accent = StatusBlue,
-            unitFormatter = { value -> String.format("%.1f%%", value) },
+            unitFormatter = { value -> ResourceFormatters.formatPercent(value) },
             valueLabel = drive.label
         )
 
@@ -451,7 +452,7 @@ internal fun GpuDetailsSheet(
             title = stringResource(R.string.beszel_gpu_usage_label_full)
             series = history.mapNotNull { it.gpuUsagePercent(gpuKey) }.takeLast(240)
             accent = ServiceType.BESZEL.primaryColor
-            formatter = { v: Double -> String.format("%.0f%%", v) }
+            formatter = { v: Double -> ResourceFormatters.formatPercent(v) }
         }
         GpuMetricType.POWER -> {
             title = stringResource(R.string.beszel_gpu_power_label_full)
@@ -463,7 +464,7 @@ internal fun GpuDetailsSheet(
             title = stringResource(R.string.beszel_gpu_vram_label_full)
             series = history.mapNotNull { it.gpuVramPercent(gpuKey) }.takeLast(240)
             accent = StatusBlue
-            formatter = { v: Double -> String.format("%.1f%%", v) }
+            formatter = { v: Double -> ResourceFormatters.formatPercent(v) }
         }
     }
 
@@ -667,7 +668,7 @@ private fun MetricProgressRow(label: String, value: Double, accent: Color) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = String.format("%.1f%%", value),
+                text = ResourceFormatters.formatPercent(value),
                 style = MaterialTheme.typography.titleSmall
             )
         }

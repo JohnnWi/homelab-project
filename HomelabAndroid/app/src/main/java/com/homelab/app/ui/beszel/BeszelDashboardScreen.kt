@@ -291,7 +291,7 @@ private fun MetricBar(icon: androidx.compose.ui.graphics.vector.ImageVector, ico
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(modifier = Modifier.weight(1f))
             Text(
-                String.format("%.1f%%", value),
+                ResourceFormatters.formatPercent(value),
                 style = MaterialTheme.typography.labelMedium,
                 color = loadColor((value / 100.0).toFloat(), MaterialTheme.colorScheme.onSurface)
             )
@@ -318,7 +318,7 @@ private fun DualDiskMetricBar(
             Spacer(modifier = Modifier.weight(1f))
             // Root disk percentage (primary)
             Text(
-                String.format("%.1f%%", rootPercent),
+                ResourceFormatters.formatPercent(rootPercent),
                 style = MaterialTheme.typography.labelMedium,
                 color = capacityColor((rootPercent / 100.0).toFloat(), MaterialTheme.colorScheme.onSurface)
             )
@@ -331,7 +331,7 @@ private fun DualDiskMetricBar(
             // Extra filesystems percentage, same style as other metrics
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 Text(
-                    String.format("%.1f%%", extraPercent),
+                    ResourceFormatters.formatPercent(extraPercent),
                     style = MaterialTheme.typography.labelMedium,
                     color = capacityColor((extraPercent / 100.0).toFloat(), MaterialTheme.colorScheme.onSurface)
                 )

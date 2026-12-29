@@ -1,5 +1,6 @@
 package com.homelab.app.ui.wakapi
 
+import com.homelab.app.util.ResourceFormatters
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -803,7 +804,7 @@ private fun WakapiStatsCard(
                         )
                     }
                     Text(
-                        text = "${item.resolvedPercent(sectionTotalSeconds).roundToInt()}%",
+                        text = ResourceFormatters.formatPercent(item.resolvedPercent(sectionTotalSeconds)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
