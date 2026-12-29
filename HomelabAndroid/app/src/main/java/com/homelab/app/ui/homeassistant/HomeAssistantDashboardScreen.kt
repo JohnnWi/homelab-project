@@ -37,7 +37,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -55,6 +54,8 @@ import com.homelab.app.ui.components.ServiceInstancePicker
 import com.homelab.app.ui.components.labelOf
 import com.homelab.app.ui.theme.FieldShape
 import com.homelab.app.ui.theme.Spacing
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.ui.theme.servicePageBrush
@@ -80,7 +81,6 @@ fun HomeAssistantDashboardScreen(
                 title = {
                     Text(
                         text = stringResource(R.string.service_home_assistant),
-                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
