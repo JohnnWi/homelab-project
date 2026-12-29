@@ -213,7 +213,7 @@ class ProxmoxRepository @Inject constructor(
             val limit = Semaphore(4)
             suspend fun <T> read(path: String, request: suspend () -> List<T>): List<T> {
                 val result = try {
-                    limit.withPermit { withTimeoutOrNull(4_000L) { request() } }
+                    limit.withPermit { request() }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
