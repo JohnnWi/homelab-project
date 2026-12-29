@@ -447,11 +447,13 @@ struct HomeView: View {
                 let lxcs = inventory.lxcsByNode.values.joined().filter { !$0.isTemplate }
                 let totalGuests = vms.count + lxcs.count
                 let totalRunning = vms.filter(\.isRunning).count + lxcs.filter(\.isRunning).count
-                let warning = inventory.missing.isEmpty ? "" : " ⚠︎"
+                let label = inventory.missing.isEmpty
+                    ? localizer.t.proxmoxGuestsRunning
+                    : localizer.t.proxmoxGuestsRunning + " · " + localizer.t.proxmoxPartialInventory
                 return ServiceSummaryInfo(
                     value: "\(totalRunning)",
-                    subValue: "/ \(totalGuests)\(warning)",
-                    label: localizer.t.proxmoxGuestsRunning
+                    subValue: "/ \(totalGuests)",
+                    label: label
                 )
             case .unraid:
                 guard let client = await servicesStore.unraidClient(instanceId: instanceId) else { return nil }
@@ -1046,19 +1048,13 @@ struct ServiceIconView: View {
                     .renderingMode(.original)
                     .scaledToFit()
             case .failure:
-                if type == .truenas {
-                    Color.clear
-                } else if candidates.count > 1 {
+                if candidates.count > 1 {
                     secondaryIconView
                 } else {
                     fallbackView
                 }
             case .empty:
-                if type == .truenas {
-                    Color.clear
-                } else {
-                    fallbackView
-                }
+                fallbackView
             @unknown default:
                 fallbackView
             }

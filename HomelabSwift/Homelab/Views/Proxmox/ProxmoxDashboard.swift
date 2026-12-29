@@ -1454,9 +1454,6 @@ struct ProxmoxCreateGuestView: View {
                     if actionInProgress {
                         ProgressView()
                             .controlSize(.small)
-                    } else {
-                        Image(systemName: "sparkles")
-                            .font(.body.weight(.semibold))
                     }
                     Text(submitButtonTitle)
                         .font(.subheadline.weight(.semibold))
@@ -1469,7 +1466,7 @@ struct ProxmoxCreateGuestView: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 16)
                 .background(
-                    LinearGradient(colors: [proxmoxColor, proxmoxColor.opacity(0.72)], startPoint: .topLeading, endPoint: .bottomTrailing),
+                    proxmoxColor,
                     in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous)
                 )
             }

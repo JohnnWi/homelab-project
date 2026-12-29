@@ -1554,6 +1554,7 @@ extension Translations {
         proxmoxApiTokenHint: "Format: user@realm!tokenid=secret-uuid. Create tokens in Datacenter → Permissions → API Tokens.",
         proxmoxRealm: "Realm",
         proxmoxGuestsRunning: "Guests running",
+        proxmoxPartialInventory: "Partial inventory",
         proxmoxGuestOverview: "Guest overview",
         proxmoxGuestName: "Guest name",
         proxmoxHostname: "Hostname",

@@ -1556,6 +1556,7 @@ extension Translations {
         proxmoxApiTokenHint: "Format: benutzer@realm!tokenid=geheimnis-uuid. Erstellen Sie Tokens unter Rechenzentrum → Berechtigungen → API-Tokens.",
         proxmoxRealm: "Realm",
         proxmoxGuestsRunning: "Gäste aktiv",
+        proxmoxPartialInventory: "Unvollständiges Inventar",
         proxmoxGuestOverview: "Gastübersicht",
         proxmoxGuestName: "Gastname",
         proxmoxHostname: "Hostname",

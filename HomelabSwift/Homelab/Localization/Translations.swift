@@ -1626,6 +1626,7 @@ struct Translations {
     let proxmoxApiTokenHint: String
     let proxmoxRealm: String
     let proxmoxGuestsRunning: String
+    let proxmoxPartialInventory: String
     let proxmoxGuestOverview: String
     let proxmoxGuestName: String
     let proxmoxHostname: String
