@@ -1165,6 +1165,15 @@ final class ServicesStore {
                 token: instance.token,
                 fallbackUrl: instance.fallbackUrl
             , allowSelfSigned: instance.allowSelfSigned)
+            let instanceId = instance.id
+            await client.setTokenRefreshCallback { [weak self] newToken in
+                Task { @MainActor in
+                    guard let self, var current = self.instancesById[instanceId] else { return }
+                    current.token = newToken
+                    self.instancesById[instanceId] = current
+                    self.persistState()
+                }
+            }
 
         case .unifiNetwork:
             let client = clientManager.unifiClient(id: instance.id)

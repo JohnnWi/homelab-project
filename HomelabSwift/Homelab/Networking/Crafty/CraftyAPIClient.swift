@@ -9,6 +9,8 @@ actor CraftyAPIClient {
     private var username: String = ""
     private var password: String = ""
     private var token: String = ""
+    private var isRefreshing = false
+    private var onTokenRefreshed: (@Sendable (String) -> Void)?
 
     init(instanceId: UUID) {
         self.instanceId = instanceId
@@ -70,34 +72,84 @@ actor CraftyAPIClient {
         return token
     }
 
+    func setTokenRefreshCallback(_ callback: @escaping @Sendable (String) -> Void) {
+        onTokenRefreshed = callback
+    }
+
+    private func refreshToken() async -> Bool {
+        guard !username.isEmpty, !password.isEmpty, !isRefreshing else { return false }
+        isRefreshing = true
+        defer { isRefreshing = false }
+
+        do {
+            token = try await authenticate(
+                url: baseURL,
+                username: username,
+                password: password,
+                fallbackUrl: fallbackURL
+            )
+            onTokenRefreshed?(token)
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    private func withAuthRetry<T>(_ operation: () async throws -> T) async throws -> T {
+        do {
+            return try await operation()
+        } catch {
+            guard isAuthError(error), await refreshToken() else { throw error }
+            return try await operation()
+        }
+    }
+
+    private func isAuthError(_ error: Error) -> Bool {
+        guard let apiError = error as? APIError else { return false }
+        switch apiError {
+        case .unauthorized, .httpError(401, _):
+            return true
+        case .bothURLsFailed(let primaryError, let fallbackError):
+            return isAuthError(primaryError) || isAuthError(fallbackError)
+        default:
+            return false
+        }
+    }
+
     func getServers() async throws -> [CraftyServer] {
-        let response: CraftyEnvelope<[CraftyServer]> = try await engine.request(
-            baseURL: baseURL,
-            fallbackURL: fallbackURL,
-            path: "/api/v2/servers",
-            headers: authHeaders()
-        )
-        return response.data
+        try await withAuthRetry {
+            let response: CraftyEnvelope<[CraftyServer]> = try await engine.request(
+                baseURL: baseURL,
+                fallbackURL: fallbackURL,
+                path: "/api/v2/servers",
+                headers: authHeaders()
+            )
+            return response.data
+        }
     }
 
     func getServerStats(serverId: String) async throws -> CraftyServerStats {
-        let response: CraftyEnvelope<CraftyServerStats> = try await engine.request(
-            baseURL: baseURL,
-            fallbackURL: fallbackURL,
-            path: "/api/v2/servers/\(serverId)/stats",
-            headers: authHeaders()
-        )
-        return response.data
+        try await withAuthRetry {
+            let response: CraftyEnvelope<CraftyServerStats> = try await engine.request(
+                baseURL: baseURL,
+                fallbackURL: fallbackURL,
+                path: "/api/v2/servers/\(serverId)/stats",
+                headers: authHeaders()
+            )
+            return response.data
+        }
     }
 
     func getServerLogs(serverId: String, file: Bool = false, raw: Bool = false) async throws -> [String] {
-        let response: CraftyEnvelope<[String]> = try await engine.request(
-            baseURL: baseURL,
-            fallbackURL: fallbackURL,
-            path: "/api/v2/servers/\(serverId)/logs?file=\(file)&raw=\(raw)",
-            headers: authHeaders()
-        )
-        return response.data
+        try await withAuthRetry {
+            let response: CraftyEnvelope<[String]> = try await engine.request(
+                baseURL: baseURL,
+                fallbackURL: fallbackURL,
+                path: "/api/v2/servers/\(serverId)/logs?file=\(file)&raw=\(raw)",
+                headers: authHeaders()
+            )
+            return response.data
+        }
     }
 
     func sendCommand(serverId: String, command: String) async throws {
@@ -106,29 +158,33 @@ actor CraftyAPIClient {
             .replacingOccurrences(of: #"^/+"#, with: "", options: .regularExpression)
         guard !trimmed.isEmpty else { return }
 
-        var headers = authHeaders()
-        headers["Content-Type"] = "text/plain"
+        try await withAuthRetry {
+            var headers = authHeaders()
+            headers["Content-Type"] = "text/plain"
 
-        let response: CraftyStatusResponse = try await engine.request(
-            baseURL: baseURL,
-            fallbackURL: fallbackURL,
-            path: "/api/v2/servers/\(serverId)/stdin",
-            method: "POST",
-            headers: headers,
-            body: Data(trimmed.utf8)
-        )
-        try response.requireSuccess()
+            let response: CraftyStatusResponse = try await engine.request(
+                baseURL: baseURL,
+                fallbackURL: fallbackURL,
+                path: "/api/v2/servers/\(serverId)/stdin",
+                method: "POST",
+                headers: headers,
+                body: Data(trimmed.utf8)
+            )
+            try response.requireSuccess()
+        }
     }
 
     func sendAction(serverId: String, action: CraftyAction) async throws {
-        let response: CraftyStatusResponse = try await engine.request(
-            baseURL: baseURL,
-            fallbackURL: fallbackURL,
-            path: "/api/v2/servers/\(serverId)/action/\(action.rawValue)",
-            method: "POST",
-            headers: authHeaders()
-        )
-        try response.requireSuccess()
+        try await withAuthRetry {
+            let response: CraftyStatusResponse = try await engine.request(
+                baseURL: baseURL,
+                fallbackURL: fallbackURL,
+                path: "/api/v2/servers/\(serverId)/action/\(action.rawValue)",
+                method: "POST",
+                headers: authHeaders()
+            )
+            try response.requireSuccess()
+        }
     }
 
     private func authHeaders() -> [String: String] {
