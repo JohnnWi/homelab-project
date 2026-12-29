@@ -3,7 +3,6 @@ package com.homelab.app.ui.dockhand
 import android.content.ClipData
 import android.content.Context
 import android.widget.Toast
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,9 +21,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -35,13 +33,11 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.NetworkCheck
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Widgets
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -74,7 +70,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.ClipEntry
@@ -82,9 +77,7 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -102,11 +95,32 @@ import com.homelab.app.data.repository.DockhandEnvironment
 import com.homelab.app.data.repository.DockhandStack
 import com.homelab.app.data.repository.DockhandStackAction
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.components.ActionTile
+import com.homelab.app.ui.components.HomelabPanel
+import com.homelab.app.ui.components.IconTile
+import com.homelab.app.ui.components.KeyValueRow
+import com.homelab.app.ui.components.MetricGrid
+import com.homelab.app.ui.components.MetricTile
+import com.homelab.app.ui.components.PanelNote
+import com.homelab.app.ui.components.PanelRows
+import com.homelab.app.ui.components.SectionHeader
 import com.homelab.app.ui.components.ServiceIcon
 import com.homelab.app.ui.components.ServiceInstancePicker
-import com.homelab.app.ui.theme.panelBorderColor
-import com.homelab.app.ui.theme.panelColor
-import com.homelab.app.ui.theme.panelRaisedColor
+import com.homelab.app.ui.components.StatusBadge
+import com.homelab.app.ui.components.StatusMark
+import com.homelab.app.ui.components.Tag
+import com.homelab.app.ui.components.TileCard
+import com.homelab.app.ui.components.panelBorder
+import com.homelab.app.ui.theme.FieldShape
+import com.homelab.app.ui.theme.PanelShape
+import com.homelab.app.ui.theme.Spacing
+import com.homelab.app.ui.theme.StatusGreen
+import com.homelab.app.ui.theme.StatusRed
+import com.homelab.app.ui.theme.StatusTone
+import com.homelab.app.ui.theme.TileShape
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.ui.theme.servicePageBrush
 import com.homelab.app.util.ServiceType
@@ -117,29 +131,9 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-private val DockhandRunningColor = Color(0xFF16A34A)
-private val DockhandInfoColor = Color(0xFF4A90A4)
-private val DockhandWarningColor = Color(0xFFE8A317)
 
 private fun dockhandPageBackground(isDarkTheme: Boolean, accent: Color): Brush =
     servicePageBrush(isDarkTheme, accent)
-
-private fun dockhandCardColor(isDarkTheme: Boolean): Color =
-    panelColor(isDarkTheme)
-
-private fun dockhandRaisedCardColor(isDarkTheme: Boolean): Color =
-    panelRaisedColor(isDarkTheme)
-
-private fun dockhandSelectedCardColor(isDarkTheme: Boolean, accent: Color): Color =
-    accent.copy(alpha = if (isDarkTheme) 0.05f else 0.04f)
-        .compositeOver(panelColor(isDarkTheme))
-
-private fun dockhandBorderColor(isDarkTheme: Boolean): Color =
-    panelBorderColor(isDarkTheme)
-
-private fun dockhandSubtleAccentSurface(isDarkTheme: Boolean, accent: Color): Color =
-    accent.copy(alpha = if (isDarkTheme) 0.035f else 0.03f)
-        .compositeOver(if (isDarkTheme) Color(0xFF161B21) else Color(0xFFF8FBFD))
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -179,10 +173,6 @@ fun DockhandDashboardScreen(
     val accent = ServiceType.DOCKHAND.primaryColor
     val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
     val pageBrush = remember(isDarkTheme) { dockhandPageBackground(isDarkTheme, accent) }
-    val cardColor = remember(isDarkTheme) { dockhandCardColor(isDarkTheme) }
-    val raisedCardColor = remember(isDarkTheme) { dockhandRaisedCardColor(isDarkTheme) }
-    val selectedCardColor = remember(isDarkTheme) { dockhandSelectedCardColor(isDarkTheme, accent) }
-    val borderColor = remember(isDarkTheme) { dockhandBorderColor(isDarkTheme) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
     DisposableEffect(lifecycleOwner) {
@@ -210,7 +200,6 @@ fun DockhandDashboardScreen(
                     Text(
                         text = stringResource(R.string.service_dockhand),
                         style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -228,7 +217,7 @@ fun DockhandDashboardScreen(
                         Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.dockhand_settings_title))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -241,14 +230,7 @@ fun DockhandDashboardScreen(
         ) {
             when (val state = uiState) {
                 UiState.Loading, UiState.Idle -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(paddingValues),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(color = accent)
-                    }
+                    LoadingScreen(Modifier.padding(paddingValues))
                 }
 
                 is UiState.Error -> {
@@ -279,11 +261,6 @@ fun DockhandDashboardScreen(
                         selectedTab = selectedTab,
                         settings = settings,
                         filteredContainers = filteredContainers,
-                        cardColor = cardColor,
-                        raisedCardColor = raisedCardColor,
-                        selectedCardColor = selectedCardColor,
-                        subtleAccentCardColor = remember(isDarkTheme) { dockhandSubtleAccentSurface(isDarkTheme, accent) },
-                        borderColor = borderColor,
                         onSelectInstance = { instanceId ->
                             viewModel.setPreferredInstance(instanceId)
                             onNavigateToInstance(instanceId)
@@ -346,8 +323,6 @@ fun DockhandDashboardScreen(
                 ModalBottomSheet(onDismissRequest = { showSettings = false }) {
                     DockhandSettingsSheet(
                         settings = settings,
-                        cardColor = cardColor,
-                        borderColor = borderColor,
                         onUpdateSettings = viewModel::updateSettings
                     )
                 }
@@ -367,11 +342,6 @@ private fun DockhandDashboardContent(
     selectedTab: DockhandDashboardTab,
     settings: DockhandViewModel.DockhandSettingsUiState,
     filteredContainers: List<DockhandContainer>,
-    cardColor: Color,
-    raisedCardColor: Color,
-    selectedCardColor: Color,
-    subtleAccentCardColor: Color,
-    borderColor: Color,
     onSelectInstance: (String) -> Unit,
     onSelectEnvironment: (String?) -> Unit,
     onSelectFilter: (DockhandContainerFilter) -> Unit,
@@ -383,8 +353,8 @@ private fun DockhandDashboardContent(
 ) {
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (instances.isNotEmpty()) {
             item {
@@ -401,8 +371,6 @@ private fun DockhandDashboardContent(
             DockhandEnvironmentRow(
                 environments = data.environments,
                 selectedEnvironmentId = selectedEnvironmentId,
-                cardColor = cardColor,
-                borderColor = borderColor,
                 onSelectEnvironment = onSelectEnvironment
             )
         }
@@ -412,9 +380,6 @@ private fun DockhandDashboardContent(
                 data = data,
                 accent = accent,
                 selectedFilter = selectedFilter,
-                cardColor = cardColor,
-                selectedCardColor = selectedCardColor,
-                borderColor = borderColor,
                 onSelectFilter = {
                     onSelectFilter(it)
                     onSelectTab(DockhandDashboardTab.CONTAINERS)
@@ -429,11 +394,6 @@ private fun DockhandDashboardContent(
                 stacksCount = data.stacks.size,
                 activityCount = data.activity.size,
                 schedulesCount = data.schedules.size,
-                accent = accent,
-                cardColor = cardColor,
-                raisedCardColor = raisedCardColor,
-                borderColor = borderColor,
-                subtleAccentCardColor = subtleAccentCardColor,
                 onSelectTab = onSelectTab
             )
         }
@@ -443,9 +403,6 @@ private fun DockhandDashboardContent(
                 item {
                     DockhandResourcesCard(
                         data = data,
-                        cardColor = cardColor,
-                        raisedCardColor = raisedCardColor,
-                        borderColor = borderColor
                     )
                 }
 
@@ -455,13 +412,11 @@ private fun DockhandDashboardContent(
 
                 val previewContainers = filteredContainers.take(3)
                 if (previewContainers.isEmpty()) {
-                    item { PlaceholderCard(text = stringResource(R.string.dockhand_no_containers), cardColor = cardColor, borderColor = borderColor) }
+                    item { PlaceholderCard(text = stringResource(R.string.dockhand_no_containers)) }
                 } else {
                     items(previewContainers, key = { it.id }) { container ->
                         DockhandContainerCard(
                             container = container,
-                            cardColor = cardColor,
-                            defaultBorderColor = borderColor,
                             onClick = { onOpenContainer(container.id) }
                         )
                     }
@@ -473,13 +428,11 @@ private fun DockhandDashboardContent(
 
                 val previewStacks = data.stacks.take(3)
                 if (previewStacks.isEmpty()) {
-                    item { PlaceholderCard(text = stringResource(R.string.dockhand_no_stacks), cardColor = cardColor, borderColor = borderColor) }
+                    item { PlaceholderCard(text = stringResource(R.string.dockhand_no_stacks)) }
                 } else {
                     items(previewStacks, key = { it.id }) { stack ->
                         DockhandStackCard(
                             stack = stack,
-                            cardColor = cardColor,
-                            defaultBorderColor = borderColor,
                             onClick = { onOpenStack(stack.name) }
                         )
                     }
@@ -492,13 +445,11 @@ private fun DockhandDashboardContent(
                 }
 
                 if (filteredContainers.isEmpty()) {
-                    item { PlaceholderCard(text = stringResource(R.string.dockhand_no_containers), cardColor = cardColor, borderColor = borderColor) }
+                    item { PlaceholderCard(text = stringResource(R.string.dockhand_no_containers)) }
                 } else {
                     items(filteredContainers, key = { it.id }) { container ->
                         DockhandContainerCard(
                             container = container,
-                            cardColor = cardColor,
-                            defaultBorderColor = borderColor,
                             onClick = { onOpenContainer(container.id) }
                         )
                     }
@@ -511,13 +462,11 @@ private fun DockhandDashboardContent(
                 }
 
                 if (data.stacks.isEmpty()) {
-                    item { PlaceholderCard(text = stringResource(R.string.dockhand_no_stacks), cardColor = cardColor, borderColor = borderColor) }
+                    item { PlaceholderCard(text = stringResource(R.string.dockhand_no_stacks)) }
                 } else {
                     items(data.stacks, key = { it.id }) { stack ->
                         DockhandStackCard(
                             stack = stack,
-                            cardColor = cardColor,
-                            defaultBorderColor = borderColor,
                             onClick = { onOpenStack(stack.name) }
                         )
                     }
@@ -530,14 +479,12 @@ private fun DockhandDashboardContent(
                     SectionTitle(title = stringResource(R.string.dockhand_activity), trailing = data.activity.size.toString())
                 }
                 if (activityItems.isEmpty()) {
-                    item { PlaceholderCard(text = stringResource(R.string.no_data), cardColor = cardColor, borderColor = borderColor) }
+                    item { PlaceholderCard(text = stringResource(R.string.no_data)) }
                 } else {
                     items(activityItems, key = { it.id }) { item ->
                         DockhandActivityCard(
                             item = item,
                             showRaw = settings.showRawActivity,
-                            cardColor = cardColor,
-                            borderColor = borderColor
                         )
                     }
                 }
@@ -549,13 +496,11 @@ private fun DockhandDashboardContent(
                     SectionTitle(title = stringResource(R.string.dockhand_schedules), trailing = data.schedules.size.toString())
                 }
                 if (schedules.isEmpty()) {
-                    item { PlaceholderCard(text = stringResource(R.string.no_data), cardColor = cardColor, borderColor = borderColor) }
+                    item { PlaceholderCard(text = stringResource(R.string.no_data)) }
                 } else {
                     items(schedules, key = { it.id }) { item ->
                         DockhandScheduleCard(
                             item = item,
-                            cardColor = cardColor,
-                            borderColor = borderColor,
                             onClick = { onOpenSchedule(item.id) }
                         )
                     }
@@ -570,15 +515,12 @@ private fun DockhandOverviewSection(
     data: DockhandDashboardData,
     accent: Color,
     selectedFilter: DockhandContainerFilter,
-    cardColor: Color,
-    selectedCardColor: Color,
-    borderColor: Color,
     onSelectFilter: (DockhandContainerFilter) -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = cardColor,
-        border = BorderStroke(1.dp, borderColor),
+        shape = PanelShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = panelBorder(),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -596,12 +538,11 @@ private fun DockhandOverviewSection(
                 Text(
                     text = stringResource(R.string.home_summary_title),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f)
                 )
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DockhandStatCard(
                     modifier = Modifier.weight(1f),
                     title = stringResource(R.string.dockhand_summary_total),
@@ -609,9 +550,6 @@ private fun DockhandOverviewSection(
                     icon = Icons.Default.Widgets,
                     selected = selectedFilter == DockhandContainerFilter.ALL,
                     tint = accent,
-                    cardColor = cardColor,
-                    selectedCardColor = selectedCardColor,
-                    defaultBorderColor = borderColor,
                     onClick = { onSelectFilter(DockhandContainerFilter.ALL) }
                 )
                 DockhandStatCard(
@@ -620,25 +558,19 @@ private fun DockhandOverviewSection(
                     value = data.stats.runningContainers.toString(),
                     icon = Icons.Default.PlayArrow,
                     selected = selectedFilter == DockhandContainerFilter.RUNNING,
-                    tint = DockhandRunningColor,
-                    cardColor = cardColor,
-                    selectedCardColor = selectedCardColor,
-                    defaultBorderColor = borderColor,
+                    tint = StatusGreen,
                     onClick = { onSelectFilter(DockhandContainerFilter.RUNNING) }
                 )
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DockhandStatCard(
                     modifier = Modifier.weight(1f),
                     title = stringResource(R.string.dockhand_summary_stopped),
                     value = data.stats.stoppedContainers.toString(),
                     icon = Icons.Default.Stop,
                     selected = selectedFilter == DockhandContainerFilter.STOPPED,
-                    tint = DockhandWarningColor,
-                    cardColor = cardColor,
-                    selectedCardColor = selectedCardColor,
-                    defaultBorderColor = borderColor,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     onClick = { onSelectFilter(DockhandContainerFilter.STOPPED) }
                 )
                 DockhandStatCard(
@@ -648,9 +580,6 @@ private fun DockhandOverviewSection(
                     icon = Icons.Default.ErrorOutline,
                     selected = selectedFilter == DockhandContainerFilter.ISSUES,
                     tint = MaterialTheme.colorScheme.error,
-                    cardColor = cardColor,
-                    selectedCardColor = selectedCardColor,
-                    defaultBorderColor = borderColor,
                     onClick = { onSelectFilter(DockhandContainerFilter.ISSUES) }
                 )
             }
@@ -666,58 +595,11 @@ private fun DockhandStatCard(
     icon: ImageVector,
     selected: Boolean,
     tint: Color,
-    cardColor: Color,
-    selectedCardColor: Color,
-    defaultBorderColor: Color,
     onClick: () -> Unit
 ) {
-    Surface(
-        modifier = modifier
-            .heightIn(min = 88.dp)
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
-        color = if (selected) selectedCardColor else cardColor,
-        border = BorderStroke(1.dp, if (selected) tint.copy(alpha = 0.42f) else defaultBorderColor.copy(alpha = 0.88f))
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = tint.copy(alpha = 0.16f),
-                    modifier = Modifier.size(28.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
-                    }
-                }
-
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-        }
-    }
+    MetricTile(label = title, value = value, modifier = modifier, icon = icon, tint = tint, selected = selected, onClick = onClick)
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DockhandTabSelector(
     selectedTab: DockhandDashboardTab,
@@ -725,137 +607,22 @@ private fun DockhandTabSelector(
     stacksCount: Int,
     activityCount: Int,
     schedulesCount: Int,
-    accent: Color,
-    cardColor: Color,
-    raisedCardColor: Color,
-    borderColor: Color,
-    subtleAccentCardColor: Color,
     onSelectTab: (DockhandDashboardTab) -> Unit
 ) {
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        maxItemsInEachRow = 3,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        DockhandTabChip(
-            modifier = Modifier.weight(1f),
-            tab = DockhandDashboardTab.OVERVIEW,
-            selected = selectedTab == DockhandDashboardTab.OVERVIEW,
-            accent = accent,
-            cardColor = raisedCardColor,
-            selectedCardColor = subtleAccentCardColor,
-            borderColor = borderColor,
-            badge = null,
-            onClick = { onSelectTab(DockhandDashboardTab.OVERVIEW) }
-        )
-        DockhandTabChip(
-            modifier = Modifier.weight(1f),
-            tab = DockhandDashboardTab.CONTAINERS,
-            selected = selectedTab == DockhandDashboardTab.CONTAINERS,
-            accent = accent,
-            cardColor = raisedCardColor,
-            selectedCardColor = subtleAccentCardColor,
-            borderColor = borderColor,
-            badge = filteredContainersCount.toString(),
-            onClick = { onSelectTab(DockhandDashboardTab.CONTAINERS) }
-        )
-        DockhandTabChip(
-            modifier = Modifier.weight(1f),
-            tab = DockhandDashboardTab.STACKS,
-            selected = selectedTab == DockhandDashboardTab.STACKS,
-            accent = accent,
-            cardColor = raisedCardColor,
-            selectedCardColor = subtleAccentCardColor,
-            borderColor = borderColor,
-            badge = stacksCount.toString(),
-            onClick = { onSelectTab(DockhandDashboardTab.STACKS) }
-        )
-        DockhandTabChip(
-            modifier = Modifier.weight(1f),
-            tab = DockhandDashboardTab.ACTIVITY,
-            selected = selectedTab == DockhandDashboardTab.ACTIVITY,
-            accent = accent,
-            cardColor = raisedCardColor,
-            selectedCardColor = subtleAccentCardColor,
-            borderColor = borderColor,
-            badge = activityCount.toString(),
-            onClick = { onSelectTab(DockhandDashboardTab.ACTIVITY) }
-        )
-        DockhandTabChip(
-            modifier = Modifier.weight(1f),
-            tab = DockhandDashboardTab.SCHEDULES,
-            selected = selectedTab == DockhandDashboardTab.SCHEDULES,
-            accent = accent,
-            cardColor = raisedCardColor,
-            selectedCardColor = subtleAccentCardColor,
-            borderColor = borderColor,
-            badge = schedulesCount.toString(),
-            onClick = { onSelectTab(DockhandDashboardTab.SCHEDULES) }
-        )
-    }
-}
-
-@Composable
-private fun DockhandTabChip(
-    tab: DockhandDashboardTab,
-    selected: Boolean,
-    accent: Color,
-    cardColor: Color,
-    selectedCardColor: Color,
-    borderColor: Color,
-    badge: String? = null,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    val tint = when (tab) {
-        DockhandDashboardTab.OVERVIEW -> accent
-        DockhandDashboardTab.CONTAINERS -> DockhandRunningColor
-        DockhandDashboardTab.STACKS -> DockhandInfoColor
-        DockhandDashboardTab.ACTIVITY -> DockhandWarningColor
-        DockhandDashboardTab.SCHEDULES -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-
-    Surface(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = if (selected) selectedCardColor else cardColor,
-        border = BorderStroke(1.dp, if (selected) accent.copy(alpha = 0.28f) else borderColor.copy(alpha = 0.82f))
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 64.dp)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = tab.icon(),
-                    contentDescription = null,
-                    tint = if (selected) accent else tint,
-                    modifier = Modifier.size(16.dp)
-                )
-
-                Spacer(modifier = Modifier.weight(1f))
-
-                if (badge != null) {
-                    MiniPill(label = badge, tint = if (selected) accent else MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        items(DockhandDashboardTab.entries) { tab ->
+            val count = when (tab) {
+                DockhandDashboardTab.OVERVIEW -> null
+                DockhandDashboardTab.CONTAINERS -> filteredContainersCount
+                DockhandDashboardTab.STACKS -> stacksCount
+                DockhandDashboardTab.ACTIVITY -> activityCount
+                DockhandDashboardTab.SCHEDULES -> schedulesCount
             }
-
-            Text(
-                text = stringResource(tab.labelRes()),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = if (selected) accent else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+            FilterChip(
+                selected = tab == selectedTab,
+                onClick = { onSelectTab(tab) },
+                label = { Text(stringResource(tab.labelRes()) + if (count != null) " · $count" else "") },
+                leadingIcon = { Icon(tab.icon(), contentDescription = null, modifier = Modifier.size(16.dp)) }
             )
         }
     }
@@ -889,52 +656,41 @@ private enum class DockhandDashboardTab {
 private fun DockhandEnvironmentRow(
     environments: List<DockhandEnvironment>,
     selectedEnvironmentId: String?,
-    cardColor: Color,
-    borderColor: Color,
     onSelectEnvironment: (String?) -> Unit
 ) {
     if (environments.isEmpty()) return
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = cardColor,
-        border = BorderStroke(1.dp, borderColor)
+        shape = PanelShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = panelBorder()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(Spacing.l),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
                 text = stringResource(R.string.dockhand_environments),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.labelLarge
             )
 
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                AssistChip(
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = selectedEnvironmentId == null,
                     onClick = { onSelectEnvironment(null) },
-                    label = { Text(text = stringResource(R.string.all), maxLines = 1) },
-                    enabled = selectedEnvironmentId != null
+                    label = { Text(text = stringResource(R.string.all), maxLines = 1) }
                 )
 
                 environments.take(4).forEach { env ->
-                    AssistChip(
+                    FilterChip(
+                        selected = selectedEnvironmentId == env.id,
                         onClick = { onSelectEnvironment(env.id) },
-                        label = {
-                            Text(
-                                text = env.name,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        },
-                        leadingIcon = {
-                            if (env.isDefault) {
-                                Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
-                            }
-                        },
-                        enabled = selectedEnvironmentId != env.id
+                        label = { Text(text = env.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        leadingIcon = if (env.isDefault) {
+                            { Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                        } else null
                     )
                 }
             }
@@ -942,49 +698,41 @@ private fun DockhandEnvironmentRow(
     }
 }
 
+private fun containerTone(container: DockhandContainer): StatusTone = when {
+    container.isIssue -> StatusTone.Error
+    container.isRunning -> StatusTone.Ok
+    else -> StatusTone.Unknown
+}
+
 @Composable
 private fun DockhandContainerCard(
     container: DockhandContainer,
-    cardColor: Color,
-    defaultBorderColor: Color,
     onClick: () -> Unit
 ) {
-    val issueColor = MaterialTheme.colorScheme.error
-    val statusColor = when {
-        container.isIssue -> issueColor
-        container.isRunning -> DockhandRunningColor
-        else -> DockhandWarningColor
-    }
-    val cardBorderColor = if (container.isIssue) {
-        statusColor.copy(alpha = 0.35f)
-    } else {
-        defaultBorderColor
-    }
-    val healthColor = when {
+    val healthTone = when {
         container.health.isNullOrBlank() -> null
-        container.health.contains("unhealthy", true) || container.health.contains("fail", true) -> issueColor
-        container.health.contains("start", true) -> DockhandWarningColor
-        container.health.contains("healthy", true) -> DockhandRunningColor
-        else -> MaterialTheme.colorScheme.tertiary
+        container.health.contains("unhealthy", true) || container.health.contains("fail", true) -> StatusTone.Error
+        container.health.contains("start", true) -> StatusTone.Warning
+        container.health.contains("healthy", true) -> StatusTone.Ok
+        else -> StatusTone.Unknown
     }
 
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = cardColor,
-        border = BorderStroke(1.dp, cardBorderColor),
+        shape = PanelShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = panelBorder(),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(Spacing.l),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = container.name,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -1005,9 +753,9 @@ private fun DockhandContainerCard(
             )
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                MiniPill(label = container.state, tint = statusColor)
-                if (!container.health.isNullOrBlank() && healthColor != null) {
-                    MiniPill(label = container.health, tint = healthColor)
+                StatusMark(containerTone(container), container.state)
+                if (!container.health.isNullOrBlank() && healthTone != null) {
+                    StatusMark(healthTone, container.health)
                 }
                 Spacer(modifier = Modifier.weight(1f))
                 Text(
@@ -1025,43 +773,27 @@ private fun DockhandContainerCard(
 @Composable
 private fun DockhandStackCard(
     stack: DockhandStack,
-    cardColor: Color,
-    defaultBorderColor: Color,
     onClick: () -> Unit
 ) {
     val running = stack.status.lowercase().contains("running") || stack.status.lowercase().contains("up")
-    val tint = if (running) DockhandRunningColor else DockhandWarningColor
-    val borderColor = if (running) {
-        defaultBorderColor
-    } else {
-        tint.copy(alpha = 0.34f)
-    }
 
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = cardColor,
-        border = BorderStroke(1.dp, borderColor),
+        shape = PanelShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = panelBorder(),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
     ) {
         Row(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(Spacing.l),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Surface(
-                shape = CircleShape,
-                color = tint.copy(alpha = 0.15f),
-                modifier = Modifier.size(28.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.Layers, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
-                }
-            }
+            IconTile(Icons.Default.Layers, tint = ServiceType.DOCKHAND.primaryColor)
 
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = stack.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(text = stack.name, style = MaterialTheme.typography.titleSmall, maxLines = 1)
                 Text(
                     text = stack.source?.takeIf { it.isNotBlank() } ?: stack.status,
                     style = MaterialTheme.typography.bodySmall,
@@ -1071,11 +803,10 @@ private fun DockhandStackCard(
                 )
             }
 
-            MiniPill(label = stack.status, tint = tint)
+            StatusMark(if (running) StatusTone.Ok else StatusTone.Unknown, stack.status)
             Text(
                 text = stack.services.toString(),
                 style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1084,94 +815,17 @@ private fun DockhandStackCard(
 }
 
 @Composable
-private fun DockhandResourcesCard(
-    data: DockhandDashboardData,
-    cardColor: Color,
-    raisedCardColor: Color,
-    borderColor: Color
-) {
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = cardColor,
-        border = BorderStroke(1.dp, borderColor)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            SectionTitle(title = stringResource(R.string.dockhand_resources), trailing = null)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ResourceTile(
-                    label = stringResource(R.string.dockhand_images),
-                    value = data.stats.images,
-                    tint = ServiceType.DOCKHAND.primaryColor,
-                    raisedCardColor = raisedCardColor,
-                    borderColor = borderColor,
-                    modifier = Modifier.weight(1f)
-                )
-                ResourceTile(
-                    label = stringResource(R.string.dockhand_volumes),
-                    value = data.stats.volumes,
-                    tint = MaterialTheme.colorScheme.tertiary,
-                    raisedCardColor = raisedCardColor,
-                    borderColor = borderColor,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ResourceTile(
-                    label = stringResource(R.string.dockhand_networks),
-                    value = data.stats.networks,
-                    tint = DockhandRunningColor,
-                    raisedCardColor = raisedCardColor,
-                    borderColor = borderColor,
-                    modifier = Modifier.weight(1f)
-                )
-                ResourceTile(
-                    label = stringResource(R.string.dockhand_stacks),
-                    value = data.stats.stacks,
-                    tint = DockhandWarningColor,
-                    raisedCardColor = raisedCardColor,
-                    borderColor = borderColor,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ResourceTile(
-    label: String,
-    value: Int,
-    tint: Color,
-    raisedCardColor: Color,
-    borderColor: Color,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
-        color = raisedCardColor,
-        border = BorderStroke(1.dp, borderColor.copy(alpha = 0.88f))
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 72.dp)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text(text = label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(
-                text = value.toString(),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = tint
-            )
-        }
+private fun DockhandResourcesCard(data: DockhandDashboardData) {
+    HomelabPanel(title = stringResource(R.string.dockhand_resources)) {
+        MetricGrid(
+            metrics = listOf(
+                stringResource(R.string.dockhand_images) to data.stats.images.toString(),
+                stringResource(R.string.dockhand_volumes) to data.stats.volumes.toString(),
+                stringResource(R.string.dockhand_networks) to data.stats.networks.toString(),
+                stringResource(R.string.dockhand_stacks) to data.stats.stacks.toString()
+            ),
+            columns = 2
+        )
     }
 }
 
@@ -1179,13 +833,12 @@ private fun ResourceTile(
 private fun DockhandActivityCard(
     item: com.homelab.app.data.repository.DockhandActivityItem,
     showRaw: Boolean,
-    cardColor: Color,
-    borderColor: Color
 ) {
-    val tint = when {
-        item.status.contains("fail", true) || item.status.contains("error", true) || item.status.contains("die", true) || item.status.contains("kill", true) -> MaterialTheme.colorScheme.error
-        item.status.contains("stop", true) || item.status.contains("created", true) || item.status.contains("pending", true) -> DockhandWarningColor
-        else -> DockhandRunningColor
+    val tone = when {
+        item.status.contains("fail", true) || item.status.contains("error", true) || item.status.contains("die", true) || item.status.contains("kill", true) -> StatusTone.Error
+        item.status.contains("pending", true) -> StatusTone.Warning
+        item.status.contains("stop", true) || item.status.contains("created", true) -> StatusTone.Unknown
+        else -> StatusTone.Ok
     }
     val categoryLabel = when {
         "${item.action} ${item.target}".contains("schedule", true) ||
@@ -1196,36 +849,25 @@ private fun DockhandActivityCard(
         else -> stringResource(R.string.dockhand_containers)
     }
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = cardColor,
-        border = BorderStroke(1.dp, borderColor.copy(alpha = 0.84f))
+        shape = PanelShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = panelBorder()
     ) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Surface(
-                    shape = CircleShape,
-                    color = tint.copy(alpha = 0.14f),
-                    modifier = Modifier.size(28.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = when {
-                                item.status.contains("fail", true) || item.status.contains("error", true) -> Icons.Default.ErrorOutline
-                                item.action.contains("start", true) -> Icons.Default.PlayArrow
-                                else -> Icons.Default.CheckCircle
-                            },
-                            contentDescription = null,
-                            tint = tint,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
+        Column(modifier = Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                IconTile(
+                    when {
+                        item.status.contains("fail", true) || item.status.contains("error", true) -> Icons.Default.ErrorOutline
+                        item.action.contains("start", true) -> Icons.Default.PlayArrow
+                        else -> Icons.Default.CheckCircle
+                    },
+                    tint = tone.color
+                )
 
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         text = activityTitle(item, showRaw),
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1238,14 +880,11 @@ private fun DockhandActivityCard(
                     )
                 }
 
-                MiniPill(
-                    label = formatActivityText(item.status, showRaw),
-                    tint = tint
-                )
+                StatusMark(tone, formatActivityText(item.status, showRaw))
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                MiniPill(label = categoryLabel, tint = ServiceType.DOCKHAND.primaryColor)
+                Tag(categoryLabel)
                 formatDockhandDate(item.createdAt)?.let { timestamp ->
                     Text(
                         text = timestamp,
@@ -1261,24 +900,22 @@ private fun DockhandActivityCard(
 @Composable
 private fun DockhandScheduleCard(
     item: com.homelab.app.data.repository.DockhandScheduleItem,
-    cardColor: Color,
-    borderColor: Color,
     onClick: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = cardColor,
-        border = BorderStroke(1.dp, borderColor.copy(alpha = 0.84f)),
+        shape = PanelShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = panelBorder(),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
     ) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(modifier = Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text = item.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                MiniPill(
-                    label = if (item.enabled) stringResource(R.string.home_status_online) else stringResource(R.string.dockhand_schedule_disabled),
-                    tint = if (item.enabled) DockhandRunningColor else DockhandWarningColor
+                Text(text = item.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                StatusMark(
+                    if (item.enabled) StatusTone.Ok else StatusTone.Unknown,
+                    if (item.enabled) stringResource(R.string.home_status_online) else stringResource(R.string.dockhand_schedule_disabled)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1304,34 +941,34 @@ private fun DockhandScheduleCard(
 @Composable
 private fun DockhandSettingsSheet(
     settings: DockhandViewModel.DockhandSettingsUiState,
-    cardColor: Color,
-    borderColor: Color,
     onUpdateSettings: (update: (DockhandViewModel.DockhandSettingsUiState) -> DockhandViewModel.DockhandSettingsUiState) -> Unit
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
             text = stringResource(R.string.dockhand_settings_title),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold
+            style = MaterialTheme.typography.titleLarge
         )
 
         Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = cardColor,
-            border = BorderStroke(1.dp, borderColor)
+            shape = PanelShape,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = panelBorder()
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(Spacing.l),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(stringResource(R.string.dockhand_settings_refresh_section), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                Text(
+                    stringResource(R.string.dockhand_settings_refresh_section),
+                    style = MaterialTheme.typography.labelLarge
+                )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         stringResource(R.string.dockhand_settings_auto_refresh),
@@ -1354,8 +991,7 @@ private fun DockhandSettingsSheet(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     listOf(15, 30, 45, 60, 120).forEach { seconds ->
                         FilterChip(
@@ -1374,17 +1010,20 @@ private fun DockhandSettingsSheet(
         }
 
         Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = cardColor,
-            border = BorderStroke(1.dp, borderColor)
+            shape = PanelShape,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = panelBorder()
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(Spacing.l),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(stringResource(R.string.dockhand_settings_data_section), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                Text(
+                    stringResource(R.string.dockhand_settings_data_section),
+                    style = MaterialTheme.typography.labelLarge
+                )
 
                 Text(
                     text = stringResource(R.string.dockhand_settings_activity_limit),
@@ -1392,8 +1031,7 @@ private fun DockhandSettingsSheet(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     listOf(10, 20, 50, 100).forEach { limit ->
                         FilterChip(
@@ -1555,12 +1193,12 @@ private fun DockhandContainerDetailSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(20.dp),
+                    .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(text = state.message, style = MaterialTheme.typography.bodyMedium)
-                Button(onClick = { state.retryAction?.invoke() ?: onRefresh() }) {
+                Button(onClick = { state.retryAction?.invoke() ?: onRefresh() }, shape = FieldShape) {
                     Text(stringResource(R.string.retry))
                 }
             }
@@ -1569,12 +1207,12 @@ private fun DockhandContainerDetailSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(20.dp),
+                    .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(text = stringResource(R.string.error_server_unreachable))
-                Button(onClick = onRefresh) { Text(stringResource(R.string.retry)) }
+                Button(onClick = onRefresh, shape = FieldShape) { Text(stringResource(R.string.retry)) }
             }
         }
         is UiState.Success -> {
@@ -1616,11 +1254,11 @@ private fun DockhandContainerDetailSheet(
                     .fillMaxWidth()
                     .heightIn(max = 740.dp)
                     .verticalScroll(contentScroll)
-                    .padding(horizontal = 18.dp, vertical = 10.dp),
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(detail.container.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(detail.container.name, style = MaterialTheme.typography.titleLarge)
                     Text(
                         compactDockhandHeadlineValue(detail.container.image),
                         style = MaterialTheme.typography.bodySmall,
@@ -1647,13 +1285,10 @@ private fun DockhandContainerDetailSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    MiniPill(
-                        label = detail.container.state,
-                        tint = if (detail.container.isIssue) MaterialTheme.colorScheme.error else DockhandRunningColor
-                    )
-                    MiniPill(label = detail.container.status, tint = DockhandWarningColor)
+                    StatusBadge(containerTone(detail.container), detail.container.state)
+                    Tag(detail.container.status)
                     if (!detail.container.health.isNullOrBlank()) {
-                        MiniPill(label = detail.container.health, tint = DockhandRunningColor)
+                        Tag(detail.container.health)
                     }
                 }
 
@@ -1662,7 +1297,7 @@ private fun DockhandContainerDetailSheet(
 
                 if (secondaryRows.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedButton(onClick = { showAdvancedDetails = !showAdvancedDetails }) {
+                    OutlinedButton(onClick = { showAdvancedDetails = !showAdvancedDetails }, shape = FieldShape) {
                         Text(
                             if (showAdvancedDetails) {
                                 stringResource(R.string.dockhand_hide_extra_details)
@@ -1706,7 +1341,7 @@ private fun DockhandContainerDetailSheet(
 
                 if (logLines.size > 18) {
                     Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedButton(onClick = { showFullLogs = !showFullLogs }) {
+                    OutlinedButton(onClick = { showFullLogs = !showFullLogs }, shape = FieldShape) {
                         Text(
                             if (showFullLogs) {
                                 stringResource(R.string.dockhand_show_less_logs)
@@ -1766,10 +1401,10 @@ private fun DockhandStackDetailSheet(
             .fillMaxWidth()
             .heightIn(max = 760.dp)
             .verticalScroll(contentScroll)
-            .padding(horizontal = 18.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(text = stack.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(text = stack.name, style = MaterialTheme.typography.titleLarge)
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = compactDockhandHeadlineValue(stack.source?.takeIf { it.isNotBlank() } ?: stack.status),
@@ -1828,17 +1463,17 @@ private fun DockhandStackDetailSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    MiniPill(label = detailState.data.stack.status, tint = if (detailState.data.stack.status.contains("run", true) || detailState.data.stack.status.contains("up", true)) DockhandRunningColor else DockhandWarningColor)
-                    MiniPill(
-                        label = "${detailState.data.stack.services} ${stringResource(R.string.dockhand_containers)}",
-                        tint = ServiceType.DOCKHAND.primaryColor
+                    StatusBadge(
+                        if (detailState.data.stack.status.contains("run", true) || detailState.data.stack.status.contains("up", true)) StatusTone.Ok else StatusTone.Unknown,
+                        detailState.data.stack.status
                     )
+                    Tag("${detailState.data.stack.services} ${stringResource(R.string.dockhand_containers)}")
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 DockhandDetailGrid(rows = primaryRows)
                 if (secondaryRows.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedButton(onClick = { showAdvancedDetails = !showAdvancedDetails }) {
+                    OutlinedButton(onClick = { showAdvancedDetails = !showAdvancedDetails }, shape = FieldShape) {
                         Text(
                             if (showAdvancedDetails) {
                                 stringResource(R.string.dockhand_hide_extra_details)
@@ -1861,16 +1496,11 @@ private fun DockhandStackDetailSheet(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     stackContainers.forEach { container ->
-                        val tint = when {
-                            container.isIssue -> MaterialTheme.colorScheme.error
-                            container.isRunning -> DockhandRunningColor
-                            else -> DockhandWarningColor
-                        }
                         Surface(
                             onClick = { onOpenContainer(container.id) },
-                            shape = RoundedCornerShape(12.dp),
+                            shape = PanelShape,
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            border = BorderStroke(1.dp, tint.copy(alpha = if (container.isIssue) 0.35f else 0.2f))
+                            border = panelBorder()
                         ) {
                             Row(
                                 modifier = Modifier
@@ -1882,7 +1512,6 @@ private fun DockhandStackDetailSheet(
                                     Text(
                                         text = container.name,
                                         style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -1894,7 +1523,7 @@ private fun DockhandStackDetailSheet(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
-                                MiniPill(label = container.state, tint = tint)
+                                StatusMark(containerTone(container), container.state)
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Icon(
                                     Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -1916,7 +1545,8 @@ private fun DockhandStackDetailSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 180.dp),
-                        maxLines = 18
+                        maxLines = 18,
+                        shape = FieldShape
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1926,7 +1556,8 @@ private fun DockhandStackDetailSheet(
                                 composeDraft = detailState.data.compose
                             },
                             enabled = !isSavingCompose,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            shape = FieldShape
                         ) {
                             Text(stringResource(R.string.cancel))
                         }
@@ -1936,18 +1567,23 @@ private fun DockhandStackDetailSheet(
                                 isEditingCompose = false
                             },
                             enabled = !isSavingCompose && composeDraft.isNotBlank(),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            shape = FieldShape
                         ) {
                             Text(stringResource(R.string.save))
                         }
                     }
                 } else {
                     Spacer(modifier = Modifier.height(8.dp))
-                    Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    Surface(
+                        shape = PanelShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = panelBorder()
+                    ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(12.dp),
+                                .padding(Spacing.l),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             if (detailState.data.compose.isNotBlank()) {
@@ -1956,7 +1592,7 @@ private fun DockhandStackDetailSheet(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    MiniPill(label = "YAML", tint = ServiceType.DOCKHAND.primaryColor)
+                                    Tag("YAML")
                                     OutlinedButton(
                                         onClick = {
                                             clipboardScope.launch {
@@ -1970,7 +1606,8 @@ private fun DockhandStackDetailSheet(
                                                 )
                                             }
                                             Toast.makeText(context, context.getString(R.string.copy), Toast.LENGTH_SHORT).show()
-                                        }
+                                        },
+                                        shape = FieldShape
                                     ) {
                                         Text(stringResource(R.string.copy))
                                     }
@@ -1996,7 +1633,7 @@ private fun DockhandStackDetailSheet(
                     }
                     if (canEditCompose) {
                         Spacer(modifier = Modifier.height(8.dp))
-                        OutlinedButton(onClick = { isEditingCompose = true }, enabled = !isSavingCompose) {
+                        OutlinedButton(onClick = { isEditingCompose = true }, enabled = !isSavingCompose, shape = FieldShape) {
                             Text(stringResource(R.string.edit))
                         }
                     }
@@ -2040,11 +1677,11 @@ private fun DockhandScheduleDetailSheet(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(max = 560.dp),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Text(text = schedule.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            SectionHeader(schedule.name)
         }
         if (!schedule.schedule.isNullOrBlank()) {
             item {
@@ -2056,33 +1693,27 @@ private fun DockhandScheduleDetailSheet(
             }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MiniPill(
-                    label = if (schedule.enabled) stringResource(R.string.home_status_online) else stringResource(R.string.dockhand_schedule_disabled),
-                    tint = if (schedule.enabled) DockhandRunningColor else DockhandWarningColor
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatusMark(
+                    if (schedule.enabled) StatusTone.Ok else StatusTone.Unknown,
+                    if (schedule.enabled) stringResource(R.string.home_status_online) else stringResource(R.string.dockhand_schedule_disabled)
                 )
                 if (!schedule.nextRun.isNullOrBlank()) {
-                    MiniPill(
-                        label = stringResource(
+                    Tag(stringResource(
                             R.string.dockhand_label_next_at,
                             formatDockhandDate(schedule.nextRun) ?: schedule.nextRun
-                        ),
-                        tint = ServiceType.DOCKHAND.primaryColor
-                    )
+                        ))
                 }
                 if (!schedule.lastRun.isNullOrBlank()) {
-                    MiniPill(
-                        label = stringResource(
+                    Tag(stringResource(
                             R.string.dockhand_label_last_at,
                             formatDockhandDate(schedule.lastRun) ?: schedule.lastRun
-                        ),
-                        tint = DockhandWarningColor
-                    )
+                        ))
                 }
             }
         }
         item {
-            OutlinedButton(onClick = onRefresh) {
+            OutlinedButton(onClick = onRefresh, shape = FieldShape) {
                 Icon(Icons.Default.Refresh, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(stringResource(R.string.refresh))
@@ -2124,24 +1755,7 @@ private fun DockhandScheduleDetailSheet(
                 }
 
                 item { SectionTitle(title = stringResource(R.string.dockhand_details), trailing = detailRows.size.toString()) }
-                items(detailRows, key = { it.first }) { (key, value) ->
-                    Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                        Row(modifier = Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.Top) {
-                            Text(
-                                text = key,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.weight(0.35f)
-                            )
-                            Text(
-                                text = value,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(0.65f)
-                            )
-                        }
-                    }
-                }
+                item { DockhandDetailGrid(rows = detailRows) }
             }
         }
 
@@ -2151,8 +1765,6 @@ private fun DockhandScheduleDetailSheet(
                 DockhandActivityCard(
                     item = item,
                     showRaw = false,
-                    cardColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    borderColor = ServiceType.DOCKHAND.primaryColor.copy(alpha = 0.16f)
                 )
             }
         }
@@ -2180,17 +1792,15 @@ private fun DockhandActionButtons(
             DockhandActionButton(
                 label = stringResource(R.string.dockhand_action_start),
                 icon = Icons.Default.PlayArrow,
-                tint = DockhandRunningColor,
+                tint = StatusGreen,
                 enabled = !isBusy,
                 onClick = onStart,
                 modifier = Modifier.weight(1f)
             )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             DockhandActionButton(
                 label = stringResource(R.string.dockhand_action_restart),
                 icon = Icons.Default.Refresh,
-                tint = DockhandInfoColor,
+                tint = ServiceType.DOCKHAND.primaryColor,
                 enabled = !isBusy,
                 onClick = onRestart,
                 modifier = Modifier.weight(1f)
@@ -2198,7 +1808,7 @@ private fun DockhandActionButtons(
             DockhandActionButton(
                 label = stringResource(R.string.dockhand_action_stop),
                 icon = Icons.Default.Stop,
-                tint = DockhandWarningColor,
+                tint = StatusRed,
                 enabled = !isBusy,
                 onClick = onStop,
                 modifier = Modifier.weight(1f)
@@ -2216,65 +1826,14 @@ private fun DockhandActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    OutlinedButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier.heightIn(min = 52.dp),
-        border = BorderStroke(1.dp, tint.copy(alpha = 0.34f))
-    ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = tint)
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = label,
-            maxLines = 2,
-            textAlign = TextAlign.Center,
-            color = tint
-        )
-    }
-}
-
-@Composable
-private fun DockhandDetailValueCard(label: String, value: String) {
-    Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            SelectionContainer {
-                Text(
-                    text = value,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-        }
-    }
+    ActionTile(icon = icon, label = label, onClick = onClick, modifier = modifier, tint = tint, enabled = enabled)
 }
 
 @Composable
 private fun DockhandDetailGrid(rows: List<Pair<String, String>>) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        rows.chunked(2).forEach { chunk ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                chunk.forEach { (label, value) ->
-                    Box(modifier = Modifier.weight(1f)) {
-                        DockhandDetailValueCard(label = label, value = value)
-                    }
-                }
-                if (chunk.size == 1) {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
-            }
+    HomelabPanel {
+        SelectionContainer {
+            PanelRows(rows) { (label, value) -> KeyValueRow(label, value, Modifier.padding(vertical = Spacing.xs)) }
         }
     }
 }
@@ -2287,11 +1846,15 @@ private fun DockhandLogViewer(
     onCopy: () -> Unit
 ) {
     val logScroll = rememberScrollState()
-    Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(
+        shape = PanelShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = panelBorder()
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(Spacing.l),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (logs.isNotBlank()) {
@@ -2300,8 +1863,8 @@ private fun DockhandLogViewer(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    MiniPill(label = lineCount.toString(), tint = ServiceType.DOCKHAND.primaryColor)
-                    OutlinedButton(onClick = onCopy) {
+                    Tag(lineCount.toString())
+                    OutlinedButton(onClick = onCopy, shape = FieldShape) {
                         Text(stringResource(R.string.copy))
                     }
                 }
@@ -2325,58 +1888,9 @@ private fun DockhandLogViewer(
 }
 
 @Composable
-private fun MiniPill(label: String, tint: Color) {
-    Surface(
-        shape = RoundedCornerShape(999.dp),
-        color = tint.copy(alpha = 0.13f)
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = tint,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
+private fun SectionTitle(title: String, trailing: String?) = SectionHeader(title, count = trailing)
 
 @Composable
-private fun SectionTitle(title: String, trailing: String?) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.weight(1f)
-        )
-        if (trailing != null) {
-            Text(
-                text = trailing,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-private fun PlaceholderCard(text: String, cardColor: Color, borderColor: Color) {
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = cardColor,
-        border = BorderStroke(1.dp, borderColor.copy(alpha = 0.84f))
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(Icons.Default.NetworkCheck, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(text = text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
+private fun PlaceholderCard(text: String) {
+    HomelabPanel { PanelNote(text) }
 }

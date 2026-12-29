@@ -1,24 +1,20 @@
 package com.homelab.app.ui.komodo
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -33,19 +29,15 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Widgets
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -61,10 +53,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -80,18 +70,39 @@ import com.homelab.app.data.repository.KomodoStackService
 import com.homelab.app.domain.model.ServiceInstance
 import com.homelab.app.ui.common.ErrorScreen
 import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.common.StateMessage
+import com.homelab.app.ui.components.ActionTile
+import com.homelab.app.ui.components.HomelabPanel
+import com.homelab.app.ui.components.IconTile
 import com.homelab.app.ui.components.Meter
-import com.homelab.app.ui.components.ServiceIcon
+import com.homelab.app.ui.components.MetricGrid
+import com.homelab.app.ui.components.PanelCard
+import com.homelab.app.ui.components.PanelRow
+import com.homelab.app.ui.components.SectionHeader
 import com.homelab.app.ui.components.ServiceInstancePicker
+import com.homelab.app.ui.components.StatusBadge
+import com.homelab.app.ui.components.StatusMark
+import com.homelab.app.ui.components.Tag
+import com.homelab.app.ui.components.TileCard
+import com.homelab.app.ui.components.panelBorder
+import com.homelab.app.ui.theme.ChipShape
+import com.homelab.app.ui.theme.FieldShape
+import com.homelab.app.ui.theme.PanelShape
+import com.homelab.app.ui.theme.Spacing
 import com.homelab.app.ui.theme.StatusGreen
 import com.homelab.app.ui.theme.StatusOrange
 import com.homelab.app.ui.theme.StatusRed
+import com.homelab.app.ui.theme.StatusTone
+import com.homelab.app.ui.theme.TileShape
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.ui.theme.servicePageBrush
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.shape.CircleShape
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -130,7 +141,6 @@ fun KomodoDashboardScreen(
                     Text(
                         text = stringResource(R.string.service_komodo),
                         style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -234,7 +244,7 @@ private fun KomodoContent(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(20.dp),
+        contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -255,7 +265,7 @@ private fun KomodoContent(
                     value = data.servers.total.toString(),
                     detail = statusDetail(data.servers),
                     icon = Icons.Default.Dns,
-                    color = StatusGreen
+                    color = ServiceType.KOMODO.primaryColor
                 ),
                 right = MetricSpec(
                     label = stringResource(R.string.komodo_deployments),
@@ -274,7 +284,7 @@ private fun KomodoContent(
                     value = data.stacks.total.toString(),
                     detail = statusDetail(data.stacks),
                     icon = Icons.Default.Inventory2,
-                    color = StatusOrange,
+                    color = ServiceType.KOMODO.primaryColor,
                     onClick = onStacksClicked
                 ),
                 right = MetricSpec(
@@ -282,7 +292,7 @@ private fun KomodoContent(
                     value = "${data.containers.running}/${data.containers.total}",
                     detail = stringResource(R.string.komodo_running),
                     icon = Icons.Default.Widgets,
-                    color = StatusGreen
+                    color = ServiceType.KOMODO.primaryColor
                 )
             )
         }
@@ -293,90 +303,15 @@ private fun KomodoContent(
 
 @Composable
 private fun KomodoHero(data: KomodoDashboardData) {
-    val accent = ServiceType.KOMODO.primaryColor
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = accent.copy(alpha = 0.10f).compositeOver(MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.22f)),
-        tonalElevation = 0.dp
-    ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                ServiceIcon(type = ServiceType.KOMODO, size = 58.dp, iconSize = 38.dp, cornerRadius = 16.dp)
-                Spacer(modifier = Modifier.width(14.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.service_komodo),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = stringResource(R.string.service_komodo_desc),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                KomodoMiniStat(
-                    label = stringResource(R.string.komodo_version),
-                    value = data.version?.removePrefix("v") ?: "-",
-                    modifier = Modifier.weight(1f)
-                )
-                KomodoMiniStat(
-                    label = stringResource(R.string.komodo_healthy),
-                    value = (data.servers.healthy + data.deployments.healthy + data.stacks.healthy).toString(),
-                    modifier = Modifier.weight(1f)
-                )
-                KomodoMiniStat(
-                    label = stringResource(R.string.komodo_unhealthy),
-                    value = (data.servers.unhealthy + data.deployments.unhealthy + data.stacks.unhealthy).toString(),
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun KomodoMiniStat(label: String, value: String, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier.heightIn(min = 72.dp),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
+    MetricGrid(
+        listOf(
+            stringResource(R.string.komodo_version) to (data.version?.removePrefix("v") ?: "—"),
+            stringResource(R.string.komodo_healthy) to
+                (data.servers.healthy + data.deployments.healthy + data.stacks.healthy).toString(),
+            stringResource(R.string.komodo_unhealthy) to
+                (data.servers.unhealthy + data.deployments.unhealthy + data.stacks.unhealthy).toString()
+        )
+    )
 }
 
 @Composable
@@ -389,49 +324,32 @@ private fun KomodoMetricRow(left: MetricSpec, right: MetricSpec) {
 
 @Composable
 private fun KomodoMetricCard(spec: MetricSpec, modifier: Modifier = Modifier) {
-    val cardModifier = if (spec.onClick != null) {
-        modifier.heightIn(min = 136.dp).clickable(onClick = spec.onClick)
-    } else {
-        modifier.heightIn(min = 136.dp)
-    }
-    Surface(
-        modifier = cardModifier,
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = spec.color.copy(alpha = 0.14f)
-                ) {
-                    Icon(
-                        imageVector = spec.icon,
-                        contentDescription = null,
-                        tint = spec.color,
-                        modifier = Modifier.padding(9.dp).size(20.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(10.dp))
+    PanelCard(modifier = modifier.heightIn(min = 136.dp), onClick = spec.onClick) {
+        Column(modifier = Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                Icon(spec.icon, contentDescription = null, tint = spec.color, modifier = Modifier.size(20.dp))
                 Text(
                     text = spec.label,
                     style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
+                if (spec.onClick != null) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = stringResource(R.string.komodo_open_stacks),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
             }
             Text(
                 text = spec.value,
                 style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = Spacing.s)
             )
             Text(
                 text = spec.detail,
@@ -440,67 +358,30 @@ private fun KomodoMetricCard(spec: MetricSpec, modifier: Modifier = Modifier) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            if (spec.onClick != null) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = stringResource(R.string.komodo_open_stacks),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = spec.color,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = null,
-                        tint = spec.color,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            }
         }
     }
 }
 
 @Composable
 private fun KomodoContainerStatesCard(summary: KomodoContainerSummary) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+    HomelabPanel(
+        title = stringResource(R.string.komodo_container_states),
+        icon = Icons.Default.Widgets,
+        accent = ServiceType.KOMODO.primaryColor,
+        contentSpacing = Spacing.m
     ) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Widgets, contentDescription = null, tint = ServiceType.KOMODO.primaryColor)
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = stringResource(R.string.komodo_container_states),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            StateBar(stringResource(R.string.komodo_running), summary.running, summary.total, StatusGreen)
-            StateBar(stringResource(R.string.komodo_stopped), summary.stopped + summary.exited, summary.total, StatusRed)
-            StateBar(stringResource(R.string.komodo_paused), summary.paused, summary.total, StatusOrange)
-            StateBar(stringResource(R.string.komodo_unhealthy), summary.unhealthy + summary.restarting, summary.total, StatusRed)
-            StateBar(stringResource(R.string.komodo_unknown), summary.unknown, summary.total, MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        StateBar(stringResource(R.string.komodo_running), summary.running, summary.total, StatusGreen)
+        StateBar(stringResource(R.string.komodo_stopped), summary.stopped + summary.exited, summary.total, MaterialTheme.colorScheme.onSurfaceVariant)
+        StateBar(stringResource(R.string.komodo_paused), summary.paused, summary.total, StatusOrange)
+        StateBar(stringResource(R.string.komodo_unhealthy), summary.unhealthy + summary.restarting, summary.total, StatusRed)
+        StateBar(stringResource(R.string.komodo_unknown), summary.unknown, summary.total, MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
 private fun StateBar(label: String, value: Int, total: Int, color: Color) {
     val progress = if (total > 0) (value.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = label,
@@ -512,9 +393,7 @@ private fun StateBar(label: String, value: Int, total: Int, color: Color) {
             )
             Text(
                 text = value.toString(),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = MaterialTheme.typography.labelLarge
             )
         }
         Meter(progress, fill = color, height = 6.dp)
@@ -536,8 +415,8 @@ private fun KomodoStacksSheet(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 360.dp, max = 720.dp)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         when (detailState) {
             is UiState.Success -> {
@@ -601,7 +480,6 @@ private fun KomodoStackSheetTitle(onRefreshList: () -> Unit, onDismiss: () -> Un
             Text(
                 text = stringResource(R.string.komodo_stack_management),
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -626,17 +504,15 @@ private fun KomodoStackSheetTitle(onRefreshList: () -> Unit, onDismiss: () -> Un
 @Composable
 private fun KomodoStackList(stacks: List<KomodoStackItem>, onStackSelected: (KomodoStackItem) -> Unit) {
     if (stacks.isEmpty()) {
-        Box(modifier = Modifier.fillMaxWidth().height(220.dp), contentAlignment = Alignment.Center) {
-            Text(
-                text = stringResource(R.string.komodo_no_stacks),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        StateMessage(
+            icon = Icons.Default.Inventory2,
+            title = stringResource(R.string.komodo_no_stacks),
+            modifier = Modifier.height(220.dp)
+        )
         return
     }
     LazyColumn(
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(bottom = 24.dp)
     ) {
         items(stacks, key = { it.id }) { stack ->
@@ -647,40 +523,15 @@ private fun KomodoStackList(stacks: List<KomodoStackItem>, onStackSelected: (Kom
 
 @Composable
 private fun KomodoStackRow(stack: KomodoStackItem, onClick: () -> Unit) {
-    val statusColor = komodoStatusColor(stack.status)
-    Surface(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
-        color = statusColor.copy(alpha = 0.08f),
-        border = BorderStroke(1.dp, statusColor.copy(alpha = 0.24f))
-    ) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Surface(shape = RoundedCornerShape(12.dp), color = statusColor.copy(alpha = 0.14f)) {
-                Icon(Icons.Default.Inventory2, contentDescription = null, tint = statusColor, modifier = Modifier.padding(8.dp).size(20.dp))
-            }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(
-                    text = stack.name,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = listOfNotNull(stack.server, stack.project).joinToString(" · ").ifBlank { stack.id },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            KomodoStatusChip(label = stack.status, color = statusColor)
-        }
+    PanelCard(onClick = onClick) {
+        PanelRow(
+            title = stack.name,
+            detail = listOfNotNull(stack.server, stack.project).joinToString(" · ").ifBlank { stack.id },
+            detailLines = 1,
+            modifier = Modifier.padding(horizontal = Spacing.m, vertical = Spacing.xs),
+            leading = { IconTile(Icons.Default.Inventory2, tint = ServiceType.KOMODO.primaryColor) },
+            trailing = { KomodoStatusChip(stack.status) }
+        )
     }
 }
 
@@ -698,7 +549,6 @@ private fun KomodoStackDetailHeader(
             Text(
                 text = detail.stack.name,
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -713,7 +563,7 @@ private fun KomodoStackDetailHeader(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        KomodoStatusChip(label = detail.stack.status, color = komodoStatusColor(detail.stack.status))
+        KomodoStatusChip(detail.stack.status)
         IconButton(onClick = onDismiss) {
             Icon(Icons.Default.Close, contentDescription = stringResource(R.string.close))
         }
@@ -726,86 +576,35 @@ private fun KomodoStackActions(
     isRunningAction: Boolean,
     onAction: (String, KomodoStackAction) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            text = stringResource(R.string.komodo_stack_actions),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            KomodoActionButton(
-                label = stringResource(R.string.komodo_deploy),
-                icon = Icons.Default.CloudQueue,
-                enabled = !isRunningAction,
-                primary = true,
-                modifier = Modifier.weight(1f),
-                onClick = { onAction(stackId, KomodoStackAction.DEPLOY) }
-            )
-            KomodoActionButton(
-                label = stringResource(R.string.komodo_start),
-                icon = Icons.Default.PlayArrow,
-                enabled = !isRunningAction,
-                modifier = Modifier.weight(1f),
-                onClick = { onAction(stackId, KomodoStackAction.START) }
-            )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            KomodoActionButton(
-                label = stringResource(R.string.komodo_stop),
-                icon = Icons.Default.Stop,
-                enabled = !isRunningAction,
-                modifier = Modifier.weight(1f),
-                onClick = { onAction(stackId, KomodoStackAction.STOP) }
-            )
-            KomodoActionButton(
-                label = stringResource(R.string.komodo_restart),
-                icon = Icons.Default.RestartAlt,
-                enabled = !isRunningAction,
-                modifier = Modifier.weight(1f),
-                onClick = { onAction(stackId, KomodoStackAction.RESTART) }
-            )
+    val accent = ServiceType.KOMODO.primaryColor
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        SectionHeader(stringResource(R.string.komodo_stack_actions))
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), modifier = Modifier.fillMaxWidth()) {
+            KomodoActionButton(R.string.komodo_deploy, Icons.Default.CloudQueue, accent, !isRunningAction) {
+                onAction(stackId, KomodoStackAction.DEPLOY)
+            }
+            KomodoActionButton(R.string.komodo_start, Icons.Default.PlayArrow, StatusGreen, !isRunningAction) {
+                onAction(stackId, KomodoStackAction.START)
+            }
+            KomodoActionButton(R.string.komodo_stop, Icons.Default.Stop, StatusRed, !isRunningAction) {
+                onAction(stackId, KomodoStackAction.STOP)
+            }
+            KomodoActionButton(R.string.komodo_restart, Icons.Default.RestartAlt, accent, !isRunningAction) {
+                onAction(stackId, KomodoStackAction.RESTART)
+            }
         }
     }
 }
 
 @Composable
-private fun KomodoActionButton(
-    label: String,
-    icon: ImageVector,
-    enabled: Boolean,
-    modifier: Modifier = Modifier,
-    primary: Boolean = false,
-    onClick: () -> Unit
-) {
-    if (primary) {
-        Button(onClick = onClick, enabled = enabled, modifier = modifier.heightIn(min = 44.dp)) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(17.dp))
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    } else {
-        OutlinedButton(onClick = onClick, enabled = enabled, modifier = modifier.heightIn(min = 44.dp)) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(17.dp))
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
+private fun RowScope.KomodoActionButton(labelRes: Int, icon: ImageVector, tint: Color, enabled: Boolean, onClick: () -> Unit) {
+    ActionTile(icon, stringResource(labelRes), onClick, Modifier.weight(1f), tint = tint, enabled = enabled)
 }
 
 @Composable
 private fun KomodoServicesList(services: List<KomodoStackService>) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            text = stringResource(R.string.komodo_stack_services),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionHeader(stringResource(R.string.komodo_stack_services))
         if (services.isEmpty()) {
             Text(
                 text = stringResource(R.string.komodo_no_stack_services),
@@ -829,81 +628,36 @@ private fun KomodoServicesList(services: List<KomodoStackService>) {
 
 @Composable
 private fun KomodoServiceRow(service: KomodoStackService) {
-    val statusColor = komodoStatusColor(service.status)
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.36f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.36f))
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Box(
-                modifier = Modifier.size(10.dp).background(statusColor, RoundedCornerShape(8.dp))
-            )
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = service.name,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = service.image ?: service.containerName ?: "-",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            if (service.updateAvailable) {
-                AssistChip(
-                    onClick = {},
-                    label = {
-                        Text(
-                            text = stringResource(R.string.komodo_update_available),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+    TileCard {
+        PanelRow(
+            title = service.name,
+            detail = service.image ?: service.containerName ?: "—",
+            detailLines = 1,
+            modifier = Modifier.padding(horizontal = Spacing.m, vertical = Spacing.xs),
+            trailing = {
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    KomodoStatusChip(service.status)
+                    if (service.updateAvailable) {
+                        StatusBadge(StatusTone.Warning, stringResource(R.string.komodo_update_available))
                     }
-                )
-            } else {
-                KomodoStatusChip(label = service.status, color = statusColor)
+                }
             }
-        }
-    }
-}
-
-@Composable
-private fun KomodoStatusChip(label: String, color: Color) {
-    Surface(
-        shape = RoundedCornerShape(999.dp),
-        color = color.copy(alpha = 0.13f),
-        border = BorderStroke(1.dp, color.copy(alpha = 0.36f))
-    ) {
-        Text(
-            text = label.replaceFirstChar { it.uppercase() },
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = color,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
         )
     }
 }
 
 @Composable
-private fun komodoStatusColor(status: String): Color {
+private fun KomodoStatusChip(label: String) {
+    StatusMark(komodoStatusTone(label), label.replaceFirstChar { it.uppercase() })
+}
+
+private fun komodoStatusTone(status: String): StatusTone {
     val normalized = status.lowercase()
     return when {
-        "stopped" in normalized || "down" in normalized || "dead" in normalized || "unhealthy" in normalized -> StatusRed
-        "running" in normalized || "healthy" in normalized -> StatusGreen
-        "paused" in normalized || "restarting" in normalized || "deploying" in normalized || "created" in normalized -> StatusOrange
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
+        "down" in normalized || "dead" in normalized || "unhealthy" in normalized -> StatusTone.Error
+        "running" in normalized || "healthy" in normalized -> StatusTone.Ok
+        "paused" in normalized || "restarting" in normalized || "deploying" in normalized -> StatusTone.Warning
+        else -> StatusTone.Unknown
     }
 }
 

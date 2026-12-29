@@ -1,8 +1,6 @@
 package com.homelab.app.ui.dockmon
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,21 +18,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoFixHigh
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Dns
-import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.Update
 import androidx.compose.material.icons.filled.Widgets
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -59,12 +51,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -75,11 +63,26 @@ import com.homelab.app.data.repository.DockmonDashboardData
 import com.homelab.app.data.repository.DockmonHost
 import com.homelab.app.ui.common.ErrorScreen
 import com.homelab.app.ui.common.LoadingScreen
-import com.homelab.app.ui.components.ServiceIcon
+import com.homelab.app.ui.components.HomelabPanel
+import com.homelab.app.ui.components.IconTile
+import com.homelab.app.ui.components.KeyValueRow
+import com.homelab.app.ui.components.MetricTile
+import com.homelab.app.ui.components.PanelCard
+import com.homelab.app.ui.components.PanelNote
 import com.homelab.app.ui.components.ServiceInstancePicker
-import com.homelab.app.ui.theme.StatusGreen
+import com.homelab.app.ui.components.StatusBadge
+import com.homelab.app.ui.components.StatusDot
+import com.homelab.app.ui.components.StatusMark
+import com.homelab.app.ui.components.Tag
+import com.homelab.app.ui.components.panelBorder
+import com.homelab.app.ui.theme.FieldShape
+import com.homelab.app.ui.theme.PanelShape
+import com.homelab.app.ui.theme.Spacing
 import com.homelab.app.ui.theme.StatusOrange
-import com.homelab.app.ui.theme.StatusRed
+import com.homelab.app.ui.theme.StatusTone
+import com.homelab.app.ui.theme.TileShape
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.ui.theme.servicePageBrush
@@ -119,7 +122,6 @@ fun DockmonDashboardScreen(
                     Text(
                         text = stringResource(R.string.service_dockmon),
                         style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -195,7 +197,7 @@ fun DockmonDashboardScreen(
                 onRefreshLogs = { viewModel.refreshLogs(forceLoading = true) },
                 onRestart = viewModel::restartSelectedContainer,
                 onUpdate = viewModel::updateSelectedContainer,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
         }
     }
@@ -215,7 +217,7 @@ private fun DockmonContent(
     val accent = ServiceType.DOCKMON.primaryColor
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(20.dp),
+        contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -259,60 +261,28 @@ private fun DockmonContent(
 @Composable
 private fun DockmonHero(data: DockmonDashboardData) {
     val accent = ServiceType.DOCKMON.primaryColor
-    DockmonCard(tint = accent) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            ServiceIcon(type = ServiceType.DOCKMON, size = 56.dp, iconSize = 36.dp, cornerRadius = 16.dp)
-            Spacer(modifier = Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.service_dockmon),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = stringResource(R.string.service_dockmon_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(18.dp))
-
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            DockmonMetric(Icons.Default.Widgets, "${data.runningContainers}", "/ ${data.containers.size}", stringResource(R.string.dockmon_containers), StatusGreen, Modifier.weight(1f))
-            DockmonMetric(Icons.Default.Update, "${data.updateCount}", null, stringResource(R.string.dockmon_updates), if (data.updateCount > 0) StatusOrange else accent, Modifier.weight(1f))
-            DockmonMetric(Icons.Default.AutoFixHigh, "${data.autoRestartCount}", null, stringResource(R.string.dockmon_auto_restart), accent, Modifier.weight(1f))
-        }
-    }
-}
-
-@Composable
-private fun DockmonMetric(
-    icon: ImageVector,
-    value: String,
-    subValue: String?,
-    label: String,
-    tint: Color,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .heightIn(min = 82.dp)
-            .padding(vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(20.dp))
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = tint)
-            if (subValue != null) {
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(subValue, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), modifier = Modifier.fillMaxWidth()) {
+        MetricTile(
+            label = stringResource(R.string.dockmon_containers),
+            value = "${data.runningContainers}/${data.containers.size}",
+            modifier = Modifier.weight(1f),
+            icon = Icons.Default.Widgets,
+            tint = accent
+        )
+        MetricTile(
+            label = stringResource(R.string.dockmon_updates),
+            value = "${data.updateCount}",
+            modifier = Modifier.weight(1f),
+            icon = Icons.Default.Update,
+            tint = if (data.updateCount > 0) StatusOrange else accent
+        )
+        MetricTile(
+            label = stringResource(R.string.dockmon_auto_restart),
+            value = "${data.autoRestartCount}",
+            modifier = Modifier.weight(1f),
+            icon = Icons.Default.AutoFixHigh,
+            tint = accent
+        )
     }
 }
 
@@ -327,7 +297,6 @@ private fun DockmonHostStrip(
             Text(
                 text = stringResource(R.string.dockmon_hosts),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
             )
             Text("${hosts.count { it.isOnline }}/${hosts.size}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -350,11 +319,7 @@ private fun DockmonHostStrip(
                         onClick = { onHostSelected(host.id) },
                         label = { Text(host.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         leadingIcon = {
-                            Box(
-                                modifier = Modifier
-                                    .size(8.dp)
-                                    .background(if (host.isOnline) StatusGreen else StatusRed, CircleShape)
-                            )
+                            StatusDot(if (host.isOnline) StatusTone.Ok else StatusTone.Error)
                         }
                     )
                 }
@@ -370,36 +335,26 @@ private fun DockmonContainerCard(
     accent: Color,
     onClick: () -> Unit
 ) {
-    DockmonCard(
-        modifier = Modifier.clickable(onClick = onClick),
-        tint = if (container.updateAvailable) StatusOrange else if (container.isRunning) StatusGreen else null
-    ) {
+    DockmonCard(onClick = onClick) {
         Row(verticalAlignment = Alignment.Top) {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = (if (container.isRunning) StatusGreen else StatusRed).copy(alpha = 0.1f),
-                modifier = Modifier.size(44.dp)
-            ) {
-                Icon(
-                    imageVector = if (container.isRunning) Icons.Default.CheckCircle else Icons.Default.ErrorOutline,
-                    contentDescription = container.status,
-                    tint = if (container.isRunning) StatusGreen else StatusRed,
-                    modifier = Modifier.padding(10.dp)
-                )
-            }
+            IconTile(
+                Icons.Default.Widgets,
+                tint = accent,
+                size = 40.dp,
+                contentDescription = container.status
+            )
             Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = container.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
                     if (container.updateAvailable) {
-                        Icon(Icons.Default.Update, contentDescription = stringResource(R.string.dockmon_update_available), tint = StatusOrange, modifier = Modifier.size(18.dp))
+                        StatusBadge(StatusTone.Warning, stringResource(R.string.dockmon_update_available))
                     }
                 }
                 Text(
@@ -409,10 +364,13 @@ private fun DockmonContainerCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DockmonPill(text = if (container.isRunning) stringResource(R.string.dockmon_running) else stringResource(R.string.dockmon_stopped), tint = if (container.isRunning) StatusGreen else StatusRed)
-                    if (container.autoRestart) DockmonPill(text = stringResource(R.string.dockmon_auto_restart), tint = accent)
-                    if (host != null) DockmonPill(text = host.name, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    StatusMark(
+                        if (container.isRunning) StatusTone.Ok else StatusTone.Unknown,
+                        if (container.isRunning) stringResource(R.string.dockmon_running) else stringResource(R.string.dockmon_stopped)
+                    )
+                    if (container.autoRestart) Tag(stringResource(R.string.dockmon_auto_restart))
+                    if (host != null) Tag(host.name)
                 }
             }
         }
@@ -433,13 +391,12 @@ private fun DockmonContainerSheet(
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
             Text(
                 text = container?.name ?: stringResource(R.string.dockmon_containers),
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -452,11 +409,12 @@ private fun DockmonContainerSheet(
         }
 
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(
                     onClick = onRestart,
                     enabled = !isRunningAction && container != null,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    shape = FieldShape
                 ) {
                     Icon(Icons.Default.RestartAlt, contentDescription = stringResource(R.string.dockmon_restart_container), modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
@@ -465,7 +423,8 @@ private fun DockmonContainerSheet(
                 Button(
                     onClick = onUpdate,
                     enabled = !isRunningAction && container != null,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    shape = FieldShape
                 ) {
                     if (isRunningAction) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
@@ -483,7 +442,6 @@ private fun DockmonContainerSheet(
                 Text(
                     text = stringResource(R.string.dockmon_logs),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f)
                 )
                 IconButton(onClick = onRefreshLogs) {
@@ -494,9 +452,9 @@ private fun DockmonContainerSheet(
 
         item {
             Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = dockmonTerminalColor(),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+                shape = TileShape,
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                border = panelBorder(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 220.dp, max = 360.dp)
@@ -512,7 +470,7 @@ private fun DockmonContainerSheet(
                     is UiState.Success -> SelectionContainer {
                         Text(
                             text = logsState.data.ifBlank { stringResource(R.string.no_data) },
-                            modifier = Modifier.padding(14.dp),
+                            modifier = Modifier.padding(12.dp),
                             style = MaterialTheme.typography.bodySmall,
                             fontFamily = FontFamily.Monospace,
                             color = MaterialTheme.colorScheme.onSurface
@@ -527,57 +485,22 @@ private fun DockmonContainerSheet(
 
 @Composable
 private fun EmptyDockmonCard() {
-    DockmonCard {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Default.Dns, contentDescription = stringResource(R.string.dockmon_no_containers), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(stringResource(R.string.dockmon_no_containers), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
+    HomelabPanel { PanelNote(stringResource(R.string.dockmon_no_containers)) }
 }
 
 @Composable
 private fun DockmonCard(
     modifier: Modifier = Modifier,
-    tint: Color? = null,
+    onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val base = MaterialTheme.colorScheme.surfaceContainerLow
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = tint?.copy(alpha = if (MaterialTheme.colorScheme.background.luminance() < 0.45f) 0.06f else 0.04f)?.compositeOver(base) ?: base,
-        border = BorderStroke(1.dp, (tint ?: MaterialTheme.colorScheme.outlineVariant).copy(alpha = 0.18f))
-    ) {
-        Column(modifier = Modifier.padding(16.dp), content = content)
+    PanelCard(modifier = modifier, onClick = onClick) {
+        Column(modifier = Modifier.padding(Spacing.l), content = content)
     }
 }
 
 @Composable
-private fun DockmonPill(text: String, tint: Color) {
-    AssistChip(
-        onClick = {},
-        label = { Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        border = BorderStroke(1.dp, tint.copy(alpha = 0.22f))
-    )
-}
-
-@Composable
-private fun DetailLine(label: String, value: String) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(112.dp))
-        Text(value, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-    }
-}
+private fun DetailLine(label: String, value: String) = KeyValueRow(label, value)
 
 @Composable
 private fun dockmonPageBrush(accent: Color): Brush = servicePageBrush(isThemeDark(), accent)
-
-@Composable
-private fun dockmonTerminalColor(): Color {
-    return if (MaterialTheme.colorScheme.background.luminance() < 0.45f) {
-        Color(0xFF0A0F13)
-    } else {
-        Color(0xFFF8FAFC)
-    }
-}
