@@ -22,12 +22,33 @@ Both apps follow a [shared design system](docs/design-system.md). Large figures 
 https://raw.githubusercontent.com/JohnnWi/homelab-project/main/apps.json
 ```
 
+**Beta channel** — every push to the `beta` branch is published
+automatically as a pre-release. To try new features early, add the beta
+source instead (same app, higher build numbers; switching back to the
+stable channel may require a reinstall):
+
+```text
+https://raw.githubusercontent.com/JohnnWi/homelab-project/main/apps-beta.json
+```
+
 ### Android 8.0+
 
 > [!IMPORTANT]
 > **Upgrading from an earlier version?** Version 1.7.0 uses a new signing key. Save your instance URLs and credentials before uninstalling the old app. This one-time reinstall clears local data, so you’ll need to enter your instance details again.
 
 Download **Homelab.apk** from [GitHub Releases](https://github.com/JohnnWi/homelab-project/releases) and open it on your device to install.
+
+**F-Droid (personal repo)** — this project runs its own self-hosted
+F-Droid repository, updated automatically at every release. Add it in
+your F-Droid client to receive updates without checking the release
+page:
+
+- Stable: https://johnnwi.github.io/homelab-project/fdroid/repo?fingerprint=4F6B0FBB02DB151263410AF9A0A6ED95FFC0EF2CFC59CDDA2A97C7C1CBD6853D
+- Beta: https://johnnwi.github.io/homelab-project/fdroid-beta/repo?fingerprint=4F6B0FBB02DB151263410AF9A0A6ED95FFC0EF2CFC59CDDA2A97C7C1CBD6853D
+
+Both repos carry the same signed APK published on
+[GitHub Releases](https://github.com/JohnnWi/homelab-project/releases).
+
 
 ## Supported services
 
