@@ -1387,6 +1387,9 @@ struct Translations {
     let jellyfinUnknownUser: String
     let jellyfinIdle: String
     let jellyfinPlaying: String
+    let jellyfinScanLibrary: String
+    let jellyfinScanRequested: String
+    let jellyfinActionForbidden: String
     let jellyfinPaused: String
     let jellyfinLibraries: String
     let jellyfinNoLibraries: String

@@ -10,7 +10,7 @@ private final class JellyfinRedirectPolicy: NSObject, URLSessionTaskDelegate {
     }
 }
 
-/// One Jellyfin base URL together with the credentials used to read it.
+/// One Jellyfin base URL together with the credentials used to access it.
 private struct JellyfinServer: Sendable {
     let base: String
     let apiKey: String
@@ -19,7 +19,22 @@ private struct JellyfinServer: Sendable {
     func get<T: Decodable & Sendable>(
         _ type: T.Type, path: String, timeout: TimeInterval? = nil
     ) async throws -> T {
+        let body = try await send("GET", path: path, timeout: timeout, accepted: 200..<300)
+        do {
+            return try JSONDecoder().decode(type, from: body)
+        } catch {
+            throw APIError.decodingError(error)
+        }
+    }
+
+    func post(path: String) async throws {
+        _ = try await send("POST", path: path, accepted: [200, 204])
+    }
+
+    private func send(_ method: String, path: String, timeout: TimeInterval? = nil,
+                      accepted: some Collection<Int>) async throws -> Data {
         var request = URLRequest(url: try JellyfinAPIClient.endpoint(base: base, path: path))
+        request.httpMethod = method
         if let timeout { request.timeoutInterval = timeout }
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.setValue(apiKey, forHTTPHeaderField: "X-Emby-Token")
@@ -27,14 +42,10 @@ private struct JellyfinServer: Sendable {
         let (body, response) = try await session.data(for: request, delegate: JellyfinRedirectPolicy())
         guard let http = response as? HTTPURLResponse else { throw APIError.invalidURL }
         if http.statusCode == 401 { throw APIError.unauthorized }
-        guard (200..<300).contains(http.statusCode) else {
+        guard accepted.contains(http.statusCode) else {
             throw APIError.httpError(statusCode: http.statusCode, body: "")
         }
-        do {
-            return try JSONDecoder().decode(type, from: body)
-        } catch {
-            throw APIError.decodingError(error)
-        }
+        return body
     }
 
     func panel<T: Decodable & Sendable>(_ type: T.Type, path: String) async throws -> JellyfinPanel<T> {
@@ -52,7 +63,7 @@ private struct JellyfinServer: Sendable {
     }
 }
 
-/// Read-only client for the official Jellyfin REST API.
+/// Client for the official Jellyfin REST API.
 actor JellyfinAPIClient {
     let instanceId: UUID
     private var bases: [String] = []
@@ -88,6 +99,33 @@ actor JellyfinAPIClient {
                 libraries: libraries,
                 sessions: sessions
             )
+        }
+    }
+
+    func pauseSession(_ id: String) async throws {
+        try await controlSession(id, command: "Pause")
+    }
+
+    func resumeSession(_ id: String) async throws {
+        try await controlSession(id, command: "Unpause")
+    }
+
+    func stopSession(_ id: String) async throws {
+        try await controlSession(id, command: "Stop")
+    }
+
+    private func controlSession(_ id: String, command: String) async throws {
+        guard !id.isEmpty, id != ".", id != "..",
+              let segment = id.addingPercentEncoding(withAllowedCharacters: .alphanumerics)
+        else { throw APIError.invalidURL }
+        try await withServer { server, _ in
+            try await server.post(path: "Sessions/\(segment)/Playing/\(command)")
+        }
+    }
+
+    func refreshLibrary() async throws {
+        try await withServer { server, _ in
+            try await server.post(path: "Library/Refresh")
         }
     }
 

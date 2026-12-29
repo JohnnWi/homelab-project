@@ -10,6 +10,14 @@ struct JellyfinDashboard: View {
     @State private var snapshot: JellyfinDashboardSnapshot?
     @State private var state: LoadableState<Void> = .idle
 
+    private enum Command: Equatable {
+        case scan, pause(String), resume(String), stop(String)
+    }
+
+    @State private var pending: Command?
+    @State private var actionError: String?
+    @State private var scanRequested = false
+
     private let accent = ServiceType.jellyfin.colors.primary
 
     init(instanceId: UUID) {
@@ -32,6 +40,14 @@ struct JellyfinDashboard: View {
                 librariesSection(snapshot.libraries)
             }
         }
+        .alert(t.error, isPresented: Binding(
+            get: { actionError != nil },
+            set: { if !$0 { actionError = nil } }
+        )) {
+            Button(t.proxmoxOk) { actionError = nil }
+        } message: {
+            Text(actionError ?? "")
+        }
         .navigationTitle(ServiceType.jellyfin.displayName)
         .task(id: selectedInstanceId) { await fetchDashboard() }
     }
@@ -50,6 +66,12 @@ struct JellyfinDashboard: View {
             if let operatingSystem = info.operatingSystem {
                 KeyValueRow(format: t.jellyfinOs, value: operatingSystem)
             }
+            ActionTile(icon: "arrow.clockwise", label: t.jellyfinScanLibrary,
+                       tint: accent, isLoading: pending == .scan) {
+                perform(.scan)
+            }
+            .disabled(pending != nil)
+            if scanRequested { PanelNote(t.jellyfinScanRequested) }
         }
     }
 
@@ -99,6 +121,19 @@ struct JellyfinDashboard: View {
                 Text([playing.seriesName, playing.title].compactMap { $0 }.joined(separator: " – "))
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(AppTheme.text)
+                let toggle: Command = session.isPaused ? .resume(session.id) : .pause(session.id)
+                HStack {
+                    ActionTile(icon: session.isPaused ? "play" : "pause",
+                               label: session.isPaused ? t.actionResume : t.actionPause,
+                               tint: accent, isLoading: pending == toggle) {
+                        perform(toggle)
+                    }
+                    ActionTile(icon: "stop", label: t.actionStop, tint: accent,
+                               isLoading: pending == .stop(session.id)) {
+                        perform(.stop(session.id))
+                    }
+                }
+                .disabled(pending != nil)
             } else {
                 PanelNote(t.jellyfinIdle)
             }
@@ -182,7 +217,44 @@ struct JellyfinDashboard: View {
         PanelNote(message)
     }
 
+    private func perform(_ command: Command) {
+        guard pending == nil else { return }
+        let id = selectedInstanceId
+        pending = command
+        if command == .scan { scanRequested = false }
+        Task {
+            defer { pending = nil }
+            do {
+                guard let client = await servicesStore.jellyfinClient(instanceId: id) else {
+                    throw APIError.notConfigured
+                }
+                guard id == selectedInstanceId else { return }
+                switch command {
+                case .scan: try await client.refreshLibrary()
+                case .pause(let session): try await client.pauseSession(session)
+                case .resume(let session): try await client.resumeSession(session)
+                case .stop(let session): try await client.stopSession(session)
+                }
+                guard id == selectedInstanceId else { return }
+                if command == .scan {
+                    scanRequested = true
+                } else {
+                    await fetchDashboard()
+                }
+            } catch {
+                guard id == selectedInstanceId else { return }
+                if case .httpError(statusCode: 403, body: _)? = error as? APIError {
+                    actionError = t.jellyfinActionForbidden
+                } else {
+                    actionError = (error as? APIError)?.localizedDescription ?? error.localizedDescription
+                }
+            }
+        }
+    }
+
     private func selectInstance(_ id: UUID) {
+        scanRequested = false
+        actionError = nil
         selectedInstanceId = id
         servicesStore.setPreferredInstance(id: id, for: .jellyfin)
         snapshot = nil
