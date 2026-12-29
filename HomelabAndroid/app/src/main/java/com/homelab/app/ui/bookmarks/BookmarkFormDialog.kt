@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Image
@@ -49,6 +48,9 @@ import com.homelab.app.R
 import com.homelab.app.data.model.Bookmark
 import com.homelab.app.data.model.Category
 import com.homelab.app.data.model.IconType
+import com.homelab.app.ui.theme.FieldShape
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -119,7 +121,8 @@ fun BookmarkFormDialog(
                     onValueChange = { title = it },
                     label = { Text(stringResource(R.string.bookmark_title)) },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = FieldShape
                 )
 
                 OutlinedTextField(
@@ -127,7 +130,8 @@ fun BookmarkFormDialog(
                     onValueChange = { description = it },
                     label = { Text(stringResource(R.string.bookmark_desc)) },
                     maxLines = 3,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = FieldShape
                 )
 
                 OutlinedTextField(
@@ -135,7 +139,8 @@ fun BookmarkFormDialog(
                     onValueChange = { tagsText = it },
                     label = { Text(stringResource(R.string.bookmark_tags)) },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = FieldShape
                 )
 
                 OutlinedTextField(
@@ -143,10 +148,11 @@ fun BookmarkFormDialog(
                     onValueChange = { url = it },
                     label = { Text(stringResource(R.string.bookmark_url)) },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = FieldShape
                 )
 
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = stringResource(R.string.bookmark_category),
                         style = MaterialTheme.typography.labelLarge,
@@ -156,7 +162,7 @@ fun BookmarkFormDialog(
                         OutlinedButton(
                             onClick = { categoryMenuExpanded = true },
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = FieldShape,
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
                         ) {
                             Text(
@@ -214,7 +220,7 @@ fun BookmarkFormDialog(
                 when (iconType) {
                     IconType.FAVICON -> {
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             FallbackRemoteIcon(
@@ -225,7 +231,7 @@ fun BookmarkFormDialog(
                                     Icon(
                                         Icons.Default.Language,
                                         contentDescription = stringResource(R.string.preview),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(24.dp)
                                     )
                                 },
@@ -253,7 +259,8 @@ fun BookmarkFormDialog(
                             onValueChange = { selfhstService = it },
                             label = { Text(stringResource(R.string.bookmark_selfhst_name)) },
                             singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = FieldShape
                         )
 
                         if (selfhstSuggestions.isNotEmpty()) {
@@ -273,7 +280,7 @@ fun BookmarkFormDialog(
 
                         selfhstIconUrl(normalizedSelfhst)?.let { preview ->
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 SubcomposeAsyncImage(
@@ -287,7 +294,7 @@ fun BookmarkFormDialog(
                                         Icon(
                                             Icons.Default.Warning,
                                             contentDescription = stringResource(R.string.warning),
-                                            tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f),
+                                            tint = MaterialTheme.colorScheme.error,
                                             modifier = Modifier.size(24.dp)
                                         )
                                     }
@@ -307,12 +314,13 @@ fun BookmarkFormDialog(
                             onValueChange = { imageUrl = it },
                             label = { Text(stringResource(R.string.bookmark_enter_url)) },
                             singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = FieldShape
                         )
 
                         if (!normalizedImageUrl.isNullOrBlank()) {
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 SubcomposeAsyncImage(
@@ -348,7 +356,8 @@ fun BookmarkFormDialog(
                         onClick = { showDeleteConfirm = true },
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
+                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                        shape = FieldShape
                     ) {
                         Text(stringResource(R.string.delete))
                     }

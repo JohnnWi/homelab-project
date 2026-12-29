@@ -1,5 +1,6 @@
 package com.homelab.app.ui.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -17,13 +18,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.domain.model.ServiceInstance
+import com.homelab.app.ui.components.IconTile
 import com.homelab.app.ui.components.ServiceIcon
 import com.homelab.app.ui.components.panelBorder
 import com.homelab.app.ui.theme.ChipShape
 import com.homelab.app.ui.theme.PanelShape
 import com.homelab.app.ui.theme.Spacing
 import com.homelab.app.ui.theme.TileShape
-import com.homelab.app.ui.theme.isThemeDark
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.util.ServiceType
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -156,15 +159,7 @@ private fun ServiceGroupCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Surface(
-                shape = TileShape,
-                color = tint.copy(alpha = if (isThemeDark()) 0.16f else 0.10f),
-                modifier = Modifier.size(42.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(icon, contentDescription = null, tint = tint)
-                }
-            }
+            IconTile(icon, tint = tint, size = 42.dp)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,

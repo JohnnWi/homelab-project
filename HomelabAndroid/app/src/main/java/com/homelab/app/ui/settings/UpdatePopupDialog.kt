@@ -1,9 +1,8 @@
 package com.homelab.app.ui.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -14,12 +13,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.homelab.app.R
+import com.homelab.app.ui.components.IconTile
+import com.homelab.app.ui.components.Tag
+import com.homelab.app.ui.components.panelBorder
+import com.homelab.app.ui.theme.FieldShape
+import com.homelab.app.ui.theme.PanelShape
+import com.homelab.app.ui.theme.TileShape
+import com.homelab.app.ui.theme.color
+import androidx.compose.ui.graphics.Color
 
 @Composable
 fun UpdatePopupDialog(
@@ -40,10 +46,10 @@ fun UpdatePopupDialog(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp),
-            shape = RoundedCornerShape(32.dp),
-            tonalElevation = 6.dp,
-            color = MaterialTheme.colorScheme.surface
+                .padding(horizontal = 16.dp),
+            shape = PanelShape,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = panelBorder()
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -55,8 +61,7 @@ fun UpdatePopupDialog(
                     // Header background
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
-                        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
+                        color = Color.Transparent
                     ) {
                         Column(
                             modifier = Modifier
@@ -66,42 +71,17 @@ fun UpdatePopupDialog(
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             // Icon
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                modifier = Modifier.size(80.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Default.SystemUpdate,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(40.dp)
-                                    )
-                                }
-                            }
+                            IconTile(Icons.Default.SystemUpdate, tint = MaterialTheme.colorScheme.primary, size = 56.dp)
 
                             // Title
                             Text(
                                 text = stringResource(R.string.update_popup_title),
                                 style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center
                             )
 
                             // Version badge
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = MaterialTheme.colorScheme.primary
-                            ) {
-                                Text(
-                                    text = "v$version",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 7.dp)
-                                )
-                            }
+                            Tag("v$version", color = MaterialTheme.colorScheme.primary)
                         }
                     }
 
@@ -122,18 +102,19 @@ fun UpdatePopupDialog(
                 }
 
                 HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 20.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp),
                     color = MaterialTheme.colorScheme.outlineVariant
                 )
 
                 // Changelog or generic message
                 if (!changelog.isNullOrBlank()) {
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shape = TileShape,
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        border = panelBorder(),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
+                            .padding(horizontal = 16.dp)
                             .padding(top = 16.dp)
                             .heightIn(min = 180.dp, max = 380.dp)
                     ) {
@@ -168,18 +149,17 @@ fun UpdatePopupDialog(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp)
-                        .height(54.dp),
-                    shape = RoundedCornerShape(16.dp)
+                        .padding(horizontal = 16.dp)
+                        .heightIn(min = 48.dp),
+                    shape = FieldShape
                 ) {
                     Text(
                         text = stringResource(R.string.settings_update_action),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.labelLarge
                     )
                 }
 
-                Spacer(modifier = Modifier.height(28.dp))
+                Spacer(modifier = Modifier.height(20.dp))
             }
         }
     }

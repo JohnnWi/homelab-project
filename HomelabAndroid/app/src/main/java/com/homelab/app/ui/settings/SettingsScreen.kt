@@ -26,7 +26,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -55,6 +54,8 @@ import com.homelab.app.ui.theme.FieldShape
 import com.homelab.app.ui.theme.PanelShape
 import com.homelab.app.ui.theme.Spacing
 import com.homelab.app.ui.theme.TileShape
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.selfhstIcon
 import com.homelab.app.domain.model.ServiceInstance
@@ -138,7 +139,6 @@ fun SettingsScreen(
                                 Text(
                                     text = stringResource(R.string.settings_update_banner_title),
                                     style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                             }
@@ -744,7 +744,6 @@ fun SettingsScreen(
                         Text(
                             text = appVersion,
                             style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.SemiBold,
                             maxLines = 1
                         )
                     }
