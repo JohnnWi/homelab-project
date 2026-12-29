@@ -98,7 +98,7 @@ struct BeszelSystemDetailUiModel {
         return efs.compactMap { label, entry in
             guard let d = entry.d, let du = entry.du else { return nil }
             return DiskFsUsage(key: label, label: label, usedGb: du, totalGb: d, isRoot: false)
-        }.sorted { $0.label < $1.label }
+        }.sorted { $0.label.localizedStandardCompare($1.label) == .orderedAscending }
     }
 
     // Docker aggregation

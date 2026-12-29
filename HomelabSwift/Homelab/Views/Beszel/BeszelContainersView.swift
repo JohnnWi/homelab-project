@@ -194,7 +194,7 @@ struct BeszelContainersView: View {
             series.append((date, values))
         }
 
-        return stack(series: series, names: names.sorted())
+        return stack(series: series, names: names.sorted(by: { $0.localizedStandardCompare($1) == .orderedAscending }))
     }
 
     private func buildStackedPoints(fromRecords records: [BeszelSystemRecord], value: (BeszelContainer) -> Double) -> [ContainerStackedPoint] {
@@ -212,7 +212,7 @@ struct BeszelContainersView: View {
             series.append((date, values))
         }
 
-        return stack(series: series, names: names.sorted())
+        return stack(series: series, names: names.sorted(by: { $0.localizedStandardCompare($1) == .orderedAscending }))
     }
 
     private func stack(series: [(Date, [String: Double])], names: [String]) -> [ContainerStackedPoint] {
@@ -359,7 +359,7 @@ private struct ContainerMetricChart: View {
     }
 
     private var stackedChart: some View {
-        let names = Array(Set(points.map(\.name))).sorted()
+        let names = Array(Set(points.map(\.name))).sorted(by: { $0.localizedStandardCompare($1) == .orderedAscending })
         let gradients = generateGradients(for: names)
         let maxValue = max(points.map(\.yEnd).max() ?? 0, 1)
         return Chart(points) { point in
@@ -417,7 +417,7 @@ private struct StackedChartDetailSheet: View {
         self.formatValue = formatValue
 
         let dates = Array(Set(points.map(\.date))).sorted()
-        let names = Array(Set(points.map(\.name))).sorted()
+        let names = Array(Set(points.map(\.name))).sorted(by: { $0.localizedStandardCompare($1) == .orderedAscending })
         var index: [Date: [ContainerStackedPoint]] = [:]
         for p in points { index[p.date, default: []].append(p) }
 

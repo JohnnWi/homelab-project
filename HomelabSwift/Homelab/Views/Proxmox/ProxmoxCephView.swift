@@ -72,7 +72,7 @@ struct ProxmoxCephView: View {
             }
             if !checks.isEmpty {
                 Hairline()
-                PanelRows(checks.keys.sorted()) { key in
+                PanelRows(checks.keys.sorted(by: { $0.localizedStandardCompare($1) == .orderedAscending })) { key in
                     if let check = checks[key] {
                         PanelRow(title: key, detail: check.summary?.message, detailLines: 4) {
                             StatusDot(tone: check.severity == "HEALTH_WARN" ? .warning : .error, label: check.severity ?? key)

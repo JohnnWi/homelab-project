@@ -27,7 +27,7 @@ struct AdGuardHomeQueryLogView: View {
 
     private var availableClients: [String] {
         let clients = Set(entries.map(\.client).filter { !$0.isEmpty })
-        return [adguardAllClientFilter] + clients.sorted()
+        return [adguardAllClientFilter] + clients.sorted(by: { $0.localizedStandardCompare($1) == .orderedAscending })
     }
 
     private var filteredEntries: [AdGuardQueryLogEntry] {

@@ -277,7 +277,7 @@ struct BeszelRecordStats: Codable {
     /// All GPU entries sorted by key (e.g. "0", "1", …)
     var gpuEntries: [(key: String, gpu: BeszelGpuEntry)] {
         guard let g else { return [] }
-        return g.sorted(by: { $0.key < $1.key }).map { (key: $0.key, gpu: $0.value) }
+        return g.sorted(by: { $0.key.localizedStandardCompare($1.key) == .orderedAscending }).map { (key: $0.key, gpu: $0.value) }
     }
 
     var gpuUsagePercent: Double? { primaryGpu?.u }

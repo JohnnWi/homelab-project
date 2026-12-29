@@ -559,7 +559,7 @@ actor TechnitiumAPIClient {
                 result.append(name)
             }
         }
-        return Array(Set(result.map { $0.lowercased() })).sorted()
+        return Array(Set(result.map { $0.lowercased() })).sorted(by: { $0.localizedStandardCompare($1) == .orderedAscending })
     }
 
     private static func object(_ value: Any?) -> [String: Any] {

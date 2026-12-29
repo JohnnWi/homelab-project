@@ -207,7 +207,7 @@ struct MaltrailDashboard: View {
 
                     if !event.rawFields.isEmpty {
                         HomelabPanel(title: localizer.t.maltrailEventDetails, icon: "list.bullet.rectangle", accent: maltrailColor, spacing: 0) {
-                            ForEach(event.rawFields.sorted(by: { $0.key < $1.key }), id: \.key) { key, value in
+                            ForEach(event.rawFields.sorted(by: { $0.key.localizedStandardCompare($1.key) == .orderedAscending }), id: \.key) { key, value in
                                 detailRow(title: key, value: value)
                             }
                         }

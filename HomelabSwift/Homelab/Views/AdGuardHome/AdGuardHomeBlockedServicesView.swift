@@ -21,7 +21,7 @@ struct AdGuardHomeBlockedServicesView: View {
             let key = service.groupId ?? "other"
             buckets[key, default: []].append(service)
         }
-        return buckets.keys.sorted().map { key in
+        return buckets.keys.sorted(by: { $0.localizedStandardCompare($1) == .orderedAscending }).map { key in
             let name = groupNames[key] ?? localizer.t.adguardBlockedServicesOther
             let items = buckets[key]?.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending } ?? []
             return (name, items)

@@ -58,7 +58,7 @@ struct ExtraMetricDetailSheet: View {
             let sensors = latest.temperatureSensors
             if !sensors.isEmpty {
                 HomelabPanel {
-                    PanelRows(sensors.sorted(by: { $0.key < $1.key })) { name, temp in
+                    PanelRows(sensors.sorted(by: { $0.key.localizedStandardCompare($1.key) == .orderedAscending })) { name, temp in
                         HStack(spacing: AppTheme.tileSpacing) {
                             Text(name)
                                 .font(.subheadline)
@@ -124,7 +124,7 @@ struct ExtraMetricDetailSheet: View {
             let interfaces = latest.networkInterfaces
             if !interfaces.isEmpty {
                 Text(localizer.t.beszelNetworkInterfaces).sectionLabel()
-                ForEach(interfaces.sorted(by: { $0.key < $1.key }), id: \.key) { name, iface in
+                ForEach(interfaces.sorted(by: { $0.key.localizedStandardCompare($1.key) == .orderedAscending }), id: \.key) { name, iface in
                     HomelabPanel(title: name, icon: "network", accent: beszelColor) {
                         KeyValueRow(label: localizer.t.beszelUpload, value: BeszelFormatters.formatBytesRate(iface.uploadRateBytesPerSec))
                         KeyValueRow(label: localizer.t.beszelDownload, value: BeszelFormatters.formatBytesRate(iface.downloadRateBytesPerSec))

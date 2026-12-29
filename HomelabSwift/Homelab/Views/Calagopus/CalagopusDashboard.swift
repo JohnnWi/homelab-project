@@ -237,7 +237,7 @@ struct CalagopusDashboard: View {
             }
 
             withAnimation(AppTheme.motion) {
-                dashboard = CalagopusDashboardData(rows: rows.sorted { $0.server.name < $1.server.name })
+                dashboard = CalagopusDashboardData(rows: rows.sorted { $0.server.name.localizedStandardCompare($1.server.name) == .orderedAscending })
                 state = .loaded(())
             }
         } catch let apiError as APIError {

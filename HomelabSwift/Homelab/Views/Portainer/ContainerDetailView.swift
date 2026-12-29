@@ -277,7 +277,7 @@ struct ContainerDetailView: View {
             HomelabPanel(title: localizer.t.detailNetwork, icon: "network", accent: portainerColor, spacing: 0) {
                 infoRow(label: localizer.t.detailMode, value: detail.HostConfig?.NetworkMode ?? "")
                 if let networks = detail.NetworkSettings?.Networks {
-                    ForEach(Array(networks.keys.sorted()), id: \.self) { name in
+                    ForEach(Array(networks.keys.sorted(by: { $0.localizedStandardCompare($1) == .orderedAscending })), id: \.self) { name in
                         if let net = networks[name] {
                             infoRow(label: name, value: net.IPAddress.isEmpty ? "—" : net.IPAddress)
                         }

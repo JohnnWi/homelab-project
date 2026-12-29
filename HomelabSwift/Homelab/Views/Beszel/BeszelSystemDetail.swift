@@ -217,7 +217,7 @@ struct BeszelSystemDetail: View {
             items.append(DiskFsUsage(key: "root", label: "root", usedGb: du, totalGb: d, isRoot: true))
         }
         if let efs = latestStats?.efs {
-            for (label, entry) in efs.sorted(by: { $0.key < $1.key }) {
+            for (label, entry) in efs.sorted(by: { $0.key.localizedStandardCompare($1.key) == .orderedAscending }) {
                 guard let d = entry.d, let du = entry.du, d > 0 else { continue }
                 items.append(DiskFsUsage(key: label, label: label, usedGb: du, totalGb: d, isRoot: false))
             }

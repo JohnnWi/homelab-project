@@ -1409,7 +1409,7 @@ struct MediaSearchResultDetailSheet: View {
 
                     if !result.details.isEmpty {
                         HomelabPanel {
-                            PanelRows(Array(result.details.sorted { $0.key < $1.key }.prefix(7))) { key, value in
+                            PanelRows(Array(result.details.sorted { $0.key.localizedStandardCompare($1.key) == .orderedAscending }.prefix(7))) { key, value in
                                 detail(key, value)
                             }
                         }

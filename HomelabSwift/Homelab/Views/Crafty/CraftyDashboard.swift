@@ -249,7 +249,7 @@ struct CraftyDashboard: View {
             }
 
             withAnimation(AppTheme.motion) {
-                dashboard = CraftyDashboardData(rows: rows.sorted { $0.server.serverName < $1.server.serverName })
+                dashboard = CraftyDashboardData(rows: rows.sorted { $0.server.serverName.localizedStandardCompare($1.server.serverName) == .orderedAscending })
                 state = .loaded(())
             }
         } catch let apiError as APIError {

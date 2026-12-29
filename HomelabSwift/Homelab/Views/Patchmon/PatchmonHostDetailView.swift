@@ -475,7 +475,7 @@ struct PatchmonHostDetailView: View {
                 if integrations.isEmpty {
                     emptyData(localizer.t.patchmonNoIntegrations)
                 } else {
-                    ForEach(integrations.keys.sorted(), id: \.self) { key in
+                    ForEach(integrations.keys.sorted(by: { $0.localizedStandardCompare($1) == .orderedAscending }), id: \.self) { key in
                         if let integration = integrations[key] {
                             HomelabPanel(title: key.lowercased() == "docker" ? localizer.t.patchmonDocker : key.capitalized, icon: "puzzlepiece.extension", accent: patchmonColor, spacing: 0) {
                                 StatusMark(tone: integration.enabled ? .ok : .unknown, label: integration.enabled ? localizer.t.statusOn : localizer.t.statusOff)
