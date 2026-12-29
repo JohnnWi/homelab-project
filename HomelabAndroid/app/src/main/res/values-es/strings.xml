@@ -1877,6 +1877,7 @@
     <string name="calagopus_action_restart">Reiniciar</string>
     <string name="calagopus_action_kill">Forzar parada</string>
     <string name="calagopus_action_sent">Acción enviada</string>
+    <string name="proxmox_inventory_unavailable">Inventario no disponible</string>
     <string name="proxmox_partial_inventory">Inventario parcial · %1$s</string>
     <string name="proxmox_next_id">Siguiente ID</string>
     <string name="proxmox_os_type">Tipo de sistema operativo</string>

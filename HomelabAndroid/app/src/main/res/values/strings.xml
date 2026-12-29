@@ -1884,6 +1884,7 @@
     <string name="truenas_no_pools">No pools returned by TrueNAS.</string>
     <string name="truenas_no_disks">No disks returned by TrueNAS.</string>
 
+    <string name="proxmox_inventory_unavailable">Inventory unavailable</string>
     <string name="proxmox_partial_inventory">Partial inventory · %1$s</string>
     <string name="proxmox_next_id">Next ID</string>
     <string name="proxmox_os_type">OS Type</string>

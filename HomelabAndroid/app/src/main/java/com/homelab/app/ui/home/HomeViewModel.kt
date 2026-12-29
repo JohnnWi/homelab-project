@@ -244,7 +244,7 @@ class HomeViewModel @Inject constructor(
                                     Log.e("HomeViewModel", "${type.name} summary error for ${instance.id}: ${error.message}")
                                 }.getOrNull()?.let { instance.id to it }
                             } ?: if (type == ServiceType.PROXMOX) {
-                                instance.id to InstanceSummary("—", null, "Inventory unavailable")
+                                instance.id to InstanceSummary("—", null, "proxmox_inventory_unavailable")
                             } else null
                         } finally {
                             if (generation == summaryGeneration) _summaryLoadingIds.value = _summaryLoadingIds.value - instance.id
@@ -385,7 +385,7 @@ class HomeViewModel @Inject constructor(
                 val total = vms.size + lxcs.size
                 if (inventory.coverage == ProxmoxRepository.Inventory.Coverage.PARTIAL) {
                     InstanceSummary(if (total == 0) "—" else "$running", if (total == 0) null else "/ $total",
-                        "Partial · ${inventory.missing.joinToString()}")
+                        "proxmox_partial_inventory:" + inventory.missing.joinToString(", "))
                 } else {
                     InstanceSummary("$running", "/ $total", "proxmox_guests_running")
                 }

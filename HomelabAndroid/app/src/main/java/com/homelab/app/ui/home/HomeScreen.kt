@@ -332,7 +332,11 @@ private fun summaryCaption(type: ServiceType, summary: HomeViewModel.InstanceSum
 
 @Composable
 private fun summaryLabel(summary: HomeViewModel.InstanceSummary): String {
-    return when (summary.label) {
+    val label = summary.label
+    if (label.startsWith("proxmox_partial_inventory:")) {
+        return stringResource(R.string.proxmox_partial_inventory, label.removePrefix("proxmox_partial_inventory:"))
+    }
+    return when (label) {
         "containers" -> stringResource(R.string.portainer_containers)
         "total_queries" -> stringResource(R.string.pihole_total_queries)
         "adguard_total_queries" -> stringResource(R.string.adguard_total_queries)
@@ -354,11 +358,12 @@ private fun summaryLabel(summary: HomeViewModel.InstanceSummary): String {
         "hosts" -> stringResource(R.string.patchmon_hosts)
         "plex_total_items" -> stringResource(R.string.plex_total_items)
         "coded_today" -> stringResource(R.string.wakapi_coded_today)
+        "proxmox_inventory_unavailable" -> stringResource(R.string.proxmox_inventory_unavailable)
         "proxmox_guests_running" -> stringResource(R.string.proxmox_guests_running)
         "pterodactyl_running_servers" -> stringResource(R.string.pterodactyl_running_servers)
         "calagopus_running_servers" -> stringResource(R.string.calagopus_running_servers)
         "truenas_healthy_pools" -> stringResource(R.string.truenas_healthy_pools)
-        else -> summary.label.lowercase()
+        else -> label.lowercase()
     }
 }
 

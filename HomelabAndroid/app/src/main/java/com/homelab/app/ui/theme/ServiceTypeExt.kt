@@ -177,15 +177,12 @@ val ServiceType.iconCandidates: List<String>
         }
 
         if (this == ServiceType.TECHNITIUM) {
-            candidates += "https://cdn.jsdelivr.net/gh/selfhst/icons/png/technitium-dns-server.png"
             candidates += "https://raw.githubusercontent.com/selfhst/icons/main/png/technitium.png"
-            candidates += "https://raw.githubusercontent.com/selfhst/icons/main/png/technitium-dns-server.png"
             return candidates.toList()
         }
 
         if (this == ServiceType.DOCKHAND) {
             candidates += "https://raw.githubusercontent.com/selfhst/icons/main/png/dockhand.png"
-            candidates += "https://dockhand.pro/favicon-32x32.png"
             candidates += "https://dockhand.pro/favicon.ico"
             return candidates.toList()
         }
@@ -198,13 +195,11 @@ val ServiceType.iconCandidates: List<String>
 
         if (this == ServiceType.KOMODO) {
             candidates += "https://raw.githubusercontent.com/selfhst/icons/main/png/komodo.png"
-            candidates += "https://komo.do/favicon.ico"
             return candidates.toList()
         }
 
         if (this == ServiceType.MALTRAIL) {
             candidates += "https://raw.githubusercontent.com/stamparm/maltrail/master/html/images/mlogo.png"
-            candidates += "https://raw.githubusercontent.com/stamparm/maltrail/master/html/images/favicon.png"
             return candidates.toList()
         }
 
