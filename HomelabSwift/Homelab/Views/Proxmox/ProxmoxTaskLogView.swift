@@ -78,50 +78,27 @@ struct ProxmoxTaskLogView: View {
     // MARK: - Task Info Card
 
     private var taskInfoCard: some View {
-        VStack(spacing: 0) {
-            HStack {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 8) {
-                        Image(systemName: displayTask.isRunning ? "arrow.triangle.2.circlepath" : (displayTask.isOk ? "checkmark.circle.fill" : "xmark.circle.fill"))
-                            .foregroundStyle(displayTask.isRunning ? AppTheme.info : (displayTask.isOk ? AppTheme.running : AppTheme.danger))
-                            .font(.title2)
-                            .symbolEffect(.pulse, isActive: displayTask.isRunning)
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(displayTask.type ?? localizer.t.proxmoxTaskLog)
-                                .font(.headline)
-                            Text(displayTask.upid)
-                                .font(.caption2)
-                                .foregroundStyle(AppTheme.textMuted)
-                                .lineLimit(1)
-                        }
-                    }
-                }
-                Spacer()
-                statusBadge
-            }
-            .padding(16)
-
-            Divider().padding(.leading, 16)
-
-            infoRow(label: localizer.t.proxmoxNode, value: nodeName)
-            Divider().padding(.leading, 16)
-            infoRow(label: localizer.t.proxmoxUser, value: displayTask.user ?? "-")
-            Divider().padding(.leading, 16)
-            infoRow(label: localizer.t.proxmoxStartTime, value: displayTask.formattedStart)
-            Divider().padding(.leading, 16)
-            infoRow(label: localizer.t.proxmoxDuration, value: displayTask.duration)
-
+        HomelabPanel(title: displayTask.type ?? localizer.t.proxmoxTaskLog, icon: "terminal", accent: ServiceType.proxmox.colors.primary, spacing: 0) {
+            statusBadge
+        } content: {
+            Text(displayTask.upid)
+                .font(.caption.monospaced())
+                .foregroundStyle(AppTheme.textMuted)
+                .lineLimit(2)
+                .textSelection(.enabled)
+                .padding(.bottom, AppTheme.tileSpacing)
+            KeyValueRow(label: localizer.t.proxmoxNode, value: nodeName)
+            KeyValueRow(label: localizer.t.proxmoxUser, value: displayTask.user ?? "—")
+            KeyValueRow(label: localizer.t.proxmoxStartTime, value: displayTask.formattedStart)
+            KeyValueRow(label: localizer.t.proxmoxDuration, value: displayTask.duration)
             if let exitstatus = displayTask.exitstatus, !displayTask.isRunning {
-                Divider().padding(.leading, 16)
-                infoRow(label: localizer.t.proxmoxExitStatus, value: exitstatus)
+                KeyValueRow(label: localizer.t.proxmoxExitStatus, value: exitstatus)
             }
         }
-        .panelSurface()
     }
 
     private var statusBadge: some View {
-        ToneBadge(tone: displayTask.isRunning ? .info : (displayTask.isOk ? .ok : .error), label: displayTask.isRunning ? localizer.t.proxmoxRunning : (displayTask.isOk ? localizer.t.proxmoxOk : localizer.t.error.uppercased()))
+        ToneBadge(tone: displayTask.isRunning ? .info : (displayTask.isOk ? .ok : .error), label: displayTask.isRunning ? localizer.t.proxmoxRunning : (displayTask.isOk ? localizer.t.proxmoxOk : localizer.t.error))
     }
 
     // MARK: - Log Output
@@ -129,9 +106,7 @@ struct ProxmoxTaskLogView: View {
     private var logOutputCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text(localizer.t.proxmoxLogOutput)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
+                Text(localizer.t.proxmoxLogOutput).sectionLabel()
 
                 Spacer()
 
@@ -143,9 +118,7 @@ struct ProxmoxTaskLogView: View {
                 Button {
                     UIPasteboard.general.string = logText
                 } label: {
-                    Image(systemName: "doc.on.doc")
-                        .font(.caption)
-                        .foregroundStyle(proxmoxColor)
+                    Image(systemName: "doc.on.doc").font(.body).frame(width: AppTheme.minTarget, height: AppTheme.minTarget).accessibilityLabel(localizer.t.copy)
                 }
             }
 
@@ -171,7 +144,7 @@ struct ProxmoxTaskLogView: View {
 
                     if !showAllLogs && allLines.count > maxVisibleLines {
                         Button {
-                            withAnimation(.easeOut(duration: 0.25)) {
+                            withAnimation(AppTheme.motion) {
                                 showAllLogs = true
                             }
                         } label: {
@@ -198,7 +171,7 @@ struct ProxmoxTaskLogView: View {
         let trimmedLine = line.trimmingCharacters(in: .whitespacesAndNewlines)
         let lowercased = trimmedLine.lowercased()
 
-        var lineColor: Color = .primary.opacity(0.85)
+        var lineColor: Color = AppTheme.text
         var prefixIcon: String? = nil
 
         if lowercased.contains("error") || lowercased.contains("failed") || lowercased.contains("fatal") || lowercased.contains("critical") {
@@ -223,8 +196,8 @@ struct ProxmoxTaskLogView: View {
                     .frame(width: 14)
             }
             Text(trimmedLine)
-                .font(.caption2.monospaced())
-                .foregroundStyle(lineColor)
+                .font(.caption.monospaced())
+                .foregroundStyle(AppTheme.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .textSelection(.enabled)
         }
@@ -233,18 +206,8 @@ struct ProxmoxTaskLogView: View {
     // MARK: - Helper
 
     private func infoRow(label: String, value: String) -> some View {
-        HStack {
-            Text(label)
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.textMuted)
-            Spacer()
-            Text(value)
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(AppTheme.text)
-                .lineLimit(1)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        KeyValueRow(label: label, value: value)
+            .padding(.horizontal, AppTheme.padding)
     }
 
     // MARK: - Data

@@ -185,19 +185,19 @@ struct ProxmoxStorageContentView: View {
 
                 VStack(spacing: 0) {
                     restoreInfoRow(label: localizer.t.proxmoxTaskIdentifier, value: trackedTask.reference.upid, multiline: true)
-                    Divider().padding(.leading, 16)
+                    Hairline().padding(.leading, 16)
                     restoreInfoRow(label: localizer.t.proxmoxTargetNode, value: trackedTask.guestNodeName)
-                    Divider().padding(.leading, 16)
+                    Hairline().padding(.leading, 16)
                     restoreInfoRow(
                         label: localizer.t.proxmoxRestoreGuestType,
                         value: trackedTask.guestType == .qemu ? localizer.t.proxmoxGuestTypeQemu : localizer.t.proxmoxGuestTypeLxc
                     )
-                    Divider().padding(.leading, 16)
+                    Hairline().padding(.leading, 16)
                     restoreInfoRow(label: localizer.t.proxmoxVmidLabel, value: "\(trackedTask.vmid)")
-                    Divider().padding(.leading, 16)
+                    Hairline().padding(.leading, 16)
                     restoreInfoRow(label: localizer.t.proxmoxLastUpdate, value: trackedTask.formattedLastUpdated)
                     if let exitstatus = trackedTask.task.exitstatus, !trackedTask.isRunning {
-                        Divider().padding(.leading, 16)
+                        Hairline().padding(.leading, 16)
                         restoreInfoRow(label: localizer.t.proxmoxExitStatus, value: exitstatus)
                     }
                 }
@@ -234,73 +234,36 @@ struct ProxmoxStorageContentView: View {
     }
 
     private func actionPill(icon: String, title: String, color: Color) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: AppTheme.tileSpacing) {
             Image(systemName: icon)
-                .font(.body.weight(.semibold))
+                .foregroundStyle(color)
             Text(title)
-                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(AppTheme.text)
                 .lineLimit(1)
-                .minimumScaleFactor(0.75)
-            Spacer(minLength: 0)
+                .minimumScaleFactor(0.85)
         }
-        .foregroundStyle(color)
-        .padding(AppTheme.padding)
-        .frame(maxWidth: .infinity)
-        .panelSurface()
+        .font(.subheadline.weight(.medium))
+        .padding(.horizontal, AppTheme.innerPadding)
+        .frame(maxWidth: .infinity, minHeight: 48)
+        .panelSurface(cornerRadius: AppTheme.smallRadius)
     }
 
     private func restoreInfoRow(label: String, value: String, multiline: Bool = false) -> some View {
-        HStack(alignment: multiline ? .top : .center, spacing: 12) {
-            Text(label)
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.textMuted)
-
-            Spacer(minLength: 12)
-
-            Text(value)
-                .font(.subheadline.weight(.medium))
-                .multilineTextAlignment(.trailing)
-                .lineLimit(multiline ? 3 : 1)
-                .textSelection(.enabled)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        KeyValueRow(label: label, value: value)
+            .textSelection(.enabled)
+            .padding(.horizontal, AppTheme.padding)
     }
 
     // MARK: - Filter Bar
 
     private var filterBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            HStack(spacing: AppTheme.tileSpacing) {
                 ForEach(ContentFilter.allCases, id: \.self) { f in
                     let count = countForFilter(f)
-                    Button {
+                    FilterChip(title: labelForFilter(f), count: count > 0 ? count : nil, selected: filter == f, tint: proxmoxColor) {
                         withAnimation(AppTheme.motion) { filter = f }
-                    } label: {
-                        HStack(spacing: 4) {
-                            Text(labelForFilter(f))
-                                .font(.caption.weight(.semibold))
-                            if count > 0 {
-                                Text("\(count)")
-                                    .font(.caption2.weight(.semibold))
-                                    .padding(.horizontal, 5)
-                                    .padding(.vertical, 1)
-                                    .background(
-                                        (filter == f ? Color.white : proxmoxColor).opacity(0.3),
-                                        in: Capsule()
-                                    )
-                            }
-                        }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 7)
-                        .foregroundStyle(filter == f ? .white : .primary)
-                        .background(filter == f ? proxmoxColor : Color.clear, in: Capsule())
-                        .overlay(
-                            Capsule()
-                                .strokeBorder(filter == f ? Color.clear : AppTheme.textMuted.opacity(0.3), lineWidth: 1)
-                        )
                     }
-                    .buttonStyle(.plain)
                 }
             }
         }
@@ -388,17 +351,10 @@ struct ProxmoxStorageContentView: View {
                     Button {
                         Task { await prepareRestore(for: item) }
                     } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: "arrow.clockwise.circle.fill")
-                            Text(localizer.t.proxmoxRestore)
-                        }
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(proxmoxColor)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 7)
-                        .background(proxmoxColor.opacity(0.1), in: Capsule())
+                        Label(localizer.t.proxmoxRestore, systemImage: "arrow.counterclockwise").font(.subheadline.weight(.semibold)).frame(minHeight: AppTheme.minTarget)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.borderless)
+                    .tint(AppTheme.accent)
                 }
             }
         }

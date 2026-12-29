@@ -55,71 +55,24 @@ struct ProxmoxServicesView: View {
     // MARK: - APT Updates
 
     private var aptSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("\(localizer.t.proxmoxAvailableUpdates) (\(aptPackages.count))")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
-
-                Spacer()
-
-                Image(systemName: "arrow.down.circle.fill")
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.warning)
-            }
-
+        HomelabPanel(title: localizer.t.proxmoxAvailableUpdates, icon: "arrow.down.circle", accent: proxmoxColor) {
+            HeaderCount(value: aptPackages.count)
+        } content: {
             LazyVStack(spacing: 0) {
                 ForEach(aptPackages) { pkg in
-                    HStack(spacing: 8) {
-                        Image(systemName: "shippingbox.fill")
-                            .font(.caption2)
-                            .foregroundStyle(AppTheme.warning)
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(pkg.package ?? localizer.t.proxmoxUnknownPackage)
-                                .font(.subheadline.weight(.semibold))
-                                .lineLimit(1)
-
-                            HStack(spacing: 4) {
-                                if let old = pkg.old_version {
-                                    Text(old)
-                                        .font(.caption2.monospaced())
-                                        .foregroundStyle(AppTheme.danger)
-                                        .lineLimit(1)
-                                }
-                                Image(systemName: "arrow.right")
-                                    .font(.caption2.weight(.semibold))
-                                    .foregroundStyle(AppTheme.textMuted)
-                                if let ver = pkg.version {
-                                    Text(ver)
-                                        .font(.caption2.monospaced())
-                                        .foregroundStyle(AppTheme.running)
-                                        .lineLimit(1)
-                                }
-                            }
-                        }
-
-                        Spacer()
-
+                    PanelRow(
+                        title: pkg.package ?? localizer.t.proxmoxUnknownPackage,
+                        detail: [pkg.old_version, pkg.version].compactMap { $0 }.joined(separator: " → ")
+                    ) {
                         if let section = pkg.section {
-                            Text(section)
-                                .font(.caption2.weight(.medium))
-                                .foregroundStyle(AppTheme.textMuted)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 2)
-                                .background(AppTheme.surfaceHigh, in: RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous))
+                            Tag(section)
                         }
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
-
                     if pkg.id != aptPackages.last?.id {
-                        Divider().padding(.leading, 30)
+                        Hairline()
                     }
                 }
-
             }
-            .panelSurface()
         }
     }
 
@@ -128,8 +81,7 @@ struct ProxmoxServicesView: View {
     private var servicesSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("\(localizer.t.proxmoxSystemServices) (\(services.count))")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             if services.isEmpty {
                 HStack {
@@ -151,7 +103,7 @@ struct ProxmoxServicesView: View {
                     ForEach(sortedServices) { svc in
                         serviceRow(svc)
                         if svc.id != sortedServices.last?.id {
-                            Divider().padding(.leading, 50)
+                            Hairline().padding(.leading, 50)
                         }
                     }
                 }
@@ -169,9 +121,7 @@ struct ProxmoxServicesView: View {
 
     private func serviceRow(_ svc: ProxmoxService) -> some View {
         HStack(spacing: 10) {
-            Circle()
-                .fill(svc.isRunning ? AppTheme.running : AppTheme.danger)
-                .frame(width: 8, height: 8)
+
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(svc.name ?? svc.service)
@@ -191,7 +141,7 @@ struct ProxmoxServicesView: View {
                 ProgressView()
                     .controlSize(.small)
             } else {
-                ToneBadge(tone: svc.isRunning ? .ok : .error, label: localizedStatus(svc))
+                StatusMark(tone: svc.isRunning ? .ok : .unknown, label: localizedStatus(svc))
             }
         }
         .padding(.horizontal, 14)

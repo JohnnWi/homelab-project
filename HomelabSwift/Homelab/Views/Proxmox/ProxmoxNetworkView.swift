@@ -38,24 +38,23 @@ struct ProxmoxNetworkView: View {
     private func dnsSection(_ dns: ProxmoxDNS) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(localizer.t.proxmoxDns)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             VStack(spacing: 0) {
                 if let search = dns.search, !search.isEmpty {
                     infoRow(label: localizer.t.proxmoxSearchDomain, value: search)
-                    Divider().padding(.leading, 16)
+                    Hairline().padding(.leading, 16)
                 }
                 if let dns1 = dns.dns1, !dns1.isEmpty {
                     infoRow(label: "\(localizer.t.proxmoxDns) 1", value: dns1)
                     if dns.dns2 != nil || dns.dns3 != nil {
-                        Divider().padding(.leading, 16)
+                        Hairline().padding(.leading, 16)
                     }
                 }
                 if let dns2 = dns.dns2, !dns2.isEmpty {
                     infoRow(label: "\(localizer.t.proxmoxDns) 2", value: dns2)
                     if dns.dns3 != nil {
-                        Divider().padding(.leading, 16)
+                        Hairline().padding(.leading, 16)
                     }
                 }
                 if let dns3 = dns.dns3, !dns3.isEmpty {
@@ -71,8 +70,7 @@ struct ProxmoxNetworkView: View {
     private var interfacesSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("\(localizer.t.proxmoxInterfaces) (\(networks.count))")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             if networks.isEmpty {
                 HStack {
@@ -108,133 +106,62 @@ struct ProxmoxNetworkView: View {
     }
 
     private func interfaceCard(_ net: ProxmoxNetwork) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            // Header
-            HStack(spacing: 10) {
-                IconTile(icon: net.typeIcon, tint: net.isActive ? proxmoxColor : AppTheme.textMuted, size: 30)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
-                        Text(net.iface)
-                            .font(.subheadline.weight(.semibold))
-                        if let type = net.type {
-                            Tag(type, color: proxmoxColor)
-                        }
-                    }
-
-                    HStack(spacing: 4) {
-                        Circle()
-                            .fill(net.isActive ? AppTheme.running : AppTheme.danger)
-                            .frame(width: 5, height: 5)
-                        Text(net.isActive ? localizer.t.proxmoxActive : localizer.t.proxmoxInactive)
-                            .font(.caption2)
-                            .foregroundStyle(net.isActive ? AppTheme.running : AppTheme.danger)
-
-                        if net.isAutostart {
-                            Text("•")
-                                .foregroundStyle(AppTheme.textMuted)
-                            Text(localizer.t.proxmoxAutostart)
-                                .font(.caption2)
-                                .foregroundStyle(AppTheme.textMuted)
-                        }
-                    }
-                }
-
-                Spacer()
-
-                if let method = net.method {
-                    Text(method.uppercased())
-                        .font(.caption2.weight(.semibold).monospaced())
-                        .foregroundStyle(AppTheme.textMuted)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 3)
-                        .background(AppTheme.surfaceHigh, in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
-                }
+        HomelabPanel(spacing: AppTheme.innerPadding) {
+            PanelRow(
+                title: net.iface,
+                detail: [net.type, net.method, net.isAutostart ? localizer.t.proxmoxAutostart : nil].compactMap { $0 }.joined(separator: " · ")
+            ) {
+                IconTile(icon: net.typeIcon, tint: net.isActive ? proxmoxColor : AppTheme.unknown)
+            } trailing: {
+                StatusMark(tone: net.isActive ? .ok : .unknown, label: net.isActive ? localizer.t.proxmoxActive : localizer.t.proxmoxInactive)
             }
 
-            // Address info
-            if net.address != nil || net.cidr != nil || net.gateway != nil {
-                VStack(spacing: 0) {
-                    if let cidr = net.cidr, !cidr.isEmpty {
-                        miniRow(label: localizer.t.proxmoxCidr, value: cidr)
-                    } else {
-                        if let address = net.address, !address.isEmpty {
-                            miniRow(label: localizer.t.proxmoxAddress, value: address)
-                        }
-                        if let netmask = net.netmask, !netmask.isEmpty {
-                            miniRow(label: localizer.t.proxmoxNetmask, value: netmask)
-                        }
+            VStack(spacing: 0) {
+                if let cidr = net.cidr, !cidr.isEmpty {
+                    miniRow(label: localizer.t.proxmoxCidr, value: cidr)
+                } else {
+                    if let address = net.address, !address.isEmpty {
+                        miniRow(label: localizer.t.proxmoxAddress, value: address)
                     }
-                    if let gateway = net.gateway, !gateway.isEmpty {
-                        miniRow(label: localizer.t.proxmoxGateway, value: gateway)
+                    if let netmask = net.netmask, !netmask.isEmpty {
+                        miniRow(label: localizer.t.proxmoxNetmask, value: netmask)
                     }
                 }
-                .padding(8)
-                .background(AppTheme.surfaceHigh, in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
-            }
-
-            // IPv6
-            if let addr6 = net.address6, !addr6.isEmpty {
-                VStack(spacing: 0) {
+                if let gateway = net.gateway, !gateway.isEmpty {
+                    miniRow(label: localizer.t.proxmoxGateway, value: gateway)
+                }
+                if let addr6 = net.address6, !addr6.isEmpty {
                     miniRow(label: localizer.t.proxmoxIpv6, value: net.cidr6 ?? addr6)
                     if let gw6 = net.gateway6, !gw6.isEmpty {
                         miniRow(label: localizer.t.proxmoxIpv6Gateway, value: gw6)
                     }
                 }
-                .padding(8)
-                .background(AppTheme.surfaceHigh, in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
+                if let ports = net.bridge_ports, !ports.isEmpty {
+                    miniRow(label: localizer.t.proxmoxBridgePorts, value: ports)
+                }
+                if let slaves = net.slaves, !slaves.isEmpty {
+                    miniRow(label: localizer.t.proxmoxBondSlaves, value: slaves)
+                }
+                if let bondMode = net.bond_mode, !bondMode.isEmpty {
+                    miniRow(label: localizer.t.proxmoxBondMode, value: bondMode)
+                }
             }
 
-            // Bridge/Bond info
-            if let ports = net.bridge_ports, !ports.isEmpty {
-                miniRow(label: localizer.t.proxmoxBridgePorts, value: ports)
-            }
-            if let slaves = net.slaves, !slaves.isEmpty {
-                miniRow(label: localizer.t.proxmoxBondSlaves, value: slaves)
-            }
-            if let bondMode = net.bond_mode, !bondMode.isEmpty {
-                miniRow(label: localizer.t.proxmoxBondMode, value: bondMode)
-            }
             if let comment = net.comments, !comment.isEmpty {
-                Text(comment)
-                    .font(.caption2)
-                    .foregroundStyle(AppTheme.textMuted)
-                    .padding(.top, 2)
+                PanelNote(comment)
             }
         }
-        .padding(AppTheme.innerPadding)
-        .panelSurface()
     }
 
     // MARK: - Helpers
 
     private func infoRow(label: String, value: String) -> some View {
-        HStack {
-            Text(label)
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.textMuted)
-            Spacer()
-            Text(value)
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(AppTheme.text)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        KeyValueRow(label: label, value: value)
+            .padding(.horizontal, AppTheme.padding)
     }
 
     private func miniRow(label: String, value: String) -> some View {
-        HStack {
-            Text(label)
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
-                .frame(width: 80, alignment: .leading)
-            Text(value)
-                .font(.caption2.weight(.medium).monospaced())
-                .foregroundStyle(AppTheme.text)
-                .lineLimit(1)
-            Spacer()
-        }
-        .padding(.vertical, 2)
+        KeyValueRow(label: label, value: value, monospaced: true)
     }
 
     // MARK: - Data

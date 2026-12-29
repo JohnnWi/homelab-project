@@ -55,21 +55,7 @@ struct ProxmoxHAView: View {
     }
 
     private func summaryCard(icon: String, label: String, value: String, color: Color) -> some View {
-        VStack(spacing: 6) {
-            Image(systemName: icon)
-                .font(.title3)
-                .foregroundStyle(color)
-            Text(value)
-                .font(.title2.weight(.semibold).monospacedDigit())
-            Text(label)
-                .font(.caption2)
-                .foregroundStyle(AppTheme.textMuted)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 14)
-        .panelSurface()
+        MetricTile(label: label, value: value, icon: icon, tint: color)
     }
 
     // MARK: - HA Resources
@@ -77,8 +63,7 @@ struct ProxmoxHAView: View {
     private var resourcesSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("\(localizer.t.proxmoxHaResources) (\(resources.count))")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             VStack(spacing: 0) {
                 ForEach(resources) { res in
@@ -126,7 +111,7 @@ struct ProxmoxHAView: View {
                     .padding(.vertical, 10)
 
                     if res.id != resources.last?.id {
-                        Divider().padding(.leading, 50)
+                        Hairline().padding(.leading, 50)
                     }
                 }
             }
@@ -139,8 +124,7 @@ struct ProxmoxHAView: View {
     private var groupsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("\(localizer.t.proxmoxHaGroups) (\(groups.count))")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             ForEach(groups) { group in
                 VStack(alignment: .leading, spacing: 8) {
@@ -192,8 +176,7 @@ struct ProxmoxHAView: View {
     private var replicationSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("\(localizer.t.proxmoxReplicationJobs) (\(replicationJobs.count))")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             VStack(spacing: 0) {
                 ForEach(replicationJobs) { job in
@@ -244,7 +227,7 @@ struct ProxmoxHAView: View {
                     .padding(.vertical, 10)
 
                     if job.id != replicationJobs.last?.id {
-                        Divider().padding(.leading, 30)
+                        Hairline().padding(.leading, 30)
                     }
                 }
             }
