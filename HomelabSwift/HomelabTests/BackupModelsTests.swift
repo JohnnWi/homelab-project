@@ -142,4 +142,35 @@ final class BackupModelsTests: XCTestCase {
         XCTAssertEqual(instance.fallbackUrl, "https://fallback.invalid/prefix")
         XCTAssertEqual(instance.allowSelfSigned, true)
     }
+
+    func testJellyfinBackupRoundTrip() throws {
+        XCTAssertEqual(BackupServiceTypeMapper.backupKey(for: .jellyfin), "jellyfin")
+        XCTAssertEqual(BackupServiceTypeMapper.serviceType(from: "jellyfin"), .jellyfin)
+        XCTAssertEqual(ServiceType.fromStoredRawValue("JELLYFIN"), .jellyfin)
+        // Jellystat stays a separate service.
+        XCTAssertEqual(BackupServiceTypeMapper.serviceType(from: "jellystat"), .jellystat)
+
+        let entry = BackupServiceEntry(
+            type: "jellyfin",
+            label: "Jellyfin",
+            url: "https://primary.invalid/prefix",
+            token: nil,
+            username: nil,
+            apiKey: "test-key",
+            piholePassword: nil,
+            piholeAuthMode: nil,
+            proxmoxAuthMode: nil,
+            proxmoxRealm: nil,
+            unifiAuthMode: nil,
+            fallbackUrl: "https://fallback.invalid/prefix",
+            allowSelfSigned: true,
+            password: nil,
+            isPreferred: true
+        )
+        let instance = try XCTUnwrap(entry.toServiceInstance())
+        XCTAssertEqual(instance.type, .jellyfin)
+        XCTAssertEqual(instance.apiKey, "test-key")
+        XCTAssertEqual(instance.fallbackUrl, "https://fallback.invalid/prefix")
+        XCTAssertEqual(instance.allowSelfSigned, true)
+    }
 }

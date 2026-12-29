@@ -1360,6 +1360,43 @@ struct Translations {
     let paperlessDocumentTags: String
     let paperlessForbidden: String
     let paperlessFailed: String
+    let serviceJellyfinDesc: String
+    let loginHintJellyfin: String
+    let jellyfinInstance: String
+    let jellyfinServer: String
+    let jellyfinVersion: String
+    let jellyfinOs: String
+    let jellyfinLibrary: String
+    let jellyfinMoviesCount: String
+    let jellyfinSeriesCount: String
+    let jellyfinEpisodesCount: String
+    let jellyfinArtistsCount: String
+    let jellyfinAlbumsCount: String
+    let jellyfinSongsCount: String
+    let jellyfinBooksCount: String
+    let jellyfinSessions: String
+    let jellyfinNoSessions: String
+    let jellyfinUnknownUser: String
+    let jellyfinIdle: String
+    let jellyfinPlaying: String
+    let jellyfinPaused: String
+    let jellyfinLibraries: String
+    let jellyfinNoLibraries: String
+    let jellyfinTypeMixed: String
+    let jellyfinTypeMovies: String
+    let jellyfinTypeTvshows: String
+    let jellyfinTypeMusic: String
+    let jellyfinTypeMusicvideos: String
+    let jellyfinTypeTrailers: String
+    let jellyfinTypeHomevideos: String
+    let jellyfinTypeBoxsets: String
+    let jellyfinTypeBooks: String
+    let jellyfinTypePhotos: String
+    let jellyfinTypeLivetv: String
+    let jellyfinTypePlaylists: String
+    let jellyfinTypeFolders: String
+    let jellyfinForbidden: String
+    let jellyfinFailed: String
     let serviceTruenasDesc: String
     let loginHintTruenas: String
     let truenasDashboard: String

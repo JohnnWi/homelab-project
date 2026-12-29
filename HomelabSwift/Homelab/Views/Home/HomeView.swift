@@ -334,6 +334,7 @@ struct HomeView: View {
         case .homeAssistant:     HomeAssistantDashboard(instanceId: route.instanceId)
         case .immich:            ImmichDashboard(instanceId: route.instanceId)
         case .paperless:         PaperlessDashboard(instanceId: route.instanceId)
+        case .jellyfin:          JellyfinDashboard(instanceId: route.instanceId)
         case .pterodactyl:       PterodactylDashboard(instanceId: route.instanceId)
         case .calagopus:         CalagopusDashboard(instanceId: route.instanceId)
         case .jellyseerr, .prowlarr, .bazarr, .gluetun, .flaresolverr:
@@ -576,6 +577,17 @@ struct HomeView: View {
                     label += " · " + String(format: localizer.t.paperlessInboxCount, Formatters.formatNumber(inbox))
                 }
                 return ServiceSummaryInfo(value: Formatters.formatNumber(statistics.total), label: label)
+            case .jellyfin:
+                guard let client = await servicesStore.jellyfinClient(instanceId: instanceId) else { return nil }
+                let summary = try await client.getSummary()
+                let movies = summary.counts?.movies.map(Formatters.formatNumber) ?? "—"
+                let series = summary.counts?.series.map(Formatters.formatNumber) ?? "—"
+                return ServiceSummaryInfo(
+                    value: summary.info.name ?? ServiceType.jellyfin.displayName,
+                    subValue: summary.info.version,
+                    label: String(format: localizer.t.jellyfinMoviesCount, movies) + " · " +
+                        String(format: localizer.t.jellyfinSeriesCount, series)
+                )
             case .pterodactyl:
                 guard let client = await servicesStore.pterodactylClient(instanceId: instanceId) else { return nil }
                 let servers = try await client.getServers()

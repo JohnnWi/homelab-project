@@ -35,6 +35,7 @@ private final class ServiceClientManager {
     private var homeAssistantClients: [UUID: HomeAssistantAPIClient] = [:]
     private var immichClients: [UUID: ImmichAPIClient] = [:]
     private var paperlessClients: [UUID: PaperlessAPIClient] = [:]
+    private var jellyfinClients: [UUID: JellyfinAPIClient] = [:]
     private var pterodactylClients: [UUID: PterodactylAPIClient] = [:]
     private var calagopusClients: [UUID: CalagopusAPIClient] = [:]
 
@@ -316,6 +317,15 @@ private final class ServiceClientManager {
         return client
     }
 
+    func jellyfinClient(id: UUID) -> JellyfinAPIClient {
+        if let client = jellyfinClients[id] {
+            return client
+        }
+        let client = JellyfinAPIClient(instanceId: id)
+        jellyfinClients[id] = client
+        return client
+    }
+
     func pterodactylClient(id: UUID) -> PterodactylAPIClient {
         if let client = pterodactylClients[id] {
             return client
@@ -407,6 +417,8 @@ private final class ServiceClientManager {
             immichClients.removeValue(forKey: id)
         case .paperless:
             paperlessClients.removeValue(forKey: id)
+        case .jellyfin:
+            jellyfinClients.removeValue(forKey: id)
         case .pterodactyl:
             pterodactylClients.removeValue(forKey: id)
         case .calagopus:
@@ -450,6 +462,7 @@ private final class ServiceClientManager {
         homeAssistantClients = homeAssistantClients.filter { knownInstanceIds.contains($0.key) }
         immichClients = immichClients.filter { knownInstanceIds.contains($0.key) }
         paperlessClients = paperlessClients.filter { knownInstanceIds.contains($0.key) }
+        jellyfinClients = jellyfinClients.filter { knownInstanceIds.contains($0.key) }
         pterodactylClients = pterodactylClients.filter { knownInstanceIds.contains($0.key) }
         calagopusClients = calagopusClients.filter { knownInstanceIds.contains($0.key) }
         genericClients = genericClients.filter { knownInstanceIds.contains($0.key) }
@@ -879,6 +892,11 @@ final class ServicesStore {
         return clientManager.paperlessClient(id: instance.id)
     }
 
+    func jellyfinClient(instanceId: UUID) async -> JellyfinAPIClient? {
+        guard let instance = instancesById[instanceId], instance.type == .jellyfin else { return nil }
+        return clientManager.jellyfinClient(id: instance.id)
+    }
+
     func pterodactylClient(instanceId: UUID) async -> PterodactylAPIClient? {
         guard let instance = instancesById[instanceId], instance.type == .pterodactyl else { return nil }
         return clientManager.pterodactylClient(id: instance.id)
@@ -968,6 +986,8 @@ final class ServicesStore {
             ok = await clientManager.immichClient(id: instanceId).ping()
         case .paperless:
             ok = await clientManager.paperlessClient(id: instanceId).ping()
+        case .jellyfin:
+            ok = await clientManager.jellyfinClient(id: instanceId).ping()
         case .pterodactyl:
             ok = await clientManager.pterodactylClient(id: instanceId).ping()
         case .calagopus:
@@ -1490,6 +1510,15 @@ final class ServicesStore {
             await client.configure(
                 url: instance.url,
                 token: instance.apiKey ?? "",
+                fallbackUrl: instance.fallbackUrl,
+                allowSelfSigned: instance.allowSelfSigned
+            )
+
+        case .jellyfin:
+            let client = clientManager.jellyfinClient(id: instance.id)
+            await client.configure(
+                url: instance.url,
+                apiKey: instance.apiKey ?? "",
                 fallbackUrl: instance.fallbackUrl,
                 allowSelfSigned: instance.allowSelfSigned
             )

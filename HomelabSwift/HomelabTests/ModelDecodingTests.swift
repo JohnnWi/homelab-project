@@ -1131,6 +1131,69 @@ final class ModelDecodingTests: XCTestCase {
         XCTAssertThrowsError(try PaperlessAPIClient.endpoint(base: "ftp://docs.invalid", path: "statistics/"))
     }
 
+    private func decodeJellyfin<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
+        try JSONDecoder().decode(type, from: Data(json.utf8))
+    }
+
+    func testJellyfinServerInfoOnlyRequiresId() throws {
+        let full = try decodeJellyfin(
+            JellyfinServerInfo.self,
+            #"{"Id":"s1","ServerName":"Test","Version":"10.8.13","OperatingSystem":"Linux"}"#
+        )
+        XCTAssertEqual(full.id, "s1")
+        XCTAssertEqual(full.name, "Test")
+        XCTAssertEqual(full.version, "10.8.13")
+        XCTAssertEqual(full.operatingSystem, "Linux")
+        // Recent servers report an empty operating system.
+        XCTAssertNil(try decodeJellyfin(JellyfinServerInfo.self, #"{"Id":"s1","OperatingSystem":""}"#).operatingSystem)
+        XCTAssertThrowsError(try decodeJellyfin(JellyfinServerInfo.self, #"{"version":"1.0"}"#))
+    }
+
+    func testJellyfinMissingCountsStayUnknown() throws {
+        let counts = try decodeJellyfin(
+            JellyfinCounts.self,
+            #"{"MovieCount":12,"SeriesCount":0,"EpisodeCount":340}"#
+        )
+        XCTAssertEqual(counts.movies, 12)
+        XCTAssertEqual(counts.series, 0)
+        XCTAssertEqual(counts.episodes, 340)
+        XCTAssertNil(counts.books)
+    }
+
+    func testJellyfinLibrariesSkipMalformedRowsAndAllowMixedContent() throws {
+        let libraries = try decodeJellyfin(JellyfinLibraries.self, """
+        {"Items":[null,{"Name":"No id"},{"Id":"a","Name":"Films","CollectionType":"movies"},
+         {"Id":"a","Name":"Repeated"},{"Id":"b","Name":"Mixed"}],"TotalRecordCount":5}
+        """).libraries
+        XCTAssertEqual(libraries.map(\.name), ["Films", "Mixed"])
+        XCTAssertEqual(libraries.map(\.collectionType), ["movies", nil])
+        XCTAssertThrowsError(try decodeJellyfin(JellyfinLibraries.self, "{}"))
+    }
+
+    func testJellyfinSessionsListPlaybackFirstThenLatestActivity() throws {
+        let sessions = try decodeJellyfin(JellyfinSessions.self, """
+        [1,{"UserName":"No id"},
+         {"Id":"old","LastActivityDate":"2026-01-01T10:00:00.0000000Z","NowPlayingItem":null},
+         {"Id":"new","LastActivityDate":"2026-01-01T12:00:00.0000000Z","PlayState":{"IsPaused":false}},
+         {"Id":"play","UserName":"Test","Client":"Web","DeviceName":"Browser",
+          "LastActivityDate":"2026-01-01T09:00:00.0000000Z",
+          "NowPlayingItem":{"Name":"Pilot","SeriesName":"Show"},"PlayState":{"IsPaused":true}}]
+        """).sessions
+        XCTAssertEqual(sessions.map(\.id), ["play", "new", "old"])
+        XCTAssertEqual(sessions.first?.nowPlaying?.title, "Pilot")
+        XCTAssertEqual(sessions.first?.nowPlaying?.seriesName, "Show")
+        XCTAssertEqual(sessions.map(\.isPaused), [true, false, false])
+        XCTAssertNil(sessions[1].nowPlaying)
+    }
+
+    func testJellyfinEndpointKeepsPrefix() throws {
+        XCTAssertEqual(
+            try JellyfinAPIClient.endpoint(base: "https://media.invalid/prefix/?x=1#y", path: "System/Info").absoluteString,
+            "https://media.invalid/prefix/System/Info"
+        )
+        XCTAssertThrowsError(try JellyfinAPIClient.endpoint(base: "ftp://media.invalid", path: "Sessions"))
+    }
+
     func testWakapiSummaryDecodingSupportsNativeSummaryPayload() throws {
         let json = """
         {

@@ -75,6 +75,7 @@ enum BackupServiceTypeMapper {
         case .homeAssistant:     return "home-assistant"
         case .immich:            return "immich"
         case .paperless:         return "paperless-ngx"
+        case .jellyfin:          return "jellyfin"
         case .pterodactyl:       return "pterodactyl"
         case .calagopus:         return "calagopus"
         }
@@ -145,6 +146,7 @@ enum BackupServiceTypeMapper {
              "paperless_ngx",
              "paperlessngx",
              "paperless":             return .paperless
+        case "jellyfin":             return .jellyfin
         case "pterodactyl":          return .pterodactyl
         case "calagopus":            return .calagopus
         default:                     return nil
