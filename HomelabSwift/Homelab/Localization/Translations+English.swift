@@ -1380,6 +1380,8 @@ extension Translations {
         proxmoxStorage: "Storage",
         proxmoxJournal: "Node journal",
         proxmoxJournalEmpty: "No journal entries",
+        proxmoxClusterTasks: "Cluster tasks",
+        proxmoxClusterTasksEmpty: "No cluster tasks",
         proxmoxTasks: "Recent Tasks",
         proxmoxOverview: "Overview",
         proxmoxRunning: "Running",

@@ -1382,6 +1382,8 @@ extension Translations {
         proxmoxStorage: "Almacenamiento",
         proxmoxJournal: "Registro del nodo",
         proxmoxJournalEmpty: "No hay entradas en el registro",
+        proxmoxClusterTasks: "Tareas del clúster",
+        proxmoxClusterTasksEmpty: "No hay tareas del clúster",
         proxmoxTasks: "Tareas Recientes",
         proxmoxOverview: "Resumen",
         proxmoxRunning: "En ejecución",

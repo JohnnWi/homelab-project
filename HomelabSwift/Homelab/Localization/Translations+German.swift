@@ -1382,6 +1382,8 @@ extension Translations {
         proxmoxStorage: "Speicher",
         proxmoxJournal: "Knotenjournal",
         proxmoxJournalEmpty: "Keine Journaleinträge",
+        proxmoxClusterTasks: "Cluster-Aufgaben",
+        proxmoxClusterTasksEmpty: "Keine Cluster-Aufgaben",
         proxmoxTasks: "Letzte Aufgaben",
         proxmoxOverview: "Übersicht",
         proxmoxRunning: "Läuft",

@@ -658,6 +658,13 @@ struct ProxmoxDashboard: View {
                 }
                 .buttonStyle(.plain)
 
+                NavigationLink {
+                    ProxmoxClusterTasksView(instanceId: selectedInstanceId)
+                } label: {
+                    clusterActionChip(icon: "list.bullet.rectangle", label: localizer.t.proxmoxClusterTasks, color: proxmoxColor)
+                }
+                .buttonStyle(.plain)
+
                 NavigationLink(value: ProxmoxRoute.backupJobs(instanceId: selectedInstanceId)) {
                     clusterActionChip(icon: "externaldrive.badge.timemachine", label: localizer.t.actionBackup, color: AppTheme.running)
                 }
@@ -2332,5 +2339,60 @@ private extension ProxmoxStorageContent {
             return String(volumeName)
         }
         return volid
+    }
+}
+
+private struct ProxmoxClusterTasksView: View {
+    let instanceId: UUID
+
+    @Environment(ServicesStore.self) private var servicesStore
+    @Environment(Localizer.self) private var localizer
+    @State private var state: LoadableState<Void> = .idle
+    @State private var items: [ProxmoxTask] = []
+
+    var body: some View {
+        ServiceDashboardLayout(serviceType: .proxmox, instanceId: instanceId, state: state, onRefresh: fetchData) {
+            if items.isEmpty {
+                StateMessage(icon: "list.bullet.rectangle", title: localizer.t.proxmoxClusterTasksEmpty)
+            } else {
+                HomelabPanel(title: localizer.t.proxmoxClusterTasks, icon: "list.bullet.rectangle", accent: ServiceType.proxmox.colors.primary) {
+                    PanelRows(items) { task in
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack {
+                                Text(task.type ?? localizer.t.proxmoxTaskLog).font(.headline)
+                                Spacer()
+                                StatusMark(
+                                    tone: task.isRunning ? .info : (task.isOk ? .ok : .error),
+                                    label: task.isRunning ? localizer.t.proxmoxRunning : (task.exitstatus ?? task.status ?? "—")
+                                )
+                            }
+                            Text([task.node, task.guestID.map { "#\($0)" }, task.user].compactMap { $0 }.joined(separator: " · "))
+                            Text("\(task.formattedStart) · \(task.duration)")
+                                .foregroundStyle(AppTheme.textMuted)
+                        }
+                        .font(.subheadline)
+                    }
+                }
+            }
+        }
+        .navigationTitle(localizer.t.proxmoxClusterTasks)
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await fetchData() }
+    }
+
+    private func fetchData() async {
+        state = .loading
+        guard let client = await servicesStore.proxmoxClient(instanceId: instanceId) else {
+            state = .error(.notConfigured)
+            return
+        }
+        do {
+            items = try await client.getClusterTasks()
+            state = .loaded(())
+        } catch let error as APIError {
+            state = .error(error)
+        } catch {
+            state = .error(.custom(error.localizedDescription))
+        }
     }
 }

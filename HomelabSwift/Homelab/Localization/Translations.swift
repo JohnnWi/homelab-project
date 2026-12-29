@@ -1452,6 +1452,8 @@ struct Translations {
     let proxmoxStorage: String
     let proxmoxJournal: String
     let proxmoxJournalEmpty: String
+    let proxmoxClusterTasks: String
+    let proxmoxClusterTasksEmpty: String
     let proxmoxTasks: String
     let proxmoxOverview: String
     let proxmoxRunning: String

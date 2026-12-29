@@ -1382,6 +1382,8 @@ extension Translations {
         proxmoxStorage: "Stockage",
         proxmoxJournal: "Journal du nœud",
         proxmoxJournalEmpty: "Aucune entrée dans le journal",
+        proxmoxClusterTasks: "Tâches du cluster",
+        proxmoxClusterTasksEmpty: "Aucune tâche du cluster",
         proxmoxTasks: "Tâches Récentes",
         proxmoxOverview: "Aperçu",
         proxmoxRunning: "En cours",
