@@ -17,6 +17,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -151,7 +152,11 @@ class KomodoRepository @Inject constructor(
     suspend fun getStackDetail(instanceId: String, stackId: String): KomodoStackDetail {
         val body = stackBody(stackId)
         val stackResponse = api.getStack(body = body, instanceId = instanceId)
-        val servicesResponse = api.listStackServices(body = body, instanceId = instanceId)
+        val servicesBody = buildJsonObject {
+            put("stack", JsonPrimitive(stackId))
+            put("limit", 0)
+        }
+        val servicesResponse = api.listStackServices(body = servicesBody, instanceId = instanceId)
         val stack = parseStackItem(unwrap(stackResponse))
             ?: KomodoStackItem(
                 id = stackId,
@@ -184,6 +189,7 @@ class KomodoRepository @Inject constructor(
 
     private fun listStacksBody(): JsonObject = buildJsonObject {
         put("query", JsonObject(emptyMap()))
+        put("limit", 0)
     }
 
     private fun stackBody(stackId: String): JsonObject = buildJsonObject {

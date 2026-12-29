@@ -76,14 +76,14 @@ actor KomodoAPIClient {
     }
 
     func getStacks() async throws -> [KomodoStackItem] {
-        let json = try await readJSON(path: "/read/ListStacks", body: ["query": [String: Any]()])
+        let json = try await readJSON(path: "/read/ListStacks", body: ["query": [String: Any](), "limit": 0])
         return KomodoJSON.arrayPayload(from: json).compactMap { KomodoJSON.stackItem(from: $0) }
     }
 
     func getStackDetail(stackId: String) async throws -> KomodoStackDetail {
         let body: [String: Any] = ["stack": stackId]
         let stackJSON = try await readJSON(path: "/read/GetStack", body: body)
-        let servicesJSON = try await readJSON(path: "/read/ListStackServices", body: body)
+        let servicesJSON = try await readJSON(path: "/read/ListStackServices", body: ["stack": stackId, "limit": 0])
         let stack = KomodoJSON.stackItem(from: stackJSON)
             ?? KomodoStackItem(
                 id: stackId,
