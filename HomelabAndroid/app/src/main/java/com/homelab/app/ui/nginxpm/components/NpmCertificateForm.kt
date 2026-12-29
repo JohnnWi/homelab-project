@@ -2,17 +2,16 @@ package com.homelab.app.ui.nginxpm.components
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.nginxpm.NpmCertificateRequest
 import com.homelab.app.data.remote.dto.nginxpm.NpmCertificateRequestMeta
+import com.homelab.app.ui.theme.FieldShape
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -36,14 +35,14 @@ fun NpmCertificateForm(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 16.dp)
                 .padding(bottom = 32.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
                 text = stringResource(R.string.npm_add_certificate),
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
+                style = MaterialTheme.typography.headlineSmall
             )
 
             OutlinedTextField(
@@ -52,7 +51,7 @@ fun NpmCertificateForm(
                 label = { Text(stringResource(R.string.npm_nice_name)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = FieldShape
             )
 
             DomainNamesInput(domains = domainNames, onDomainsChanged = { domainNames = it })
@@ -63,7 +62,7 @@ fun NpmCertificateForm(
                 label = { Text(stringResource(R.string.npm_letsencrypt_email)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = FieldShape
             )
 
             HorizontalDivider()
@@ -99,8 +98,8 @@ fun NpmCertificateForm(
                 },
                 enabled = domainNames.isNotEmpty() && email.isNotBlank() && agreeTos && !isLoading,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                shape = RoundedCornerShape(12.dp),
-                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp)
+                shape = FieldShape,
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)

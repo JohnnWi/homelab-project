@@ -1,11 +1,9 @@
 package com.homelab.app.ui.unifi
 
 import android.annotation.SuppressLint
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,26 +33,20 @@ import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Lan
-import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Router
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material.icons.filled.Update
 import androidx.compose.material.icons.filled.Wifi
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -78,10 +70,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
@@ -94,12 +84,34 @@ import com.homelab.app.data.repository.UnifiNetwork
 import com.homelab.app.data.repository.UnifiPort
 import com.homelab.app.data.repository.UnifiRadio
 import com.homelab.app.data.repository.UnifiSite
+import com.homelab.app.ui.components.IconTile
+import com.homelab.app.ui.components.KeyValueRow
+import com.homelab.app.ui.components.MeterRow
+import com.homelab.app.ui.components.MetricTile
+import com.homelab.app.ui.components.Notice
+import com.homelab.app.ui.components.PanelCard
+import com.homelab.app.ui.components.PanelNote
+import com.homelab.app.ui.components.SectionHeader
 import com.homelab.app.ui.components.ServiceIcon
 import com.homelab.app.ui.components.ServiceInstancePicker
-import com.homelab.app.ui.theme.StatusGreen
+import com.homelab.app.ui.components.ServicePage
+import com.homelab.app.ui.components.StatusBadge
+import com.homelab.app.ui.components.StatusDot
+import com.homelab.app.ui.components.StatusMark
+import com.homelab.app.ui.components.Tag
+import com.homelab.app.ui.components.TileCard
+import com.homelab.app.ui.components.loadColor
+import com.homelab.app.ui.theme.FieldShape
+import com.homelab.app.ui.theme.PanelShape
 import com.homelab.app.ui.theme.StatusOrange
-import com.homelab.app.ui.theme.StatusRed
+import com.homelab.app.ui.theme.StatusPurple
+import com.homelab.app.ui.theme.StatusTone
+import com.homelab.app.ui.theme.TileShape
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import kotlin.math.max
@@ -126,10 +138,11 @@ fun UnifiDashboardScreen(
     var clientFilter by remember { mutableStateOf(UnifiClientFilter.ALL) }
     var clientSearch by remember { mutableStateOf("") }
 
-    Scaffold(
+    ServicePage(
+        ServiceType.UNIFI_NETWORK,
         topBar = {
             TopAppBar(
-                title = { Text(ServiceType.UNIFI_NETWORK.displayName, fontWeight = FontWeight.Bold) },
+                title = { Text(ServiceType.UNIFI_NETWORK.displayName) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -148,11 +161,11 @@ fun UnifiDashboardScreen(
         }
     ) { padding ->
         when (val state = uiState) {
-            UiState.Loading, UiState.Idle -> LoadingState(modifier = Modifier.fillMaxSize().padding(padding), accent = accent)
-            is UiState.Error -> ErrorState(
+            UiState.Loading, UiState.Idle -> LoadingScreen(Modifier.padding(padding))
+            is UiState.Error -> ErrorScreen(
                 message = state.message,
                 onRetry = { state.retryAction?.invoke() ?: viewModel.fetchDashboard(forceLoading = true) },
-                modifier = Modifier.fillMaxSize().padding(padding)
+                modifier = Modifier.padding(padding)
             )
             is UiState.Success -> {
                 val scoped = state.data.scoped(selectedSiteId)
@@ -172,8 +185,8 @@ fun UnifiDashboardScreen(
                     }
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(padding),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     item {
                         if (instances.size > 1) {
@@ -190,10 +203,10 @@ fun UnifiDashboardScreen(
                         UnifiHero(data = scoped, allSites = state.data.sites)
                     }
                     if (isDemo) {
-                        item { InfoBanner(text = stringResource(R.string.unifi_demo_info), accent = accent) }
+                        item { Notice(StatusTone.Info, stringResource(R.string.unifi_demo_info)) }
                     }
                     actionMessage?.let { message ->
-                        item { InfoBanner(text = message, accent = StatusGreen) }
+                        item { Notice(StatusTone.Info, message) }
                     }
                     item {
                         SiteChips(
@@ -262,10 +275,11 @@ fun UnifiDashboardScreen(
                     }
                 }
             }
-            UiState.Offline -> ErrorState(
+            UiState.Offline -> ErrorScreen(
                 message = stringResource(R.string.unifi_offline_message),
+                isOffline = true,
                 onRetry = { viewModel.fetchDashboard(forceLoading = true) },
-                modifier = Modifier.fillMaxSize().padding(padding)
+                modifier = Modifier.padding(padding)
             )
         }
     }
@@ -291,30 +305,18 @@ fun UnifiDashboardScreen(
 }
 
 @Composable
-private fun LoadingState(modifier: Modifier, accent: Color) {
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(color = accent)
-    }
-}
-
-@Composable
 private fun UnifiHero(data: UnifiDashboardData, allSites: List<UnifiSite>) {
     val accent = ServiceType.UNIFI_NETWORK.primaryColor
     val site = data.sites.firstOrNull()
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        shape = RoundedCornerShape(28.dp),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.20f))
-    ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    PanelCard {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                ServiceIcon(type = ServiceType.UNIFI_NETWORK, size = 68.dp, iconSize = 46.dp, cornerRadius = 20.dp)
+                ServiceIcon(type = ServiceType.UNIFI_NETWORK, size = 48.dp, iconSize = 32.dp, cornerRadius = 12.dp)
                 Spacer(modifier = Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = site?.name ?: ServiceType.UNIFI_NETWORK.displayName,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -334,27 +336,10 @@ private fun UnifiHero(data: UnifiDashboardData, allSites: List<UnifiSite>) {
                 )
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                HeroStat(stringResource(R.string.unifi_devices), "${data.onlineDeviceCount}/${deviceTotal(data)}", Icons.Default.Devices, accent, Modifier.weight(1f))
-                HeroStat(stringResource(R.string.unifi_clients), "${data.totalClients}", Icons.Default.Groups, StatusGreen, Modifier.weight(1f))
-                HeroStat(stringResource(R.string.unifi_sites), "${if (site == null) allSites.size else 1}", Icons.Default.CloudQueue, Color(0xFF8B5CF6), Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-@Composable
-private fun HeroStat(label: String, value: String, icon: ImageVector, color: Color, modifier: Modifier) {
-    Surface(
-        modifier = modifier.height(92.dp),
-        color = color.copy(alpha = 0.10f),
-        shape = RoundedCornerShape(20.dp)
-    ) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
-            Column {
-                Text(value, color = color, fontWeight = FontWeight.Bold, fontSize = 21.sp)
-                Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                MetricCard(stringResource(R.string.unifi_devices), "${data.onlineDeviceCount}/${deviceTotal(data)}", Icons.Default.Devices, accent, Modifier.weight(1f))
+                MetricCard(stringResource(R.string.unifi_clients), "${data.totalClients}", Icons.Default.Groups, accent, Modifier.weight(1f))
+                MetricCard(stringResource(R.string.unifi_sites), "${if (site == null) allSites.size else 1}", Icons.Default.CloudQueue, accent, Modifier.weight(1f))
             }
         }
     }
@@ -370,17 +355,17 @@ private fun SiteChips(
         modifier = Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        AssistChip(
+        FilterChip(
+            selected = selectedSiteId == null,
             onClick = { onSelectSite(null) },
             label = { Text(stringResource(R.string.unifi_all_sites)) },
-            leadingIcon = { Icon(Icons.Default.CloudQueue, contentDescription = null, modifier = Modifier.size(18.dp)) },
-            border = BorderStroke(1.dp, if (selectedSiteId == null) ServiceType.UNIFI_NETWORK.primaryColor else MaterialTheme.colorScheme.outlineVariant)
+            leadingIcon = { Icon(Icons.Default.CloudQueue, contentDescription = null, modifier = Modifier.size(18.dp)) }
         )
         sites.forEach { site ->
-            AssistChip(
+            FilterChip(
+                selected = selectedSiteId == site.id,
                 onClick = { onSelectSite(site.id) },
-                label = { Text(site.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                border = BorderStroke(1.dp, if (selectedSiteId == site.id) ServiceType.UNIFI_NETWORK.primaryColor else MaterialTheme.colorScheme.outlineVariant)
+                label = { Text(site.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             )
         }
     }
@@ -388,85 +373,57 @@ private fun SiteChips(
 
 @Composable
 private fun OverviewGrid(data: UnifiDashboardData, accent: Color) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            MetricCard(stringResource(R.string.unifi_download), formatRate(data.devices.sumOf { it.rxBps ?: 0.0 }), Icons.Default.Speed, StatusGreen, Modifier.weight(1f))
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            MetricCard(stringResource(R.string.unifi_download), formatRate(data.devices.sumOf { it.rxBps ?: 0.0 }), Icons.Default.Speed, accent, Modifier.weight(1f))
             MetricCard(stringResource(R.string.unifi_upload), formatRate(data.devices.sumOf { it.txBps ?: 0.0 }), Icons.Default.Speed, accent, Modifier.weight(1f))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            MetricCard(stringResource(R.string.unifi_updates), "${data.devices.count { it.upgradeable }}", Icons.Default.Update, StatusOrange, Modifier.weight(1f))
-            MetricCard(stringResource(R.string.unifi_networks), "${data.networks.size}", Icons.Default.Dns, Color(0xFF8B5CF6), Modifier.weight(1f))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            MetricCard(stringResource(R.string.unifi_updates), "${data.devices.count { it.upgradeable }}", Icons.Default.Update, accent, Modifier.weight(1f))
+            MetricCard(stringResource(R.string.unifi_networks), "${data.networks.size}", Icons.Default.Dns, accent, Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-private fun MetricCard(label: String, value: String, icon: ImageVector, color: Color, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.height(104.dp),
-        colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.10f)),
-        shape = RoundedCornerShape(20.dp)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(14.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
-            Column {
-                Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = color, maxLines = 1)
-                Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-            }
-        }
-    }
-}
-
-@Composable
-private fun InfoBanner(text: String, accent: Color) {
-    Surface(
-        color = accent.copy(alpha = 0.10f),
-        shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.22f))
-    ) {
-        Row(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(text, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-}
+private fun MetricCard(label: String, value: String, icon: ImageVector, color: Color, modifier: Modifier = Modifier) =
+    MetricTile(label = label, value = value, icon = icon, tint = color, modifier = modifier)
 
 @Composable
 private fun OperationsBoard(data: UnifiDashboardData, accent: Color) {
     val updates = data.devices.count { it.upgradeable }
     val offline = data.offlineDeviceCount
     val poeWatts = data.devices.flatMap { it.ports }.sumOf { it.poePowerWatts ?: 0.0 }
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
-    ) {
+    PanelCard {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
+                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(10.dp))
-                Text(stringResource(R.string.unifi_operations), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.unifi_operations), style = MaterialTheme.typography.titleMedium)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                OpsChip(stringResource(R.string.unifi_offline), "$offline", if (offline == 0) StatusGreen else StatusOrange, Modifier.weight(1f))
-                OpsChip(stringResource(R.string.unifi_updates), "$updates", if (updates == 0) accent else StatusOrange, Modifier.weight(1f))
-                OpsChip("PoE", String.format(Locale.US, "%.1f W", poeWatts), StatusGreen, Modifier.weight(1f))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                OpsChip(stringResource(R.string.unifi_offline), "$offline", if (offline == 0) null else StatusTone.Error, Modifier.weight(1f))
+                OpsChip(stringResource(R.string.unifi_updates), "$updates", if (updates == 0) null else StatusTone.Info, Modifier.weight(1f))
+                OpsChip("PoE", String.format(Locale.US, "%.1f W", poeWatts), null, Modifier.weight(1f))
             }
         }
     }
 }
 
 @Composable
-private fun OpsChip(label: String, value: String, color: Color, modifier: Modifier = Modifier) {
-    Surface(modifier = modifier.height(76.dp), color = color.copy(alpha = 0.11f), shape = RoundedCornerShape(16.dp)) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Text(value, color = color, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1)
-            Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+private fun OpsChip(label: String, value: String, tone: StatusTone?, modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (tone != null) StatusDot(tone)
+            Text(value, style = MaterialTheme.typography.titleMedium, maxLines = 1)
         }
+        Text(
+            text = label,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -475,22 +432,22 @@ private fun ClientExperienceCard(data: UnifiDashboardData, accent: Color) {
     val experienceValues = data.clients.mapNotNull { it.experiencePercent }.filter { it.isFinite() }
     val averageExperience = experienceValues.average().takeIf { it.isFinite() }
     val weakSignal = data.clients.count { (it.signalDbm ?: 0) <= -75 }
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        shape = RoundedCornerShape(20.dp)
-    ) {
+    PanelCard {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Groups, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
+                Icon(Icons.Default.Groups, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(10.dp))
-                Text(stringResource(R.string.unifi_client_experience), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(
+                    stringResource(R.string.unifi_client_experience),
+                    style = MaterialTheme.typography.titleMedium
+                )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 MetricCard(
                     label = stringResource(R.string.unifi_experience),
-                    value = averageExperience?.let { "${it.toInt()}%" } ?: "N/A",
+                    value = averageExperience?.let { "${it.toInt()}%" } ?: "—",
                     icon = Icons.Default.Wifi,
-                    color = StatusGreen,
+                    color = accent,
                     modifier = Modifier.weight(1f)
                 )
                 MetricCard(
@@ -510,32 +467,40 @@ private fun InternetActivityCard(data: UnifiDashboardData, accent: Color) {
     val download = data.ispMetrics.mapNotNull { it.downloadMbps }.ifEmpty { data.devices.mapNotNull { it.rxBps?.div(1_000_000.0) } }
     val upload = data.ispMetrics.mapNotNull { it.uploadMbps }.ifEmpty { data.devices.mapNotNull { it.txBps?.div(1_000_000.0) } }
     val latency = data.ispMetrics.mapNotNull { it.latencyMs }
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
-    ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    PanelCard {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Speed, contentDescription = null, tint = accent, modifier = Modifier.size(24.dp))
+                Icon(Icons.Default.Speed, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(10.dp))
-                Text(stringResource(R.string.unifi_internet_activity), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(
+                    stringResource(R.string.unifi_internet_activity),
+                    style = MaterialTheme.typography.titleMedium
+                )
             }
             DualLineChart(
                 primary = download,
                 secondary = upload,
-                primaryColor = Color(0xFF38C7F2),
-                secondaryColor = Color(0xFFA855F7),
+                primaryColor = accent,
+                secondaryColor = StatusPurple,
                 modifier = Modifier.fillMaxWidth().height(170.dp)
             )
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text("DL ${formatMegabits(download.lastOrNull())}", color = Color(0xFF38C7F2), fontWeight = FontWeight.SemiBold)
-                Text("UL ${formatMegabits(upload.lastOrNull())}", color = Color(0xFFA855F7), fontWeight = FontWeight.SemiBold)
+                ChartKey("DL ${formatMegabits(download.lastOrNull())}", accent)
+                ChartKey("UL ${formatMegabits(upload.lastOrNull())}", StatusPurple)
                 latency.lastOrNull()?.let {
-                    Text("${it.toInt()} ms", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("${it.toInt()} ms", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
+    }
+}
+
+/** Legend entry of the chart: the colour marks the line, the text stays readable. */
+@Composable
+private fun ChartKey(text: String, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.size(width = 12.dp, height = 3.dp).background(color, CircleShape))
+        Text(text, style = MaterialTheme.typography.labelMedium)
     }
 }
 
@@ -553,7 +518,7 @@ private fun DualLineChart(
         safePrimary.maxOrNull() ?: 0.0,
         safeSecondary.maxOrNull() ?: 0.0
     ).coerceAtLeast(1.0)
-    val grid = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+    val grid = MaterialTheme.colorScheme.outlineVariant
 
     Canvas(modifier = modifier) {
         repeat(4) { index ->
@@ -594,15 +559,15 @@ private fun TopologyCard(data: UnifiDashboardData, accent: Color) {
     val gateways = data.devices.filter { it.isGateway }
     val switches = data.devices.filter { it.isSwitch }
     val aps = data.devices.filter { it.isAccessPoint }
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        shape = RoundedCornerShape(20.dp)
-    ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    PanelCard {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.DeviceHub, contentDescription = null, tint = accent)
+                Icon(Icons.Default.DeviceHub, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(10.dp))
-                Text(stringResource(R.string.unifi_network_topology), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(
+                    stringResource(R.string.unifi_network_topology),
+                    style = MaterialTheme.typography.titleMedium
+                )
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -611,9 +576,9 @@ private fun TopologyCard(data: UnifiDashboardData, accent: Color) {
             ) {
                 TopologyNode(stringResource(R.string.unifi_gateway), gateways.size, Icons.Default.Router, accent)
                 TopologyLink()
-                TopologyNode(stringResource(R.string.unifi_switch), switches.size, Icons.Default.Lan, StatusGreen)
+                TopologyNode(stringResource(R.string.unifi_switch), switches.size, Icons.Default.Lan, accent)
                 TopologyLink()
-                TopologyNode(stringResource(R.string.unifi_aps), aps.size, Icons.Default.Wifi, Color(0xFF8B5CF6))
+                TopologyNode(stringResource(R.string.unifi_aps), aps.size, Icons.Default.Wifi, accent)
             }
         }
     }
@@ -622,12 +587,8 @@ private fun TopologyCard(data: UnifiDashboardData, accent: Color) {
 @Composable
 private fun TopologyNode(label: String, count: Int, icon: ImageVector, color: Color) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Surface(shape = CircleShape, color = color.copy(alpha = 0.12f), modifier = Modifier.size(58.dp)) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(28.dp))
-            }
-        }
-        Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+        IconTile(icon, tint = color, size = 48.dp)
+        Text(label, style = MaterialTheme.typography.labelMedium)
         Text("$count", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -636,21 +597,14 @@ private fun TopologyNode(label: String, count: Int, icon: ImageVector, color: Co
 private fun TopologyLink() {
     Box(
         modifier = Modifier
-            .width(42.dp)
+            .width(32.dp)
             .height(2.dp)
             .background(MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(1.dp))
     )
 }
 
 @Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
-}
+private fun SectionTitle(text: String) = SectionHeader(text)
 
 @Composable
 private fun DeviceFilters(
@@ -659,19 +613,16 @@ private fun DeviceFilters(
     search: String,
     onSearchChange: (String) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             modifier = Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             UnifiDeviceFilter.entries.forEach { option ->
-                AssistChip(
+                FilterChip(
+                    selected = filter == option,
                     onClick = { onFilterChange(option) },
-                    label = { Text(stringResource(option.labelRes)) },
-                    border = BorderStroke(
-                        1.dp,
-                        if (filter == option) ServiceType.UNIFI_NETWORK.primaryColor else MaterialTheme.colorScheme.outlineVariant
-                    )
+                    label = { Text(stringResource(option.labelRes)) }
                 )
             }
         }
@@ -682,7 +633,7 @@ private fun DeviceFilters(
             singleLine = true,
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             placeholder = { Text(stringResource(R.string.unifi_search_devices)) },
-            shape = RoundedCornerShape(20.dp)
+            shape = FieldShape
         )
     }
 }
@@ -694,19 +645,16 @@ private fun ClientFilters(
     search: String,
     onSearchChange: (String) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             modifier = Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             UnifiClientFilter.entries.forEach { option ->
-                AssistChip(
+                FilterChip(
+                    selected = filter == option,
                     onClick = { onFilterChange(option) },
-                    label = { Text(stringResource(option.labelRes)) },
-                    border = BorderStroke(
-                        1.dp,
-                        if (filter == option) ServiceType.UNIFI_NETWORK.primaryColor else MaterialTheme.colorScheme.outlineVariant
-                    )
+                    label = { Text(stringResource(option.labelRes)) }
                 )
             }
         }
@@ -717,34 +665,38 @@ private fun ClientFilters(
             singleLine = true,
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             placeholder = { Text(stringResource(R.string.unifi_search_clients)) },
-            shape = RoundedCornerShape(20.dp)
+            shape = FieldShape
         )
     }
 }
 
 @Composable
 private fun DeviceRow(device: UnifiDevice, accent: Color, onClick: () -> Unit) {
-    Card(
-        modifier = Modifier.clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        shape = RoundedCornerShape(20.dp)
+    PanelCard(
+        onClick = onClick
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            DeviceGlyph(device = device, accent = accent, modifier = Modifier.size(52.dp))
+            DeviceGlyph(device = device, accent = accent, modifier = Modifier.size(48.dp))
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(device.name, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        device.name,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.titleSmall
+                    )
                     if (device.upgradeable) {
                         Spacer(modifier = Modifier.width(6.dp))
-                        Icon(Icons.Default.Update, contentDescription = null, tint = StatusOrange, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.Update, contentDescription = null, tint = StatusTone.Info.color, modifier = Modifier.size(16.dp))
                     }
                 }
                 Text(
                     listOfNotNull(device.model, device.ipAddress).joinToString(" • "),
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -756,15 +708,22 @@ private fun DeviceRow(device: UnifiDevice, accent: Color, onClick: () -> Unit) {
                             clients?.let { "$it ${stringResource(R.string.unifi_clients).lowercase()}" },
                             device.ports.takeIf { it.isNotEmpty() }?.let { "${it.count { port -> port.online }}/${it.size} ${stringResource(R.string.unifi_ports).lowercase()}" }
                         ).joinToString(" • "),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1
                     )
                 }
             }
             Column(horizontalAlignment = Alignment.End) {
-                StatusDot(online = device.online)
+                StatusMark(
+                    if (device.online) StatusTone.Ok else StatusTone.Error,
+                    stringResource(if (device.online) R.string.unifi_online else R.string.unifi_offline)
+                )
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(formatRate((device.rxBps ?: 0.0) + (device.txBps ?: 0.0)), color = accent, fontWeight = FontWeight.SemiBold)
+                Text(
+                    formatRate((device.rxBps ?: 0.0) + (device.txBps ?: 0.0)),
+                    style = MaterialTheme.typography.labelLarge
+                )
             }
         }
     }
@@ -772,68 +731,65 @@ private fun DeviceRow(device: UnifiDevice, accent: Color, onClick: () -> Unit) {
 
 @Composable
 private fun ClientRow(client: UnifiClient, accent: Color, onClick: () -> Unit) {
-    Card(
-        modifier = Modifier.clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        shape = RoundedCornerShape(20.dp)
+    PanelCard(
+        onClick = onClick
     ) {
-        Row(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = RoundedCornerShape(16.dp), color = accent.copy(alpha = 0.12f), modifier = Modifier.size(50.dp)) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(if (client.isWireless) Icons.Default.Wifi else Icons.Default.Lan, contentDescription = null, tint = accent, modifier = Modifier.size(28.dp))
-                }
-            }
+        Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconTile(if (client.isWireless) Icons.Default.Wifi else Icons.Default.Lan, tint = accent, size = 44.dp)
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(client.name, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        client.name,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.titleSmall
+                    )
                     if (client.isGuestUnauthorized) {
                         Spacer(modifier = Modifier.width(6.dp))
-                        Surface(shape = RoundedCornerShape(999.dp), color = StatusOrange.copy(alpha = 0.14f)) {
-                            Text(
-                                stringResource(R.string.unifi_guest_unauthorized),
-                                color = StatusOrange,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
-                            )
-                        }
+                        StatusBadge(StatusTone.Warning, stringResource(R.string.unifi_guest_unauthorized))
                     }
                 }
                 Text(
                     listOfNotNull(client.networkName, client.accessPointName, client.ipAddress).joinToString(" • "),
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     client.signalDbm?.let {
-                        Text("$it dBm", color = signalColor(it), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                        StatusMetric("$it dBm", signalTone(it))
                     }
                     client.experiencePercent?.let {
                         Text("${it.toInt()}% ${stringResource(R.string.unifi_experience).lowercase()}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
-            Text(formatRate((client.rxBps ?: 0.0) + (client.txBps ?: 0.0)), color = accent, fontWeight = FontWeight.SemiBold)
+            Text(
+                formatRate((client.rxBps ?: 0.0) + (client.txBps ?: 0.0)),
+                style = MaterialTheme.typography.labelLarge
+            )
         }
     }
 }
 
 @Composable
 private fun NetworkRow(network: UnifiNetwork, accent: Color) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), shape = RoundedCornerShape(20.dp)) {
-        Row(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = RoundedCornerShape(16.dp), color = accent.copy(alpha = 0.12f), modifier = Modifier.size(50.dp)) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.Dns, contentDescription = null, tint = accent, modifier = Modifier.size(28.dp))
-                }
-            }
+    PanelCard {
+        Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconTile(Icons.Default.Dns, tint = accent, size = 44.dp)
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(network.name, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    network.name,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleSmall
+                )
                 Text(
                     listOfNotNull(network.purpose, network.subnet, network.vlanId?.let { "VLAN $it" }).joinToString(" • "),
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -845,24 +801,31 @@ private fun NetworkRow(network: UnifiNetwork, accent: Color) {
 
 @Composable
 private fun HostRow(host: UnifiHost, accent: Color) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), shape = RoundedCornerShape(20.dp)) {
-        Row(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = RoundedCornerShape(16.dp), color = accent.copy(alpha = 0.12f), modifier = Modifier.size(50.dp)) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.CloudQueue, contentDescription = null, tint = accent, modifier = Modifier.size(28.dp))
-                }
-            }
+    PanelCard {
+        Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconTile(Icons.Default.CloudQueue, tint = accent, size = 44.dp)
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(host.name, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    host.name,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleSmall
+                )
                 Text(
                     listOfNotNull(host.model, host.ipAddress, host.version).joinToString(" • "),
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Text(host.status ?: "N/A", color = accent, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(
+                text = host.status ?: "—",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                style = MaterialTheme.typography.labelMedium
+            )
         }
     }
 }
@@ -873,7 +836,7 @@ private fun DeviceGlyph(device: UnifiDevice, accent: Color, modifier: Modifier =
     val assetResId = remember(device.model, device.name, device.type) {
         unifiDeviceAssetResId(context, device)
     }
-    Surface(shape = RoundedCornerShape(16.dp), color = accent.copy(alpha = 0.12f), modifier = modifier) {
+    Surface(shape = TileShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = modifier) {
         Box(contentAlignment = Alignment.Center) {
             if (assetResId != 0) {
                 Image(
@@ -894,17 +857,17 @@ private fun DeviceGlyph(device: UnifiDevice, accent: Color, modifier: Modifier =
                     },
                     contentDescription = null,
                     tint = accent,
-                    modifier = Modifier.size(30.dp)
+                    modifier = Modifier.size(24.dp)
                 )
             }
             if (device.upgradeable) {
                 Surface(
                     shape = CircleShape,
-                    color = Color(0xFF5AA9FF),
+                    color = StatusTone.Info.color,
                     modifier = Modifier.align(Alignment.TopEnd).size(18.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Update, contentDescription = null, tint = Color.White, modifier = Modifier.size(12.dp))
+                        Icon(Icons.Default.Update, contentDescription = null, tint = MaterialTheme.colorScheme.surface, modifier = Modifier.size(12.dp))
                     }
                 }
             }
@@ -913,35 +876,15 @@ private fun DeviceGlyph(device: UnifiDevice, accent: Color, modifier: Modifier =
 }
 
 @Composable
-private fun StatusDot(online: Boolean) {
-    Box(
-        modifier = Modifier
-            .size(10.dp)
-            .background(if (online) StatusGreen else StatusOrange, CircleShape)
-    )
-}
-
-@Composable
 private fun StatusPill(text: String, online: Boolean) {
-    Surface(
-        color = if (online) StatusGreen.copy(alpha = 0.14f) else StatusOrange.copy(alpha = 0.16f),
-        shape = RoundedCornerShape(999.dp)
-    ) {
-        Text(
-            text = text,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-            color = if (online) StatusGreen else StatusOrange,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1
-        )
-    }
+    StatusBadge(if (online) StatusTone.Ok else StatusTone.Warning, text)
 }
 
 @Composable
 private fun DeviceDetailSheet(device: UnifiDevice, accent: Color, onClose: () -> Unit) {
     LazyColumn(
-        contentPadding = PaddingValues(start = 22.dp, end = 22.dp, bottom = 34.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -950,17 +893,20 @@ private fun DeviceDetailSheet(device: UnifiDevice, accent: Color, onClose: () ->
                 }
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                DeviceGlyph(device = device, accent = accent, modifier = Modifier.size(104.dp))
+                DeviceGlyph(device = device, accent = accent, modifier = Modifier.size(88.dp))
                 Spacer(modifier = Modifier.height(12.dp))
-                Text(device.name, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    device.name,
+                    style = MaterialTheme.typography.headlineSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     StatusPill(
                         if (device.online) stringResource(R.string.unifi_online) else stringResource(R.string.unifi_offline),
                         online = device.online
                     )
-                    Surface(shape = RoundedCornerShape(999.dp), color = accent.copy(alpha = 0.12f)) {
-                        Text(device.type, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), color = accent, fontWeight = FontWeight.Bold)
-                    }
+                    Tag(device.type)
                 }
             }
         }
@@ -996,8 +942,8 @@ private fun ClientDetailSheet(
     onClose: () -> Unit
 ) {
     LazyColumn(
-        contentPadding = PaddingValues(start = 22.dp, end = 22.dp, bottom = 34.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -1006,45 +952,45 @@ private fun ClientDetailSheet(
                 }
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                Surface(shape = RoundedCornerShape(28.dp), color = accent.copy(alpha = 0.12f), modifier = Modifier.size(104.dp)) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            if (client.isWireless) Icons.Default.Wifi else Icons.Default.Lan,
-                            contentDescription = null,
-                            tint = accent,
-                            modifier = Modifier.size(46.dp)
-                        )
-                    }
-                }
+                IconTile(
+                    if (client.isWireless) Icons.Default.Wifi else Icons.Default.Lan,
+                    tint = accent,
+                    size = 72.dp
+                )
                 Spacer(modifier = Modifier.height(12.dp))
-                Text(client.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    client.name,
+                    style = MaterialTheme.typography.headlineSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
                 Text(
                     if (client.isWireless) stringResource(R.string.unifi_wifi_clients) else stringResource(R.string.unifi_wired_clients),
-                    color = accent,
-                    fontWeight = FontWeight.Bold
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium
                 )
             }
         }
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), shape = RoundedCornerShape(20.dp)) {
-                Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(stringResource(R.string.unifi_traffic_now), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                        MetricCard(stringResource(R.string.unifi_download), formatRate(client.rxBps ?: 0.0), Icons.Default.Speed, StatusGreen, Modifier.weight(1f))
+            PanelCard {
+                Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.unifi_traffic_now), style = MaterialTheme.typography.titleMedium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        MetricCard(stringResource(R.string.unifi_download), formatRate(client.rxBps ?: 0.0), Icons.Default.Speed, accent, Modifier.weight(1f))
                         MetricCard(stringResource(R.string.unifi_upload), formatRate(client.txBps ?: 0.0), Icons.Default.Speed, accent, Modifier.weight(1f))
                     }
                     client.experiencePercent?.let {
-                        ClientDetailMetric(stringResource(R.string.unifi_experience), "${it.toInt()}%", accent)
+                        ClientDetailMetric(stringResource(R.string.unifi_experience), "${it.toInt()}%")
                     }
                     client.signalDbm?.let {
-                        ClientDetailMetric(stringResource(R.string.unifi_signal), "$it dBm", signalColor(it))
+                        ClientDetailMetric(stringResource(R.string.unifi_signal), "$it dBm", signalTone(it))
                     }
                 }
             }
         }
         if (client.isGuestUnauthorized && client.siteId != null) {
             item {
-                Button(onClick = onAuthorizeGuest, modifier = Modifier.fillMaxWidth()) {
+                Button(onClick = onAuthorizeGuest, modifier = Modifier.fillMaxWidth(), shape = FieldShape) {
                     Icon(Icons.Default.CheckCircle, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(stringResource(R.string.unifi_guest))
@@ -1058,54 +1004,50 @@ private fun ClientDetailSheet(
 }
 
 @Composable
-private fun ClientDetailMetric(label: String, value: String, color: Color) {
-    Surface(color = color.copy(alpha = 0.10f), shape = RoundedCornerShape(16.dp)) {
-        Row(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(modifier = Modifier.weight(1f))
-            Text(value, color = color, fontWeight = FontWeight.Bold)
-        }
+private fun ClientDetailMetric(label: String, value: String, tone: StatusTone? = null) {
+    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
+        )
+        if (tone != null) StatusMetric(value, tone) else Text(value, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+/** A measured value with a dot that rates it. */
+@Composable
+private fun StatusMetric(value: String, tone: StatusTone) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        StatusDot(tone)
+        Text(value, style = MaterialTheme.typography.labelMedium)
     }
 }
 
 @Composable
 private fun OverviewGridForDevice(device: UnifiDevice, accent: Color) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            MetricCard(stringResource(R.string.unifi_download), formatRate(device.rxBps ?: 0.0), Icons.Default.Speed, StatusGreen, Modifier.weight(1f))
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            MetricCard(stringResource(R.string.unifi_download), formatRate(device.rxBps ?: 0.0), Icons.Default.Speed, accent, Modifier.weight(1f))
             MetricCard(stringResource(R.string.unifi_upload), formatRate(device.txBps ?: 0.0), Icons.Default.Speed, accent, Modifier.weight(1f))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            MetricCard(stringResource(R.string.unifi_clients), device.connectedClients?.toString() ?: "N/A", Icons.Default.Groups, Color(0xFFA855F7), Modifier.weight(1f))
-            MetricCard(stringResource(R.string.unifi_ports), "${device.ports.count { it.online }}/${device.ports.size}", Icons.Default.Lan, Color(0xFFFF6B00), Modifier.weight(1f))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            MetricCard(stringResource(R.string.unifi_clients), device.connectedClients?.toString() ?: "—", Icons.Default.Groups, accent, Modifier.weight(1f))
+            MetricCard(stringResource(R.string.unifi_ports), "${device.ports.count { it.online }}/${device.ports.size}", Icons.Default.Lan, accent, Modifier.weight(1f))
         }
     }
 }
 
 @Composable
 private fun DeviceHealthCard(device: UnifiDevice, accent: Color) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), shape = RoundedCornerShape(20.dp)) {
-        Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.unifi_device_health), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                device.cpuPercent?.let { MiniHealth("CPU", "${it.toInt()}%", Icons.Default.Memory, accent, Modifier.weight(1f)) }
-                device.memoryPercent?.let { MiniHealth("RAM", "${it.toInt()}%", Icons.Default.Memory, Color(0xFF60A5FA), Modifier.weight(1f)) }
-            }
+    PanelCard {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.unifi_device_health), style = MaterialTheme.typography.titleMedium)
+            device.cpuPercent?.let { MeterRow("CPU", it, accent = accent) }
+            device.memoryPercent?.let { MeterRow("RAM", it, accent = accent) }
             device.temperatureCelsius?.let {
-                MiniHealth(stringResource(R.string.unifi_temperature), "${it.toInt()}°C", Icons.Default.Thermostat, Color(0xFFFF6B00), Modifier.fillMaxWidth())
-            }
-        }
-    }
-}
-
-@Composable
-private fun MiniHealth(label: String, value: String, icon: ImageVector, color: Color, modifier: Modifier) {
-    Surface(modifier = modifier.height(86.dp), color = color.copy(alpha = 0.12f), shape = RoundedCornerShape(16.dp)) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
-            Column {
-                Text(value, color = color, fontWeight = FontWeight.Bold, fontSize = 22.sp)
-                Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                KeyValueRow(stringResource(R.string.unifi_temperature), "${it.toInt()}°C")
             }
         }
     }
@@ -1113,11 +1055,19 @@ private fun MiniHealth(label: String, value: String, icon: ImageVector, color: C
 
 @Composable
 private fun PortsCard(ports: List<UnifiPort>, accent: Color) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), shape = RoundedCornerShape(20.dp)) {
-        Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    PanelCard {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.unifi_ports), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Text("${ports.count { it.online }}/${ports.size}", color = accent, fontWeight = FontWeight.Bold)
+                Text(
+                    stringResource(R.string.unifi_ports),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    "${ports.count { it.online }}/${ports.size}",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.titleSmall
+                )
             }
             ports.sortedBy { it.number }.take(12).forEach { port ->
                 PortRow(port = port, accent = accent)
@@ -1129,34 +1079,47 @@ private fun PortsCard(ports: List<UnifiPort>, accent: Color) {
 @Composable
 private fun PortRow(port: UnifiPort, accent: Color) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Surface(shape = RoundedCornerShape(12.dp), color = if (port.poe) StatusGreen.copy(alpha = 0.14f) else accent.copy(alpha = 0.12f), modifier = Modifier.size(42.dp)) {
+        Surface(shape = TileShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.size(40.dp)) {
             Box(contentAlignment = Alignment.Center) {
-                Text("${port.number}", color = if (port.poe) StatusGreen else accent, fontWeight = FontWeight.Bold)
+                Text(
+                    text = "${port.number}",
+                    color = if (port.online) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.titleSmall
+                )
             }
         }
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(port.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                port.name,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleSmall
+            )
             Text(
                 listOfNotNull(
                     port.speedMbps?.let { "$it Mbps" },
                     if (port.online) stringResource(R.string.unifi_online) else stringResource(R.string.unifi_offline),
                     port.poePowerWatts?.let { "PoE ${String.format(Locale.US, "%.1f", it)}W" }
                 ).joinToString(" • "),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
-        Text(formatRate((port.rxBps ?: 0.0) + (port.txBps ?: 0.0)), color = accent, fontWeight = FontWeight.SemiBold)
+        Text(
+            formatRate((port.rxBps ?: 0.0) + (port.txBps ?: 0.0)),
+            style = MaterialTheme.typography.labelLarge
+        )
     }
 }
 
 @Composable
 private fun RadiosCard(radios: List<UnifiRadio>, accent: Color) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), shape = RoundedCornerShape(20.dp)) {
-        Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.unifi_radios), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+    PanelCard {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.unifi_radios), style = MaterialTheme.typography.titleMedium)
             radios.forEach { radio ->
                 RadioRow(radio = radio, accent = accent)
             }
@@ -1167,14 +1130,15 @@ private fun RadiosCard(radios: List<UnifiRadio>, accent: Color) {
 @Composable
 private fun RadioRow(radio: UnifiRadio, accent: Color) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Surface(shape = RoundedCornerShape(12.dp), color = accent.copy(alpha = 0.12f), modifier = Modifier.size(42.dp)) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.Default.Wifi, contentDescription = null, tint = accent, modifier = Modifier.size(24.dp))
-            }
-        }
+        IconTile(Icons.Default.Wifi, tint = accent, size = 42.dp)
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(radio.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                radio.name,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleSmall
+            )
             Text(
                 listOfNotNull(
                     radio.band,
@@ -1182,21 +1146,26 @@ private fun RadioRow(radio: UnifiRadio, accent: Color) {
                     radio.width,
                     radio.txPower
                 ).joinToString(" • "),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
         radio.utilizationPercent?.let {
-            Text("${it.toInt()}%", color = utilizationColor(it), fontWeight = FontWeight.SemiBold)
+            Text(
+                "${it.toInt()}%",
+                color = loadColor((it / 100.0).toFloat(), MaterialTheme.colorScheme.onSurface),
+                style = MaterialTheme.typography.labelLarge
+            )
         }
     }
 }
 
 @Composable
 private fun InfoCard(device: UnifiDevice) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), shape = RoundedCornerShape(20.dp)) {
-        Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    PanelCard {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             InfoRow("IP", device.ipAddress)
             InfoRow("MAC", device.macAddress)
             InfoRow(stringResource(R.string.unifi_model), device.model)
@@ -1209,8 +1178,8 @@ private fun InfoCard(device: UnifiDevice) {
 
 @Composable
 private fun InfoCard(client: UnifiClient) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), shape = RoundedCornerShape(20.dp)) {
-        Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    PanelCard {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             InfoRow("IP", client.ipAddress)
             InfoRow("MAC", client.macAddress)
             InfoRow(stringResource(R.string.unifi_networks), client.networkName)
@@ -1221,35 +1190,11 @@ private fun InfoCard(client: UnifiClient) {
 }
 
 @Composable
-private fun InfoRow(label: String, value: String?) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-        Text(value?.takeIf { it.isNotBlank() } ?: "N/A", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
+private fun InfoRow(label: String, value: String?) = KeyValueRow(label, value?.takeIf { it.isNotBlank() } ?: "—")
 
 @Composable
 private fun EmptyCard(message: String) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), shape = RoundedCornerShape(20.dp)) {
-        Text(message, modifier = Modifier.padding(18.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun ErrorState(message: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(36.dp))
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(message, color = MaterialTheme.colorScheme.error)
-        Spacer(modifier = Modifier.height(12.dp))
-        Button(onClick = onRetry) {
-            Text(stringResource(R.string.unifi_retry))
-        }
-    }
+    PanelCard { PanelNote(message, Modifier.padding(16.dp)) }
 }
 
 private enum class UnifiDeviceFilter(val labelRes: Int) {
@@ -1381,22 +1326,10 @@ private fun formatBytes(bytes: Double): String {
     }
 }
 
-@Composable
-private fun signalColor(signalDbm: Int): Color {
-    return when {
-        signalDbm >= -65 -> StatusGreen
-        signalDbm >= -75 -> StatusOrange
-        else -> StatusRed
-    }
-}
-
-@Composable
-private fun utilizationColor(percent: Double): Color {
-    return when {
-        percent < 60.0 -> StatusGreen
-        percent < 80.0 -> StatusOrange
-        else -> StatusRed
-    }
+private fun signalTone(signalDbm: Int): StatusTone = when {
+    signalDbm >= -65 -> StatusTone.Ok
+    signalDbm >= -75 -> StatusTone.Warning
+    else -> StatusTone.Error
 }
 
 @SuppressLint("DiscouragedApi")
