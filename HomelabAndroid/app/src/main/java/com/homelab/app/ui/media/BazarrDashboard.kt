@@ -6,6 +6,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -17,6 +20,19 @@ import com.homelab.app.domain.model.ServiceInstance
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import com.homelab.app.ui.components.HomelabPanel
+import com.homelab.app.ui.components.MetricGrid
+import com.homelab.app.ui.components.Notice
+import com.homelab.app.ui.components.PanelCard
+import com.homelab.app.ui.components.PanelNote
+import com.homelab.app.ui.components.StatusMark
+import com.homelab.app.ui.theme.FieldShape
+import com.homelab.app.ui.theme.StatusTone
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.trackColor
+import com.homelab.app.ui.common.StateMessage
+import com.homelab.app.util.ServiceType
 
 @Composable
 internal fun BazarrDashboard(
@@ -133,46 +149,70 @@ internal fun BazarrDashboard(
             }
             Text(selected.title, style = MaterialTheme.typography.titleMedium)
         }
-        if (busy || (page == null && loadError == null)) LinearProgressIndicator(Modifier.fillMaxWidth())
-        listOfNotNull(error, failure, loadError).forEach { Text(it, color = MaterialTheme.colorScheme.error) }
-        if (done) Text(stringResource(R.string.baz_done), color = MaterialTheme.colorScheme.primary)
-        LazyColumn(Modifier.weight(1f), state = list, verticalArrangement = Arrangement.spacedBy(10.dp),
+        if (busy || (page == null && loadError == null)) LinearProgressIndicator(
+            modifier = Modifier.fillMaxWidth(),
+            color = ServiceType.BAZARR.primaryColor,
+            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+        )
+        listOfNotNull(error, failure, loadError).forEach {
+            Notice(StatusTone.Error, it, Modifier.padding(top = 8.dp))
+        }
+        if (done) Notice(StatusTone.Ok, stringResource(R.string.baz_done), Modifier.padding(top = 8.dp))
+        LazyColumn(Modifier.weight(1f), state = list, verticalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(vertical = 12.dp)) {
             item {
-                snapshot.version?.let { Text("Bazarr · $it", style = MaterialTheme.typography.titleSmall) }
-                snapshot.metrics.forEach { Text("${localizedMetricLabel(it.label)} · ${localizedMetricValue(it)}") }
-                snapshot.warnings.forEach { Text(it, color = MaterialTheme.colorScheme.error) }
-                TextButton(enabled = enabled, onClick = { revision++ }) {
-                    Text(stringResource(if (loadError == null) R.string.refresh else R.string.retry))
+                HomelabPanel(
+                    title = snapshot.version?.let { "Bazarr · $it" } ?: "Bazarr",
+                    trailing = {
+                        IconButton(enabled = enabled, onClick = { revision++ }) {
+                            Icon(
+                                Icons.Default.Refresh,
+                                contentDescription = stringResource(if (loadError == null) R.string.refresh else R.string.retry)
+                            )
+                        }
+                    }
+                ) {
+                    if (snapshot.metrics.isNotEmpty()) {
+                        MetricGrid(
+                            snapshot.metrics.map { localizedMetricLabel(it.label) to localizedMetricValue(it) },
+                            columns = 2
+                        )
+                    }
+                    snapshot.warnings.forEach { Notice(StatusTone.Warning, it) }
                 }
             }
             page?.let { data ->
-                if (data.rows.isEmpty()) item { Text(stringResource(R.string.baz_empty)) }
+                if (data.rows.isEmpty()) item {
+                    StateMessage(icon = Icons.Default.CheckCircle, title = stringResource(R.string.baz_empty))
+                }
                 items(data.rows) { row ->
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    PanelCard {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             when {
                                 selected != null -> ProviderRow(row, selected, enabled, ::submit)
                                 section == BazarrSection.Tasks -> {
                                     Text(row.field("name").ifBlank { row.field("job_id") }, style = MaterialTheme.typography.titleMedium)
-                                    Text(stringResource(if (row.optBoolean("job_running")) R.string.baz_running else R.string.baz_idle))
-                                    Text(stringResource(R.string.baz_next, row.field("next_run_time").ifBlank { "—" }))
+                                    StatusMark(
+                                        if (row.optBoolean("job_running")) StatusTone.Ok else StatusTone.Unknown,
+                                        stringResource(if (row.optBoolean("job_running")) R.string.baz_running else R.string.baz_idle)
+                                    )
+                                    PanelNote(stringResource(R.string.baz_next, row.field("next_run_time").ifBlank { "—" }))
                                     val id = row.field("job_id")
-                                    if (id.isBlank()) Text(invalid)
+                                    if (id.isBlank()) PanelNote(invalid)
                                     else TextButton(enabled = enabled, onClick = {
                                         submit(BazarrAction("system/tasks", "POST", mapOf("taskid" to id)))
                                     }) { Text(stringResource(R.string.baz_run)) }
                                 }
                                 section == BazarrSection.Blacklist -> {
-                                    Text(row.blacklistLabel())
-                                    if (row.field("provider").isBlank() || row.field("subs_id").isBlank()) Text(invalid)
+                                    Text(row.blacklistLabel(), style = MaterialTheme.typography.bodyMedium)
+                                    if (row.field("provider").isBlank() || row.field("subs_id").isBlank()) PanelNote(invalid)
                                     else TextButton(enabled = enabled, onClick = { pending = row }) {
                                         Text(stringResource(R.string.baz_remove), color = MaterialTheme.colorScheme.error)
                                     }
                                 }
                                 section == BazarrSection.History -> {
                                     Text(row.bazarrTitle(), style = MaterialTheme.typography.titleMedium)
-                                    Text(listOf(row.field("description"), row.field("provider"), row.languageLabel(),
+                                    PanelNote(listOf(row.field("description"), row.field("provider"), row.languageLabel(),
                                         row.field("timestamp")).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { invalid })
                                 }
                                 else -> WantedRow(row, section == BazarrSection.Movies, enabled, ::submit) {
@@ -211,30 +251,34 @@ private fun WantedRow(row: JSONObject, movie: Boolean, enabled: Boolean, submit:
     val target = row.bazarrTarget(movie)
     Text(target?.title ?: row.bazarrTitle(), style = MaterialTheme.typography.titleMedium)
     if (target == null) {
-        Text(stringResource(R.string.baz_invalid))
+        PanelNote(stringResource(R.string.baz_invalid))
         return
     }
     val missing = row.optJSONArray("missing_subtitles")
-    if (missing == null || missing.length() == 0) Text(stringResource(R.string.baz_invalid))
+    if (missing == null || missing.length() == 0) PanelNote(stringResource(R.string.baz_invalid))
     else for (index in 0 until missing.length()) {
         val language = missing.optJSONObject(index)
         val code = language?.field("code2").orEmpty()
-        if (language == null || code.isBlank()) Text(stringResource(R.string.baz_invalid))
+        if (language == null || code.isBlank()) PanelNote(stringResource(R.string.baz_invalid))
         else {
             val forced = language.optBoolean("forced")
             val hi = language.optBoolean("hi")
             val label = language.field("name").ifBlank { code } +
                 (if (forced) " · " + stringResource(R.string.baz_forced) else "") + (if (hi) " · HI" else "")
-            FilledTonalButton(enabled = enabled, onClick = {
+            FilledTonalButton(
+                enabled = enabled,
+                onClick = {
                 submit(BazarrAction("${target.kind}/subtitles", "PATCH", target.ids + mapOf(
                     "language" to code, "forced" to forced.toString(), "hi" to hi.toString()
                 )))
-            }) { Text(stringResource(R.string.baz_auto, label)) }
+            },
+                shape = FieldShape
+            ) { Text(stringResource(R.string.baz_auto, label)) }
         }
     }
     TextButton(enabled = enabled, onClick = { search(target) }) { Text(stringResource(R.string.baz_manual)) }
     Text(stringResource(if (movie) R.string.baz_movie_actions else R.string.baz_series_actions),
-        style = MaterialTheme.typography.labelLarge)
+        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Row(Modifier.horizontalScroll(rememberScrollState())) {
         listOf("scan-disk" to R.string.baz_scan, "search-missing" to R.string.baz_missing, "sync" to R.string.baz_sync)
             .forEach { (action, label) ->
@@ -251,12 +295,16 @@ private fun ProviderRow(row: JSONObject, target: BazarrTarget, enabled: Boolean,
     val provider = row.field("provider")
     val subtitle = row.field("subtitle")
     Text("$provider · ${row.languageLabel()} · ${row.field("score")}", style = MaterialTheme.typography.titleMedium)
-    Text(row.field("release_info"))
-    if (provider.isBlank() || subtitle.isBlank()) Text(stringResource(R.string.baz_invalid))
-    else Button(enabled = enabled, onClick = {
+    PanelNote(row.field("release_info"))
+    if (provider.isBlank() || subtitle.isBlank()) PanelNote(stringResource(R.string.baz_invalid))
+    else Button(
+        enabled = enabled,
+        onClick = {
         submit(BazarrAction(target.providers, "POST", target.ids + mapOf(
             "provider" to provider, "subtitle" to subtitle, "original_format" to "false",
             "hi" to row.optBoolean("hearing_impaired").toString(), "forced" to row.optBoolean("forced").toString()
         )))
-    }) { Text(stringResource(R.string.baz_download)) }
+    },
+        shape = FieldShape
+    ) { Text(stringResource(R.string.baz_download)) }
 }

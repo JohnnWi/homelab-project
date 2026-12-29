@@ -27,7 +27,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -48,6 +47,8 @@ import com.homelab.app.ui.components.PanelRows
 import com.homelab.app.ui.components.ServiceInstancePicker
 import com.homelab.app.ui.components.labelOf
 import com.homelab.app.ui.theme.Spacing
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.ui.theme.servicePageBrush
@@ -75,7 +76,6 @@ fun ImmichDashboardScreen(
                 title = {
                     Text(
                         text = stringResource(R.string.service_immich),
-                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
