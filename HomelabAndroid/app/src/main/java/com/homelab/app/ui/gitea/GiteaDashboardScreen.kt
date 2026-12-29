@@ -118,7 +118,7 @@ fun GiteaDashboardScreen(
     val sortedRepos = remember(repos, sortOrder) {
         when (sortOrder) {
             RepoSortOrder.RECENT -> repos.sortedByDescending { it.updated_at }
-            RepoSortOrder.ALPHA -> repos.sortedBy { it.name.lowercase() }
+            RepoSortOrder.ALPHA -> repos.sortedWith(compareBy(giteaNameCollator()) { it.name })
         }
     }
 
@@ -554,4 +554,8 @@ internal fun formatRelativeDate(dateString: String?, context: android.content.Co
         days < 30 -> context.getString(R.string.gitea_date_days_ago, days)
         else -> context.getString(R.string.gitea_date_months_ago, days / 30)
     }
+}
+
+internal fun giteaNameCollator() = java.text.Collator.getInstance().apply {
+    strength = java.text.Collator.SECONDARY
 }
