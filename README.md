@@ -1,5 +1,10 @@
-# A message from the developer
-Hi everyone, thanks for these past few months—it’s been great. However, for a variety of strictly personal reasons, I can no longer continue developing the app as my life is changing. I’ve contacted Apple several times to figure out what’s wrong, since there are no error messages, but they’ve never responded (I’ll try to find a solution). That said, this repo will remain active in archive mode.
+# We're back
+
+Homelab Dashboard is in active development again. The project was archived in June 2026 for personal reasons; since then, every integration has been reviewed against its current upstream version and fixed where needed, the interface has been rebuilt around a shared design system on both platforms, and five new integrations have joined the original set - Unraid, Home Assistant, Immich, Paperless-ngx and Jellyfin - for a total of 39 services. Bazarr is no longer read-only, and the release pipeline is now fully automated.
+
+**Android users, one-time note:** the original signing key was lost with the machine it lived on, so this release is signed with a new key. If you have the app installed, please uninstall it once and install the new version - your settings can be restored from the app's encrypted backup. iOS/AltStore installs are not affected.
+
+Questions, ideas, or just want to say hi: [Telegram](https://t.me/andreacipcip) or open an issue here.
 
 
 
@@ -39,7 +44,7 @@ A GoFundMe campaign has been launched to raise €100 only to cover the Apple De
 
 ## 🚀 Highlights
 
-- **34 integrated service dashboards** across infrastructure, networking, media automation, observability, and developer tooling.
+- **39 integrated service dashboards** across infrastructure, networking, media automation, observability, and developer tooling.
 - **One app, many instances**: add multiple instances of the same service and switch between them without friction.
 - **Fully native on both platforms**: SwiftUI on iOS, Jetpack Compose on Android.
 - **Practical daily-use features**: encrypted backup and restore, biometric unlock, multilingual UI, alternate icons, and fast in-app update prompts.
@@ -54,6 +59,7 @@ A GoFundMe campaign has been launched to raise €100 only to cover the Apple De
 - <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/portainer.png" width="18" style="vertical-align:middle"> **Portainer**: container overview, quick actions, resource usage.
 - <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/proxmox.png" width="18" style="vertical-align:middle"> **Proxmox VE**: nodes, guests, storage, networking, backups, and cluster operations.
 - <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/truenas-core.png" width="18" style="vertical-align:middle"> <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/truenas-scale.png" width="18" style="vertical-align:middle"> **TrueNAS Scale / Core**: storage, pools, disks, shares, services, and system alerts.
+- <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/unraid.png" width="18" style="vertical-align:middle"> **Unraid**: server, array, disks, containers and VMs at a glance (read-only).
 - <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/uptime-kuma.png" width="18" style="vertical-align:middle"> **Uptime Kuma**: monitor status, uptime visibility, and incident tracking.
 - <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/dockhand.png" width="18" style="vertical-align:middle"> **Dockhand**: native container management dashboard.
 - <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/dockmon.png" width="18" style="vertical-align:middle"> **DockMon**: Docker host and container monitoring with logs, restart, and update actions.
@@ -68,6 +74,8 @@ A GoFundMe campaign has been launched to raise €100 only to cover the Apple De
 - <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/healthchecks.png" width="18" style="vertical-align:middle"> **Healthchecks**: uptime checks and health status.
 - <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/patchmon.png" width="18" style="vertical-align:middle"> **PatchMon**: software update visibility across your stack.
 - <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/wakapi.png" width="18" style="vertical-align:middle"> **Wakapi**: coding activity and time tracking stats.
+- <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/home-assistant.png" width="18" style="vertical-align:middle"> **Home Assistant**: instance overview and entity states grouped by domain (read-only).
+- <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/paperless-ngx.png" width="18" style="vertical-align:middle"> **Paperless-ngx**: document archive statistics and recent documents (read-only).
 
 ### Networking & DNS
 
@@ -81,6 +89,8 @@ A GoFundMe campaign has been launched to raise €100 only to cover the Apple De
 ### Media & Observability
 
 - <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/plex.png" width="18" style="vertical-align:middle"> **Plex**: libraries, sessions, recently added media.
+- <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/jellyfin.png" width="18" style="vertical-align:middle"> **Jellyfin**: server info, library counts and active sessions (read-only).
+- <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/immich.png" width="18" style="vertical-align:middle"> **Immich**: photo library statistics, albums and storage (read-only).
 - <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/jellystat.png" width="18" style="vertical-align:middle"> **Jellystat**: Jellyfin activity, streams, usage insights.
 
 ### Servarr Stack
@@ -101,7 +111,7 @@ The full Servarr stack is available as a unified media automation dashboard, so 
 
 ## 🍎 iOS App
 
-The iOS version is built with **Swift 6** and **SwiftUI** for **iOS 26+**. The interface uses a polished glass-heavy visual language, native navigation, and system integrations such as alternate icons, biometric unlock, and document-based backup import/export.
+The iOS version is built with **Swift 6** and **SwiftUI** for **iOS 26+**. The interface follows the project's shared design system - flat panels, hairline separators, data first - with native navigation, and system integrations such as alternate icons, biometric unlock, and document-based backup import/export.
 
 <table align="center">
   <tr>
@@ -194,7 +204,7 @@ The iOS version is built with **Swift 6** and **SwiftUI** for **iOS 26+**. The i
 
 ## 🤖 Android App
 
-The Android version is built with **Kotlin** and **Jetpack Compose** for **Android 8.0+**. It uses a modern Material 3 style, dynamic color where available, expressive cards, and native Android architecture patterns.
+The Android version is built with **Kotlin** and **Jetpack Compose** for **Android 8.0+**. It uses Material 3 with the project's shared design system: a fixed, status-tuned palette (dynamic color is off on purpose, so wallpaper hues never collide with status colors), flat panels, and native Android architecture patterns.
 
 <table align="center">
   <tr>

@@ -2,7 +2,7 @@
 
 One visual character for both apps, built with each platform's own components. This file is the reference for colours, type, spacing and patterns. If a value here and a value in the code differ, one of them is a bug.
 
-Status: Android implements it (`HomelabAndroid/app/src/main/java/com/homelab/app/ui/theme` and `ui/components`). iOS still has its previous theme; the gaps are listed under [iOS work to do](#ios-work-to-do).
+Status: implemented on both platforms - Android (`HomelabAndroid/app/src/main/java/com/homelab/app/ui/theme` and `ui/components`) and iOS (`HomelabSwift/Homelab/DesignSystem` with `HomelabSwift/Homelab/Theme/AppTheme.swift`). Number, date, percentage and sorting rules are settled and shared by both apps.
 
 ## Principles
 
@@ -251,10 +251,6 @@ Shared rules, so the same server reads the same way on both apps. They are targe
 
 Same: palette, meaning of colours, radii, panel anatomy, order of content, thresholds, texts. Different on purpose: navigation, controls, symbols, gestures, sheets.
 
-## iOS work to do
+## iOS implementation
 
-- Replace the status colours in `AppTheme.swift` with the table above.
-- Replace glass and blur on data panels with the flat panel. System bars can keep the system material.
-- Bring the brand colour to `#007562` / `#2FD6B0`.
-- Apply the capacity thresholds, status glyphs and state patterns.
-- Settle the number and date rules on both apps.
+Done in the 1.7.0 redesign: status colours and brand colour in `AppTheme.swift`, flat panels instead of glass on data surfaces (system bars keep the system material), capacity thresholds, status glyphs and state patterns, and the shared number and date rules. This section was the work plan for that redesign; it stays here as the checklist for any future platform port.
