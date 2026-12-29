@@ -41,6 +41,7 @@ enum class ServiceType(val displayName: String) {
     HOME_ASSISTANT("Home Assistant"),
     IMMICH("Immich"),
     GOTIFY("Gotify"),
+    MEALIE("Mealie"),
     AUDIOBOOKSHELF("Audiobookshelf"),
     PAPERLESS("Paperless-ngx"),
     JELLYFIN("Jellyfin"),

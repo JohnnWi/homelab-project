@@ -252,6 +252,7 @@ fun ServiceLoginScreen(
                 ServiceType.HOME_ASSISTANT -> stringResource(R.string.login_hint_homeassistant)
                 ServiceType.IMMICH -> stringResource(R.string.login_hint_immich)
                 ServiceType.GOTIFY -> stringResource(R.string.login_hint_gotify)
+                ServiceType.MEALIE -> stringResource(R.string.login_hint_mealie)
                 ServiceType.AUDIOBOOKSHELF -> stringResource(R.string.login_hint_audiobookshelf)
                 ServiceType.PAPERLESS -> stringResource(R.string.login_hint_paperless)
                 ServiceType.JELLYFIN -> stringResource(R.string.login_hint_jellyfin)
@@ -406,6 +407,7 @@ fun ServiceLoginScreen(
                 serviceType == ServiceType.HOME_ASSISTANT ||
                 serviceType == ServiceType.IMMICH ||
                 serviceType == ServiceType.GOTIFY ||
+                serviceType == ServiceType.MEALIE ||
                 serviceType == ServiceType.AUDIOBOOKSHELF ||
                 serviceType == ServiceType.PAPERLESS ||
                 serviceType == ServiceType.JELLYFIN ||
@@ -420,6 +422,7 @@ fun ServiceLoginScreen(
                         when (serviceType) {
                             ServiceType.HOME_ASSISTANT -> R.string.ha_token
                             ServiceType.GOTIFY -> R.string.gotify_token
+                            ServiceType.MEALIE -> R.string.mealie_token
                             ServiceType.AUDIOBOOKSHELF -> R.string.audiobookshelf_token
                             ServiceType.PAPERLESS -> R.string.paperless_token
                             else -> R.string.login_api_key_label

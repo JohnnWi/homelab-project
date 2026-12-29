@@ -30,6 +30,7 @@ import com.homelab.app.data.repository.TrueNasRepository
 import com.homelab.app.data.repository.HomeAssistantRepository
 import com.homelab.app.data.repository.ImmichRepository
 import com.homelab.app.data.repository.GotifyRepository
+import com.homelab.app.data.repository.MealieRepository
 import com.homelab.app.data.repository.AudiobookshelfRepository
 import com.homelab.app.data.repository.PaperlessRepository
 import com.homelab.app.data.repository.JellyfinRepository
@@ -86,6 +87,7 @@ class ServiceLoginViewModel @Inject constructor(
     private val homeAssistantRepository: HomeAssistantRepository,
     private val immichRepository: ImmichRepository,
     private val gotifyRepository: GotifyRepository,
+    private val mealieRepository: MealieRepository,
     private val audiobookshelfRepository: AudiobookshelfRepository,
     private val paperlessRepository: PaperlessRepository,
     private val jellyfinRepository: JellyfinRepository,
@@ -714,6 +716,25 @@ class ServiceLoginViewModel @Inject constructor(
                                 allowSelfSigned = allowSelfSigned
                             )
                         }
+                        ServiceType.MEALIE -> {
+                            require(trimmedApiKey.isNotBlank()) { context.getString(R.string.mealie_token_required) }
+                            mealieRepository.authenticate(
+                                url = cleanUrl,
+                                apiKey = trimmedApiKey,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned
+                            )
+                            ServiceInstance(
+                                id = instanceId,
+                                type = serviceType,
+                                label = normalizedLabel,
+                                url = cleanUrl,
+                                apiKey = trimmedApiKey,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned
+                            )
+                        }
+
                         ServiceType.AUDIOBOOKSHELF -> {
                             require(trimmedApiKey.isNotBlank()) { context.getString(R.string.audiobookshelf_token_required) }
                             audiobookshelfRepository.authenticate(

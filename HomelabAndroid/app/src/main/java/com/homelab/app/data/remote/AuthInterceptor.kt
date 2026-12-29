@@ -608,7 +608,7 @@ class AuthInterceptor @Inject constructor(
                     builder.header("X-Gotify-Key", instance.apiKey)
                 }
             }
-            ServiceType.AUDIOBOOKSHELF -> {
+            ServiceType.MEALIE, ServiceType.AUDIOBOOKSHELF -> {
                 if (!hasAuthorization && !instance.apiKey.isNullOrBlank()) {
                     builder.addHeader("Authorization", "Bearer ${instance.apiKey}")
                 }

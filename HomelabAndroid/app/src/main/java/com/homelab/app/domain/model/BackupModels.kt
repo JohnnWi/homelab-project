@@ -82,6 +82,7 @@ object BackupServiceTypeMapper {
             ServiceType.HOME_ASSISTANT -> "homeassistant"
             ServiceType.IMMICH -> "immich"
             ServiceType.GOTIFY -> "gotify"
+            ServiceType.MEALIE -> "mealie"
             ServiceType.AUDIOBOOKSHELF -> "audiobookshelf"
             ServiceType.PAPERLESS -> "paperless"
             ServiceType.JELLYFIN -> "jellyfin"
@@ -130,6 +131,7 @@ object BackupServiceTypeMapper {
             "homeassistant", "home_assistant", "home-assistant" -> ServiceType.HOME_ASSISTANT
             "immich" -> ServiceType.IMMICH
             "gotify" -> ServiceType.GOTIFY
+            "mealie" -> ServiceType.MEALIE
             "audiobookshelf" -> ServiceType.AUDIOBOOKSHELF
             "paperless", "paperless_ngx", "paperless-ngx", "paperlessngx" -> ServiceType.PAPERLESS
             "jellyfin" -> ServiceType.JELLYFIN

@@ -2128,4 +2128,20 @@
     <string name="gotify_priority">Prioridad</string>
     <string name="gotify_empty">Sin elementos</string>
     <string name="gotify_summary">Aplicaciones %1$s\nMensajes %2$s</string>
+    <string name="service_mealie">Mealie</string>
+    <string name="login_hint_mealie">Introduce el token de API de tu perfil de Mealie.</string>
+    <string name="mealie_token">Token de API</string>
+    <string name="mealie_token_required">Introduce un token de API.</string>
+    <string name="mealie_instance">Instancia de Mealie</string>
+    <string name="mealie_statistics">Estadísticas</string>
+    <string name="mealie_recipes">Recetas</string>
+    <string name="mealie_users">Usuarios</string>
+    <string name="mealie_categories">Categorías</string>
+    <string name="mealie_tags">Etiquetas</string>
+    <string name="mealie_tools">Utensilios</string>
+    <string name="mealie_recent">Recetas recientes</string>
+    <string name="mealie_empty">Aún no hay recetas.</string>
+    <string name="mealie_today">Menú de hoy</string>
+    <string name="mealie_no_meals">No hay comidas previstas para hoy.</string>
+    <string name="mealie_summary">recetas · %1$s categorías</string>
 </resources>
