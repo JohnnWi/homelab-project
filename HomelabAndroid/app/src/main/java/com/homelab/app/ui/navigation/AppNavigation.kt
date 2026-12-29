@@ -91,6 +91,7 @@ private fun dashboardRoute(type: ServiceType, instanceId: String): String {
         ServiceType.TRUENAS -> "truenas/$instanceId/dashboard"
         ServiceType.HOME_ASSISTANT -> "homeassistant/$instanceId/dashboard"
         ServiceType.IMMICH -> "immich/$instanceId/dashboard"
+        ServiceType.MINIFLUX -> "miniflux/$instanceId/dashboard"
         ServiceType.LINKDING -> "linkding/$instanceId/dashboard"
         ServiceType.GOTIFY -> "gotify/$instanceId/dashboard"
         ServiceType.MEALIE -> "mealie/$instanceId/dashboard"
@@ -1065,6 +1066,22 @@ fun AppNavigation() {
                 )
             }
 
+            composable(
+                route = "miniflux/{instanceId}/dashboard",
+                arguments = listOf(androidx.navigation.navArgument("instanceId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val instanceId = backStackEntry.arguments?.getString("instanceId") ?: return@composable
+                com.homelab.app.ui.miniflux.MinifluxDashboardScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToInstance = { newInstanceId ->
+                        if (newInstanceId != instanceId) {
+                            navController.navigate(dashboardRoute(ServiceType.MINIFLUX, newInstanceId)) {
+                                popUpTo("miniflux/$instanceId/dashboard") { inclusive = true }
+                            }
+                        }
+                    }
+                )
+            }
             composable(
                 route = "linkding/{instanceId}/dashboard",
                 arguments = listOf(androidx.navigation.navArgument("instanceId") { type = NavType.StringType })

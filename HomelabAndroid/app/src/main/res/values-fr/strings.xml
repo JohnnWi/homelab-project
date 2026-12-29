@@ -2145,6 +2145,20 @@
     <string name="mealie_no_meals">Aucun repas prévu aujourd’hui.</string>
     <string name="mealie_summary">recettes · %1$s catégories</string>
 
+    <string name="login_hint_miniflux">Créez une clé API dans Paramètres → Clés API.</string>
+    <string name="miniflux_feeds">Flux</string>
+    <string name="miniflux_categories">Catégories</string>
+    <string name="miniflux_unread">Non lus</string>
+    <string name="miniflux_read">Lus</string>
+    <string name="miniflux_errors">Erreurs d’analyse : %1$d</string>
+    <string name="miniflux_disabled">Désactivé</string>
+    <string name="miniflux_entries">Articles non lus</string>
+    <string name="miniflux_empty">Aucun élément</string>
+    <string name="service_miniflux">Miniflux</string>
+    <string name="miniflux_instance">Instance Miniflux</string>
+    <string name="miniflux_overview">Vue d’ensemble</string>
+    <string name="miniflux_user">Nom d’utilisateur</string>
+    <string name="miniflux_summary">Flux %1$s\nNon lus %2$s</string>
     <string name="service_linkding">Linkding</string>
     <string name="login_hint_linkding">Copiez le jeton API depuis Paramètres → Intégrations.</string>
     <string name="linkding_instance">Instance Linkding</string>

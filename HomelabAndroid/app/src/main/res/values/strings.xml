@@ -2152,6 +2152,20 @@
     <string name="mealie_no_meals">No meals planned for today.</string>
     <string name="mealie_summary">recipes · %1$s categories</string>
 
+    <string name="login_hint_miniflux">Create an API key in Settings → API Keys.</string>
+    <string name="miniflux_feeds">Feeds</string>
+    <string name="miniflux_categories">Categories</string>
+    <string name="miniflux_unread">Unread</string>
+    <string name="miniflux_read">Read</string>
+    <string name="miniflux_errors">Parsing errors: %1$d</string>
+    <string name="miniflux_disabled">Disabled</string>
+    <string name="miniflux_entries">Unread entries</string>
+    <string name="miniflux_empty">No items</string>
+    <string name="service_miniflux">Miniflux</string>
+    <string name="miniflux_instance">Miniflux instance</string>
+    <string name="miniflux_overview">Overview</string>
+    <string name="miniflux_user">Username</string>
+    <string name="miniflux_summary">Feeds %1$s\nUnread %2$s</string>
     <string name="service_linkding">Linkding</string>
     <string name="login_hint_linkding">Copy the API token from Settings → Integrations.</string>
     <string name="linkding_instance">Linkding instance</string>

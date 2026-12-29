@@ -29,6 +29,7 @@ import com.homelab.app.data.repository.TechnitiumRepository
 import com.homelab.app.data.repository.TrueNasRepository
 import com.homelab.app.data.repository.HomeAssistantRepository
 import com.homelab.app.data.repository.ImmichRepository
+import com.homelab.app.data.repository.MinifluxRepository
 import com.homelab.app.data.repository.LinkdingRepository
 import com.homelab.app.data.repository.GotifyRepository
 import com.homelab.app.data.repository.MealieRepository
@@ -87,6 +88,7 @@ class ServiceLoginViewModel @Inject constructor(
     private val trueNasRepository: TrueNasRepository,
     private val homeAssistantRepository: HomeAssistantRepository,
     private val immichRepository: ImmichRepository,
+    private val minifluxRepository: MinifluxRepository,
     private val linkdingRepository: LinkdingRepository,
     private val gotifyRepository: GotifyRepository,
     private val mealieRepository: MealieRepository,
@@ -700,6 +702,24 @@ class ServiceLoginViewModel @Inject constructor(
                                 allowSelfSigned = allowSelfSigned
                             )
                         }
+                        ServiceType.MINIFLUX -> {
+                            require(trimmedApiKey.isNotBlank()) { context.getString(R.string.login_error_api_key_required) }
+                            minifluxRepository.authenticate(
+                                url = cleanUrl,
+                                apiKey = trimmedApiKey,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned
+                            )
+                            ServiceInstance(
+                                id = instanceId,
+                                type = serviceType,
+                                label = normalizedLabel,
+                                url = cleanUrl,
+                                apiKey = trimmedApiKey,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned
+                            )
+                        }
                         ServiceType.LINKDING -> {
                             require(trimmedApiKey.isNotBlank()) { context.getString(R.string.linkding_token_required) }
                             linkdingRepository.authenticate(
@@ -717,6 +737,7 @@ class ServiceLoginViewModel @Inject constructor(
                                 fallbackUrl = cleanFallbackUrl,
                                 allowSelfSigned = allowSelfSigned
                             )
+                        }
                         ServiceType.GOTIFY -> {
                             require(trimmedApiKey.isNotBlank()) { context.getString(R.string.gotify_token_required) }
                             gotifyRepository.authenticate(

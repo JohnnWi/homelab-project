@@ -251,6 +251,7 @@ fun ServiceLoginScreen(
                 ServiceType.TRUENAS -> stringResource(R.string.login_hint_truenas)
                 ServiceType.HOME_ASSISTANT -> stringResource(R.string.login_hint_homeassistant)
                 ServiceType.IMMICH -> stringResource(R.string.login_hint_immich)
+                ServiceType.MINIFLUX -> stringResource(R.string.login_hint_miniflux)
                 ServiceType.LINKDING -> stringResource(R.string.login_hint_linkding)
                 ServiceType.GOTIFY -> stringResource(R.string.login_hint_gotify)
                 ServiceType.MEALIE -> stringResource(R.string.login_hint_mealie)
@@ -407,6 +408,7 @@ fun ServiceLoginScreen(
                 serviceType == ServiceType.TRUENAS ||
                 serviceType == ServiceType.HOME_ASSISTANT ||
                 serviceType == ServiceType.IMMICH ||
+                serviceType == ServiceType.MINIFLUX ||
                 serviceType == ServiceType.LINKDING ||
                 serviceType == ServiceType.GOTIFY ||
                 serviceType == ServiceType.MEALIE ||

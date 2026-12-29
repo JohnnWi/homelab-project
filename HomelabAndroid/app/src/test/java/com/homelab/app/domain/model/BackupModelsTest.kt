@@ -75,6 +75,30 @@ class BackupModelsTest {
     }
 
     @Test
+    fun `miniflux credentials and connection settings survive backup`() {
+        val entry = BackupServiceEntry(
+            type = "miniflux",
+            label = "Miniflux",
+            url = "https://primary.invalid/prefix",
+            apiKey = "test-token",
+            fallbackUrl = "https://fallback.invalid/prefix",
+            allowSelfSigned = true,
+            isPreferred = true
+        )
+        val instance = requireNotNull(entry.toServiceInstance())
+        assertEquals(ServiceType.MINIFLUX, instance.type)
+        listOf("MINIFLUX", "miniflux").forEach {
+            assertEquals(ServiceType.MINIFLUX, ServiceType.fromStoredName(it))
+        }
+        val restored = instance.toBackupEntry(isPreferred = true)
+        assertEquals(entry.type, restored.type)
+        assertEquals(entry.url, restored.url)
+        assertEquals(entry.fallbackUrl, restored.fallbackUrl)
+        assertEquals(entry.apiKey, restored.apiKey)
+        assertEquals(entry.allowSelfSigned, restored.allowSelfSigned)
+    }
+
+    @Test
     fun `linkding credentials and connection settings survive backup`() {
         val entry = BackupServiceEntry(
             type = "linkding",

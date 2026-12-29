@@ -613,6 +613,11 @@ class AuthInterceptor @Inject constructor(
                     builder.addHeader("Authorization", "Bearer ${instance.apiKey}")
                 }
             }
+            ServiceType.MINIFLUX -> {
+                if (!instance.apiKey.isNullOrBlank()) {
+                    builder.header("X-Auth-Token", instance.apiKey)
+                }
+            }
             ServiceType.PAPERLESS, ServiceType.LINKDING -> {
                 if (!hasAuthorization && !instance.apiKey.isNullOrBlank()) {
                     builder.addHeader("Authorization", "Token ${instance.apiKey}")

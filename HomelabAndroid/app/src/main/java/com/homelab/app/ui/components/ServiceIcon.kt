@@ -49,6 +49,8 @@ fun ServiceIcon(
             com.homelab.app.R.drawable.service_home_assistant
         } else if (type == ServiceType.IMMICH) {
             com.homelab.app.R.drawable.service_immich
+        } else if (type == ServiceType.MINIFLUX) {
+            com.homelab.app.R.drawable.service_miniflux
         } else if (type == ServiceType.LINKDING) {
             com.homelab.app.R.drawable.service_linkding
         } else if (type == ServiceType.GOTIFY) {

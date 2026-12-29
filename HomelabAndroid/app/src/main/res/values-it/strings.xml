@@ -2145,6 +2145,20 @@
     <string name="mealie_no_meals">Nessun pasto previsto per oggi.</string>
     <string name="mealie_summary">ricette · %1$s categorie</string>
 
+    <string name="login_hint_miniflux">Crea una chiave API in Impostazioni → Chiavi API.</string>
+    <string name="miniflux_feeds">Feed</string>
+    <string name="miniflux_categories">Categorie</string>
+    <string name="miniflux_unread">Da leggere</string>
+    <string name="miniflux_read">Letti</string>
+    <string name="miniflux_errors">Errori di analisi: %1$d</string>
+    <string name="miniflux_disabled">Disattivato</string>
+    <string name="miniflux_entries">Articoli da leggere</string>
+    <string name="miniflux_empty">Nessun elemento</string>
+    <string name="service_miniflux">Miniflux</string>
+    <string name="miniflux_instance">Istanza Miniflux</string>
+    <string name="miniflux_overview">Panoramica</string>
+    <string name="miniflux_user">Nome utente</string>
+    <string name="miniflux_summary">Feed %1$s\nDa leggere %2$s</string>
     <string name="service_linkding">Linkding</string>
     <string name="login_hint_linkding">Copia il token API da Impostazioni → Integrazioni.</string>
     <string name="linkding_instance">Istanza Linkding</string>
