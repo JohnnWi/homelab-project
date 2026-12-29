@@ -1088,3 +1088,111 @@ actor ProxmoxAPIClient {
         return "recovery"
     }
 }
+
+// MARK: - Cluster inventory
+
+struct ProxmoxInventory {
+    var vmsByNode: [String: [ProxmoxVM]] = [:]
+    var lxcsByNode: [String: [ProxmoxLXC]] = [:]
+    var storageByNode: [String: [ProxmoxStorage]] = [:]
+    var missing: [String] = []
+}
+
+extension ProxmoxAPIClient {
+    func loadInventory(nodes: [ProxmoxNode]) async -> ProxmoxInventory {
+        guard let rows = try? await getClusterResources() else {
+            return await loadNodeInventory(nodes: nodes)
+        }
+
+        var inventory = ProxmoxInventory()
+        var guests = Set<Int>()
+        var stores: [String: Set<String>] = [:]
+        for row in rows where row.isQemu || row.isLXC || row.isStorage {
+            guard let node = row.node, !node.isEmpty else {
+                inventory.missing.append(row.resourceId)
+                continue
+            }
+            if row.isStorage {
+                guard let name = row.storage, !name.isEmpty else {
+                    inventory.missing.append(row.resourceId)
+                    continue
+                }
+                guard stores[node, default: []].insert(name).inserted else { continue }
+                inventory.storageByNode[node, default: []].append(ProxmoxStorage(
+                    storage: name, type: row.plugintype, used: row.disk, total: row.maxdisk,
+                    avail: nil, active: row.status == "available" ? 1 : 0, content: row.content,
+                    enabled: nil, shared: row.shared, used_fraction: nil
+                ))
+                continue
+            }
+            guard let id = row.vmid else {
+                inventory.missing.append(row.resourceId)
+                continue
+            }
+            guard guests.insert(id).inserted else { continue }
+            if row.isQemu {
+                inventory.vmsByNode[node, default: []].append(ProxmoxVM(
+                    vmid: id, name: row.name, status: row.status, cpu: row.cpu, cpus: row.maxcpu,
+                    mem: row.mem, maxmem: row.maxmem, disk: row.disk, maxdisk: row.maxdisk,
+                    diskread: nil, diskwrite: nil, netin: nil, netout: nil, uptime: row.uptime,
+                    template: row.template, qmpstatus: nil, tags: row.tags, lock: nil, pid: nil
+                ))
+            } else {
+                inventory.lxcsByNode[node, default: []].append(ProxmoxLXC(
+                    vmid: id, name: row.name, status: row.status, cpu: row.cpu, cpus: row.maxcpu,
+                    mem: row.mem, maxmem: row.maxmem, disk: row.disk, maxdisk: row.maxdisk,
+                    diskread: nil, diskwrite: nil, netin: nil, netout: nil, uptime: row.uptime,
+                    template: row.template, tags: row.tags, lock: nil, pid: nil, type: "lxc"
+                ))
+            }
+        }
+        return inventory
+    }
+
+    private func loadNodeInventory(nodes: [ProxmoxNode]) async -> ProxmoxInventory {
+        typealias NodeResult = (node: String, vms: [ProxmoxVM]?, lxcs: [ProxmoxLXC]?, storage: [ProxmoxStorage]?)
+        var results: [String: NodeResult] = [:]
+        await withTaskGroup(of: NodeResult.self) { group in
+            for node in nodes where node.isOnline {
+                let name = node.node
+                group.addTask {
+                    let vms = try? await self.getVMs(node: name, includeTemplates: true)
+                    let lxcs = try? await self.getLXCs(node: name, includeTemplates: true)
+                    let storage = try? await self.getStorage(node: name)
+                    return (name, vms, lxcs, storage)
+                }
+            }
+            for await result in group {
+                results[result.node] = result
+            }
+        }
+
+        // Resolve migration duplicates in node order, independent of request timing.
+        var inventory = ProxmoxInventory()
+        var guests = Set<Int>()
+        for node in nodes {
+            let name = node.node
+            guard let result = results[name] else {
+                inventory.missing.append("\(name) (offline)")
+                continue
+            }
+            if let vms = result.vms {
+                inventory.vmsByNode[name] = vms.filter { guests.insert($0.vmid).inserted }
+            } else {
+                inventory.missing.append("\(name)/qemu")
+            }
+            if let lxcs = result.lxcs {
+                inventory.lxcsByNode[name] = lxcs.filter { guests.insert($0.vmid).inserted }
+            } else {
+                inventory.missing.append("\(name)/lxc")
+            }
+            if let storage = result.storage {
+                var stores = Set<String>()
+                inventory.storageByNode[name] = storage.filter { stores.insert($0.storage).inserted }
+            } else {
+                inventory.missing.append("\(name)/storage")
+            }
+        }
+        return inventory
+    }
+}

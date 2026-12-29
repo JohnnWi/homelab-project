@@ -431,11 +431,12 @@ struct ProxmoxClusterResource: Decodable, Identifiable, Hashable {
     let storage: String?
     let content: String?
     let plugintype: String?
+    let shared: Int?
 
     private enum CodingKeys: String, CodingKey {
         case type, status, node, vmid, name, cpu, maxcpu, mem, maxmem
         case disk, maxdisk, uptime, template, pool, hastate, tags
-        case storage, content, plugintype
+        case storage, content, plugintype, shared
         case id = "id"
     }
 
@@ -463,6 +464,7 @@ struct ProxmoxClusterResource: Decodable, Identifiable, Hashable {
         storage = try container.decodeIfPresent(String.self, forKey: .storage)
         content = try container.decodeIfPresent(String.self, forKey: .content)
         plugintype = try container.decodeIfPresent(String.self, forKey: .plugintype)
+        shared = try container.decodeIfPresent(Int.self, forKey: .shared)
     }
 
     var resourceId: String {

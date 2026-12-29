@@ -12,6 +12,7 @@ struct ProxmoxDashboard: View {
     @State private var allVMs: [String: [ProxmoxVM]] = [:]        // node -> VMs
     @State private var allLXCs: [String: [ProxmoxLXC]] = [:]      // node -> LXCs
     @State private var allStorage: [String: [ProxmoxStorage]] = [:] // node -> Storage
+    @State private var inventoryMissing: [String] = []
     @State private var pools: [ProxmoxPool] = []
     @State private var poolMembersById: [String: [ProxmoxPoolMember]] = [:]
     @State private var state: LoadableState<Void> = .idle
@@ -150,6 +151,14 @@ struct ProxmoxDashboard: View {
 
             // Search & Filter Bar
             searchAndFilterBar
+
+            if !inventoryMissing.isEmpty {
+                Label("Partial inventory (\(inventoryMissing.count)) · \(inventoryMissing.prefix(2).joined(separator: ", "))",
+                      systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                    .lineLimit(1)
+            }
 
             // Cluster overview
             clusterOverviewSection
@@ -904,6 +913,7 @@ struct ProxmoxDashboard: View {
         allVMs = [:]
         allLXCs = [:]
         allStorage = [:]
+        inventoryMissing = []
         pools = []
         poolMembersById = [:]
         version = nil
@@ -927,22 +937,11 @@ struct ProxmoxDashboard: View {
             pools = (try? await poolsTask) ?? []
             poolMembersById = [:]
 
-            // Fetch VMs and LXCs for each online node
-            await withTaskGroup(of: (String, [ProxmoxVM], [ProxmoxLXC], [ProxmoxStorage]).self) { group in
-                for node in nodes where node.isOnline {
-                    group.addTask {
-                        let vms = (try? await client.getVMs(node: node.node, includeTemplates: true)) ?? []
-                        let lxcs = (try? await client.getLXCs(node: node.node, includeTemplates: true)) ?? []
-                        let storage = (try? await client.getStorage(node: node.node)) ?? []
-                        return (node.node, vms, lxcs, storage)
-                    }
-                }
-                for await (nodeName, vms, lxcs, storage) in group {
-                    allVMs[nodeName] = vms
-                    allLXCs[nodeName] = lxcs
-                    allStorage[nodeName] = storage
-                }
-            }
+            let inventory = await client.loadInventory(nodes: nodes)
+            allVMs = inventory.vmsByNode
+            allLXCs = inventory.lxcsByNode
+            allStorage = inventory.storageByNode
+            inventoryMissing = inventory.missing
 
             if !pools.isEmpty {
                 await withTaskGroup(of: (String, [ProxmoxPoolMember]).self) { group in
