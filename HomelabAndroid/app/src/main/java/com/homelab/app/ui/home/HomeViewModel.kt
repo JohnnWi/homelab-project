@@ -27,6 +27,7 @@ import com.homelab.app.data.repository.PortainerRepository
 import com.homelab.app.data.repository.ServicesRepository
 import com.homelab.app.data.repository.TechnitiumRepository
 import com.homelab.app.data.repository.TrueNasRepository
+import com.homelab.app.data.repository.HomeAssistantRepository
 import com.homelab.app.data.repository.UnraidRepository
 import com.homelab.app.data.repository.unraidBytes
 import com.homelab.app.util.ResourceFormatters
@@ -74,6 +75,7 @@ class HomeViewModel @Inject constructor(
     private val proxmoxRepository: ProxmoxRepository,
     private val trueNasRepository: TrueNasRepository,
     @param:dagger.hilt.android.qualifiers.ApplicationContext private val unraidContext: android.content.Context,
+    private val homeAssistantRepository: HomeAssistantRepository,
     private val unraidRepository: UnraidRepository,
     private val pangolinRepository: PangolinRepository,
     private val wakapiRepository: com.homelab.app.data.repository.WakapiRepository,
@@ -371,6 +373,10 @@ class HomeViewModel @Inject constructor(
                 } else {
                     InstanceSummary("$running", "/ $total", "proxmox_guests_running")
                 }
+            }
+            ServiceType.HOME_ASSISTANT -> {
+                val data = homeAssistantRepository.getDashboard(instanceId)
+                InstanceSummary(data.name, data.version, data.entities.size.toString())
             }
             ServiceType.UNRAID -> {
                 val snapshot = unraidRepository.getSummary(instanceId)

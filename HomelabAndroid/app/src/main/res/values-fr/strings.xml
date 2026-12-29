@@ -1978,4 +1978,15 @@
     <string name="baz_missing">Rechercher les manquants</string>
     <string name="baz_sync">Synchroniser</string>
     <string name="baz_download">Télécharger</string>
+    <string name="service_home_assistant">Home Assistant</string>
+    <string name="login_hint_homeassistant">Créez un jeton d\'accès longue durée dans votre profil Home Assistant, section Sécurité.</string>
+    <string name="ha_token">Jeton d\'accès longue durée</string>
+    <string name="ha_token_required">Jeton d\'accès requis.</string>
+    <string name="ha_instance">Instance Home Assistant</string>
+    <string name="ha_count">Entités : %1$s</string>
+    <string name="ha_units">Unités : %1$s</string>
+    <string name="ha_components">Composants chargés : %1$s</string>
+    <string name="ha_search">Rechercher des entités</string>
+    <string name="ha_empty">Aucune entité trouvée</string>
+    <string name="ha_changed">Dernière modification : %1$s</string>
 </resources>

@@ -1978,4 +1978,15 @@
     <string name="baz_missing">Buscar faltantes</string>
     <string name="baz_sync">Sincronizar</string>
     <string name="baz_download">Descargar</string>
+    <string name="service_home_assistant">Home Assistant</string>
+    <string name="login_hint_homeassistant">Crea un token de acceso de larga duración en tu perfil de Home Assistant, en la sección Seguridad.</string>
+    <string name="ha_token">Token de acceso de larga duración</string>
+    <string name="ha_token_required">Se requiere un token de acceso.</string>
+    <string name="ha_instance">Instancia de Home Assistant</string>
+    <string name="ha_count">Entidades: %1$s</string>
+    <string name="ha_units">Unidades: %1$s</string>
+    <string name="ha_components">Componentes cargados: %1$s</string>
+    <string name="ha_search">Buscar entidades</string>
+    <string name="ha_empty">No se encontraron entidades</string>
+    <string name="ha_changed">Último cambio: %1$s</string>
 </resources>

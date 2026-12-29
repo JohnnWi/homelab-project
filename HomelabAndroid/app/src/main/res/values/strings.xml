@@ -1985,4 +1985,15 @@
     <string name="baz_missing">Search missing</string>
     <string name="baz_sync">Sync</string>
     <string name="baz_download">Download</string>
+    <string name="service_home_assistant">Home Assistant</string>
+    <string name="login_hint_homeassistant">Create a long-lived access token in your Home Assistant profile, under Security.</string>
+    <string name="ha_token">Long-lived access token</string>
+    <string name="ha_token_required">Access token required.</string>
+    <string name="ha_instance">Home Assistant instance</string>
+    <string name="ha_count">Entities: %1$s</string>
+    <string name="ha_units">Units: %1$s</string>
+    <string name="ha_components">Loaded components: %1$s</string>
+    <string name="ha_search">Search entities</string>
+    <string name="ha_empty">No entities found</string>
+    <string name="ha_changed">Last changed: %1$s</string>
 </resources>

@@ -352,11 +352,11 @@ private fun InstanceCard(
 
                     Spacer(modifier = Modifier.weight(1f))
 
-                    if (resolvedReachable == true && summary != null && type == ServiceType.UNRAID) {
+                    if (resolvedReachable == true && summary != null && type in listOf(ServiceType.UNRAID, ServiceType.HOME_ASSISTANT)) {
                         Column(horizontalAlignment = Alignment.End, modifier = Modifier.weight(4f)) {
                             Text(summary.value, color = type.primaryColor, style = MaterialTheme.typography.labelMedium)
                             Text(summary.subValue.orEmpty(), style = MaterialTheme.typography.labelSmall)
-                            Text(stringResource(R.string.unraid_running, summary.label), style = MaterialTheme.typography.labelSmall)
+                            Text(stringResource(if (type == ServiceType.HOME_ASSISTANT) R.string.ha_count else R.string.unraid_running, summary.label), style = MaterialTheme.typography.labelSmall)
                         }
                     } else if (resolvedReachable == true && summary != null) {
                         Column(

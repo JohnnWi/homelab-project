@@ -591,7 +591,8 @@ class AuthInterceptor @Inject constructor(
                 }
             }
             ServiceType.PTERODACTYL,
-            ServiceType.CALAGOPUS -> {
+            ServiceType.CALAGOPUS,
+            ServiceType.HOME_ASSISTANT -> {
                 if (!hasAuthorization && !instance.apiKey.isNullOrBlank()) {
                     builder.addHeader("Authorization", "Bearer ${instance.apiKey}")
                 }

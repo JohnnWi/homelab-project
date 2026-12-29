@@ -1975,4 +1975,15 @@
     <string name="baz_missing">Fehlende suchen</string>
     <string name="baz_sync">Synchronisieren</string>
     <string name="baz_download">Herunterladen</string>
+    <string name="service_home_assistant">Home Assistant</string>
+    <string name="login_hint_homeassistant">Erstelle in deinem Home-Assistant-Profil unter „Sicherheit“ ein langlebiges Zugriffstoken.</string>
+    <string name="ha_token">Langlebiges Zugriffstoken</string>
+    <string name="ha_token_required">Zugriffstoken erforderlich.</string>
+    <string name="ha_instance">Home-Assistant-Instanz</string>
+    <string name="ha_count">Entitäten: %1$s</string>
+    <string name="ha_units">Einheiten: %1$s</string>
+    <string name="ha_components">Geladene Komponenten: %1$s</string>
+    <string name="ha_search">Entitäten suchen</string>
+    <string name="ha_empty">Keine Entitäten gefunden</string>
+    <string name="ha_changed">Zuletzt geändert: %1$s</string>
 </resources>

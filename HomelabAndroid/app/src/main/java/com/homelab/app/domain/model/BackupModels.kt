@@ -79,6 +79,7 @@ object BackupServiceTypeMapper {
             ServiceType.WAKAPI -> "wakapi"
             ServiceType.PROXMOX -> "proxmox"
             ServiceType.TRUENAS -> "truenas"
+            ServiceType.HOME_ASSISTANT -> "homeassistant"
             ServiceType.UNRAID -> "unraid"
             ServiceType.PTERODACTYL -> "pterodactyl"
             ServiceType.CALAGOPUS -> "calagopus"
@@ -121,6 +122,7 @@ object BackupServiceTypeMapper {
             "wakapi" -> ServiceType.WAKAPI
             "crafty_controller", "crafty" -> ServiceType.CRAFTY_CONTROLLER
             "proxmox" -> ServiceType.PROXMOX
+            "homeassistant", "home_assistant", "home-assistant" -> ServiceType.HOME_ASSISTANT
             "unraid" -> ServiceType.UNRAID
             "truenas", "truenas_scale", "truenas-scale", "truenasscale",
             "truenas_core", "truenas-core", "truenascore" -> ServiceType.TRUENAS

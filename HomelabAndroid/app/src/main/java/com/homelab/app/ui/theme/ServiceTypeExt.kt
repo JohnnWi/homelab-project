@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Source
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.Tv
@@ -65,6 +66,7 @@ val ServiceType.primaryColor: Color
         ServiceType.PTERODACTYL -> Color(0xFF5D87FF)
         ServiceType.CALAGOPUS -> Color(0xFF16A34A)
         ServiceType.TRUENAS -> if (isThemeDark()) Color(0xFF0095D5) else Color(0xFF0078B0)
+        ServiceType.HOME_ASSISTANT -> if (isThemeDark()) Color(0xFF48C6F5) else Color(0xFF007BA6)
         ServiceType.UNRAID -> if (isThemeDark()) Color(0xFFFF895A) else Color(0xFFBB420D)
         ServiceType.UNKNOWN -> if (isThemeDark()) Color.LightGray else Color.Gray
     }
@@ -106,6 +108,7 @@ val ServiceType.backgroundColor: Color
         ServiceType.PTERODACTYL -> Color(0xFF5D87FF).copy(alpha = 0.12f)
         ServiceType.CALAGOPUS -> Color(0xFF16A34A).copy(alpha = 0.12f)
         ServiceType.TRUENAS -> (if (isThemeDark()) Color(0xFF0095D5) else Color(0xFF0078B0)).copy(alpha = 0.12f)
+        ServiceType.HOME_ASSISTANT -> (if (isThemeDark()) Color(0xFF48C6F5) else Color(0xFF007BA6)).copy(alpha = 0.12f)
         ServiceType.UNRAID -> (if (isThemeDark()) Color(0xFFFF895A) else Color(0xFFBB420D)).copy(alpha = 0.12f)
         ServiceType.UNKNOWN -> if (isThemeDark()) Color(0xFF334155) else Color(0xFFF1F5F9)
     }
@@ -146,6 +149,7 @@ val ServiceType.iconUrl: String
         ServiceType.PTERODACTYL -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/pterodactyl.png"
         ServiceType.CALAGOPUS -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/calagopus.png"
         ServiceType.TRUENAS -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/truenas-scale.png"
+        ServiceType.HOME_ASSISTANT -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/home-assistant.png"
         ServiceType.UNRAID -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/unraid.png"
         ServiceType.UNKNOWN -> ""
     }
@@ -248,6 +252,7 @@ val ServiceType.fallbackIcon: ImageVector
         ServiceType.WAKAPI -> Icons.Default.CheckCircle
         ServiceType.PROXMOX -> Icons.Default.Dns
         ServiceType.TRUENAS -> Icons.Default.Storage
+        ServiceType.HOME_ASSISTANT -> Icons.Default.Home
         ServiceType.UNRAID -> Icons.Default.Storage
         ServiceType.PTERODACTYL -> Icons.Default.Dns
         ServiceType.CALAGOPUS -> Icons.Default.Dns
