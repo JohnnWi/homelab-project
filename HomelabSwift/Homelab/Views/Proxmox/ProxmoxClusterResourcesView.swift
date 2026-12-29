@@ -342,7 +342,7 @@ struct ProxmoxClusterResourcesView: View {
     }
 
     private func loadText(_ label: String, _ percent: Double) -> String {
-        "\(label) \(String(format: "%.0f%%", percent))"
+        "\(label) \(Formatters.formatPercent(percent))"
     }
 
     private func resourceRow(title: String, detail: String, icon: String, tone: StatusTone, figures: [String]) -> some View {

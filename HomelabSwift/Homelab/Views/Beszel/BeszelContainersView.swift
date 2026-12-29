@@ -32,7 +32,7 @@ struct BeszelContainersView: View {
                         ContainerMetricChart(
                             title: localizer.t.beszelDockerCpuUsage,
                             points: containerCpuPoints,
-                            formatY: { String(format: "%.0f%%", $0) }
+                            formatY: { Formatters.formatPercent($0) }
                         )
                     }
                     .buttonStyle(.plain)
@@ -321,7 +321,7 @@ private enum StackedChartType: String, Identifiable {
 
     var formatValue: (Double) -> String {
         switch self {
-        case .cpu: return { String(format: "%.1f%%", $0) }
+        case .cpu: return { Formatters.formatPercent($0) }
         case .memory: return { BeszelFormatters.formatMB($0) }
         case .network: return { BeszelFormatters.formatBytesRate($0) }
         }
@@ -621,7 +621,7 @@ private struct BeszelContainerRow: View {
                     }
                 }
                 HStack(spacing: AppTheme.innerPadding) {
-                    metricLabel(systemImage: "cpu", value: String(format: "%.1f%%", container.cpuValue))
+                    metricLabel(systemImage: "cpu", value: Formatters.formatPercent(container.cpuValue))
                     metricLabel(systemImage: "memorychip", value: BeszelFormatters.formatMB(container.memoryValue))
                     if container.netValue > 0 {
                         metricLabel(systemImage: "network", value: BeszelFormatters.formatBytesRate(container.netValue))

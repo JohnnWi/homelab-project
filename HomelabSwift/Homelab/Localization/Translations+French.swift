@@ -687,7 +687,7 @@ extension Translations {
         beszelHealthHealthy: "Sain",
         beszelHealthUnhealthy: "Défaillant",
         beszelPerCoreCpu: "CPU par cœur",
-        beszelPerCoreSummary: "%d threads • Moy %.1f%% • Pic %.1f%%",
+        beszelPerCoreSummary: "%d threads • Moy %@ • Pic %@",
         beszelCpuCoreLabel: "Cœur %d",
         beszelDocker: "Métriques Docker",
         beszelNetworkInterfaces: "Interfaces",

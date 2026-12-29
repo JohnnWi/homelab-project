@@ -220,13 +220,13 @@ struct ProxmoxNodeDetailView: View {
                 LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
                     historySummaryCard(
                         label: localizer.t.proxmoxCpu,
-                        value: String(format: "%.1f%%", latestSample.cpuPercent),
+                        value: Formatters.formatPercent(latestSample.cpuPercent),
                         icon: "cpu",
                         color: proxmoxColor
                     )
                     historySummaryCard(
                         label: localizer.t.proxmoxRam,
-                        value: String(format: "%.0f%%", latestSample.memoryPercent),
+                        value: Formatters.formatPercent(latestSample.memoryPercent),
                         icon: "memorychip",
                         color: proxmoxColor
                     )
@@ -255,7 +255,7 @@ struct ProxmoxNodeDetailView: View {
                     title: localizer.t.proxmoxUtilization,
                     timeframe: performanceTimeframe,
                     series: utilizationSeries,
-                    valueFormatter: { String(format: "%.0f%%", $0) }
+                    valueFormatter: { Formatters.formatPercent($0) }
                 )
                 NodePerformanceChart(
                     title: localizer.t.proxmoxTraffic,
@@ -458,10 +458,10 @@ struct ProxmoxNodeDetailView: View {
         } trailing: {
             if status?.lowercased() == "running" {
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(String(format: "%@ %.0f%%", localizer.t.proxmoxCpuLabel, cpuPercent))
+                    Text(String(format: "%@ %@", localizer.t.proxmoxCpuLabel, Formatters.formatPercent(cpuPercent)))
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(AppTheme.textMuted)
-                    Text(String(format: "%@ %.0f%%", localizer.t.proxmoxRamLabel, memPercent))
+                    Text(String(format: "%@ %@", localizer.t.proxmoxRamLabel, Formatters.formatPercent(memPercent)))
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(AppTheme.textMuted)
                 }

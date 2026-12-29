@@ -166,12 +166,12 @@ struct ExtraMetricDetailSheet: View {
         let levels = records.compactMap(\.batteryLevel).map { Double($0) }
         if levels.count >= 2 {
             SmoothLineGraph(data: levels, graphColor: beszelColor, height: 150,
-                           labelFormatter: { "\(Int($0))%" })
+                           labelFormatter: { Formatters.formatPercent($0) })
         }
         if let latest = records.last {
             VStack(spacing: 0) {
                 if let level = latest.batteryLevel {
-                    detailRow(localizer.t.beszelLevel, "\(level)%")
+                    detailRow(localizer.t.beszelLevel, Formatters.formatPercent(Double(level)))
                 }
                 if let mins = latest.batteryMinutes {
                     detailRow(localizer.t.beszelRemaining, "\(mins) min")
@@ -224,7 +224,7 @@ struct CpuDetailSheet: View {
                     let data = records.compactMap(\.cpu)
                     if data.count >= 2 {
                         SmoothLineGraph(data: data, graphColor: beszelColor, height: 150,
-                                       labelFormatter: { String(format: "%.1f%%", $0) })
+                                       labelFormatter: { Formatters.formatPercent($0) })
                     }
 
                     if let latest = records.last, !latest.cpuBreakdownValues.isEmpty {
@@ -239,7 +239,7 @@ struct CpuDetailSheet: View {
 
                         HomelabPanel(title: localizer.t.beszelCpuBreakdown, icon: "cpu", accent: beszelColor, spacing: AppTheme.innerPadding) {
                             ForEach(Array(zip(labels, latest.cpuBreakdownValues).enumerated()), id: \.offset) { _, pair in
-                                ShareRow(label: pair.0, value: String(format: "%.1f%%", pair.1), percent: pair.1, tint: beszelColor)
+                                ShareRow(label: pair.0, value: Formatters.formatPercent(pair.1), percent: pair.1, tint: beszelColor)
                             }
                         }
                     }
@@ -281,7 +281,7 @@ struct GpuDetailSheet: View {
                     case .usage:
                         let _ = (data = records.compactMap { $0.gpuUsagePercent(forKey: gpuKey) },
                                  color = beszelColor,
-                                 formatter = { String(format: "%.1f%%", $0) })
+                                 formatter = { Formatters.formatPercent($0) })
                     case .power:
                         let _ = (data = records.compactMap { $0.gpuPowerWatts(forKey: gpuKey) },
                                  color = beszelColor,
@@ -289,7 +289,7 @@ struct GpuDetailSheet: View {
                     case .vram:
                         let _ = (data = records.compactMap { $0.gpuVramPercent(forKey: gpuKey) },
                                  color = beszelColor,
-                                 formatter = { String(format: "%.1f%%", $0) })
+                                 formatter = { Formatters.formatPercent($0) })
                     }
 
                     if data.count >= 2 {
@@ -339,7 +339,7 @@ struct ResourceMetricDetailSheet: View {
                         case .cpu:
                             return (
                                 records.compactMap(\.cpu),
-                                { String(format: "%.1f%%", $0) },
+                                { Formatters.formatPercent($0) },
                                 beszelColor
                             )
                         }
@@ -493,7 +493,7 @@ struct BeszelContainerDetailSheet: View {
                     ExtraMetricChip(
                         icon: "cpu",
                         label: localizer.t.beszelCpu,
-                        value: String(format: "%.1f%%", container.cpuValue)
+                        value: Formatters.formatPercent(container.cpuValue)
                     )
                     ExtraMetricChip(
                         icon: "memorychip",
@@ -514,7 +514,7 @@ struct BeszelContainerDetailSheet: View {
                         title: localizer.t.beszelCpu,
                         data: cpuChartData,
                         color: beszelColor,
-                        formatY: { String(format: "%.1f%%", $0) }
+                        formatY: { Formatters.formatPercent($0) }
                     )
                 }
 
@@ -843,7 +843,7 @@ struct DockerDetailSheet: View {
                                 data: cpuSeries,
                                 graphColor: beszelColor,
                                 height: 150,
-                                labelFormatter: { String(format: "%.1f%%", $0) }
+                                labelFormatter: { Formatters.formatPercent($0) }
                             )
                         }
                     case .memory:
@@ -1221,7 +1221,7 @@ struct DiskFsDetailSheet: View {
                             data: usageHistory,
                             graphColor: beszelColor,
                             height: 150,
-                            labelFormatter: { String(format: "%.0f%%", $0) }
+                            labelFormatter: { Formatters.formatPercent($0) }
                         )
                     }
 

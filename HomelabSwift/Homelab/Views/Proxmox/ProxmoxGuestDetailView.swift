@@ -363,8 +363,8 @@ struct ProxmoxGuestDetailView: View {
                 .sectionLabel()
 
             LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
-                resourceCard(icon: "cpu", label: localizer.t.proxmoxCpu, value: String(format: "%.1f%%", cpuPercent), detail: "\(cpuCores) \(localizer.t.proxmoxCpuCores)", color: proxmoxColor)
-                resourceCard(icon: "memorychip", label: localizer.t.proxmoxRam, value: String(format: "%.0f%%", memPercent), detail: "\(Formatters.formatBytes(Double(memUsed))) / \(Formatters.formatBytes(Double(memTotal)))", color: proxmoxColor)
+                resourceCard(icon: "cpu", label: localizer.t.proxmoxCpu, value: Formatters.formatPercent(cpuPercent), detail: "\(cpuCores) \(localizer.t.proxmoxCpuCores)", color: proxmoxColor)
+                resourceCard(icon: "memorychip", label: localizer.t.proxmoxRam, value: Formatters.formatPercent(memPercent), detail: "\(Formatters.formatBytes(Double(memUsed))) / \(Formatters.formatBytes(Double(memTotal)))", color: proxmoxColor)
                 resourceCard(icon: "externaldrive.fill", label: localizer.t.proxmoxDisk, value: Formatters.formatBytes(Double(diskUsed)), detail: "/ \(Formatters.formatBytes(Double(diskTotal)))", color: proxmoxColor)
                 resourceCard(icon: "network", label: localizer.t.proxmoxNetwork, value: "↓\(Formatters.formatBytes(Double(netIn)))", detail: "↑\(Formatters.formatBytes(Double(netOut)))", color: proxmoxColor)
             }
@@ -396,13 +396,13 @@ struct ProxmoxGuestDetailView: View {
                 LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
                     historySummaryCard(
                         label: localizer.t.proxmoxCpu,
-                        value: String(format: "%.1f%%", latestHistorySample.cpuPercent),
+                        value: Formatters.formatPercent(latestHistorySample.cpuPercent),
                         icon: "cpu",
                         color: proxmoxColor
                     )
                     historySummaryCard(
                         label: localizer.t.proxmoxRam,
-                        value: String(format: "%.0f%%", latestHistorySample.memoryPercent),
+                        value: Formatters.formatPercent(latestHistorySample.memoryPercent),
                         icon: "memorychip",
                         color: proxmoxColor
                     )
@@ -431,7 +431,7 @@ struct ProxmoxGuestDetailView: View {
                     title: localizer.t.proxmoxUtilization,
                     timeframe: performanceTimeframe,
                     series: utilizationSeries,
-                    valueFormatter: { String(format: "%.0f%%", $0) }
+                    valueFormatter: { Formatters.formatPercent($0) }
                 )
                 GuestPerformanceChart(
                     title: localizer.t.proxmoxTraffic,

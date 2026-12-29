@@ -380,7 +380,7 @@ struct ContainerRow: View {
 
     private var cpuValue: String {
         guard stats != nil else { return "—" }
-        return String(format: "%.1f%%", cpuPercent)
+        return Formatters.formatPercent(cpuPercent)
     }
 
     private var memoryPercent: Double {

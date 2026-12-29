@@ -77,7 +77,7 @@ struct UptimeKumaDashboard: View {
         HStack(spacing: AppTheme.tileSpacing) {
             MetricTile(
                 label: localizer.t.uptimeKumaUp,
-                value: (data?.healthyPercent ?? 0).formatted(.percent.precision(.fractionLength(0))),
+                value: Formatters.formatPercent((data?.healthyPercent ?? 0) * 100),
                 icon: "waveform.path.ecg",
                 tint: kumaColor
             )

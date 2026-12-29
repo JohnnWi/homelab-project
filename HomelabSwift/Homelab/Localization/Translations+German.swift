@@ -687,7 +687,7 @@ extension Translations {
         beszelHealthHealthy: "Gesund",
         beszelHealthUnhealthy: "Ungesund",
         beszelPerCoreCpu: "CPU pro Kern",
-        beszelPerCoreSummary: "%d Threads • Ø %.1f%% • Spitze %.1f%%",
+        beszelPerCoreSummary: "%d Threads • Ø %@ • Spitze %@",
         beszelCpuCoreLabel: "Kern %d",
         beszelDocker: "Docker-Metriken",
         beszelNetworkInterfaces: "Schnittstellen",

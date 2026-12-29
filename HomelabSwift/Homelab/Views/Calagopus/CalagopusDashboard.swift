@@ -147,7 +147,7 @@ struct CalagopusDashboard: View {
     /// Plain values, no meter: the panel reports usage without the limits of the server.
     private func resourceRows(_ resources: CalagopusResources?) -> some View {
         VStack(spacing: 0) {
-            KeyValueRow(label: localizer.t.calagopusCPU, value: resources.map { String(format: "%.1f%%", $0.cpuAbsolute) } ?? "—")
+            KeyValueRow(label: localizer.t.calagopusCPU, value: resources.map { Formatters.formatPercent($0.cpuAbsolute) } ?? "—")
             KeyValueRow(label: localizer.t.calagopusRAM, value: resources.map { Formatters.formatBytes(Double($0.memoryBytes)) } ?? "—")
             KeyValueRow(label: localizer.t.calagopusDisk, value: resources.map { Formatters.formatBytes(Double($0.diskBytes)) } ?? "—")
             KeyValueRow(label: localizer.t.calagopusUptime, value: resources.map { formatUptime($0.uptime) } ?? "—")

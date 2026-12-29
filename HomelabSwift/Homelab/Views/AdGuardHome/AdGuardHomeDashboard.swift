@@ -135,7 +135,7 @@ struct AdGuardHomeDashboard: View {
                 }
                 .buttonStyle(.plain)
 
-                statCard(icon: "chart.bar.fill", iconBg: AppTheme.warning, value: String(format: "%.1f%%", percentBlocked), label: localizer.t.adguardPercentBlocked)
+                statCard(icon: "chart.bar.fill", iconBg: AppTheme.warning, value: Formatters.formatPercent(percentBlocked), label: localizer.t.adguardPercentBlocked)
                 statCard(icon: "speedometer", iconBg: AppTheme.info, value: avgText, label: localizer.t.adguardAvgProcessing)
             }
         }

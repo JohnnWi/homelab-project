@@ -603,7 +603,7 @@ struct UniFiDeviceDetailSheet: View {
                     ) {
                         if let satisfaction = radio.satisfaction {
                             VStack(alignment: .trailing, spacing: 2) {
-                                Text("\(Int(satisfaction.rounded()))%")
+                                Text(Formatters.formatPercent(satisfaction))
                                     .font(.subheadline.weight(.semibold).monospacedDigit())
                                     .foregroundStyle(AppTheme.text)
                                 Text(localizer.t.unifiQuality)

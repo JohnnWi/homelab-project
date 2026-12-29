@@ -116,7 +116,7 @@ struct ExtraMetricsSection: View {
                 type: .battery,
                 icon: level < 20 ? "battery.25percent" : "battery.100percent",
                 label: localizer.t.beszelBattery,
-                value: "\(level)%",
+                value: Formatters.formatPercent(Double(level)),
                 color: level < 20 ? AppTheme.danger : level < 50 ? AppTheme.warning : beszelColor
             ))
         }
@@ -173,7 +173,7 @@ struct GpuMetricsSection: View {
                 metricRow(
                     icon: "gauge.medium",
                     label: localizer.t.beszelGpuUsage,
-                    value: String(format: "%.1f%%", usage),
+                    value: Formatters.formatPercent(usage),
                     progress: usage,
                     metric: .usage(gpuKey: gpuKey)
                 )
@@ -193,7 +193,7 @@ struct GpuMetricsSection: View {
                 metricRow(
                     icon: "memorychip",
                     label: localizer.t.beszelGpuVram,
-                    value: String(format: "%.0f / %.0f MB (%.0f%%)", gpu.memUsedMb, gpu.memTotalMb, vramPct),
+                    value: String(format: "%.0f / %.0f MB (%@)", gpu.memUsedMb, gpu.memTotalMb, Formatters.formatPercent(vramPct)),
                     progress: vramPct,
                     metric: .vram(gpuKey: gpuKey)
                 )
@@ -297,7 +297,7 @@ struct DockerMetricsSection: View {
                 miniStat(
                     icon: "cpu",
                     label: localizer.t.beszelDockerCpuUsage,
-                    value: String(format: "%.1f%%", summary.cpuPercent),
+                    value: Formatters.formatPercent(summary.cpuPercent),
                     onTap: onCpuClick
                 )
                 miniStat(
@@ -338,7 +338,7 @@ struct PerCoreCpuSection: View {
             let peak = cores.max() ?? 0
 
             HomelabPanel(title: localizer.t.beszelPerCoreCpu, icon: "cpu", accent: beszelColor) {
-                Text(String(format: localizer.t.beszelPerCoreSummary, cores.count, average, peak))
+                Text(String(format: localizer.t.beszelPerCoreSummary, cores.count, Formatters.formatPercent(average), Formatters.formatPercent(peak)))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(AppTheme.textMuted)
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -354,7 +354,7 @@ struct PerCoreCpuSection: View {
 
     private func coreColumn(index: Int, usage: Double) -> some View {
         VStack(spacing: 6) {
-            Text(String(format: "%.0f%%", usage))
+            Text(Formatters.formatPercent(usage))
                 .font(.caption2.weight(.semibold).monospacedDigit())
                 .foregroundStyle(AppTheme.text)
             RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous).fill(AppTheme.track).frame(width: 20, height: 56).overlay(alignment: .bottom) {

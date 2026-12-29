@@ -485,10 +485,10 @@ struct ProxmoxDashboard: View {
                     statusBadge(status: status ?? "unknown")
 
                     if status == "running" {
-                        Text(String(format: "%@ %.0f%%", localizer.t.proxmoxCpuLabel, cpuPercent))
+                        Text(String(format: "%@ %@", localizer.t.proxmoxCpuLabel, Formatters.formatPercent(cpuPercent)))
                             .font(.caption2)
                             .foregroundStyle(AppTheme.textMuted)
-                        Text(String(format: "%@ %.0f%%", localizer.t.proxmoxRamLabel, memPercent))
+                        Text(String(format: "%@ %@", localizer.t.proxmoxRamLabel, Formatters.formatPercent(memPercent)))
                             .font(.caption2)
                             .foregroundStyle(AppTheme.textMuted)
                     }

@@ -685,7 +685,7 @@ extension Translations {
         beszelHealthHealthy: "Sano",
         beszelHealthUnhealthy: "Non sano",
         beszelPerCoreCpu: "Uso CPU per core",
-        beszelPerCoreSummary: "%d thread • Media %.1f%% • Picco %.1f%%",
+        beszelPerCoreSummary: "%d thread • Media %@ • Picco %@",
         beszelCpuCoreLabel: "Core %d",
         beszelDocker: "Metriche Docker",
         beszelNetworkInterfaces: "Interfacce",

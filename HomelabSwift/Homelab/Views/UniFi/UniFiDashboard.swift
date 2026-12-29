@@ -335,7 +335,7 @@ struct UniFiDashboard: View {
         return HomelabPanel(title: localizer.t.unifiFabric, icon: "point.3.filled.connected.trianglepath.dotted", accent: color, spacing: AppTheme.innerPadding) {
             fabricRow(
                 title: localizer.t.unifiCoverage,
-                value: averageQuality.map { "\($0)%" } ?? "—",
+                value: averageQuality.map { Formatters.formatPercent(Double($0)) } ?? "—",
                 subtitle: "\(apCount) \(localizer.t.unifiAPs) · \(radios.count) \(localizer.t.unifiWifiRadios.lowercased())",
                 tint: qualityTint(for: averageQuality),
                 icon: "wifi",
@@ -394,7 +394,7 @@ struct UniFiDashboard: View {
         return HomelabPanel(title: localizer.t.unifiClientExperience, icon: "wifi", accent: color, spacing: AppTheme.innerPadding) {
             fabricRow(
                 title: localizer.t.unifiQuality,
-                value: averageExperience.map { "\($0)%" } ?? "—",
+                value: averageExperience.map { Formatters.formatPercent(Double($0)) } ?? "—",
                 subtitle: "\(wirelessClients.count) \(localizer.t.unifiWifiClients.lowercased()) · \(totalGuests) \(localizer.t.unifiGuestUnauthorized.lowercased())",
                 tint: qualityTint(for: averageExperience),
                 icon: "gauge.with.dots.needle.67percent",
@@ -921,7 +921,7 @@ struct UniFiDashboard: View {
             PanelRow(title: device.displayName, detail: "\(load) \(localizer.t.unifiClients.lowercased())") {
                 UniFiDeviceGlyph(device: device, size: 18, compact: true)
             } trailing: {
-                Text(quality.map { "\($0)%" } ?? "—")
+                Text(quality.map { Formatters.formatPercent(Double($0)) } ?? "—")
                     .font(.subheadline.weight(.semibold).monospacedDigit())
                     .foregroundStyle(AppTheme.text)
             }
@@ -967,7 +967,7 @@ struct UniFiDashboard: View {
 
     private func formatPercent(_ value: Double?) -> String {
         guard let value else { return localizer.t.notAvailable }
-        return String(format: "%.1f%%", value)
+        return Formatters.formatPercent(value)
     }
 
     private func formatMbps(_ kbps: Double?) -> String {

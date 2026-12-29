@@ -152,7 +152,7 @@ struct PiHoleDashboard: View {
             LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
                 statCard(icon: "magnifyingglass", iconBg: piholeColor, value: Formatters.formatNumber(stats.queries.total), label: localizer.t.piholeTotalQueries)
                 statCard(icon: "hand.raised.fill", iconBg: AppTheme.danger, value: Formatters.formatNumber(stats.queries.blocked), label: localizer.t.piholeBlockedQueries)
-                statCard(icon: "chart.bar.fill", iconBg: AppTheme.warning, value: String(format: "%.1f%%", stats.queries.percent_blocked), label: localizer.t.piholePercentBlocked)
+                statCard(icon: "chart.bar.fill", iconBg: AppTheme.warning, value: Formatters.formatPercent(stats.queries.percent_blocked), label: localizer.t.piholePercentBlocked)
                 statCard(icon: "globe", iconBg: AppTheme.info, value: Formatters.formatNumber(stats.queries.unique_domains), label: localizer.t.piholeUniqueDomains)
             }
         }

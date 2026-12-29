@@ -147,7 +147,7 @@ struct PterodactylDashboard: View {
     /// Plain values, no meter: the panel reports usage without the limits of the server.
     private func resourceRows(_ resources: PterodactylResources?) -> some View {
         VStack(spacing: 0) {
-            KeyValueRow(label: localizer.t.pterodactylCPU, value: resources.map { String(format: "%.1f%%", $0.resources.cpuAbsolute) } ?? "—")
+            KeyValueRow(label: localizer.t.pterodactylCPU, value: resources.map { Formatters.formatPercent($0.resources.cpuAbsolute) } ?? "—")
             KeyValueRow(label: localizer.t.pterodactylRAM, value: resources.map { Formatters.formatBytes(Double($0.resources.memoryBytes)) } ?? "—")
             KeyValueRow(label: localizer.t.pterodactylDisk, value: resources.map { Formatters.formatBytes(Double($0.resources.diskBytes)) } ?? "—")
             KeyValueRow(label: localizer.t.pterodactylUptime, value: resources.map { formatUptime($0.resources.uptime) } ?? "—")
