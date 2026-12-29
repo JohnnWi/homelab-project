@@ -1624,3 +1624,58 @@ extension ModelDecodingTests {
         XCTAssertNil(list.results.first?.added)
     }
 }
+
+extension ModelDecodingTests {
+    func testMinifluxProfileFeedsAndCounters() throws {
+        let decoder = MinifluxAPIClient.decoder()
+        let profile = try decoder.decode(MinifluxProfile.self, from: Data(#"{"id":4,"username":"reader","is_admin":true}"#.utf8))
+        XCTAssertEqual(profile.isAdmin, true)
+        XCTAssertEqual(profile.username, "reader")
+        let feeds = try decoder.decode([MinifluxFeed].self, from: Data("""
+        [{"id":3,"title":"Example","site_url":"https://example.invalid","feed_url":"https://example.invalid/rss",
+          "parsing_error_count":2,"disabled":true,"category":{"id":7,"title":"News","hide_globally":true}},
+         {"id":5,"title":"Other"},{"id":8,"title":"Third","category":null}]
+        """.utf8))
+        XCTAssertEqual(feeds.first?.siteUrl, "https://example.invalid")
+        XCTAssertEqual(feeds.first?.feedUrl, "https://example.invalid/rss")
+        XCTAssertEqual(feeds.first?.parsingErrorCount, 2)
+        XCTAssertEqual(feeds.first?.disabled, true)
+        XCTAssertEqual(feeds.first?.category?.title, "News")
+        XCTAssertEqual(feeds.count, 3)
+        XCTAssertTrue(feeds.dropFirst().allSatisfy { $0.category == nil })
+        let counters = try decoder.decode(MinifluxCounters.self, from: Data("""
+        {"reads":{"3":8,"5":2},"unreads":{"3":2,"8":4}}
+        """.utf8))
+        XCTAssertEqual(counters.read, 10)
+        XCTAssertEqual(counters.unread, 6)
+        XCTAssertEqual(counters.unreads["3"], 2)
+    }
+
+    func testMinifluxUnreadEntriesTolerateInvalidDates() throws {
+        let page = try MinifluxAPIClient.decoder().decode(MinifluxEntries.self, from: Data("""
+        {"total":12,"entries":[
+          {"id":1,"title":"First","url":"https://example.invalid/1","status":"unread","starred":true,
+           "published_at":"2026-01-01T10:00:00Z","created_at":"2026-01-01T11:00:00Z","feed":{"id":3,"title":"News"}},
+          {"id":2,"title":"Second","published_at":"2026-01-01T11:00:00.000+01:00"},
+          {"id":3,"title":"Broken","published_at":"invalid"},
+          {"id":4,"title":"Missing","published_at":null,"feed":null},
+          {"id":5,"title":"Malformed","published_at":123}]}
+        """.utf8))
+        XCTAssertEqual(page.total, 12)
+        XCTAssertEqual(page.entries.count, 5)
+        let first = try XCTUnwrap(page.entries.first)
+        XCTAssertEqual(first.feed?.title, "News")
+        XCTAssertEqual(first.createdAt, "2026-01-01T11:00:00Z")
+        XCTAssertEqual(first.starred, true)
+        XCTAssertNotNil(first.publishedAt)
+        XCTAssertEqual(first.publishedAt, page.entries.dropFirst().first?.publishedAt)
+        XCTAssertTrue(page.entries.dropFirst(2).allSatisfy { $0.publishedAt == nil })
+    }
+
+    func testMinifluxEndpointPreservesBasePath() throws {
+        let base = "https://example.invalid/rss/sub/?old=1#fragment"
+        let url = try MinifluxAPIClient.endpoint(base: base, path: "entries", query: MinifluxAPIClient.unreadQuery)
+        XCTAssertEqual(url.absoluteString, "https://example.invalid/rss/sub/v1/entries?status=unread&limit=10&order=published_at&direction=desc")
+        XCTAssertEqual(try MinifluxAPIClient.endpoint(base: base, path: "feeds/counters").path, "/rss/sub/v1/feeds/counters")
+    }
+}

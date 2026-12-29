@@ -74,6 +74,7 @@ struct ServiceLoginView: View {
             || serviceType == .paperless
             || serviceType == .linkding
             || serviceType == .audiobookshelf
+            || serviceType == .miniflux
             || serviceType == .gotify
             || serviceType == .mealie
             || serviceType == .jellyfin
@@ -87,6 +88,7 @@ struct ServiceLoginView: View {
         case .paperless:     return localizer.t.paperlessToken
         case .linkding:     return localizer.t.linkdingToken
         case .audiobookshelf:     return localizer.t.audiobookshelfToken
+        case .miniflux:     return localizer.t.loginApiKey
         case .gotify:     return localizer.t.gotifyToken
         case .mealie:     return localizer.t.mealieToken
         default:             return localizer.t.loginApiKey
@@ -441,6 +443,7 @@ struct ServiceLoginView: View {
         case .paperless:         return localizer.t.loginHintPaperless
         case .linkding:    return localizer.t.loginHintLinkding
         case .audiobookshelf:    return localizer.t.loginHintAudiobookshelf
+        case .miniflux:    return localizer.t.loginHintMiniflux
         case .gotify:    return localizer.t.loginHintGotify
         case .mealie:    return localizer.t.loginHintMealie
         case .jellyfin:          return localizer.t.loginHintJellyfin
@@ -785,6 +788,26 @@ struct ServiceLoginView: View {
             return ServiceInstance(
                 id: existingInstanceId ?? UUID(),
                 type: .audiobookshelf,
+                label: label,
+                url: url,
+                token: "",
+                username: existingInstance?.username,
+                apiKey: token,
+                fallbackUrl: fallbackUrl,
+                allowSelfSigned: allowSelfSigned
+            )
+
+        case .miniflux:
+            let token = normalizedOptional(apiKey) ?? existingInstance?.apiKey
+            guard let token, !token.isEmpty else {
+                throw APIError.custom(localizer.t.loginHintMiniflux)
+            }
+            let client = MinifluxAPIClient(instanceId: existingInstanceId ?? UUID())
+            await client.configure(url: url, token: token, fallbackUrl: fallbackUrl, allowSelfSigned: allowSelfSigned)
+            try await client.authenticate()
+            return ServiceInstance(
+                id: existingInstanceId ?? UUID(),
+                type: .miniflux,
                 label: label,
                 url: url,
                 token: "",

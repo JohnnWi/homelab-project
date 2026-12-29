@@ -238,6 +238,38 @@ final class BackupModelsTests: XCTestCase {
         XCTAssertEqual(restored.apiKey, "test-key")
     }
 
+    func testMinifluxBackupRoundTrip() throws {
+        XCTAssertEqual(BackupServiceTypeMapper.backupKey(for: .miniflux), "miniflux")
+        XCTAssertEqual(BackupServiceTypeMapper.serviceType(from: "miniflux"), .miniflux)
+        XCTAssertEqual(ServiceType.fromStoredRawValue("MINIFLUX"), .miniflux)
+
+        let entry = BackupServiceEntry(
+            type: "miniflux",
+            label: "Miniflux",
+            url: "https://primary.invalid/prefix",
+            token: nil,
+            username: nil,
+            apiKey: "test-key",
+            piholePassword: nil,
+            piholeAuthMode: nil,
+            proxmoxAuthMode: nil,
+            proxmoxRealm: nil,
+            unifiAuthMode: nil,
+            fallbackUrl: "https://fallback.invalid/prefix",
+            allowSelfSigned: true,
+            password: nil,
+            isPreferred: true
+        )
+        let instance = try XCTUnwrap(entry.toServiceInstance())
+        XCTAssertEqual(instance.type, .miniflux)
+        XCTAssertEqual(instance.apiKey, "test-key")
+        XCTAssertEqual(instance.fallbackUrl, "https://fallback.invalid/prefix")
+        XCTAssertEqual(instance.allowSelfSigned, true)
+        let restored = instance.toBackupEntry(isPreferred: true)
+        XCTAssertEqual(restored.type, "miniflux")
+        XCTAssertEqual(restored.apiKey, "test-key")
+    }
+
     func testGotifyBackupRoundTrip() throws {
         XCTAssertEqual(BackupServiceTypeMapper.backupKey(for: .gotify), "gotify")
         XCTAssertEqual(BackupServiceTypeMapper.serviceType(from: "gotify"), .gotify)

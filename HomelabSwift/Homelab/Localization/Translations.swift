@@ -1411,7 +1411,9 @@ struct Translations {
     let mealieNoMeals: String
     let mealieSummary: String
     let audiobookshelfForbidden: String
+    let minifluxForbidden: String
     let audiobookshelfFailed: String
+    let minifluxFailed: String
     let linkdingForbidden: String
     let linkdingFailed: String
     let serviceLinkdingDesc: String
@@ -1443,6 +1445,20 @@ struct Translations {
     let audiobookshelfEmpty: String
     let audiobookshelfLimit: String
     let audiobookshelfSummary: String
+    let serviceMinifluxDesc: String
+    let loginHintMiniflux: String
+    let minifluxFeeds: String
+    let minifluxCategories: String
+    let minifluxUnread: String
+    let minifluxRead: String
+    let minifluxErrors: String
+    let minifluxDisabled: String
+    let minifluxEntries: String
+    let minifluxEmpty: String
+    let minifluxInstance: String
+    let minifluxOverview: String
+    let minifluxUser: String
+    let minifluxSummary: String
     let serviceJellyfinDesc: String
     let loginHintJellyfin: String
     let jellyfinInstance: String

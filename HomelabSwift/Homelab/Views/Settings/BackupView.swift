@@ -391,6 +391,7 @@ struct BackupView: View {
         case .paperless: return ServiceType.paperless.displayName
         case .linkding: return ServiceType.linkding.displayName
         case .audiobookshelf: return ServiceType.audiobookshelf.displayName
+        case .miniflux: return ServiceType.miniflux.displayName
         case .gotify: return ServiceType.gotify.displayName
         case .mealie: return ServiceType.mealie.displayName
         case .jellyfin: return ServiceType.jellyfin.displayName

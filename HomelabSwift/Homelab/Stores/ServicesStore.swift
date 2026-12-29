@@ -37,6 +37,7 @@ private final class ServiceClientManager {
     private var paperlessClients: [UUID: PaperlessAPIClient] = [:]
     private var linkdingClients: [UUID: LinkdingAPIClient] = [:]
     private var audiobookshelfClients: [UUID: AudiobookshelfAPIClient] = [:]
+    private var minifluxClients: [UUID: MinifluxAPIClient] = [:]
     private var gotifyClients: [UUID: GotifyAPIClient] = [:]
     private var mealieClients: [UUID: MealieAPIClient] = [:]
     private var jellyfinClients: [UUID: JellyfinAPIClient] = [:]
@@ -339,6 +340,15 @@ private final class ServiceClientManager {
         return client
     }
 
+    func minifluxClient(id: UUID) -> MinifluxAPIClient {
+        if let client = minifluxClients[id] {
+            return client
+        }
+        let client = MinifluxAPIClient(instanceId: id)
+        minifluxClients[id] = client
+        return client
+    }
+
     func gotifyClient(id: UUID) -> GotifyAPIClient {
         if let client = gotifyClients[id] {
             return client
@@ -461,6 +471,8 @@ private final class ServiceClientManager {
             linkdingClients.removeValue(forKey: id)
         case .audiobookshelf:
             audiobookshelfClients.removeValue(forKey: id)
+        case .miniflux:
+            minifluxClients.removeValue(forKey: id)
         case .gotify:
             gotifyClients.removeValue(forKey: id)
         case .mealie:
@@ -512,6 +524,7 @@ private final class ServiceClientManager {
         paperlessClients = paperlessClients.filter { knownInstanceIds.contains($0.key) }
         linkdingClients = linkdingClients.filter { knownInstanceIds.contains($0.key) }
         audiobookshelfClients = audiobookshelfClients.filter { knownInstanceIds.contains($0.key) }
+        minifluxClients = minifluxClients.filter { knownInstanceIds.contains($0.key) }
         gotifyClients = gotifyClients.filter { knownInstanceIds.contains($0.key) }
         mealieClients = mealieClients.filter { knownInstanceIds.contains($0.key) }
         jellyfinClients = jellyfinClients.filter { knownInstanceIds.contains($0.key) }
@@ -954,6 +967,11 @@ final class ServicesStore {
         return clientManager.audiobookshelfClient(id: instance.id)
     }
 
+    func minifluxClient(instanceId: UUID) async -> MinifluxAPIClient? {
+        guard let instance = instancesById[instanceId], instance.type == .miniflux else { return nil }
+        return clientManager.minifluxClient(id: instance.id)
+    }
+
     func gotifyClient(instanceId: UUID) async -> GotifyAPIClient? {
         guard let instance = instancesById[instanceId], instance.type == .gotify else { return nil }
         return clientManager.gotifyClient(id: instance.id)
@@ -1062,6 +1080,8 @@ final class ServicesStore {
             ok = await clientManager.linkdingClient(id: instanceId).ping()
         case .audiobookshelf:
             ok = await clientManager.audiobookshelfClient(id: instanceId).ping()
+        case .miniflux:
+            ok = await clientManager.minifluxClient(id: instanceId).ping()
         case .gotify:
             ok = await clientManager.gotifyClient(id: instanceId).ping()
         case .mealie:
@@ -1605,6 +1625,15 @@ final class ServicesStore {
 
         case .audiobookshelf:
             let client = clientManager.audiobookshelfClient(id: instance.id)
+            await client.configure(
+                url: instance.url,
+                token: instance.apiKey ?? "",
+                fallbackUrl: instance.fallbackUrl,
+                allowSelfSigned: instance.allowSelfSigned
+            )
+
+        case .miniflux:
+            let client = clientManager.minifluxClient(id: instance.id)
             await client.configure(
                 url: instance.url,
                 token: instance.apiKey ?? "",
