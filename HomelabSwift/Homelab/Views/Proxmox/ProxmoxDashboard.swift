@@ -46,7 +46,15 @@ struct ProxmoxDashboard: View {
         nodes.reduce(0) { $0 + ($1.maxmem ?? 0) }
     }
     private var totalDisk: Int64 {
-        allStorage.values.flatMap { $0 }.reduce(0) { $0 + ($1.total ?? 0) }
+        let presentations = allStorage.keys.sorted().flatMap { allStorage[$0] ?? [] }
+        let groups = Dictionary(grouping: presentations, by: \.storage)
+        return groups.values.reduce(Int64.zero) { total, stores in
+            if stores.allSatisfy({ $0.shared == 1 }) {
+                let preferred = stores.first { $0.isActive && $0.total != nil } ?? stores.first
+                return total + (preferred?.total ?? 0)
+            }
+            return stores.reduce(total) { $0 + ($1.total ?? 0) }
+        }
     }
     private var totalPoolMembers: Int {
         poolMembersById.values.reduce(0) { $0 + $1.count }
