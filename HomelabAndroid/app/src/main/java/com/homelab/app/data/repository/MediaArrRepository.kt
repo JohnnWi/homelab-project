@@ -227,7 +227,7 @@ class MediaArrRepository @Inject constructor(
             ServiceType.JELLYSEERR -> "/api/v1/status"
             ServiceType.PROWLARR -> "/api/v1/system/status"
             ServiceType.BAZARR -> "/api/system/status"
-            ServiceType.GLUETUN -> "/v1/openvpn/status"
+            ServiceType.GLUETUN -> "/v1/vpn/status"
             ServiceType.FLARESOLVERR -> "/health"
             else -> throw IllegalArgumentException("Unsupported API key service: $serviceType")
         }
@@ -504,14 +504,14 @@ class MediaArrRepository @Inject constructor(
             MediaArrAction.JELLYSEERR_RUN_RECENT_SCAN -> {
                 val job = runJellyseerrJob(
                     instance = instance,
-                    keywordCandidates = listOf("recently", "added", "new")
+                    jobSuffix = "-recently-added-scan"
                 )
                 MediaArrActionResult(action, detail = job)
             }
             MediaArrAction.JELLYSEERR_RUN_FULL_SCAN -> {
                 val job = runJellyseerrJob(
                     instance = instance,
-                    keywordCandidates = listOf("scan", "sync", "plex", "jellyfin", "emby", "radarr", "sonarr")
+                    jobSuffix = "-full-scan"
                 )
                 MediaArrActionResult(action, detail = job)
             }
@@ -884,13 +884,24 @@ class MediaArrRepository @Inject constructor(
         )
     }
 
+    private fun bazarrHealth(instance: ServiceInstance): JSONArray {
+        val response = requestInstance(instance, "/api/system/health")
+        return response.asJsonObject?.optJSONArray("data") ?: response.asJsonArray ?: JSONArray()
+    }
+
+    private fun bazarrVersion(status: JSONObject): String? = firstNonBlank(
+        status.optJSONObject("data")?.optString("bazarr_version"),
+        status.optString("version"),
+        status.optJSONObject("data")?.optString("version")
+    )
+
     private fun bazarrCardPreview(instance: ServiceInstance): MediaArrCardPreview {
         val status = requestInstance(instance, "/api/system/status").asJsonObject ?: JSONObject()
         val badges = requestInstance(instance, "/api/badges").asJsonObject ?: JSONObject()
-        val health = requestInstance(instance, "/api/system/health").asJsonArray ?: JSONArray()
+        val health = bazarrHealth(instance)
 
         val badgeMetrics = buildList {
-            listOf("wanted", "missing", "providers").forEach { key ->
+            listOf("wanted", "missing", "episodes", "movies", "providers").forEach { key ->
                 if (badges.has(key)) {
                     add(
                         MediaArrCardPreviewMetric(
@@ -904,10 +915,7 @@ class MediaArrRepository @Inject constructor(
 
         return MediaArrCardPreview(
             serviceType = instance.type,
-            headline = firstNonBlank(
-                status.optString("version").takeIf { it.isNotBlank() }?.let { "v$it" },
-                status.optJSONObject("data")?.optString("version")?.takeIf { it.isNotBlank() }?.let { "v$it" }
-            ),
+            headline = bazarrVersion(status)?.let { "v$it" },
             metrics = if (badgeMetrics.isNotEmpty()) {
                 badgeMetrics
             } else {
@@ -917,11 +925,10 @@ class MediaArrRepository @Inject constructor(
     }
 
     private fun gluetunCardPreview(instance: ServiceInstance): MediaArrCardPreview {
-        val vpn = requestInstance(instance, "/v1/openvpn/status", expectJson = true).asJsonObject ?: JSONObject()
+        val vpn = requestInstance(instance, "/v1/vpn/status", expectJson = true).asJsonObject ?: JSONObject()
         val publicIpObj = requestInstance(instance, "/v1/publicip/ip", expectJson = true).asJsonObject ?: JSONObject()
         val publicIpRaw = requestInstance(instance, "/v1/publicip/ip", expectJson = false).body.trim()
-        val forwardedObj = requestInstance(instance, "/v1/openvpn/portforwarded", expectJson = true).asJsonObject ?: JSONObject()
-        val forwardedRaw = requestInstance(instance, "/v1/openvpn/portforwarded", expectJson = false).body.trim()
+        val forwardedPort = gluetunForwardedPort(instance)
 
         val status = firstNonBlank(
             vpn.optString("status"),
@@ -940,11 +947,6 @@ class MediaArrRepository @Inject constructor(
             publicIpObj.optString("public_ip"),
             publicIpObj.optString("ip"),
             publicIpRaw
-        ) ?: "N/A"
-        val forwardedPort = firstNonBlank(
-            forwardedObj.optString("port"),
-            forwardedObj.optString("port_forwarded"),
-            forwardedRaw
         ) ?: "N/A"
 
         return MediaArrCardPreview(
@@ -972,7 +974,7 @@ class MediaArrRepository @Inject constructor(
         return MediaArrCardPreview(
             serviceType = instance.type,
             headline = firstNonBlank(
-                healthObj.optString("version").takeIf { it.isNotBlank() }?.let { "v$it" },
+                sessionsObj.optString("version").ifBlank { healthObj.optString("version") }.takeIf { it.isNotBlank() }?.let { "v$it" },
                 healthObj.optString("message"),
                 healthObj.optString("msg")
             ),
@@ -2046,12 +2048,12 @@ class MediaArrRepository @Inject constructor(
     private fun bazarrSnapshot(instance: ServiceInstance): MediaArrSnapshot {
         val status = requestInstance(instance, "/api/system/status").asJsonObject ?: JSONObject()
         val badges = requestInstance(instance, "/api/badges").asJsonObject ?: JSONObject()
-        val health = requestInstance(instance, "/api/system/health").asJsonArray ?: JSONArray()
+        val health = bazarrHealth(instance)
         val tasksObj = requestInstance(instance, "/api/system/tasks").asJsonObject ?: JSONObject()
         val tasks = tasksObj.optJSONArray("data") ?: JSONArray()
 
         val metrics = mutableListOf<MediaArrMetric>()
-        listOf("wanted", "missing", "movies", "series", "providers").forEach { key ->
+        listOf("wanted", "missing", "episodes", "movies", "series", "providers").forEach { key ->
             if (badges.has(key)) {
                 val metricValue = badges.opt(key)?.toString().orEmpty()
                 metrics += MediaArrMetric(label = key.replaceFirstChar { it.uppercaseChar() }, value = metricValue)
@@ -2073,7 +2075,7 @@ class MediaArrRepository @Inject constructor(
         val warnings = buildList {
             for (i in 0 until minOf(health.length(), 8)) {
                 val row = health.optJSONObject(i) ?: continue
-                val message = row.optString("message").ifBlank { row.optString("description") }
+                val message = row.optString("issue").ifBlank { row.optString("message") }.ifBlank { row.optString("description") }
                 if (message.isNotBlank()) add(message)
             }
         }
@@ -2081,14 +2083,12 @@ class MediaArrRepository @Inject constructor(
         return MediaArrSnapshot(
             serviceType = instance.type,
             serviceLabel = instance.label,
-            version = status.optString("version").ifBlank { status.optJSONObject("data")?.optString("version") },
+            version = bazarrVersion(status),
             status = null,
             details = buildList {
+                bazarrVersion(status)?.let { add(MediaArrMetric("Version", it)) }
                 firstNonBlank(
-                    status.optString("version"),
-                    status.optJSONObject("data")?.optString("version")
-                )?.let { add(MediaArrMetric("Version", it)) }
-                firstNonBlank(
+                    status.optJSONObject("data")?.optString("package_version"),
                     status.optString("packageVersion"),
                     status.optJSONObject("data")?.optString("packageVersion")
                 )?.let { add(MediaArrMetric("Package", it)) }
@@ -2105,15 +2105,13 @@ class MediaArrRepository @Inject constructor(
     }
 
     private fun gluetunSnapshot(instance: ServiceInstance): MediaArrSnapshot {
-        val vpn = requestInstance(instance, "/v1/openvpn/status", expectJson = true)
+        val vpn = requestInstance(instance, "/v1/vpn/status", expectJson = true)
         val publicIpResponseJson = requestInstance(instance, "/v1/publicip/ip", expectJson = true)
         val publicIpRaw = requestInstance(instance, "/v1/publicip/ip", expectJson = false).body.trim()
-        val forwardedResponseJson = requestInstance(instance, "/v1/openvpn/portforwarded", expectJson = true)
-        val forwardedRaw = requestInstance(instance, "/v1/openvpn/portforwarded", expectJson = false).body.trim()
+        val forwardedPort = gluetunForwardedPort(instance)
 
         val vpnObj = vpn.asJsonObject ?: JSONObject()
         val publicIpObj = publicIpResponseJson.asJsonObject ?: JSONObject()
-        val forwardedObj = forwardedResponseJson.asJsonObject ?: JSONObject()
 
         val status = firstNonBlank(
             vpnObj.optString("status"),
@@ -2132,11 +2130,6 @@ class MediaArrRepository @Inject constructor(
             publicIpObj.optString("ip"),
             publicIpRaw
         )
-        val forwardedPort = firstNonBlank(
-            forwardedObj.optString("port"),
-            forwardedObj.optString("port_forwarded"),
-            forwardedRaw
-        )
         val country = firstNonBlank(
             publicIpObj.optString("country"),
             publicIpObj.optJSONObject("location")?.optString("country")
@@ -2145,7 +2138,7 @@ class MediaArrRepository @Inject constructor(
         val metrics = buildList {
             add(MediaArrMetric("Status", status ?: "Unknown"))
             add(MediaArrMetric("Public IP", publicIp?.ifBlank { "N/A" } ?: "N/A"))
-            add(MediaArrMetric("Forwarded Port", forwardedPort?.ifBlank { "N/A" } ?: "N/A"))
+            add(MediaArrMetric("Forwarded Port", forwardedPort))
             add(MediaArrMetric("Provider", provider ?: "N/A"))
             country?.let { add(MediaArrMetric("Country", it)) }
         }
@@ -2182,6 +2175,7 @@ class MediaArrRepository @Inject constructor(
             extraHeaders = mapOf("Content-Type" to "application/json")
         ).asJsonObject ?: JSONObject()
 
+        val version = sessionsObj.optString("version").ifBlank { healthObj.optString("version") }.ifBlank { null }
         val sessionsArray = sessionsObj.optJSONArray("sessions") ?: JSONArray()
         val sessions = List(sessionsArray.length()) { sessionsArray.optString(it) }.filter { it.isNotBlank() }
 
@@ -2194,10 +2188,10 @@ class MediaArrRepository @Inject constructor(
         return MediaArrSnapshot(
             serviceType = instance.type,
             serviceLabel = instance.label,
-            version = healthObj.optString("version").ifBlank { null },
+            version = version,
             status = healthObj.optString("status").ifBlank { null },
             details = buildList {
-                healthObj.optString("version").ifBlank { null }?.let { add(MediaArrMetric("Version", it)) }
+                version?.let { add(MediaArrMetric("Version", it)) }
                 firstNonBlank(
                     healthObj.optString("userAgent"),
                     healthObj.optString("user_agent")
@@ -2430,48 +2424,20 @@ class MediaArrRepository @Inject constructor(
         throw IllegalStateException("No pending Jellyseerr requests found")
     }
 
-    private fun runJellyseerrJob(instance: ServiceInstance, keywordCandidates: List<String>): String {
-        val jobsObj = requestInstance(instance, "/api/v1/settings/jobs").asJsonObject ?: JSONObject()
-        val jobsArray = jobsObj.optJSONArray("jobs")
-            ?: jobsObj.optJSONArray("results")
-            ?: jobsObj.optJSONArray("data")
-            ?: JSONArray()
-
-        if (jobsArray.length() == 0) {
-            throw IllegalStateException("No jobs available")
-        }
-
-        val normalizedKeywords = keywordCandidates.map { it.lowercase(Locale.ROOT) }
-        var fallbackJob: JSONObject? = null
-        var runnableFallbackJob: JSONObject? = null
-        var keywordFallbackJob: JSONObject? = null
-
-        for (i in 0 until jobsArray.length()) {
-            val job = jobsArray.optJSONObject(i) ?: continue
-            if (fallbackJob == null) fallbackJob = job
-            if (runnableFallbackJob == null && isJellyseerrJobRunnable(job)) {
-                runnableFallbackJob = job
-            }
-            val name = firstNonBlank(
-                job.optString("name"),
-                job.optString("type"),
-                job.optString("id")
-            )?.lowercase(Locale.ROOT).orEmpty()
-            if (normalizedKeywords.any { keyword -> keyword.isNotBlank() && name.contains(keyword) }) {
-                if (keywordFallbackJob == null) keywordFallbackJob = job
-                if (isJellyseerrJobRunnable(job)) {
-                    return runJellyseerrJobById(instance, job)
-                }
+    private fun runJellyseerrJob(instance: ServiceInstance, jobSuffix: String): String {
+        val response = requestInstance(instance, "/api/v1/settings/jobs")
+        val jobs = response.asJsonArray
+            ?: response.asJsonObject?.optJSONArray("jobs")
+            ?: response.asJsonObject?.optJSONArray("results")
+            ?: response.asJsonObject?.optJSONArray("data")
+            ?: throw IllegalStateException("No jobs available")
+        for (i in 0 until jobs.length()) {
+            val job = jobs.optJSONObject(i) ?: continue
+            if (job.optString("id").endsWith(jobSuffix) && isJellyseerrJobRunnable(job)) {
+                return runJellyseerrJobById(instance, job)
             }
         }
-
-        return runJellyseerrJobById(
-            instance,
-            keywordFallbackJob
-                ?: runnableFallbackJob
-                ?: fallbackJob
-                ?: throw IllegalStateException("No runnable jobs found")
-        )
+        throw IllegalStateException("No runnable Jellyseerr job matching *$jobSuffix")
     }
 
     private fun runJellyseerrJobById(instance: ServiceInstance, job: JSONObject): String {
@@ -2491,21 +2457,28 @@ class MediaArrRepository @Inject constructor(
         return firstNonBlank(job.optString("name"), job.optString("type"), jobId) ?: jobId
     }
 
+    private fun gluetunForwardedPort(instance: ServiceInstance): String {
+        val response = requestInstance(instance, "/v1/portforward")
+        val data = response.asJsonObject ?: return response.body.trim().ifBlank { "N/A" }
+        val ports = data.optJSONArray("ports")
+        if (ports != null) return List(ports.length()) { ports.optInt(it) }
+            .filter { it > 0 }.joinToString(", ").ifBlank { "N/A" }
+        return data.optInt("port", data.optInt("port_forwarded")).takeIf { it > 0 }?.toString() ?: "N/A"
+    }
+
     private fun runGluetunRestart(instance: ServiceInstance) {
-        var lastError: Throwable? = null
-        listOf("POST", "PUT").forEach { method ->
-            try {
-                requestInstance(
-                    instance = instance,
-                    path = "/v1/openvpn/restart",
-                    method = method
-                )
-                return
-            } catch (error: Throwable) {
-                lastError = error
+        for (status in listOf("stopped", "running")) {
+            val result = requestInstance(
+                instance, "/v1/vpn/status", method = "PUT",
+                body = JSONObject().put("status", status).toString()
+            )
+            if (status == "running") {
+                val outcome = result.asJsonObject?.optString("outcome")
+                check(outcome == "running" || outcome == "already running") {
+                    "Gluetun VPN restart was not confirmed: $outcome"
+                }
             }
         }
-        throw lastError ?: IllegalStateException("Failed to restart Gluetun VPN")
     }
 
     private fun isJellyseerrJobRunnable(job: JSONObject): Boolean {

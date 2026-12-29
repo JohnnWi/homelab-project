@@ -342,7 +342,7 @@ actor RadarrAPIClient {
     }
 
     private static func encodeQuery(_ value: String) -> String {
-        value.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? value
+        value.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? value
     }
 
     private func firstId(path: String) async throws -> Int? {
