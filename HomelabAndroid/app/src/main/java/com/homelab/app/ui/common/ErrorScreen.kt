@@ -1,19 +1,26 @@
 package com.homelab.app.ui.common
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.WifiOff
-import androidx.compose.material3.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.homelab.app.R
+import com.homelab.app.ui.theme.FieldShape
+import com.homelab.app.ui.theme.Spacing
+import com.homelab.app.ui.theme.StatusTone
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
 
 @Composable
 fun ErrorScreen(
@@ -22,52 +29,25 @@ fun ErrorScreen(
     isOffline: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    Column(
+    // No network is a condition of the phone, not a fault of the server: it gets the warning tone.
+    val tone = if (isOffline) StatusTone.Warning else StatusTone.Error
+    val title = stringResource(if (isOffline) R.string.error_network else R.string.error_service_unavailable)
+    StateMessage(
+        icon = if (isOffline) Icons.Default.WifiOff else Icons.Default.CloudOff,
+        title = title,
+        message = message.takeIf { it != title },
+        tint = tone.color,
+        iconContainer = tone.containerColor,
         modifier = modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
     ) {
-        Icon(
-            imageVector = if (isOffline) Icons.Default.WifiOff else Icons.Default.CloudOff,
-            contentDescription = stringResource(R.string.error),
-            modifier = Modifier.size(80.dp),
-            tint = MaterialTheme.colorScheme.error
-        )
-        
-        Spacer(modifier = Modifier.height(24.dp))
-        
-        Text(
-            text = if (isOffline) stringResource(R.string.error_network) else stringResource(R.string.error_service_unavailable),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center
-        )
-        
-        if (message.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-        }
-        
-        Spacer(modifier = Modifier.height(32.dp))
-        
         Button(
             onClick = onRetry,
+            shape = FieldShape,
             modifier = Modifier.heightIn(min = 48.dp),
-            contentPadding = PaddingValues(horizontal = 32.dp, vertical = 12.dp)
+            contentPadding = PaddingValues(horizontal = Spacing.xxl, vertical = Spacing.m)
         ) {
-            Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.retry))
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = stringResource(R.string.retry),
-                fontWeight = FontWeight.SemiBold
-            )
+            Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.padding(end = Spacing.s).size(18.dp))
+            Text(stringResource(R.string.retry))
         }
     }
 }
