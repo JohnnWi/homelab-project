@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -27,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Modifier
@@ -36,10 +34,14 @@ import com.homelab.app.R
 import com.homelab.app.data.remote.dto.beszel.BeszelNetworkInterface
 import com.homelab.app.data.remote.dto.beszel.BeszelRecordStats
 import com.homelab.app.data.remote.dto.beszel.BeszelSmartDevice
+import com.homelab.app.ui.theme.PanelShape
 import com.homelab.app.ui.theme.StatusGreen
-import com.homelab.app.ui.theme.StatusOrange
+import com.homelab.app.ui.theme.StatusBlue
 import com.homelab.app.ui.theme.StatusPurple
+import com.homelab.app.ui.theme.color
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.components.Meter
+import com.homelab.app.ui.components.panelBorder
 import com.homelab.app.util.ServiceType
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -55,7 +57,7 @@ private fun BottomSheetScaffold(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content
         )
@@ -69,7 +71,7 @@ private fun MetricHistoryBlock(
     unitFormatter: (Double) -> String,
     valueLabel: String,
     secondaryData: List<Double>? = null,
-    secondaryColor: Color = StatusOrange,
+    secondaryColor: Color = StatusBlue,
     primaryLegend: String? = null,
     secondaryLegend: String? = null,
     primaryLabelFormatter: ((Double) -> String)? = null,
@@ -128,16 +130,16 @@ private fun MetricHistoryBlock(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.size(8.dp).background(accent, CircleShape))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(8.dp).background(accent, CircleShape))
                     Text(
                         text = primaryLegend,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.size(8.dp).background(secondaryColor, CircleShape))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(8.dp).background(secondaryColor, CircleShape))
                     Text(
                         text = secondaryLegend,
                         style = MaterialTheme.typography.labelSmall,
@@ -210,12 +212,12 @@ internal fun ExtraMetricDetailsSheet(
         }
 
         val accent = when (metric) {
-            ExtraMetricType.TEMPERATURE -> StatusOrange
+            ExtraMetricType.TEMPERATURE -> StatusBlue
             ExtraMetricType.LOAD -> ServiceType.BESZEL.primaryColor
             ExtraMetricType.NETWORK -> StatusPurple
-            ExtraMetricType.DISK -> StatusOrange
+            ExtraMetricType.DISK -> StatusBlue
             ExtraMetricType.BATTERY -> StatusGreen
-            ExtraMetricType.SWAP -> StatusOrange
+            ExtraMetricType.SWAP -> StatusBlue
         }
 
         val unitFormatter: (Double) -> String = when (metric) {
@@ -227,10 +229,10 @@ internal fun ExtraMetricDetailsSheet(
             ExtraMetricType.SWAP -> { v -> formatGB(v) }
         }
         val secondaryColor = when (metric) {
-            ExtraMetricType.NETWORK -> StatusOrange
+            ExtraMetricType.NETWORK -> StatusBlue
             ExtraMetricType.DISK -> StatusPurple
-            ExtraMetricType.LOAD -> StatusOrange
-            else -> StatusOrange
+            ExtraMetricType.LOAD -> StatusBlue
+            else -> StatusBlue
         }
 
         val valueLabel: String = when (metric) {
@@ -256,7 +258,7 @@ internal fun ExtraMetricDetailsSheet(
             else -> null
         }
 
-        Text(text = title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(text = title, style = MaterialTheme.typography.titleLarge)
         MetricHistoryBlock(
             data = data,
             accent = accent,
@@ -329,8 +331,7 @@ internal fun CpuDetailsSheet(
     BottomSheetScaffold(onDismiss = onDismiss) {
         Text(
             text = stringResource(R.string.beszel_cpu),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold
+            style = MaterialTheme.typography.titleLarge
         )
         MetricHistoryBlock(
             data = series,
@@ -400,8 +401,7 @@ internal fun DiskFsDetailsSheet(
     BottomSheetScaffold(onDismiss = onDismiss) {
         Text(
             text = stringResource(R.string.beszel_disk) + " • ${drive.label}",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold
+            style = MaterialTheme.typography.titleLarge
         )
         Text(
             text = "${formatGB(drive.usedGb)} / ${formatGB(drive.totalGb)}",
@@ -410,7 +410,7 @@ internal fun DiskFsDetailsSheet(
         )
         MetricHistoryBlock(
             data = data,
-            accent = StatusOrange,
+            accent = StatusBlue,
             unitFormatter = { value -> String.format("%.1f%%", value) },
             valueLabel = drive.label
         )
@@ -419,7 +419,7 @@ internal fun DiskFsDetailsSheet(
             DetailSectionTitle(stringResource(R.string.beszel_disk_io))
             MetricHistoryBlock(
                 data = readData,
-                accent = StatusOrange,
+                accent = StatusBlue,
                 unitFormatter = { value -> formatNetRateBytesPerSec(value) },
                 valueLabel = stringResource(R.string.beszel_disk_io),
                 secondaryData = writeData,
@@ -462,13 +462,13 @@ internal fun GpuDetailsSheet(
         GpuMetricType.VRAM -> {
             title = stringResource(R.string.beszel_gpu_vram_label_full)
             series = history.mapNotNull { it.gpuVramPercent(gpuKey) }.takeLast(240)
-            accent = StatusOrange
+            accent = StatusBlue
             formatter = { v: Double -> String.format("%.1f%%", v) }
         }
     }
 
     BottomSheetScaffold(onDismiss = onDismiss) {
-        Text(text = title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(text = title, style = MaterialTheme.typography.titleLarge)
 
         latestGpu?.let { gpu ->
             Text(
@@ -497,8 +497,7 @@ internal fun SmartDetailsSheet(
     BottomSheetScaffold(onDismiss = onDismiss) {
         Text(
             text = stringResource(R.string.beszel_smart_title_device, device.device ?: device.model ?: ""),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold
+            style = MaterialTheme.typography.titleLarge
         )
 
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -536,12 +535,11 @@ internal fun SmartDetailsSheet(
 
         Text(
             text = stringResource(R.string.beszel_smart_attributes_title),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold
+            style = MaterialTheme.typography.titleSmall
         )
 
         if (device.attributes.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 device.attributes.forEach { attr ->
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         val rawText = attr.rawString ?: attr.rawValue?.toString().orEmpty()
@@ -618,7 +616,7 @@ internal fun ResourceMetricDetailsSheet(
     onDismiss: () -> Unit
 ) {
     BottomSheetScaffold(onDismiss = onDismiss) {
-        Text(text = title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(text = title, style = MaterialTheme.typography.titleLarge)
         MetricHistoryBlock(
             data = data,
             accent = accent,
@@ -632,8 +630,7 @@ internal fun ResourceMetricDetailsSheet(
 private fun DetailSectionTitle(title: String) {
     Text(
         text = title,
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.SemiBold
+        style = MaterialTheme.typography.titleSmall
     )
 }
 
@@ -651,8 +648,7 @@ private fun DetailStatRow(label: String, value: String) {
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium
+            style = MaterialTheme.typography.labelLarge
         )
     }
 }
@@ -672,31 +668,19 @@ private fun MetricProgressRow(label: String, value: Double, accent: Color) {
             )
             Text(
                 text = String.format("%.1f%%", value),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold
+                style = MaterialTheme.typography.titleSmall
             )
         }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(6.dp)
-                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(3.dp))
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth((value / 100.0).coerceIn(0.0, 1.0).toFloat())
-                    .height(6.dp)
-                    .background(accent, RoundedCornerShape(3.dp))
-            )
-        }
+        Meter((value / 100.0).toFloat(), accent, height = 6.dp)
     }
 }
 
 @Composable
 private fun NetworkInterfaceRow(name: String, snapshot: BeszelNetworkInterface) {
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow
+        shape = PanelShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = panelBorder()
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -704,8 +688,7 @@ private fun NetworkInterfaceRow(name: String, snapshot: BeszelNetworkInterface) 
         ) {
             Text(
                 text = name,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold
+                style = MaterialTheme.typography.titleSmall
             )
             DetailStatRow(
                 label = stringResource(R.string.beszel_download),
@@ -745,7 +728,7 @@ internal fun DualMetricDetailsSheet(
     onDismiss: () -> Unit
 ) {
     BottomSheetScaffold(onDismiss = onDismiss) {
-        Text(text = title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(text = title, style = MaterialTheme.typography.titleLarge)
         MetricHistoryBlock(
             data = data,
             accent = accent,

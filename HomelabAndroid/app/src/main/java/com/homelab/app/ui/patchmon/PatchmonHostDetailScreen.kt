@@ -8,7 +8,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,46 +18,38 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Notes
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.NetworkCheck
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.SyncAlt
 import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material.icons.filled.Update
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -68,13 +59,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -90,32 +78,24 @@ import com.homelab.app.data.remote.dto.patchmon.PatchmonIntegrationsResponse
 import com.homelab.app.data.remote.dto.patchmon.PatchmonNotesResponse
 import com.homelab.app.data.remote.dto.patchmon.PatchmonPackagesResponse
 import com.homelab.app.data.remote.dto.patchmon.PatchmonReportsResponse
+import com.homelab.app.ui.components.MetricTile
+import com.homelab.app.ui.components.Notice
 import com.homelab.app.ui.components.SectionHeader
 import com.homelab.app.ui.components.ServiceIcon
 import com.homelab.app.ui.components.ServiceInstancePicker
-import com.homelab.app.ui.theme.StatusGreen
-import com.homelab.app.ui.theme.panelBorderColor
-import com.homelab.app.ui.theme.panelColor
-import com.homelab.app.ui.theme.panelRaisedColor
+import com.homelab.app.ui.components.ServicePage
+import com.homelab.app.ui.components.StatusBadge
+import com.homelab.app.ui.components.panelBorder
+import com.homelab.app.ui.theme.FieldShape
+import com.homelab.app.ui.theme.PanelShape
+import com.homelab.app.ui.theme.StatusTone
+import com.homelab.app.ui.theme.TileShape
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.primaryColor
-import com.homelab.app.ui.theme.servicePageBrush
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
-
-private fun patchmonDetailPageBackground(isDarkTheme: Boolean, accent: Color): Brush =
-    servicePageBrush(isDarkTheme, accent)
-
-private fun patchmonDetailCardColor(isDarkTheme: Boolean): Color =
-    panelColor(isDarkTheme)
-
-private fun patchmonDetailRaisedCardColor(isDarkTheme: Boolean): Color =
-    panelRaisedColor(isDarkTheme)
-
-private fun patchmonDetailBorderTone(isDarkTheme: Boolean): Color =
-    panelBorderColor(isDarkTheme)
-
-private fun patchmonDetailBorderColor(isDarkTheme: Boolean): Color =
-    patchmonDetailBorderTone(isDarkTheme).copy(alpha = if (isDarkTheme) 0.56f else 0.40f)
+import androidx.compose.foundation.shape.CircleShape
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalAnimationApi::class)
 @Composable
@@ -140,13 +120,8 @@ fun PatchmonHostDetailScreen(
     val isDeleting by viewModel.isDeleting.collectAsStateWithLifecycle()
     val isDeleted by viewModel.isDeleted.collectAsStateWithLifecycle()
     val deleteError by viewModel.deleteError.collectAsStateWithLifecycle()
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.45f
 
     val accent = ServiceType.PATCHMON.primaryColor
-    val pageBrush = remember(isDark) { patchmonDetailPageBackground(isDark, accent) }
-    val pageGlow = remember(isDark) {
-        if (isDark) accent.copy(alpha = 0.09f) else accent.copy(alpha = 0.026f)
-    }
     var showDeleteDialog by remember { mutableStateOf(false) }
 
     val hostName = (infoState as? UiState.Success)?.data?.friendlyName?.ifBlank {
@@ -182,7 +157,8 @@ fun PatchmonHostDetailScreen(
         if (isDeleted) onNavigateBack()
     }
 
-    Scaffold(
+    ServicePage(
+        ServiceType.PATCHMON,
         topBar = {
             TopAppBar(
                 title = {
@@ -190,8 +166,7 @@ fun PatchmonHostDetailScreen(
                         text = hostName,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleLarge
                     )
                 },
                 navigationIcon = {
@@ -212,14 +187,13 @@ fun PatchmonHostDetailScreen(
                     }
                 },
                 colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
+                    containerColor = Color.Transparent,
                     titleContentColor = MaterialTheme.colorScheme.onSurface,
                     navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
                     actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             )
-        },
-        containerColor = MaterialTheme.colorScheme.background
+        }
     ) { paddingValues ->
         Box(
             modifier = Modifier
@@ -255,57 +229,20 @@ fun PatchmonHostDetailScreen(
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
 
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = patchmonDetailCardColor(isDark),
-                    border = BorderStroke(1.dp, patchmonDetailBorderColor(isDark)),
-                    modifier = Modifier
-                        .padding(top = 8.dp, start = 16.dp, end = 16.dp)
-                        .fillMaxWidth()
+                LazyRow(
+                    state = tabListState,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    LazyRow(
-                        state = tabListState,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        items(tabs, key = { it.name }) { tab ->
-                            val selected = selectedTab == tab
-                            val tabAccent = tab.accentColor()
-                            FilterChip(
-                                modifier = Modifier.widthIn(min = 82.dp, max = 126.dp),
-                                selected = selected,
-                                onClick = { viewModel.selectTab(tab) },
-                                label = {
-                                    Text(
-                                        text = tab.title(),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        style = MaterialTheme.typography.labelMedium
-                                    )
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = tab.icon(),
-                                        contentDescription = null,
-                                        tint = if (selected) tabAccent else tabAccent.copy(alpha = 0.85f),
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = tabAccent.copy(alpha = if (isDark) 0.20f else 0.16f),
-                                    containerColor = patchmonDetailRaisedCardColor(isDark),
-                                    selectedLabelColor = MaterialTheme.colorScheme.onSurface,
-                                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    selectedLeadingIconColor = tabAccent
-                                ),
-                                border = FilterChipDefaults.filterChipBorder(
-                                    enabled = true,
-                                    selected = selected,
-                                    borderColor = patchmonDetailBorderTone(isDark).copy(alpha = if (isDark) 0.64f else 0.56f),
-                                    selectedBorderColor = tabAccent.copy(alpha = 0.52f)
-                                )
-                            )
-                        }
+                    items(tabs, key = { it.name }) { tab ->
+                        FilterChip(
+                            selected = selectedTab == tab,
+                            onClick = { viewModel.selectTab(tab) },
+                            label = { Text(tab.title(), maxLines = 1) },
+                            leadingIcon = {
+                                Icon(imageVector = tab.icon(), contentDescription = null, modifier = Modifier.size(16.dp))
+                            }
+                        )
                     }
                 }
 
@@ -398,15 +335,14 @@ private fun PatchmonDetailHeroCard(
     accent: Color,
     modifier: Modifier = Modifier
 ) {
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.45f
     val info = (infoState as? UiState.Success)?.data
     val stats = (statsState as? UiState.Success)?.data
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = patchmonDetailCardColor(isDark),
-        border = BorderStroke(1.dp, patchmonDetailBorderColor(isDark))
+        shape = PanelShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = panelBorder()
     ) {
         Column(
             modifier = Modifier
@@ -428,7 +364,6 @@ private fun PatchmonDetailHeroCard(
                         text = info?.friendlyName?.ifBlank { info.hostname }
                             ?: stringResource(R.string.patchmon_host_detail_title),
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -453,13 +388,13 @@ private fun PatchmonDetailHeroCard(
                     HeroMiniStat(
                         value = stats.securityUpdates.toString(),
                         label = stringResource(R.string.patchmon_security_updates),
-                        color = MaterialTheme.colorScheme.error,
+                        color = (if (stats.securityUpdates > 0) StatusTone.Error else StatusTone.Ok).color,
                         modifier = Modifier.weight(1f)
                     )
                     HeroMiniStat(
                         value = stats.outdatedPackages.toString(),
                         label = stringResource(R.string.patchmon_packages_outdated),
-                        color = MaterialTheme.colorScheme.tertiary,
+                        color = (if (stats.outdatedPackages > 0) StatusTone.Warning else StatusTone.Ok).color,
                         modifier = Modifier.weight(1f)
                     )
                     HeroMiniStat(
@@ -492,35 +427,18 @@ private fun HeroMiniStat(
     color: Color,
     modifier: Modifier = Modifier
 ) {
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.45f
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        color = color.copy(alpha = if (isDark) 0.18f else 0.10f),
-        border = BorderStroke(1.dp, color.copy(alpha = if (isDark) 0.36f else 0.26f))
-    ) {
-        Column(
-            modifier = Modifier
-                .heightIn(min = 82.dp)
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = color,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis
-            )
+    Column(modifier = modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.size(8.dp).background(color, CircleShape))
+            Text(value, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -530,35 +448,8 @@ private fun InlineErrorCard(
     modifier: Modifier = Modifier,
     onClose: () -> Unit
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.28f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.20f))
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.ErrorOutline,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error
-                )
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 5,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            TextButton(onClick = onClose) {
-                Text(stringResource(R.string.close))
-            }
-        }
+    Notice(StatusTone.Error, message, modifier) {
+        TextButton(onClick = onClose) { Text(stringResource(R.string.close)) }
     }
 }
 
@@ -569,11 +460,10 @@ private fun OverviewTab(
     notesState: UiState<PatchmonNotesResponse>,
     integrationsState: UiState<PatchmonIntegrationsResponse>
 ) {
-    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
             StateCard(infoState) { info ->
@@ -609,21 +499,20 @@ private fun OverviewTab(
             StateCard(integrationsState) { integrations ->
                 val docker = integrations.integrations["docker"]
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = patchmonDetailCardColor(isDarkTheme),
-                    border = BorderStroke(1.dp, patchmonDetailBorderColor(isDarkTheme)),
+                    shape = PanelShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = panelBorder(),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(Icons.Default.Hub, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
+                            Icon(Icons.Default.Hub, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Text(
                                 text = stringResource(R.string.patchmon_docker_integration),
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -646,12 +535,12 @@ private fun OverviewTab(
             StateCard(notesState) { notes ->
                 val text = notes.notes?.trim().orEmpty()
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = patchmonDetailCardColor(isDarkTheme),
-                    border = BorderStroke(1.dp, patchmonDetailBorderColor(isDarkTheme)),
+                    shape = PanelShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = panelBorder(),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -660,7 +549,6 @@ private fun OverviewTab(
                             Text(
                                 text = stringResource(R.string.patchmon_notes_title),
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -679,9 +567,8 @@ private fun OverviewTab(
 
 @Composable
 private fun SystemTab(state: UiState<PatchmonHostSystem>) {
-    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
     StateScrollable(state) { system ->
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             MetricGridCard(
                 rows = listOf(
                     Pair(stringResource(R.string.patchmon_architecture), system.architecture.orEmpty()),
@@ -706,9 +593,9 @@ private fun SystemTab(state: UiState<PatchmonHostSystem>) {
                 )
                 system.diskDetails.forEach { disk ->
                     Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = patchmonDetailCardColor(isDarkTheme),
-                        border = BorderStroke(1.dp, patchmonDetailBorderColor(isDarkTheme)),
+                        shape = PanelShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = panelBorder(),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -718,7 +605,6 @@ private fun SystemTab(state: UiState<PatchmonHostSystem>) {
                             Text(
                                 text = disk.filesystem,
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -748,9 +634,8 @@ private fun SystemTab(state: UiState<PatchmonHostSystem>) {
 
 @Composable
 private fun NetworkTab(state: UiState<PatchmonHostNetwork>) {
-    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
     StateScrollable(state) { network ->
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             MetricGridCard(
                 rows = listOf(
                     Pair(stringResource(R.string.patchmon_ip_address), network.ip),
@@ -766,9 +651,9 @@ private fun NetworkTab(state: UiState<PatchmonHostNetwork>) {
                 )
                 network.networkInterfaces.forEach { iface ->
                     Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = patchmonDetailCardColor(isDarkTheme),
-                        border = BorderStroke(1.dp, patchmonDetailBorderColor(isDarkTheme)),
+                        shape = PanelShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = panelBorder(),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -778,7 +663,6 @@ private fun NetworkTab(state: UiState<PatchmonHostNetwork>) {
                             Text(
                                 text = iface.name,
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -810,17 +694,16 @@ private fun PackagesTab(
     updatesOnly: Boolean,
     onToggleUpdatesOnly: () -> Unit
 ) {
-    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
             Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = patchmonDetailCardColor(isDarkTheme),
-                border = BorderStroke(1.dp, patchmonDetailBorderColor(isDarkTheme)),
+                shape = PanelShape,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = panelBorder(),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -841,19 +724,7 @@ private fun PackagesTab(
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.fillMaxWidth()
                             )
-                        },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = if (isDarkTheme) 0.20f else 0.14f),
-                            containerColor = patchmonDetailRaisedCardColor(isDarkTheme),
-                            selectedLabelColor = MaterialTheme.colorScheme.onSurface,
-                            labelColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = updatesOnly,
-                            borderColor = patchmonDetailBorderTone(isDarkTheme).copy(alpha = if (isDarkTheme) 0.64f else 0.56f),
-                            selectedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.52f)
-                        )
+                        }
                     )
                     FilterChip(
                         modifier = Modifier.weight(1f),
@@ -867,19 +738,7 @@ private fun PackagesTab(
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.fillMaxWidth()
                             )
-                        },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = if (isDarkTheme) 0.20f else 0.14f),
-                            containerColor = patchmonDetailRaisedCardColor(isDarkTheme),
-                            selectedLabelColor = MaterialTheme.colorScheme.onSurface,
-                            labelColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = !updatesOnly,
-                            borderColor = patchmonDetailBorderTone(isDarkTheme).copy(alpha = if (isDarkTheme) 0.64f else 0.56f),
-                            selectedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.52f)
-                        )
+                        }
                     )
                 }
             }
@@ -893,40 +752,29 @@ private fun PackagesTab(
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         payload.packages.forEach { pkg ->
                             Surface(
-                                shape = RoundedCornerShape(20.dp),
-                                color = patchmonDetailCardColor(isDarkTheme),
-                                border = BorderStroke(1.dp, patchmonDetailBorderColor(isDarkTheme)),
+                                shape = PanelShape,
+                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                border = panelBorder(),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(
                                     modifier = Modifier.padding(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(
                                             text = pkg.name,
                                             style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.SemiBold,
                                             modifier = Modifier.weight(1f),
                                             maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         if (pkg.isSecurityUpdate) {
-                                            AssistChip(
-                                                onClick = {},
-                                                enabled = false,
-                                                label = { Text(stringResource(R.string.patchmon_security_chip)) },
-                                                leadingIcon = { Icon(Icons.Default.Security, contentDescription = null) },
-                                                colors = AssistChipDefaults.assistChipColors(
-                                                    disabledContainerColor = MaterialTheme.colorScheme.errorContainer,
-                                                    disabledLabelColor = MaterialTheme.colorScheme.onErrorContainer,
-                                                    disabledLeadingIconContentColor = MaterialTheme.colorScheme.onErrorContainer
-                                                )
-                                            )
+                                            StatusBadge(StatusTone.Error, stringResource(R.string.patchmon_security_chip))
                                         }
                                     }
                                     Text(
-                                        text = "${pkg.currentVersion ?: "-"} → ${pkg.availableVersion ?: "-"}",
+                                        text = "${pkg.currentVersion ?: "—"} → ${pkg.availableVersion ?: "—"}",
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 2,
@@ -953,7 +801,6 @@ private fun PackagesTab(
 
 @Composable
 private fun ReportsTab(state: UiState<PatchmonReportsResponse>) {
-    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
     StateScrollable(state) { reports ->
         if (reports.reports.isEmpty()) {
             EmptySectionCard(text = stringResource(R.string.patchmon_no_reports))
@@ -961,14 +808,14 @@ private fun ReportsTab(state: UiState<PatchmonReportsResponse>) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 reports.reports.forEach { report ->
                     Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = patchmonDetailCardColor(isDarkTheme),
-                        border = BorderStroke(1.dp, patchmonDetailBorderColor(isDarkTheme)),
+                        shape = PanelShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = panelBorder(),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
                             modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
@@ -980,7 +827,6 @@ private fun ReportsTab(state: UiState<PatchmonReportsResponse>) {
                                 Text(
                                     text = report.date ?: report.id,
                                     style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -1001,13 +847,7 @@ private fun ReportsTab(state: UiState<PatchmonReportsResponse>) {
                                 overflow = TextOverflow.Ellipsis
                             )
                             if (!report.errorMessage.isNullOrBlank()) {
-                                Text(
-                                    text = report.errorMessage,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.error,
-                                    maxLines = 3,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                Notice(StatusTone.Error, report.errorMessage)
                             }
                         }
                     }
@@ -1019,9 +859,8 @@ private fun ReportsTab(state: UiState<PatchmonReportsResponse>) {
 
 @Composable
 private fun AgentTab(state: UiState<PatchmonAgentQueueResponse>) {
-    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
     StateScrollable(state) { queue ->
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             StatsMatrix(
                 firstLabel = stringResource(R.string.patchmon_queue_waiting),
                 firstValue = queue.queueStatus.waiting.toString(),
@@ -1038,14 +877,14 @@ private fun AgentTab(state: UiState<PatchmonAgentQueueResponse>) {
             } else {
                 queue.jobHistory.forEach { job ->
                     Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = patchmonDetailCardColor(isDarkTheme),
-                        border = BorderStroke(1.dp, patchmonDetailBorderColor(isDarkTheme)),
+                        shape = PanelShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = panelBorder(),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
                             modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.TaskAlt, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -1053,26 +892,19 @@ private fun AgentTab(state: UiState<PatchmonAgentQueueResponse>) {
                                 Text(
                                     text = job.jobName,
                                     style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
                             Text(
-                                text = "${job.status} • ${job.createdAt ?: "-"}",
+                                text = "${job.status} • ${job.createdAt ?: "—"}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 3,
                                 overflow = TextOverflow.Ellipsis
                             )
                             if (!job.errorMessage.isNullOrBlank()) {
-                                Text(
-                                    text = job.errorMessage,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.error,
-                                    maxLines = 3,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                Notice(StatusTone.Error, job.errorMessage)
                             }
                         }
                     }
@@ -1129,7 +961,6 @@ private fun SectionHeader(
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -1147,14 +978,13 @@ private fun StatsMatrix(
     fourthLabel: String,
     fourthValue: String
 ) {
-    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
     Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = patchmonDetailCardColor(isDarkTheme),
-        border = BorderStroke(1.dp, patchmonDetailBorderColor(isDarkTheme)),
+        shape = PanelShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = panelBorder(),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 MiniStatTile(label = firstLabel, value = firstValue, modifier = Modifier.weight(1f))
                 MiniStatTile(label = secondLabel, value = secondValue, modifier = Modifier.weight(1f))
@@ -1172,48 +1002,14 @@ private fun MiniStatTile(
     label: String,
     value: String,
     modifier: Modifier = Modifier
-) {
-    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        color = patchmonDetailRaisedCardColor(isDarkTheme),
-        border = BorderStroke(
-            1.dp,
-            patchmonDetailBorderTone(isDarkTheme).copy(alpha = if (isDarkTheme) 0.62f else 0.52f)
-        )
-    ) {
-        Column(
-            modifier = Modifier
-                .heightIn(min = 82.dp)
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Text(
-                text = value.ifBlank { "—" },
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
+) = MetricTile(label = label, value = value.ifBlank { "—" }, modifier = modifier)
 
 @Composable
 private fun MetricGridCard(rows: List<Pair<String, String>>) {
-    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
     Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = patchmonDetailCardColor(isDarkTheme),
-        border = BorderStroke(1.dp, patchmonDetailBorderColor(isDarkTheme)),
+        shape = PanelShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = panelBorder(),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -1241,7 +1037,7 @@ private fun MetricGridCard(rows: List<Pair<String, String>>) {
                 }
                 if (index < rows.lastIndex) {
                     HorizontalDivider(
-                        color = patchmonDetailBorderTone(isDarkTheme).copy(alpha = if (isDarkTheme) 0.54f else 0.46f)
+                        color = MaterialTheme.colorScheme.outlineVariant
                     )
                 }
             }
@@ -1254,11 +1050,10 @@ private fun EmptySectionCard(
     text: String,
     alignStart: Boolean = false
 ) {
-    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = patchmonDetailCardColor(isDarkTheme),
-        border = BorderStroke(1.dp, patchmonDetailBorderColor(isDarkTheme)),
+        shape = PanelShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = panelBorder(),
         modifier = Modifier.fillMaxWidth()
     ) {
         Text(
@@ -1267,7 +1062,7 @@ private fun EmptySectionCard(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(12.dp),
             textAlign = if (alignStart) TextAlign.Start else TextAlign.Center
         )
     }
@@ -1282,7 +1077,7 @@ private fun <T> StateScrollable(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item {
                 content(value)
@@ -1308,31 +1103,9 @@ private fun <T> StateCard(
             }
         }
         is UiState.Error -> {
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.28f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.20f)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
-            ) {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                        Text(
-                            text = state.message,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            maxLines = 5,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    TextButton(onClick = { state.retryAction?.invoke() }) {
-                        Text(stringResource(R.string.retry))
-                    }
+            Notice(StatusTone.Error, state.message, Modifier.padding(16.dp)) {
+                TextButton(onClick = { state.retryAction?.invoke() }) {
+                    Text(stringResource(R.string.retry))
                 }
             }
         }
@@ -1367,19 +1140,5 @@ private fun PatchmonHostDetailViewModel.DetailTab.icon(): ImageVector {
         PatchmonHostDetailViewModel.DetailTab.AGENT -> Icons.Default.TaskAlt
         PatchmonHostDetailViewModel.DetailTab.DOCKER -> Icons.Default.Hub
         PatchmonHostDetailViewModel.DetailTab.NOTES -> Icons.AutoMirrored.Filled.Notes
-    }
-}
-
-@Composable
-private fun PatchmonHostDetailViewModel.DetailTab.accentColor(): Color {
-    return when (this) {
-        PatchmonHostDetailViewModel.DetailTab.OVERVIEW -> Color(0xFF4F8DF7)
-        PatchmonHostDetailViewModel.DetailTab.SYSTEM -> Color(0xFF38BDF8)
-        PatchmonHostDetailViewModel.DetailTab.NETWORK -> StatusGreen
-        PatchmonHostDetailViewModel.DetailTab.PACKAGES -> Color(0xFFEAB308)
-        PatchmonHostDetailViewModel.DetailTab.REPORTS -> Color(0xFFA78BFA)
-        PatchmonHostDetailViewModel.DetailTab.AGENT -> Color(0xFF84CC16)
-        PatchmonHostDetailViewModel.DetailTab.DOCKER -> Color(0xFF0EA5E9)
-        PatchmonHostDetailViewModel.DetailTab.NOTES -> Color(0xFFF97316)
     }
 }

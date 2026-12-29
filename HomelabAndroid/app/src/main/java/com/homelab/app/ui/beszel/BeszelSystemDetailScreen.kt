@@ -1,7 +1,6 @@
 package com.homelab.app.ui.beszel
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -9,23 +8,19 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -33,11 +28,15 @@ import com.homelab.app.R
 import com.homelab.app.data.remote.dto.beszel.BeszelRecordStats
 import com.homelab.app.data.remote.dto.beszel.BeszelSmartDevice
 import com.homelab.app.ui.common.ErrorScreen
-import com.homelab.app.ui.theme.StatusOrange
+import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.theme.StatusBlue
 import com.homelab.app.ui.theme.StatusPurple
+import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.components.ServicePage
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
+import androidx.compose.ui.graphics.Color
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,10 +58,11 @@ fun BeszelSystemDetailScreen(
         else -> stringResource(R.string.beszel_system_details)
     }
 
-    Scaffold(
+    ServicePage(
+        ServiceType.BESZEL,
         topBar = {
             TopAppBar(
-                title = { Text(systemName, fontWeight = FontWeight.Bold) },
+                title = { Text(systemName) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
@@ -78,22 +78,15 @@ fun BeszelSystemDetailScreen(
                             contentDescription = stringResource(R.string.refresh)
                         )
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
-        },
-        containerColor = MaterialTheme.colorScheme.background
+        }
     ) { paddingValues ->
         when (val state = systemDetailState) {
             is UiState.Idle,
             is UiState.Loading -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(paddingValues),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(color = ServiceType.BESZEL.primaryColor)
-                }
+                LoadingScreen(Modifier.padding(paddingValues))
             }
 
             is UiState.Error -> {
@@ -283,7 +276,7 @@ private fun BeszelSystemDetailContent(
                     title = stringResource(R.string.beszel_docker_network_io),
                     data = model.dockerDownloadRateHistoryBytesPerSec,
                     secondaryData = model.dockerUploadRateHistoryBytesPerSec,
-                    accent = StatusOrange,
+                    accent = StatusBlue,
                     secondaryColor = StatusPurple,
                     unitFormatter = { value -> formatNetRateBytesPerSec(value) },
                     primaryLegend = stringResource(R.string.beszel_download),

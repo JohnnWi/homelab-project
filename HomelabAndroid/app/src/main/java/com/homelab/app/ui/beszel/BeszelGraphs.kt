@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -40,14 +41,15 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
-import com.homelab.app.ui.theme.StatusRed
+import com.homelab.app.ui.theme.StatusPurple
+import com.homelab.app.ui.theme.color
 
 @Composable
 internal fun SmoothLineGraph(
     data: List<Double>,
     graphColor: Color,
     secondaryData: List<Double>? = null,
-    secondaryColor: Color = StatusRed,
+    secondaryColor: Color = StatusPurple,
     enableScrub: Boolean = false,
     selectedIndex: Int? = null,
     onSelectedIndexChange: ((Int?) -> Unit)? = null,

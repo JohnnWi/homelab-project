@@ -32,7 +32,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -46,19 +45,19 @@ import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.NetworkCheck
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -99,7 +98,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -113,12 +111,22 @@ import com.homelab.app.data.remote.dto.beszel.BeszelContainerStatsRecord
 import com.homelab.app.data.remote.dto.beszel.BeszelRecordStats
 import com.homelab.app.data.remote.dto.beszel.BeszelSystemRecord
 import com.homelab.app.ui.common.ErrorScreen
-import com.homelab.app.ui.theme.StatusGray
+import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.theme.ChipShape
+import com.homelab.app.ui.theme.FieldShape
 import com.homelab.app.ui.theme.StatusGreen
 import com.homelab.app.ui.theme.StatusOrange
 import com.homelab.app.ui.theme.StatusRed
 import com.homelab.app.ui.theme.StatusPurple
+import com.homelab.app.ui.theme.StatusTone
+import com.homelab.app.ui.theme.TileShape
+import com.homelab.app.ui.theme.color
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.components.IconTile
+import com.homelab.app.ui.components.Notice
+import com.homelab.app.ui.components.PanelCard
+import com.homelab.app.ui.components.ServicePage
+import com.homelab.app.ui.components.StatusMark
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import android.content.ClipData
@@ -198,10 +206,11 @@ fun BeszelContainersScreen(
     }
     val hasNetworkData = remember(networkPoints) { networkPoints.any { it.yEnd > 0 } }
 
-    Scaffold(
+    ServicePage(
+        ServiceType.BESZEL,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.beszel_containers_screen_title), fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(R.string.beszel_containers_screen_title)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
@@ -223,7 +232,7 @@ fun BeszelContainersScreen(
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Text(
                                                 text = healthFilterLabel(filter),
-                                                fontWeight = if (healthFilter == filter) FontWeight.Bold else FontWeight.Normal
+                                                color = if (healthFilter == filter) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                                             )
                                         }
                                     },
@@ -284,14 +293,11 @@ fun BeszelContainersScreen(
                     }
                 }
             )
-        },
-        containerColor = MaterialTheme.colorScheme.background
+        }
     ) { paddingValues ->
         when (val state = containerState) {
             is UiState.Idle, is UiState.Loading -> {
-                Box(Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = ServiceType.BESZEL.primaryColor)
-                }
+                LoadingScreen(Modifier.padding(paddingValues))
             }
             is UiState.Error -> {
                 ErrorScreen(
@@ -334,7 +340,7 @@ fun BeszelContainersScreen(
                             placeholder = { Text(stringResource(R.string.beszel_container_search)) },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            shape = RoundedCornerShape(16.dp),
+                            shape = FieldShape,
                             colors = TextFieldDefaults.colors(
                                 focusedIndicatorColor = Color.Transparent,
                                 unfocusedIndicatorColor = Color.Transparent,
@@ -422,11 +428,7 @@ fun BeszelContainersScreen(
                         }
                     } else {
                         item {
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(20.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-                            ) {
+                            PanelCard {
                                 Column {
                                     filteredContainers.forEachIndexed { index, container ->
                                         ContainerRow(
@@ -501,30 +503,16 @@ private fun ContainerRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(14.dp),
+            .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Surface(
-            shape = RoundedCornerShape(8.dp),
-            color = ServiceType.BESZEL.primaryColor.copy(alpha = 0.08f),
-            modifier = Modifier.size(32.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    Icons.Default.Inventory2,
-                    contentDescription = null,
-                    tint = ServiceType.BESZEL.primaryColor,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-        }
+        IconTile(Icons.Default.Inventory2, tint = ServiceType.BESZEL.primaryColor, size = 32.dp)
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 container.name,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
+                style = MaterialTheme.typography.labelLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -549,15 +537,7 @@ private fun ContainerRow(
         Column(horizontalAlignment = Alignment.End) {
             val health = container.healthEnum
             if (health != BeszelContainerHealth.NONE) {
-                Text(
-                    text = healthLabel(health),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Medium,
-                    color = healthColor(health),
-                    modifier = Modifier
-                        .background(healthColor(health).copy(alpha = 0.12f), RoundedCornerShape(8.dp))
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                )
+                StatusMark(healthTone(health), healthLabel(health))
             }
             container.status?.takeIf { it.isNotEmpty() }?.let { status ->
                 Text(
@@ -596,12 +576,11 @@ private fun healthLabel(health: BeszelContainerHealth): String = when (health) {
     BeszelContainerHealth.UNHEALTHY -> stringResource(R.string.beszel_health_unhealthy)
 }
 
-@Composable
-private fun healthColor(health: BeszelContainerHealth): Color = when (health) {
-    BeszelContainerHealth.NONE -> StatusGray
-    BeszelContainerHealth.STARTING -> StatusOrange
-    BeszelContainerHealth.HEALTHY -> StatusGreen
-    BeszelContainerHealth.UNHEALTHY -> StatusRed
+private fun healthTone(health: BeszelContainerHealth): StatusTone = when (health) {
+    BeszelContainerHealth.NONE -> StatusTone.Unknown
+    BeszelContainerHealth.STARTING -> StatusTone.Warning
+    BeszelContainerHealth.HEALTHY -> StatusTone.Ok
+    BeszelContainerHealth.UNHEALTHY -> StatusTone.Error
 }
 
 // MARK: - Stacked Chart Card
@@ -643,10 +622,8 @@ private fun StackedChartCard(
         }
     }
 
-    Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+    PanelCard(
+        onClick = onClick
     ) {
         Column(
             modifier = Modifier.padding(
@@ -657,7 +634,7 @@ private fun StackedChartCard(
             )
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                 Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
             }
             Text(
@@ -750,13 +727,9 @@ private fun StackedChartCard(
 
 @Composable
 private fun StackedChartPlaceholder(title: String) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-    ) {
+    PanelCard {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(title, style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.height(8.dp))
             Text(
                 text = stringResource(R.string.loading),
@@ -768,7 +741,7 @@ private fun StackedChartPlaceholder(title: String) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(160.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(TileShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
             )
         }
@@ -777,13 +750,9 @@ private fun StackedChartPlaceholder(title: String) {
 
 @Composable
 private fun StackedChartEmpty(title: String) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-    ) {
+    PanelCard {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(title, style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.height(8.dp))
             Text(
                 text = stringResource(R.string.not_available),
@@ -795,7 +764,7 @@ private fun StackedChartEmpty(title: String) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(160.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(TileShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
             )
         }
@@ -984,15 +953,12 @@ private fun StackedChartDetailSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(title, style = MaterialTheme.typography.titleLarge)
 
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-            ) {
+            PanelCard {
                 StackedAreaChart(
                     points = points,
                     modifier = Modifier.fillMaxWidth().height(240.dp).padding(12.dp),
@@ -1003,10 +969,7 @@ private fun StackedChartDetailSheet(
             }
 
             // Values card
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-            ) {
+            PanelCard {
                 Column(modifier = Modifier.padding(vertical = 8.dp)) {
                     displayDate?.let { d ->
                         val fmt = remember { SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()) }
@@ -1022,8 +985,8 @@ private fun StackedChartDetailSheet(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(stringResource(R.string.beszel_total), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                        Text(formatValue(total), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.beszel_total), style = MaterialTheme.typography.titleSmall)
+                        Text(formatValue(total), style = MaterialTheme.typography.titleSmall)
                     }
 
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
@@ -1035,12 +998,7 @@ private fun StackedChartDetailSheet(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Box(
-                                Modifier.size(10.dp).background(
-                                    colors.getOrElse(colorIdx) { Color.Gray },
-                                    CircleShape
-                                )
-                            )
+                            Box(Modifier.size(8.dp).background( colors.getOrElse(colorIdx) { Color.Gray }, CircleShape))
                             Text(
                                 name,
                                 style = MaterialTheme.typography.bodySmall,
@@ -1104,41 +1062,33 @@ private fun ContainerDetailSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(container.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(container.name, style = MaterialTheme.typography.titleLarge)
 
             // Tab row
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 listOf(
                     stringResource(R.string.beszel_container_info),
                     stringResource(R.string.beszel_container_logs),
                     stringResource(R.string.beszel_container_details)
                 ).forEachIndexed { index, label ->
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = if (selectedTab == index) ServiceType.BESZEL.primaryColor.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceContainerLow,
-                        modifier = Modifier.clickable { selectedTab = index }
-                    ) {
-                        Text(
-                            label,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal,
-                            color = if (selectedTab == index) ServiceType.BESZEL.primaryColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                        )
-                    }
+                    FilterChip(
+                        selected = selectedTab == index,
+                        onClick = { selectedTab = index },
+                        label = { Text(label) }
+                    )
                 }
             }
 
             when (selectedTab) {
                 0 -> {
                     // Info tab
-                    Card(
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-                    ) {
+                    PanelCard {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             InfoRow(stringResource(R.string.beszel_cpu), String.format("%.1f%%", container.cpuValue))
                             InfoRow(stringResource(R.string.beszel_memory), formatMB(container.memoryValue))
@@ -1192,8 +1142,7 @@ private fun ContainerDetailSheet(
                     when (val state = logsState) {
                         is UiState.Loading -> CircularProgressIndicator(color = ServiceType.BESZEL.primaryColor, modifier = Modifier.padding(16.dp))
                         is UiState.Error -> {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(state.message, color = MaterialTheme.colorScheme.error)
+                            Notice(StatusTone.Error, state.message) {
                                 TextButton(onClick = { viewModel.fetchContainerLogs(systemId, container.id, container.name) }) {
                                     Text(stringResource(R.string.retry))
                                 }
@@ -1237,10 +1186,7 @@ private fun ContainerDetailSheet(
                                 val lines = remember(logs) {
                                     logs.replace("\r\n", "\n").split("\n")
                                 }
-                                Card(
-                                    shape = RoundedCornerShape(16.dp),
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-                                ) {
+                                PanelCard {
                                     SelectionContainer {
                                         Box(
                                             modifier = Modifier
@@ -1259,7 +1205,7 @@ private fun ContainerDetailSheet(
                                                     LogLine(
                                                         index = index,
                                                         line = line,
-                                                        numberColor = ServiceType.BESZEL.primaryColor.copy(alpha = 0.7f)
+                                                        numberColor = MaterialTheme.colorScheme.onSurfaceVariant
                                                     )
                                                 }
                                             }
@@ -1276,8 +1222,7 @@ private fun ContainerDetailSheet(
                     when (val state = infoState) {
                         is UiState.Loading -> CircularProgressIndicator(color = ServiceType.BESZEL.primaryColor, modifier = Modifier.padding(16.dp))
                         is UiState.Error -> {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(state.message, color = MaterialTheme.colorScheme.error)
+                            Notice(StatusTone.Error, state.message) {
                                 TextButton(onClick = { viewModel.fetchContainerInfo(systemId, container.id, container.name) }) {
                                     Text(stringResource(R.string.retry))
                                 }
@@ -1313,15 +1258,12 @@ private fun ContainerDetailSheet(
                                         Text(stringResource(R.string.copy))
                                     }
                                 }
-                                Card(
-                                    shape = RoundedCornerShape(16.dp),
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-                                ) {
+                                PanelCard {
                                     Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         detailItems.forEach { item ->
                                             when (item) {
@@ -1358,7 +1300,6 @@ private sealed class DetailItem {
 
 @Composable
 private fun DetailRow(label: String, value: String) {
-    val valueColor = if (isNumericValue(value)) StatusGreen else MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1367,7 +1308,7 @@ private fun DetailRow(label: String, value: String) {
         Text(
             label,
             style = MaterialTheme.typography.labelSmall,
-            color = ServiceType.BESZEL.primaryColor,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.widthIn(min = 88.dp)
         )
         Box(
@@ -1378,7 +1319,7 @@ private fun DetailRow(label: String, value: String) {
             Text(
                 value,
                 style = MaterialTheme.typography.bodySmall,
-                color = valueColor,
+                color = MaterialTheme.colorScheme.onSurface,
                 softWrap = false
             )
         }
@@ -1387,16 +1328,16 @@ private fun DetailRow(label: String, value: String) {
 
 @Composable
 private fun DetailBlock(title: String, body: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (title.isNotBlank()) {
             Text(
                 title,
                 style = MaterialTheme.typography.labelSmall,
-                color = ServiceType.BESZEL.primaryColor
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         Surface(
-            shape = RoundedCornerShape(12.dp),
+            shape = TileShape,
             color = MaterialTheme.colorScheme.surfaceContainerHighest
         ) {
             SelectionContainer {
@@ -1433,8 +1374,8 @@ private fun LogLine(index: Int, line: String, numberColor: Color) {
     val highlightColor = when {
         upper.contains(" ERROR") || upper.contains("ERROR ") || upper.contains("FATAL") || upper.contains("CRITICAL") -> StatusRed
         upper.contains(" WARN") || upper.contains("WARNING") -> StatusOrange
-        upper.contains(" INFO") -> StatusGreen
-        upper.contains(" DEBUG") || upper.contains(" TRACE") -> StatusPurple
+        upper.contains(" INFO") -> null
+        upper.contains(" DEBUG") || upper.contains(" TRACE") -> MaterialTheme.colorScheme.onSurfaceVariant
         upper.contains("HTTP 5") || upper.contains("HTTP/5") || upper.contains("STATUS 5") -> StatusRed
         else -> null
     }
@@ -1472,7 +1413,7 @@ private fun LogLine(index: Int, line: String, numberColor: Color) {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 }
             ),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -1497,13 +1438,6 @@ private fun LogLine(index: Int, line: String, numberColor: Color) {
             modifier = Modifier.padding(end = 6.dp)
         )
     }
-}
-
-private fun isNumericValue(value: String): Boolean {
-    val trimmed = value.trim()
-    if (trimmed.isEmpty()) return false
-    val numeric = Regex("""^[-+]?\d+(\.\d+)?\s*(%|[kKmMgGtTpP]i?B|[kKmMgGtTpP]i?B/s)?$""")
-    return numeric.matches(trimmed)
 }
 
 private fun parseDetailItems(raw: String): List<DetailItem> {
@@ -1627,10 +1561,7 @@ private fun ContainerSeriesCard(
         }
     }
 
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-    ) {
+    PanelCard {
         Column(
             modifier = Modifier.padding(
                 start = 12.dp,
@@ -1640,11 +1571,10 @@ private fun ContainerSeriesCard(
             )
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                 Text(
                     valueFormatter(latest),
                     style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
                     color = accent
                 )
             }
