@@ -1,4 +1,5 @@
 package com.homelab.app.ui.proxmox
+import androidx.compose.ui.res.stringResource
 import com.homelab.app.R
 
 import androidx.compose.foundation.background
@@ -76,15 +77,15 @@ fun ProxmoxJournalScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("System Journal: $node") },
+                title = { Text(stringResource(R.string.proxmox_journal_title, node)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
                 actions = {
                     IconButton(onClick = { refresh() }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh")
+                        Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
                 }
             )
@@ -118,7 +119,7 @@ fun ProxmoxJournalScreen(
                         if (lines.isEmpty()) {
                             ProxmoxEmptyState(
                                 icon = Icons.AutoMirrored.Filled.Article,
-                                title = "No journal entries found"
+                                title = stringResource(R.string.proxmox_no_journal)
                             )
                         } else {
                             LazyColumn(
@@ -139,7 +140,7 @@ fun ProxmoxJournalScreen(
                     }
                     is UiState.Offline -> {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text("No internet connection", color = Color.Gray)
+                            Text(stringResource(R.string.proxmox_no_internet), color = Color.Gray)
                         }
                     }
                 }

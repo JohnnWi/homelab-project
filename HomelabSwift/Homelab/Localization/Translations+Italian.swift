@@ -832,6 +832,8 @@ extension Translations {
         npmCertificate: "Certificato SSL",
         npmCertificateNone: "Nessuno",
         npmNiceName: "Nome Certificato",
+        beszelNotEnoughData: "Dati insufficienti",
+        npmInUse: "In uso",
         npmLetsencryptEmail: "Email Let's Encrypt",
         npmDnsChallenge: "Usa DNS Challenge",
         npmLetsencryptAgree: "Accetto i Termini di Let's Encrypt",

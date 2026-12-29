@@ -180,7 +180,7 @@ fun ProxmoxDashboardScreen(
                         ) {
                         if (data.missing.isNotEmpty()) {
                             item(span = { GridItemSpan(2) }) {
-                                Text("Partial inventory · ${data.missing.joinToString()}", color = MaterialTheme.colorScheme.error)
+                                Text(stringResource(R.string.proxmox_partial_inventory, data.missing.joinToString()), color = MaterialTheme.colorScheme.error)
                             }
                         }
                         // Instance Picker
@@ -320,10 +320,10 @@ fun ProxmoxDashboardScreen(
                             ) {
                                 Row(Modifier.padding(16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Column {
-                                        Text("Proxmox VE", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                        Text(stringResource(R.string.proxmox_dashboard), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                                         Text("v${data.version.version ?: "?"} (${data.version.release ?: "?"})", fontSize = 12.sp, color = Color.Gray)
                                     }
-                                    Text("${data.onlineNodes}/${data.nodes.size} ${if (data.onlineNodes == 1) stringResource(R.string.proxmox_node) else "nodes"}", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = if (data.onlineNodes == data.nodes.size) Color.Green else Color.Red)
+                                    Text("${data.onlineNodes}/${data.nodes.size} ${if (data.onlineNodes == 1) stringResource(R.string.proxmox_node) else stringResource(R.string.proxmox_nodes_lower)}", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = if (data.onlineNodes == data.nodes.size) Color.Green else Color.Red)
                                 }
                             }
                         }
@@ -379,9 +379,9 @@ fun ProxmoxDashboardScreen(
                                             )
                                         }
                                         Spacer(Modifier.height(8.dp))
-                                        ProgressBar(label = "CPU", percent = node.cpuPercent, color = serviceColor)
+                                        ProgressBar(label = stringResource(R.string.proxmox_cpu), percent = node.cpuPercent, color = serviceColor)
                                         Spacer(Modifier.height(4.dp))
-                                        ProgressBar(label = "RAM", percent = node.memPercent, color = Color.Blue)
+                                        ProgressBar(label = stringResource(R.string.proxmox_ram), percent = node.memPercent, color = Color.Blue)
                                     }
                                 }
                             }
@@ -408,7 +408,7 @@ fun ProxmoxDashboardScreen(
                         }
 
                         if (searchQuery.isBlank() && !favoritesOnly && data.capacityRows.isNotEmpty()) {
-                            item(span = { GridItemSpan(2) }) { Text("Storage", fontWeight = FontWeight.Bold) }
+                            item(span = { GridItemSpan(2) }) { Text(stringResource(R.string.proxmox_storage), fontWeight = FontWeight.Bold) }
                             items(data.capacityRows, span = { GridItemSpan(2) }) { (node, disk) ->
                                 val context = androidx.compose.ui.platform.LocalContext.current
                                 val total = disk.total?.let { android.text.format.Formatter.formatFileSize(context, it) }
@@ -551,7 +551,7 @@ private fun GuestCard(
     context: android.content.Context,
     scope: CoroutineScope
 ) {
-    val name = vm?.displayName ?: lxc?.displayName ?: "Unknown"
+    val name = vm?.displayName ?: lxc?.displayName ?: stringResource(R.string.proxmox_unknown_status)
     val isRunning = vm?.isRunning ?: (lxc?.isRunning ?: false)
     val isStopped = vm?.isStopped ?: (lxc?.isStopped ?: false)
     val cpuPercent = vm?.cpuPercent ?: (lxc?.cpuPercent ?: 0.0)
@@ -561,7 +561,7 @@ private fun GuestCard(
     var showMenu by remember { mutableStateOf(false) }
     val actionLabel = when {
         isStopped -> stringResource(R.string.proxmox_start)
-        isRunning -> "Actions"
+        isRunning -> stringResource(R.string.proxmox_actions)
         else -> null
     }
 
@@ -606,9 +606,9 @@ private fun GuestCard(
                 )
             }
             Spacer(Modifier.height(6.dp))
-            ProgressBar(label = "CPU", percent = cpuPercent, color = color)
+            ProgressBar(label = stringResource(R.string.proxmox_cpu), percent = cpuPercent, color = color)
             Spacer(Modifier.height(2.dp))
-            ProgressBar(label = "RAM", percent = memPercent, color = Color.Blue)
+            ProgressBar(label = stringResource(R.string.proxmox_ram), percent = memPercent, color = Color.Blue)
 
             if (actionLabel != null) {
                 Spacer(Modifier.height(6.dp))

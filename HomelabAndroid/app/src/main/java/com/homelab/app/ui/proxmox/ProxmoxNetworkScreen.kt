@@ -67,7 +67,7 @@ fun ProxmoxNetworkScreen(
         topBar = {
             TopAppBar(
                 title = { Column {
-                    Text("Network Configuration")
+                    Text(stringResource(R.string.proxmox_network_configuration))
                     Text(node, fontSize = 12.sp, color = Color.Gray)
                 } },
                 navigationIcon = {
@@ -77,7 +77,7 @@ fun ProxmoxNetworkScreen(
                 },
                 actions = {
                     IconButton(onClick = { refresh() }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh")
+                        Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
                 }
             )
@@ -108,7 +108,7 @@ fun ProxmoxNetworkScreen(
                 }
                 is UiState.Offline -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("No internet connection", color = Color.Gray)
+                        Text(stringResource(R.string.proxmox_no_internet), color = Color.Gray)
                     }
                 }
                 is UiState.Success -> {
@@ -116,7 +116,7 @@ fun ProxmoxNetworkScreen(
                     if (interfaces.isEmpty()) {
                         ProxmoxEmptyState(
                             icon = Icons.Default.Lan,
-                            title = "No network interfaces found"
+                            title = stringResource(R.string.proxmox_no_network)
                         )
                     } else {
                         LazyColumn(
@@ -151,7 +151,7 @@ private fun NetworkInterfaceCard(
         "bond" -> Triple(Icons.Default.Link, "Bond", Color(0xFFFF9800))
         "eth" -> Triple(Icons.Default.Lan, "Ethernet", Color(0xFF4CAF50))
         "alias" -> Triple(Icons.AutoMirrored.Filled.CallSplit, "Alias", Color(0xFF9C27B0))
-        else -> Triple(Icons.Default.Router, iface.type ?: "Unknown", Color.Gray)
+        else -> Triple(Icons.Default.Router, iface.type ?: stringResource(R.string.proxmox_unknown_status), Color.Gray)
     }
 
     Card(
@@ -207,11 +207,11 @@ private fun NetworkInterfaceCard(
             // Bond / Bridge details
             if (iface.type?.lowercase() == "bridge" && !iface.bridge_ports.isNullOrBlank()) {
                 Spacer(Modifier.height(4.dp))
-                InfoRowWithIcon(icon = Icons.Default.DeviceHub, label = "Bridge Ports", value = iface.bridge_ports)
+                InfoRowWithIcon(icon = Icons.Default.DeviceHub, label = stringResource(R.string.proxmox_bridge_ports), value = iface.bridge_ports)
             }
             if (iface.type?.lowercase() == "bond" && !iface.bond_mode.isNullOrBlank()) {
                 Spacer(Modifier.height(4.dp))
-                InfoRowWithIcon(icon = Icons.Default.Link, label = "Bond Mode", value = iface.bond_mode)
+                InfoRowWithIcon(icon = Icons.Default.Link, label = stringResource(R.string.proxmox_bond_mode), value = iface.bond_mode)
             }
 
             // Comments

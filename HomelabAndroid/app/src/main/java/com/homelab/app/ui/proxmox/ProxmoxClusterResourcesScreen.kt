@@ -99,12 +99,12 @@ fun ProxmoxClusterResourcesScreen(
                 title = { Text(stringResource(R.string.proxmox_cluster_resources)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
                 actions = {
                     IconButton(onClick = { refresh() }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh")
+                        Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
                 }
             )
@@ -134,7 +134,7 @@ fun ProxmoxClusterResourcesScreen(
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Icon(Icons.Default.Dns, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(48.dp))
                                 Spacer(Modifier.height(8.dp))
-                                Text("No cluster resources found", color = Color.Gray, fontSize = 14.sp)
+                                Text(stringResource(R.string.proxmox_no_cluster_resources), color = Color.Gray, fontSize = 14.sp)
                             }
                         }
                     } else {
@@ -178,7 +178,13 @@ fun ProxmoxClusterResourcesScreen(
                                             )
                                             Spacer(Modifier.width(6.dp))
                                             Text(
-                                                text = "$type (${items.size})",
+                                                text = when (type) {
+                                                    "Node" -> stringResource(R.string.proxmox_node)
+                                                    "Storage" -> stringResource(R.string.proxmox_storage)
+                                                    "Container" -> stringResource(R.string.proxmox_container_label)
+                                                    "Unknown" -> stringResource(R.string.proxmox_unknown_status)
+                                                    else -> type
+                                                } + " (${items.size})",
                                                 fontSize = 14.sp,
                                                 fontWeight = FontWeight.Medium
                                             )
@@ -251,7 +257,7 @@ private fun ClusterResourceCard(
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = resource.name ?: resource.storage ?: resource.node ?: resource.vmid?.toString() ?: "Unknown",
+                    text = resource.name ?: resource.storage ?: resource.node ?: resource.vmid?.toString() ?: stringResource(R.string.proxmox_unknown_status),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
@@ -266,7 +272,7 @@ private fun ClusterResourceCard(
                     }
                     if (resource.node != null && !resource.isNode) {
                         Spacer(Modifier.width(6.dp))
-                        Text("on ${resource.node}", fontSize = 10.sp, color = Color.Gray)
+                        Text(stringResource(R.string.proxmox_on_node, resource.node.toString()), fontSize = 10.sp, color = Color.Gray)
                     }
                 }
             }
@@ -280,10 +286,10 @@ private fun ClusterResourceCard(
                 if (resource.cpu != null || resource.mem != null) {
                     Spacer(Modifier.height(4.dp))
                     if (resource.cpu != null) {
-                        Text("CPU: ${String.format("%.0f", resource.cpuPercent)}%", fontSize = 9.sp, color = color)
+                        Text("${stringResource(R.string.proxmox_cpu)}: ${String.format("%.0f", resource.cpuPercent)}%", fontSize = 9.sp, color = color)
                     }
                     if (resource.mem != null && resource.maxmem != null && resource.maxmem > 0) {
-                        Text("RAM: ${String.format("%.0f", resource.memPercent)}%", fontSize = 9.sp, color = Color.Blue)
+                        Text("${stringResource(R.string.proxmox_ram)}: ${String.format("%.0f", resource.memPercent)}%", fontSize = 9.sp, color = Color.Blue)
                     }
                 }
                 if (!resource.hastate.isNullOrBlank()) {

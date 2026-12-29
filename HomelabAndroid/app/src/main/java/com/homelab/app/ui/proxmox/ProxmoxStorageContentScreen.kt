@@ -51,6 +51,7 @@ fun ProxmoxStorageContentScreen(
     var showDeleteDialog by remember(node, storage) { mutableStateOf<ProxmoxStorageContent?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val resources = androidx.compose.ui.platform.LocalContext.current.resources
 
     LaunchedEffect(node, storage) {
         viewModel.fetchStorageContent(node, storage)
@@ -59,7 +60,7 @@ fun ProxmoxStorageContentScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Storage: $storage") },
+                title = { Text("${stringResource(R.string.proxmox_storage)}: $storage") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
@@ -67,7 +68,7 @@ fun ProxmoxStorageContentScreen(
                 },
                 actions = {
                     IconButton(onClick = { viewModel.fetchStorageContent(node, storage) }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh")
+                        Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
                 }
             )
@@ -94,7 +95,7 @@ fun ProxmoxStorageContentScreen(
                 }
                 is UiState.Offline -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("No internet connection", color = Color.Gray)
+                        Text(stringResource(R.string.proxmox_no_internet), color = Color.Gray)
                     }
                 }
                 is UiState.Success -> {
@@ -104,7 +105,7 @@ fun ProxmoxStorageContentScreen(
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Icon(Icons.Default.FolderOpen, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(48.dp))
                                 Spacer(Modifier.height(8.dp))
-                                Text("No content in this storage", color = Color.Gray)
+                                Text(stringResource(R.string.proxmox_empty_storage), color = Color.Gray)
                             }
                         }
                     } else {
@@ -143,8 +144,8 @@ fun ProxmoxStorageContentScreen(
     showDeleteDialog?.let { item ->
         AlertDialog(
             onDismissRequest = { showDeleteDialog = null },
-            title = { Text("Delete Volume") },
-            text = { Text("Are you sure you want to delete \"${item.volid}\"? This action cannot be undone.") },
+            title = { Text(stringResource(R.string.proxmox_delete_volume)) },
+            text = { Text(stringResource(R.string.proxmox_delete_warning, item.volid.toString())) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -154,19 +155,19 @@ fun ProxmoxStorageContentScreen(
                             volume = item.volid,
                             onSuccess = {
                                 scope.launch {
-                                    snackbarHostState.showSnackbar("Volume deleted successfully")
+                                    snackbarHostState.showSnackbar(resources.getString(R.string.proxmox_volume_deleted))
                                 }
                                 showDeleteDialog = null
                             }
                         )
                     }
                 ) {
-                    Text("Delete", color = Color.Red)
+                    Text(stringResource(R.string.proxmox_delete), color = Color.Red)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteDialog = null }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.proxmox_cancel))
                 }
             }
         )
@@ -195,7 +196,7 @@ private fun StorageContentRow(content: ProxmoxStorageContent, color: Color, isDa
                     Text(content.volid, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (content.isProtected) {
                         Spacer(Modifier.width(6.dp))
-                        Icon(Icons.Default.Lock, contentDescription = "Protected", tint = Color(0xFFFF9800), modifier = Modifier.size(12.dp))
+                        Icon(Icons.Default.Lock, contentDescription = stringResource(R.string.proxmox_protected), tint = Color(0xFFFF9800), modifier = Modifier.size(12.dp))
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -218,14 +219,14 @@ private fun StorageContentRow(content: ProxmoxStorageContent, color: Color, isDa
                         onClick = { showMenu = true },
                         modifier = Modifier.size(24.dp)
                     ) {
-                        Icon(Icons.Default.MoreVert, contentDescription = "Actions", tint = Color.Gray, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.proxmox_actions), tint = Color.Gray, modifier = Modifier.size(16.dp))
                     }
                     DropdownMenu(
                         expanded = showMenu,
                         onDismissRequest = { showMenu = false }
                     ) {
                         DropdownMenuItem(
-                            text = { Text("Delete", color = Color.Red) },
+                            text = { Text(stringResource(R.string.proxmox_delete), color = Color.Red) },
                             leadingIcon = {
                                 Icon(Icons.Default.Delete, contentDescription = null, tint = Color.Red, modifier = Modifier.size(18.dp))
                             },

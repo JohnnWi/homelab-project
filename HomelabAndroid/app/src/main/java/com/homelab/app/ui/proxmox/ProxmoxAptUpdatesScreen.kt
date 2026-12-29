@@ -1,4 +1,5 @@
 package com.homelab.app.ui.proxmox
+import androidx.compose.ui.res.stringResource
 import com.homelab.app.R
 
 import androidx.compose.foundation.layout.*
@@ -61,15 +62,15 @@ fun ProxmoxAptUpdatesScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("System Updates") },
+                title = { Text(stringResource(R.string.proxmox_system_updates)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
                 actions = {
                     IconButton(onClick = { refresh() }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh")
+                        Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
                 }
             )
@@ -98,8 +99,8 @@ fun ProxmoxAptUpdatesScreen(
                     if (packages.isEmpty()) {
                         ProxmoxEmptyState(
                             icon = Icons.Default.CheckCircle,
-                            title = "System is up to date",
-                            subtitle = "No pending updates on $node",
+                            title = stringResource(R.string.proxmox_system_up_to_date),
+                            subtitle = stringResource(R.string.proxmox_no_updates, node),
                             iconTint = Color.Green
                         )
                     } else {
@@ -131,7 +132,7 @@ fun ProxmoxAptUpdatesScreen(
                                             color = serviceColor
                                         )
                                     }
-                                    Text("Node: $node", fontSize = 12.sp, color = Color.Gray)
+                                    Text("${stringResource(R.string.proxmox_node_label)}: $node", fontSize = 12.sp, color = Color.Gray)
                                 }
                             }
 
@@ -203,10 +204,10 @@ private fun AptPackageCard(
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!pkg.arch.isNullOrBlank()) {
-                    Chip(text = "Arch: ${pkg.arch}", fontSize = 10.sp)
+                    Chip(text = "${stringResource(R.string.proxmox_arch)}: ${pkg.arch}", fontSize = 10.sp)
                 }
                 if (!pkg.origin.isNullOrBlank()) {
-                    Chip(text = "Origin: ${pkg.origin}", fontSize = 10.sp)
+                    Chip(text = "${stringResource(R.string.proxmox_origin)}: ${pkg.origin}", fontSize = 10.sp)
                 }
                 if (!pkg.`package`.isNullOrBlank() && pkg.`package` != pkg.title) {
                     Chip(text = pkg.`package`, fontSize = 10.sp)

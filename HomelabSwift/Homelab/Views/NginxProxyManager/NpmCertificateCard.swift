@@ -55,7 +55,7 @@ struct NpmCertificateCard: View {
                 Spacer()
 
                 if inUse {
-                    Text("In Use")
+                    Text(t.npmInUse)
                         .font(.caption2.bold())
                         .foregroundStyle(AppTheme.running)
                         .padding(.horizontal, 10)

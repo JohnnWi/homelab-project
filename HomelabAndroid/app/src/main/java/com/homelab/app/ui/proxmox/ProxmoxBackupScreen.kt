@@ -64,12 +64,12 @@ fun ProxmoxBackupScreen(
                 title = { Text(stringResource(R.string.proxmox_backup_jobs)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
                 actions = {
                     IconButton(onClick = { refresh() }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh")
+                        Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
                 }
             )
@@ -98,7 +98,7 @@ fun ProxmoxBackupScreen(
                     if (jobs.isEmpty()) {
                         ProxmoxEmptyState(
                             icon = Icons.Default.Backup,
-                            title = "No backup jobs configured"
+                            title = stringResource(R.string.proxmox_no_backup_jobs)
                         )
                     } else {
                         LazyColumn(
@@ -153,7 +153,7 @@ private fun BackupJobCard(
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        text = job.id ?: "Unknown",
+                        text = job.id ?: stringResource(R.string.proxmox_unknown_status),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium
                     )
@@ -166,7 +166,7 @@ private fun BackupJobCard(
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            text = if (job.isEnabled) "Enabled" else "Disabled",
+                            text = if (job.isEnabled) stringResource(R.string.proxmox_enabled) else stringResource(R.string.proxmox_disabled),
                             fontSize = 11.sp,
                             color = if (job.isEnabled) Color.Green else Color.Gray
                         )
@@ -181,7 +181,7 @@ private fun BackupJobCard(
                 Icon(Icons.Default.Schedule, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = job.schedule ?: "No schedule",
+                    text = job.schedule ?: stringResource(R.string.proxmox_no_schedule),
                     fontSize = 12.sp,
                     color = Color.Gray
                 )
@@ -194,7 +194,7 @@ private fun BackupJobCard(
                 Icon(Icons.Default.Storage, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = job.storage ?: "Unknown",
+                    text = job.storage ?: stringResource(R.string.proxmox_unknown_status),
                     fontSize = 12.sp,
                     color = Color.Gray
                 )
@@ -205,13 +205,13 @@ private fun BackupJobCard(
             // Mode and compress
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (!job.mode.isNullOrBlank()) {
-                    Chip(text = "Mode: ${job.mode}", fontSize = 10.sp)
+                    Chip(text = "${stringResource(R.string.proxmox_mode)}: ${job.mode}", fontSize = 10.sp)
                 }
                 if (!job.compress.isNullOrBlank()) {
-                    Chip(text = "Compress: ${job.compress}", fontSize = 10.sp)
+                    Chip(text = "${stringResource(R.string.proxmox_compress)}: ${job.compress}", fontSize = 10.sp)
                 }
                 if (job.backupAll) {
-                    Chip(text = "All VMs", fontSize = 10.sp)
+                    Chip(text = stringResource(R.string.proxmox_all_vms), fontSize = 10.sp)
                 }
             }
 
@@ -219,7 +219,7 @@ private fun BackupJobCard(
             if (job.vmidList.isNotEmpty()) {
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "VMs: ${job.vmidList.joinToString(", ")}",
+                    text = "${stringResource(R.string.proxmox_vms_list)}: ${job.vmidList.joinToString(", ")}",
                     fontSize = 11.sp,
                     color = Color.Gray,
                     maxLines = 2,
@@ -239,7 +239,7 @@ private fun BackupJobCard(
             ) {
                 Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
-                Text("Run Now", fontSize = 12.sp)
+                Text(stringResource(R.string.proxmox_run_now), fontSize = 12.sp)
             }
         }
     }

@@ -884,6 +884,8 @@ struct Translations {
     let npmCertificate: String
     let npmCertificateNone: String
     let npmNiceName: String
+    let beszelNotEnoughData: String
+    let npmInUse: String
     let npmLetsencryptEmail: String
     let npmDnsChallenge: String
     let npmLetsencryptAgree: String

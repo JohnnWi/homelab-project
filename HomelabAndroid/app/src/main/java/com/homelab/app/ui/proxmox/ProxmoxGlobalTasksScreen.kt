@@ -84,7 +84,7 @@ fun ProxmoxGlobalTasksScreen(
                 }
                 is UiState.Offline -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("No internet connection", color = Color.Gray)
+                        Text(stringResource(R.string.proxmox_no_internet), color = Color.Gray)
                     }
                 }
                 is UiState.Success -> {
@@ -97,8 +97,8 @@ fun ProxmoxGlobalTasksScreen(
                         if (tasks.isEmpty()) {
                             ProxmoxEmptyState(
                                 icon = Icons.Default.CheckCircle,
-                                title = "No tasks found",
-                                subtitle = "Tasks from all nodes will appear here"
+                                title = stringResource(R.string.proxmox_no_tasks_found),
+                                subtitle = stringResource(R.string.proxmox_tasks_found)
                             )
                         } else {
                             LazyColumn(
@@ -168,7 +168,7 @@ private fun GlobalTaskRow(
                         Spacer(Modifier.width(6.dp))
                     }
                     Text(
-                        text = task.type ?: "unknown",
+                        text = task.type ?: stringResource(R.string.proxmox_unknown_lower),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,

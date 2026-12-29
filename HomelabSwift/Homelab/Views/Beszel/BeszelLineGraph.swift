@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct SmoothLineGraph: View {
+    @Environment(Localizer.self) private var localizer
     let data: [Double]
     var secondaryData: [Double]? = nil
     var graphColor: Color = Color(hex: "#0EA5E9")
@@ -19,7 +20,7 @@ struct SmoothLineGraph: View {
                 .fill(graphColor.opacity(0.05))
                 .frame(height: height)
                 .overlay {
-                    Text("Not enough data")
+                    Text(localizer.t.beszelNotEnoughData)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

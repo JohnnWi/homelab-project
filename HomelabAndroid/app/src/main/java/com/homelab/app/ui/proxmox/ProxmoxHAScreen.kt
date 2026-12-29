@@ -94,12 +94,12 @@ fun ProxmoxHAScreen(
                 title = { Text(stringResource(R.string.proxmox_ha)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
                 actions = {
                     IconButton(onClick = { refresh() }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh")
+                        Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
                 }
             )
@@ -121,13 +121,13 @@ fun ProxmoxHAScreen(
                 Tab(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
-                    text = { Text("Resources", fontSize = 13.sp) },
+                    text = { Text(stringResource(R.string.proxmox_ha_resources), fontSize = 13.sp) },
                     icon = { Icon(Icons.Default.Computer, contentDescription = null, modifier = Modifier.size(18.dp)) }
                 )
                 Tab(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
-                    text = { Text("Groups", fontSize = 13.sp) },
+                    text = { Text(stringResource(R.string.proxmox_ha_groups), fontSize = 13.sp) },
                     icon = { Icon(Icons.Default.Group, contentDescription = null, modifier = Modifier.size(18.dp)) }
                 )
                 Tab(
@@ -172,7 +172,7 @@ private fun HAResourcesTab(
             if (resources.isEmpty()) {
                 ProxmoxEmptyState(
                     icon = Icons.Default.Computer,
-                    title = "No HA resources configured"
+                    title = stringResource(R.string.proxmox_no_ha_resources)
                 )
             } else {
                 LazyColumn(
@@ -217,13 +217,13 @@ private fun HAResourceCard(
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = resource.resourceId ?: resource.sid ?: "Unknown",
+                    text = resource.resourceId ?: resource.sid ?: stringResource(R.string.proxmox_unknown_status),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = if (resource.isVm) "VM" else if (resource.isCt) "Container" else (resource.type ?: "Unknown"),
+                        text = if (resource.isVm) "VM" else if (resource.isCt) stringResource(R.string.proxmox_container_label) else (resource.type ?: stringResource(R.string.proxmox_unknown_status)),
                         fontSize = 11.sp,
                         color = Color.Gray
                     )
@@ -231,7 +231,7 @@ private fun HAResourceCard(
                         Spacer(Modifier.width(6.dp))
                         Text("•", fontSize = 10.sp, color = Color.Gray)
                         Spacer(Modifier.width(6.dp))
-                        Text("Group: ${resource.group}", fontSize = 11.sp, color = Color.Gray)
+                        Text("${stringResource(R.string.proxmox_group_label)}: ${resource.group}", fontSize = 11.sp, color = Color.Gray)
                     }
                 }
             }
@@ -303,7 +303,7 @@ private fun HAGroupsTab(
             if (groups.isEmpty()) {
                 ProxmoxEmptyState(
                     icon = Icons.Default.Group,
-                    title = "No HA groups configured"
+                    title = stringResource(R.string.proxmox_no_ha_groups)
                 )
             } else {
                 LazyColumn(
@@ -347,12 +347,12 @@ private fun HAGroupCard(
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        text = group.group ?: "Unknown",
+                        text = group.group ?: stringResource(R.string.proxmox_unknown_status),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium
                     )
                     if (!group.type.isNullOrBlank()) {
-                        Text("Type: ${group.type}", fontSize = 11.sp, color = Color.Gray)
+                        Text("${stringResource(R.string.proxmox_type)}: ${group.type}", fontSize = 11.sp, color = Color.Gray)
                     }
                 }
             }
@@ -391,7 +391,7 @@ private fun HAGroupCard(
                             ?.split(":")
                             ?.lastOrNull()
                         if (priority != null) {
-                            Chip(text = "Priority: $priority", fontSize = 10.sp)
+                            Chip(text = "${stringResource(R.string.proxmox_priority)}: $priority", fontSize = 10.sp)
                         }
                     }
                 }
@@ -403,10 +403,10 @@ private fun HAGroupCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (group.restricted == 1) {
-                    Chip(text = "Restricted", fontSize = 10.sp)
+                    Chip(text = stringResource(R.string.proxmox_restricted), fontSize = 10.sp)
                 }
                 if (group.nofailback == 1) {
-                    Chip(text = "No Failback", fontSize = 10.sp)
+                    Chip(text = stringResource(R.string.proxmox_no_failback), fontSize = 10.sp)
                 }
             }
         }
@@ -439,7 +439,7 @@ private fun ReplicationTab(
             if (jobs.isEmpty()) {
                 ProxmoxEmptyState(
                     icon = Icons.Default.Sync,
-                    title = "No replication jobs configured"
+                    title = stringResource(R.string.proxmox_no_replication)
                 )
             } else {
                 LazyColumn(
@@ -469,6 +469,7 @@ private fun ReplicationJobCard(
     snackbarHostState: SnackbarHostState,
     scope: CoroutineScope
 ) {
+    val resources = androidx.compose.ui.platform.LocalContext.current.resources
     val cardColor = color.copy(alpha = if (isDark) 0.07f else 0.08f)
 
     Card(
@@ -485,7 +486,7 @@ private fun ReplicationJobCard(
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = "Job ${job.id ?: "Unknown"}",
+                    text = "Job ${job.id ?: stringResource(R.string.proxmox_unknown_status)}",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium
                 )
@@ -499,15 +500,15 @@ private fun ReplicationJobCard(
                         Spacer(Modifier.width(6.dp))
                         Text("->", fontSize = 10.sp, color = Color.Gray)
                         Spacer(Modifier.width(6.dp))
-                        Text("Target: ${job.target}", fontSize = 11.sp, color = Color.Gray)
+                        Text("${stringResource(R.string.proxmox_target)}: ${job.target}", fontSize = 11.sp, color = Color.Gray)
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (!job.schedule.isNullOrBlank()) {
-                        Chip(text = "Schedule: ${job.schedule}", fontSize = 10.sp)
+                        Chip(text = "${stringResource(R.string.proxmox_schedule_label)}: ${job.schedule}", fontSize = 10.sp)
                     }
                     if (job.fail_count != null && job.fail_count > 0) {
-                        Chip(text = "Failures: ${job.fail_count}", fontSize = 10.sp)
+                        Chip(text = "${stringResource(R.string.proxmox_failures)}: ${job.fail_count}", fontSize = 10.sp)
                     }
                 }
             }
@@ -518,7 +519,7 @@ private fun ReplicationJobCard(
                         id = jobId,
                         onSuccess = {
                             scope.launch {
-                                snackbarHostState.showSnackbar("Replication scheduled for job $jobId")
+                                snackbarHostState.showSnackbar(resources.getString(R.string.proxmox_replication_scheduled, jobId))
                             }
                         }
                     )
@@ -527,7 +528,7 @@ private fun ReplicationJobCard(
             ) {
                 Icon(
                     Icons.Default.PlayArrow,
-                    contentDescription = "Run Now",
+                    contentDescription = stringResource(R.string.proxmox_run_now),
                     tint = if (job.isEnabled) color else Color.Gray,
                     modifier = Modifier.size(24.dp)
                 )

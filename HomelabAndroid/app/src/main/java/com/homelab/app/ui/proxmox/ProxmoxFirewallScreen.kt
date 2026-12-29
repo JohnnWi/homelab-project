@@ -1,4 +1,5 @@
 package com.homelab.app.ui.proxmox
+import androidx.compose.ui.res.stringResource
 import com.homelab.app.R
 
 import androidx.compose.foundation.background
@@ -43,6 +44,7 @@ fun ProxmoxFirewallScreen(
     val isDark = isThemeDark()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val resources = androidx.compose.ui.platform.LocalContext.current.resources
     var isRefreshing by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
@@ -62,15 +64,15 @@ fun ProxmoxFirewallScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Cluster Firewall") },
+                title = { Text(stringResource(R.string.proxmox_firewall)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
                 actions = {
                     IconButton(onClick = { refresh() }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh")
+                        Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
                 }
             )
@@ -91,7 +93,7 @@ fun ProxmoxFirewallScreen(
                         enable = enable,
                         onSuccess = {
                             scope.launch {
-                                snackbarHostState.showSnackbar("Firewall ${if (enable) "enabled" else "disabled"}")
+                                snackbarHostState.showSnackbar(resources.getString(if (enable) R.string.proxmox_firewall_on else R.string.proxmox_firewall_off))
                             }
                         }
                     )
@@ -116,7 +118,7 @@ fun ProxmoxFirewallScreen(
                     if (rules.isEmpty()) {
                         ProxmoxEmptyState(
                             icon = Icons.Default.Shield,
-                            title = "No firewall rules defined"
+                            title = stringResource(R.string.proxmox_no_rules)
                         )
                     } else {
                         LazyColumn(
@@ -165,14 +167,14 @@ private fun FirewallToggleCard(
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = "Enable Firewall",
+                    text = stringResource(R.string.proxmox_enable_firewall),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium
                 )
                 Text(
                     text = when (optionsState) {
-                        is UiState.Success -> if (optionsState.data.isEnabled) "Firewall is active" else "Firewall is disabled"
-                        else -> "Loading..."
+                        is UiState.Success -> if (optionsState.data.isEnabled) stringResource(R.string.proxmox_firewall_active) else stringResource(R.string.proxmox_firewall_disabled)
+                        else -> stringResource(R.string.proxmox_loading_dots)
                     },
                     fontSize = 12.sp,
                     color = Color.Gray
@@ -230,7 +232,12 @@ private fun FirewallRuleCard(
                                 .background(actionColor)
                         )
                         Text(
-                            text = rule.action?.uppercase() ?: "N/A",
+                            text = when (val value = rule.action?.uppercase()) {
+                            "ACCEPT" -> stringResource(R.string.proxmox_accept)
+                            "DROP" -> stringResource(R.string.proxmox_drop)
+                            "REJECT" -> stringResource(R.string.proxmox_reject)
+                            else -> value ?: stringResource(R.string.proxmox_na_label)
+                        },
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = actionColor,
@@ -255,7 +262,11 @@ private fun FirewallRuleCard(
                 )
                 Spacer(Modifier.width(4.dp))
                 Text(
-                    text = (rule.type?.uppercase() ?: "N/A"),
+                    text = when (val value = rule.type?.uppercase()) {
+                            "IN" -> stringResource(R.string.proxmox_in)
+                            "OUT" -> stringResource(R.string.proxmox_out)
+                            else -> value ?: stringResource(R.string.proxmox_na_label)
+                        },
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
                     color = Color.Gray,
@@ -274,20 +285,20 @@ private fun FirewallRuleCard(
             // Source / Dest / Protocol / Port
             Column(Modifier.padding(top = 10.dp)) {
                 if (!rule.source.isNullOrBlank()) {
-                    DetailRow(icon = Icons.Default.LocationOn, label = "Source", value = rule.source)
+                    DetailRow(icon = Icons.Default.LocationOn, label = stringResource(R.string.proxmox_source), value = rule.source)
                 }
                 if (!rule.dest.isNullOrBlank()) {
-                    DetailRow(icon = Icons.Default.LocationOn, label = "Dest", value = rule.dest)
+                    DetailRow(icon = Icons.Default.LocationOn, label = stringResource(R.string.proxmox_dest), value = rule.dest)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (!rule.proto.isNullOrBlank()) {
                         SmallChip(text = rule.proto.uppercase())
                     }
                     if (!rule.dport.isNullOrBlank()) {
-                        SmallChip(text = "Port: ${rule.dport}")
+                        SmallChip(text = stringResource(R.string.proxmox_port, rule.dport.toString()))
                     }
                     if (!rule.iface.isNullOrBlank()) {
-                        SmallChip(text = "IF: ${rule.iface}")
+                        SmallChip(text = stringResource(R.string.proxmox_interface, rule.iface.toString()))
                     }
                 }
 
