@@ -3,6 +3,37 @@ import Foundation
 // MARK: - Translations struct (maps 1:1 to constants/translations.ts)
 
 struct Translations {
+    // Bazarr
+    let bazEpisodes: String
+    let bazMovies: String
+    let bazTasks: String
+    let bazHistory: String
+    let bazBlacklist: String
+    let bazFilm: String
+    let bazTv: String
+    let bazInvalid: String
+    let bazConfirm: String
+    let bazRemove: String
+    let bazBack: String
+    let bazDone: String
+    let bazEmpty: String
+    let bazRunning: String
+    let bazIdle: String
+    let bazNext: String
+    let bazRun: String
+    let bazFirst: String
+    let bazMore: String
+    let bazForced: String
+    let bazHI: String
+    let bazAuto: String
+    let bazManual: String
+    let bazMovieActions: String
+    let bazSeriesActions: String
+    let bazScan: String
+    let bazMissing: String
+    let bazSync: String
+    let bazDownload: String
+
     // Common
     let loading: String
     let error: String

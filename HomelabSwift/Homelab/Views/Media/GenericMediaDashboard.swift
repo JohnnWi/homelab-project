@@ -76,6 +76,10 @@ struct GenericMediaDashboard: View {
                     snapshotCard(snapshot)
                 }
 
+                if serviceType == .bazarr {
+                    BazarrPanel(instanceId: instanceId).id(instanceId)
+                }
+
                 if let instance {
                     detailsCard(instance)
                 } else {
@@ -1836,5 +1840,293 @@ private final class ServiceArtworkLoader: ObservableObject {
         } catch {
             image = nil
         }
+    }
+}
+
+private struct BazarrRow {
+    let values: [String: Any]
+
+    func field(_ key: String) -> String {
+        if let number = values[key] as? NSNumber { return number.stringValue }
+        return (values[key] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    func flag(_ key: String) -> Bool {
+        ["true", "1"].contains(field(key).lowercased())
+    }
+
+    func label(_ parts: [String]) -> String {
+        parts.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    var title: String {
+        var seen = Set<String>()
+        return label(["seriesTitle", "episode_number", "episodeTitle", "title"].map(field).filter { seen.insert($0).inserted })
+    }
+
+    var language: String {
+        guard let object = values["language"] as? [String: Any] else { return field("language") }
+        let row = BazarrRow(values: object)
+        return row.field("name").isEmpty ? row.field("code2") : row.field("name")
+    }
+
+    var blacklistLabel: String { label([title, field("provider"), language, field("subs_id")]) }
+}
+
+private struct BazarrTarget {
+    let title: String
+    let ids: [String: String]
+    let kind: String
+    let query: String
+
+    init?(_ row: BazarrRow, movie: Bool) {
+        guard let id = Int(row.field(movie ? "radarrId" : "sonarrEpisodeId")), id > 0 else { return nil }
+        title = row.title.isEmpty ? "#\(id)" : row.title
+        kind = movie ? "movies" : "episodes"
+        let key = movie ? "radarrid" : "episodeid"
+        query = "\(key)=\(id)"
+        var fields = [key: String(id)]
+        if !movie {
+            guard let series = Int(row.field("sonarrSeriesId")), series > 0 else { return nil }
+            fields["seriesid"] = String(series)
+        }
+        ids = fields
+    }
+}
+
+private struct BazarrPanel: View {
+    enum Tab: String, CaseIterable {
+        case episodes, movies, tasks, history, blacklist
+    }
+
+    let instanceId: UUID
+    @Environment(ServicesStore.self) private var store
+    @Environment(Localizer.self) private var localizer
+    private var t: Translations { localizer.t.snapshot }
+    @State private var tab = Tab.episodes
+    @State private var movies = false
+    @State private var target: BazarrTarget?
+    @State private var offset = 0
+    @State private var revision = 0
+    @State private var rows: [BazarrRow] = []
+    @State private var total = 0
+    @State private var loading = true
+    @State private var busy = false
+    @State private var failure: String?
+    @State private var done = false
+    @State private var pending: BazarrRow?
+
+    private var kind: String { movies ? "movies" : "episodes" }
+    private var route: String {
+        if let target { return "providers/\(target.kind)?\(target.query)" }
+        let path: String
+        switch tab {
+        case .episodes, .movies: path = "\(tab.rawValue)/wanted"
+        case .tasks: path = "system/tasks"
+        case .history, .blacklist: path = "\(kind)/\(tab.rawValue)"
+        }
+        return path + (offset > 0 ? "?start=\(offset)&length=50" : "")
+    }
+
+    private func reload(accepted: Bool = false) {
+        loading = true
+        done = accepted
+        failure = nil
+        rows = []
+        total = 0
+        revision += 1
+    }
+
+    private func load() async {
+        do {
+            guard let client = await store.genericMediaClient(instanceId: instanceId) else { throw APIError.notConfigured }
+            let data = try await client.bazarrRequest(route)
+            try Task.checkCancellation()
+            guard let envelope = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let objects = envelope["data"] as? [[String: Any]] else {
+                failure = t.bazInvalid
+                loading = false
+                return
+            }
+            rows = objects.map { BazarrRow(values: $0) }
+            total = Int(BazarrRow(values: envelope).field("total")) ?? rows.count
+        } catch {
+            if Task.isCancelled { return }
+            failure = error.localizedDescription
+        }
+        loading = false
+    }
+
+    private func submit(_ path: String, _ method: String, _ fields: [String: String]) {
+        guard !busy, !loading else { return }
+        busy = true
+        failure = nil
+        done = false
+        Task {
+            defer { busy = false }
+            do {
+                guard let client = await store.genericMediaClient(instanceId: instanceId) else { throw APIError.notConfigured }
+                _ = try await client.bazarrRequest(path, method: method, fields: fields)
+                target = nil
+                if method == "DELETE", rows.count == 1 { offset = 0 }
+                reload(accepted: true)
+            } catch {
+                failure = error.localizedDescription
+            }
+        }
+    }
+
+    private func title(_ item: Tab) -> String {
+        switch item {
+        case .episodes: return t.bazEpisodes
+        case .movies: return t.bazMovies
+        case .tasks: return t.bazTasks
+        case .history: return t.bazHistory
+        case .blacklist: return t.bazBlacklist
+        }
+    }
+
+    var body: some View {
+        LazyVStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Menu(title(tab)) {
+                    ForEach(Tab.allCases, id: \.self) { item in
+                        Button(title(item)) {
+                            tab = item
+                            movies = false
+                            target = nil
+                            offset = 0
+                            reload()
+                        }
+                    }
+                }
+                Spacer()
+                Button(failure == nil ? t.refresh : t.retry) { reload() }
+            }
+            if tab == .history || tab == .blacklist {
+                Picker(title(tab), selection: $movies) {
+                    Text(t.bazTv).tag(false)
+                    Text(t.bazFilm).tag(true)
+                }.pickerStyle(.segmented).onChange(of: movies) {
+                    offset = 0
+                    reload()
+                }
+            }
+            if let target {
+                Button(t.bazBack) { self.target = nil; reload() }
+                Text(target.title).font(.headline)
+            }
+            if busy || loading { ProgressView() }
+            if let failure { Text(failure).foregroundStyle(.red) }
+            if done { Text(t.bazDone).foregroundStyle(.secondary) }
+            if rows.isEmpty && !loading && failure == nil { Text(t.bazEmpty) }
+            ForEach(rows.indices, id: \.self) { index in
+                VStack(alignment: .leading, spacing: 8) {
+                    content(rows[index])
+                }.frame(maxWidth: .infinity, alignment: .leading).padding(14).glassCard()
+            }
+            if target == nil {
+                HStack {
+                    if offset > 0 { Button(t.bazFirst) { offset = 0; reload() } }
+                    let end = offset + rows.count
+                    if end < total && !rows.isEmpty {
+                        Button(String(format: t.bazMore, end, total)) { offset = end; reload() }
+                    }
+                }
+            }
+        }
+        .disabled(busy || loading)
+        .task(id: revision) { await load() }
+        .alert(t.bazConfirm, isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }),
+               presenting: pending) { row in
+            Button(t.bazRemove, role: .destructive) {
+                submit("\(kind)/blacklist", "DELETE", ["provider": row.field("provider"), "subs_id": row.field("subs_id")])
+            }
+            Button(t.cancel, role: .cancel) {}
+        } message: { row in Text(row.blacklistLabel) }
+    }
+
+    @ViewBuilder private func content(_ row: BazarrRow) -> some View {
+        let provider = row.field("provider")
+        if let target {
+            let subtitle = row.field("subtitle")
+            Text(row.label([provider, row.language, row.field("score")])).font(.headline)
+            Text(row.field("release_info"))
+            if provider.isEmpty || subtitle.isEmpty { Text(t.bazInvalid) }
+            else {
+                Button(t.bazDownload) {
+                    var fields = target.ids
+                    fields["provider"] = provider
+                    fields["subtitle"] = subtitle
+                    fields["original_format"] = "false"
+                    fields["hi"] = String(row.flag("hearing_impaired"))
+                    fields["forced"] = String(row.flag("forced"))
+                    submit("providers/\(target.kind)", "POST", fields)
+                }.buttonStyle(.borderedProminent)
+            }
+        } else {
+            switch tab {
+            case .tasks:
+                let id = row.field("job_id")
+                Text(row.field("name").isEmpty ? id : row.field("name")).font(.headline)
+                Text(row.flag("job_running") ? t.bazRunning : t.bazIdle)
+                let next = row.field("next_run_time")
+                Text(String(format: t.bazNext, next.isEmpty ? "—" : next))
+                if id.isEmpty { Text(t.bazInvalid) }
+                else { Button(t.bazRun) { submit("system/tasks", "POST", ["taskid": id]) } }
+            case .blacklist:
+                Text(row.blacklistLabel)
+                if provider.isEmpty || row.field("subs_id").isEmpty { Text(t.bazInvalid) }
+                else { Button(t.bazRemove, role: .destructive) { pending = row } }
+            case .history:
+                Text(row.title).font(.headline)
+                let details = row.label([row.field("description"), provider, row.language, row.field("timestamp")])
+                Text(details.isEmpty ? t.bazInvalid : details)
+            case .episodes, .movies:
+                if let item = BazarrTarget(row, movie: tab == .movies) {
+                    wanted(row, item)
+                } else {
+                    Text(row.title)
+                    Text(t.bazInvalid)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func wanted(_ row: BazarrRow, _ item: BazarrTarget) -> some View {
+        Text(item.title).font(.headline)
+        let missing = row.values["missing_subtitles"] as? [Any] ?? []
+        if missing.isEmpty { Text(t.bazInvalid) }
+        ForEach(missing.indices, id: \.self) { index in
+            let language = BazarrRow(values: missing[index] as? [String: Any] ?? [:])
+            let code = language.field("code2")
+            if code.isEmpty { Text(t.bazInvalid) }
+            else {
+                let forced = language.flag("forced")
+                let hi = language.flag("hi")
+                let name = language.field("name")
+                let label = row.label([name.isEmpty ? code : name, forced ? t.bazForced : "", hi ? t.bazHI : ""])
+                Button(String(format: t.bazAuto, label)) {
+                    var fields = item.ids
+                    fields["language"] = code
+                    fields["forced"] = String(forced)
+                    fields["hi"] = String(hi)
+                    submit("\(item.kind)/subtitles", "PATCH", fields)
+                }.buttonStyle(.bordered)
+            }
+        }
+        Button(t.bazManual) { target = item; reload() }
+        Menu(tab == .movies ? t.bazMovieActions : t.bazSeriesActions) {
+            Button(t.bazScan) { perform("scan-disk", item) }
+            Button(t.bazMissing) { perform("search-missing", item) }
+            Button(t.bazSync) { perform("sync", item) }
+        }
+    }
+
+    private func perform(_ action: String, _ item: BazarrTarget) {
+        var fields = item.ids
+        fields["episodeid"] = nil
+        fields["action"] = action
+        submit(tab == .movies ? "movies" : "series", "PATCH", fields)
     }
 }

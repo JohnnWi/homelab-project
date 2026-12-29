@@ -1227,3 +1227,24 @@ private extension String {
         isEmpty ? nil : self
     }
 }
+
+extension GenericAPIClient {
+    func bazarrRequest(_ route: String, method: String = "GET", fields: [String: String] = [:]) async throws -> Data {
+        guard serviceType == .bazarr else { throw APIError.notConfigured }
+        var headers = authHeaders()
+        var body: Data?
+        if method != "GET" {
+            headers["Content-Type"] = "application/x-www-form-urlencoded"
+            let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~")
+            let form = try fields.map { key, value in
+                guard let encoded = value.addingPercentEncoding(withAllowedCharacters: allowed) else {
+                    throw URLError(.badURL)
+                }
+                return "\(key)=\(encoded)"
+            }.joined(separator: "&")
+            body = Data(form.utf8)
+        }
+        return try await engine.requestData(baseURL: baseURL, fallbackURL: fallbackURL,
+            path: "/api/\(route)", method: method, headers: headers, body: body)
+    }
+}
