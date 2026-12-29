@@ -96,18 +96,7 @@ struct CalagopusDashboard: View {
     }
 
     private func metricCard(title: String, value: String, icon: String, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Image(systemName: icon)
-                .foregroundStyle(tint)
-            Text(value)
-                .font(.title2.weight(.semibold).monospacedDigit())
-            Text(title)
-                .font(.caption)
-                .foregroundStyle(AppTheme.textMuted)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(AppTheme.padding)
-        .panelSurface()
+        MetricTile(label: title, value: value, icon: icon, tint: tint)
     }
 
     // MARK: - Server Card
@@ -206,18 +195,7 @@ struct CalagopusDashboard: View {
     }
 
     private func detailPill(title: String, value: String, icon: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Image(systemName: icon)
-                .foregroundStyle(accentColor)
-            Text(value)
-                .font(.subheadline.weight(.semibold))
-            Text(title)
-                .font(.caption)
-                .foregroundStyle(AppTheme.textMuted)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous))
+        MetricTile(label: title, value: value, icon: icon, tint: accentColor)
     }
 
     private func actionButton(

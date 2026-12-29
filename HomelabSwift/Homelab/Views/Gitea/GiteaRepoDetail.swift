@@ -2,7 +2,7 @@ import SwiftUI
 
 // Maps to app/gitea/[repoId].tsx — 4-tab repo detail (files, commits, issues, branches)
 
-private let giteaColor = Color(hex: "#609926")
+private let giteaColor = ServiceType.gitea.colors.primary
 
 struct GiteaRepoDetail: View {
     let instanceId: UUID
@@ -57,11 +57,11 @@ struct GiteaRepoDetail: View {
                     if let file = viewingFile {
                         fileViewer(file)
                     } else if isLoadingContent {
-                        ProgressView()
-                            .tint(giteaColor)
-                            .frame(maxWidth: .infinity, minHeight: 100)
+                        SkeletonPanel(rows: 6)
+                        Spacer(minLength: 0)
                     } else {
-                        Text(localizer.t.noData)
+                        StateMessage(icon: "doc.text", title: localizer.t.noData)
+                        Spacer(minLength: 0)
                     }
                 }
                 .padding(AppTheme.padding)
@@ -90,7 +90,7 @@ struct GiteaRepoDetail: View {
             }
         }
 
-        .background(AppTheme.background)
+        .servicePageBackground(giteaColor)
         .navigationTitle(isFile ? (initialPath.components(separatedBy: "/").last ?? initialPath) : (!initialPath.isEmpty ? initialPath : repoName))
         .navigationBarTitleDisplayMode(isFile || !initialPath.isEmpty ? .inline : .large)
         .task { await initializeView() }
@@ -109,18 +109,20 @@ struct GiteaRepoDetail: View {
 
     // MARK: - Repo Header
 
-    @ViewBuilder
     private func repoHeader(_ repo: GiteaRepo) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            // Title row
-            HStack(spacing: 8) {
-                Image(systemName: repo.isPrivate ? "lock" : "lock.open")
-                    .font(.subheadline)
-                    .foregroundStyle(repo.isPrivate ? AppTheme.warning : AppTheme.textMuted)
-                    .accessibilityHidden(true)
-                Text(repo.full_name)
-                    .font(.title3.weight(.semibold).monospacedDigit())
-                    .lineLimit(1)
+        HomelabPanel(spacing: AppTheme.innerPadding) {
+            HStack(spacing: AppTheme.innerPadding) {
+                IconTile(icon: repo.isPrivate ? "lock" : "folder", tint: giteaColor, size: 48)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(repo.full_name)
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(AppTheme.text)
+                        .lineLimit(2)
+                    Text(Formatters.formatBytes(Double(repo.size * 1024)))
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(AppTheme.textMuted)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             if let description = repo.description, !description.isEmpty {
@@ -130,122 +132,70 @@ struct GiteaRepoDetail: View {
                     .lineLimit(3)
             }
 
-            // Meta row
-            HStack(spacing: 14) {
-                HStack(spacing: 4) {
-                    Image(systemName: "star")
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.warning)
-                        .accessibilityHidden(true)
-                    Text("\(repo.stars_count)")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(AppTheme.textMuted)
-                }
-                HStack(spacing: 4) {
-                    Image(systemName: "arrow.triangle.branch")
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.info)
-                        .accessibilityHidden(true)
-                    Text("\(branches.count)")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(AppTheme.textMuted)
-                }
-                HStack(spacing: 4) {
-                    Image(systemName: "circle.dotted")
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.running)
-                        .accessibilityHidden(true)
-                    Text("\(repo.open_issues_count)")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(AppTheme.textMuted)
-                }
+            HStack(spacing: AppTheme.padding) {
+                figure("star", "\(repo.stars_count)", localizer.t.giteaStars)
+                figure("arrow.triangle.branch", "\(branches.count)", localizer.t.giteaBranches)
+                figure("circle.dotted", "\(repo.open_issues_count)", localizer.t.giteaIssues)
                 if let language = repo.language, !language.isEmpty {
-                    HStack(spacing: 4) {
-                        Circle()
-                            .fill(giteaColor)
-                            .frame(width: 8, height: 8)
-                        Text(language)
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(AppTheme.textMuted)
-                    }
+                    Tag(language)
                 }
             }
-            .padding(.top, 4)
 
-            HStack(spacing: 6) {
-                Text(localizer.t.giteaBranchLabel)
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textMuted)
-
-                Button {
-                    HapticManager.light()
-                    showBranchSheet = true
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "arrow.triangle.branch")
-                            .font(.caption2)
-                            .accessibilityHidden(true)
-                        Text(effectiveBranch)
-                            .font(.caption.weight(.semibold))
-                            .lineLimit(1)
-                        Image(systemName: "chevron.down")
-                            .font(.caption2)
-                            .accessibilityHidden(true)
-                    }
-                    .foregroundStyle(giteaColor)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(giteaColor.opacity(0.1), in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
+            Button {
+                HapticManager.light()
+                showBranchSheet = true
+            } label: {
+                HStack(spacing: AppTheme.tileSpacing) {
+                    Image(systemName: "arrow.triangle.branch")
+                        .foregroundStyle(giteaColor)
+                        .accessibilityHidden(true)
+                    Text(localizer.t.giteaBranchLabel).foregroundStyle(AppTheme.textMuted)
+                    Text(effectiveBranch)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(AppTheme.text)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textMuted)
+                        .accessibilityHidden(true)
                 }
-
-                Text("•")
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textMuted)
-                Text(Formatters.formatBytes(Double(repo.size * 1024)))
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textMuted)
+                .font(.subheadline)
+                .padding(.horizontal, AppTheme.innerPadding)
             }
-            .padding(.top, 4)
+            .buttonStyle(.tile)
         }
-        .padding(AppTheme.padding)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .panelSurface()
+    }
+
+    private func figure(_ icon: String, _ value: String, _ label: String) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: icon)
+                .font(.caption)
+                .foregroundStyle(AppTheme.textMuted)
+                .accessibilityLabel(label)
+            Text(value)
+                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .foregroundStyle(AppTheme.text)
+        }
     }
 
     // MARK: - Tab Bar
 
     private var tabBar: some View {
-        HStack(spacing: 2) {
-            ForEach(TabType.allCases, id: \.self) { tab in
-                Button {
-                    HapticManager.light()
-                    if tab == .files {
-                        viewingFile = nil
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: AppTheme.tileSpacing) {
+                ForEach(TabType.allCases, id: \.self) { tab in
+                    FilterChip(title: tabLabel(tab), icon: tabIcon(tab), selected: activeTab == tab, tint: giteaColor) {
+                        HapticManager.light()
+                        if tab == .files {
+                            viewingFile = nil
+                        }
+                        activeTab = tab
                     }
-                    activeTab = tab
-                } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: tabIcon(tab))
-                            .font(.caption)
-                            .accessibilityHidden(true)
-                        Text(tabLabel(tab))
-                            .font(.caption.weight(.semibold))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                    }
-                    .foregroundStyle(activeTab == tab ? giteaColor : AppTheme.textMuted)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
-                    .background(
-                        activeTab == tab ? giteaColor.opacity(0.1) : .clear,
-                        in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
-                    )
                 }
-                .buttonStyle(.plain)
             }
         }
-        .padding(4)
-        .panelSurface()
     }
 
     // MARK: - Tab Content
@@ -278,72 +228,44 @@ struct GiteaRepoDetail: View {
     @ViewBuilder
     private var fileBrowser: some View {
         if isLoadingContent && sortedFiles.isEmpty {
-            ProgressView()
-                .tint(giteaColor)
-                .frame(maxWidth: .infinity, minHeight: 100)
+            SkeletonPanel(rows: 6)
         } else if let filesError {
-            VStack(spacing: 10) {
-                Text(filesError)
-                    .font(.subheadline)
-                Button(localizer.t.retry) {
-                    Task { await fetchFiles() }
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 40)
+            RetryMessage(message: filesError) { await fetchFiles() }
         } else if sortedFiles.isEmpty {
-            VStack(spacing: 10) {
-                Image(systemName: "doc.text")
-                    .font(.title.monospacedDigit())
-                    .foregroundStyle(AppTheme.textMuted)
-                    .accessibilityHidden(true)
-                Text(localizer.t.giteaNoFiles)
-                    .font(.subheadline)
-                    .foregroundStyle(AppTheme.textMuted)
-            }
-            .frame(maxWidth: .infinity)
-                .padding(.vertical, 40)
+            emptyState(icon: "doc.text", text: localizer.t.giteaNoFiles)
         } else {
-            VStack(spacing: 0) {
-                ForEach(Array(sortedFiles.enumerated()), id: \.element.id) { index, file in
+            HomelabPanel {
+                PanelRows(sortedFiles) { file in
                     NavigationLink(value: GiteaRepoRoute(instanceId: instanceId, owner: owner, repoName: repoName, path: file.path, isFile: !file.isDirectory, branch: effectiveBranch)) {
-                        HStack(spacing: 12) {
+                        HStack(spacing: AppTheme.innerPadding) {
                             Image(systemName: file.isDirectory ? "folder.fill" : "doc")
-                                .font(.title3)
+                                .font(.body)
                                 .foregroundStyle(file.isDirectory ? giteaColor : AppTheme.textMuted)
+                                .frame(width: 24)
                                 .accessibilityHidden(true)
-
                             Text(file.name)
                                 .font(.subheadline.weight(.medium))
-                                .foregroundStyle(file.isDirectory ? giteaColor : .primary)
+                                .foregroundStyle(AppTheme.text)
                                 .lineLimit(1)
-
-                            Spacer()
-
-                            if file.isDirectory {
-                                Image(systemName: "chevron.right")
-                                    .font(.caption2)
-                                    .foregroundStyle(AppTheme.textMuted)
-                                    .accessibilityHidden(true)
-                            } else if file.size > 0 {
+                                .truncationMode(.middle)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            if !file.isDirectory && file.size > 0 {
                                 Text(Formatters.formatBytes(Double(file.size)))
-                                    .font(.caption2)
+                                    .font(.caption.monospacedDigit())
                                     .foregroundStyle(AppTheme.textMuted)
                             }
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(AppTheme.textMuted)
+                                .accessibilityHidden(true)
                         }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 13)
+                        .frame(minHeight: AppTheme.minTarget)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-
-                    if index < sortedFiles.count - 1 {
-                        Divider().padding(.leading, 48)
-                    }
                 }
             }
-            .panelSurface()
 
-            // README
             if initialPath.isEmpty, let readme, let content = readme.decodedContent {
                 readmeCard(content)
             }
@@ -362,86 +284,43 @@ struct GiteaRepoDetail: View {
 
     @ViewBuilder
     private func fileViewer(_ file: GiteaFileContent) -> some View {
-        // Toggle preview/code for markdown/images
         if file.isMarkdown || file.isImage {
-            HStack(spacing: 0) {
-                Button {
-                    HapticManager.light()
-                    viewMode = .preview
-                } label: {
-                    Text(localizer.t.giteaPreview)
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(viewMode == .preview ? giteaColor : AppTheme.textMuted)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
-                        .background(
-                            viewMode == .preview ? AppTheme.surface : .clear,
-                            in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous)
-                        )
-                }
-                .buttonStyle(.plain)
-
-                Button {
-                    HapticManager.light()
-                    viewMode = .code
-                } label: {
-                    Text(localizer.t.giteaCode)
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(viewMode == .code ? giteaColor : AppTheme.textMuted)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
-                        .background(
-                            viewMode == .code ? AppTheme.surface : .clear,
-                            in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous)
-                        )
-                }
-                .buttonStyle(.plain)
+            Picker(localizer.t.giteaPreview, selection: $viewMode) {
+                Text(localizer.t.giteaPreview).tag(ViewMode.preview)
+                Text(localizer.t.giteaCode).tag(ViewMode.code)
             }
-            .padding(4)
-            .background(AppTheme.surfaceHigh, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
+            .pickerStyle(.segmented)
+            .labelsHidden()
         }
 
         if isLoadingContent {
-            ProgressView()
-                .tint(giteaColor)
-                .frame(maxWidth: .infinity, minHeight: 100)
+            SkeletonPanel(rows: 6)
         } else {
             VStack(spacing: 0) {
-                // File header
-                HStack(spacing: 8) {
+                HStack(spacing: AppTheme.tileSpacing) {
                     Image(systemName: "chevron.left.forwardslash.chevron.right")
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundStyle(giteaColor)
                         .accessibilityHidden(true)
                     Text(file.name)
                         .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppTheme.text)
                         .lineLimit(1)
+                        .truncationMode(.middle)
                     Spacer()
                     if file.size > 0 {
                         Text(Formatters.formatBytes(Double(file.size)))
-                            .font(.caption2)
+                            .font(.caption.monospacedDigit())
                             .foregroundStyle(AppTheme.textMuted)
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
+                .padding(.horizontal, AppTheme.padding)
+                .padding(.vertical, AppTheme.innerPadding)
 
-                Divider()
+                Hairline()
 
-                // Content
                 if file.size > 5_000_000 {
-                    VStack(spacing: 12) {
-                        Image(systemName: "doc.text")
-                            .font(.system(size: 48))
-                            .foregroundStyle(AppTheme.textMuted)
-                            .accessibilityHidden(true)
-                        Text(String(format: localizer.t.giteaFileTooLarge, Formatters.formatBytes(Double(file.size))))
-                            .font(.subheadline)
-                            .foregroundStyle(AppTheme.textMuted)
-                            .multilineTextAlignment(.center)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(24)
+                    StateMessage(icon: "doc.text", title: String(format: localizer.t.giteaFileTooLarge, Formatters.formatBytes(Double(file.size))))
                 } else if file.isImage, let raw = file.content,
                           let data = Data(base64Encoded: raw.replacingOccurrences(of: "\n", with: "")),
                           let uiImage = UIImage(data: data) {
@@ -449,27 +328,19 @@ struct GiteaRepoDetail: View {
                         .resizable()
                         .scaledToFit()
                         .frame(maxWidth: .infinity)
-                        .padding(16)
+                        .padding(AppTheme.padding)
                 } else if let content = file.decodedContent {
                     if file.isMarkdown && viewMode == .preview {
                         ScrollView {
-                            markdownView(content)
-                                .padding(16)
+                            markdownView(content).frame(maxWidth: .infinity, alignment: .leading).padding(AppTheme.padding)
                         }
                     } else {
                         ScrollView([.horizontal, .vertical], showsIndicators: true) {
-                            syntaxHighlightedCode(content, ext: file.fileExtension)
-                                .textSelection(.enabled)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .padding(16)
+                            syntaxHighlightedCode(content, ext: file.fileExtension).textSelection(.enabled).fixedSize(horizontal: false, vertical: true).padding(AppTheme.padding)
                         }
                     }
                 } else {
-                    Text(localizer.t.noData)
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.textMuted)
-                        .frame(maxWidth: .infinity)
-                        .padding(24)
+                    StateMessage(icon: "doc.text", title: localizer.t.noData)
                 }
             }
             .panelSurface()
@@ -478,26 +349,10 @@ struct GiteaRepoDetail: View {
 
     // MARK: - README Card
 
-    @ViewBuilder
     private func readmeCard(_ content: String) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                Image(systemName: "book")
-                    .font(.subheadline)
-                    .foregroundStyle(AppTheme.textMuted)
-                    .accessibilityHidden(true)
-                Text(localizer.t.giteaReadme)
-                    .font(.subheadline.weight(.semibold))
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-
-            Divider()
-
+        HomelabPanel(title: localizer.t.giteaReadme, icon: "book", accent: giteaColor) {
             markdownView(content)
-                .padding(16)
         }
-        .panelSurface()
     }
 
     // MARK: - Commits Tab
@@ -505,59 +360,31 @@ struct GiteaRepoDetail: View {
     @ViewBuilder
     private var commitsTab: some View {
         if isLoadingContent && commits.isEmpty {
-            ProgressView().tint(giteaColor).frame(maxWidth: .infinity, minHeight: 100)
+            SkeletonPanel(rows: 6)
         } else if commits.isEmpty {
             emptyState(icon: "arrow.triangle.pull", text: localizer.t.giteaNoCommits)
         } else {
-            VStack(spacing: 0) {
-                ForEach(Array(commits.enumerated()), id: \.element.id) { index, commit in
-                    HStack(alignment: .top, spacing: 12) {
-                        // Dot + line
-                        VStack(spacing: 0) {
-                            Circle()
-                                .fill(giteaColor)
-                                .frame(width: 10, height: 10)
-                            if index < commits.count - 1 {
-                                Rectangle()
-                                    .fill(AppTheme.textMuted.opacity(0.3))
-                                    .frame(width: 2)
-                                    .frame(maxHeight: .infinity)
-                            }
-                        }
-                        .frame(width: 20)
-                        .padding(.top, 4)
-
-                        VStack(alignment: .leading, spacing: 4) {
+            HomelabPanel {
+                PanelRows(commits) { commit in
+                    HStack(alignment: .top, spacing: AppTheme.tileSpacing) {
+                        VStack(alignment: .leading, spacing: 2) {
                             Text(commit.commit.message.components(separatedBy: "\n").first ?? "")
-                                .font(.subheadline.weight(.medium))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(AppTheme.text)
                                 .lineLimit(2)
-
-                            HStack(spacing: 8) {
-                                Text(commit.commit.author.name)
-                                    .font(.caption.weight(.medium))
-                                    .foregroundStyle(AppTheme.textMuted)
-                                Text(formatCommitDate(commit.commit.author.date))
-                                    .font(.caption2)
-                                    .foregroundStyle(AppTheme.textMuted)
-                            }
-
-                            Text(Formatters.shortSHA(commit.sha))
-                                .font(.caption2.weight(.semibold))
-                                .foregroundStyle(giteaColor)
+                            Text("\(commit.commit.author.name) · \(formatCommitDate(commit.commit.author.date))")
+                                .font(.caption)
+                                .foregroundStyle(AppTheme.textMuted)
+                                .lineLimit(1)
                         }
-
-                        Spacer()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(Formatters.shortSHA(commit.sha))
+                            .font(.caption.monospaced())
+                            .foregroundStyle(AppTheme.textMuted)
                     }
-                    .padding(.vertical, 14)
-                    .padding(.horizontal, 16)
-
-                    if index < commits.count - 1 {
-                        Divider().padding(.leading, 48)
-                    }
+                    .padding(.vertical, 10)
                 }
             }
-            .padding(.leading, 8)
-            .panelSurface()
         }
     }
 
@@ -566,60 +393,56 @@ struct GiteaRepoDetail: View {
     @ViewBuilder
     private var issuesTab: some View {
         if isLoadingContent && issues.isEmpty {
-            ProgressView().tint(giteaColor).frame(maxWidth: .infinity, minHeight: 100)
+            SkeletonPanel(rows: 6)
         } else if issues.isEmpty {
             emptyState(icon: "circle.dotted", text: localizer.t.giteaNoIssues)
         } else {
-            VStack(spacing: 0) {
-                ForEach(Array(issues.enumerated()), id: \.element.id) { index, issue in
-                    HStack(alignment: .top, spacing: 12) {
-                        IconTile(icon: "circle.dotted", tint: issue.isOpen ? AppTheme.running : AppTheme.danger, size: 32)
-
+            HomelabPanel {
+                PanelRows(issues) { issue in
+                    HStack(alignment: .top, spacing: AppTheme.innerPadding) {
+                        Image(systemName: issue.isOpen ? "circle.dotted" : "checkmark.circle")
+                            .font(.body)
+                            .foregroundStyle(issue.isOpen ? giteaColor : AppTheme.textMuted)
+                            .frame(width: 24)
+                            .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 4) {
                             Text("#\(issue.number) \(issue.title)")
-                                .font(.subheadline.weight(.medium))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(AppTheme.text)
                                 .lineLimit(2)
-
-                            HStack(spacing: 8) {
-                                Text(issue.user.login)
-                                    .font(.caption)
-                                    .foregroundStyle(AppTheme.textMuted)
-                                Text(formatCommitDate(issue.created_at))
-                                    .font(.caption2)
-                                    .foregroundStyle(AppTheme.textMuted)
+                            HStack(spacing: AppTheme.tileSpacing) {
+                                Text("\(issue.user.login) · \(formatCommitDate(issue.created_at))")
+                                    .lineLimit(1)
                                 if issue.comments > 0 {
-                                    HStack(spacing: 2) {
-                                        Image(systemName: "bubble.right")
-                                            .font(.caption2)
-                                            .accessibilityHidden(true)
-                                        Text("\(issue.comments)")
-                                            .font(.caption2)
-                                    }
-                                    .foregroundStyle(AppTheme.textMuted)
+                                    Label("\(issue.comments)", systemImage: "bubble.right")
                                 }
                             }
-
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(AppTheme.textMuted)
                             if !issue.labels.isEmpty {
                                 HStack(spacing: 4) {
                                     ForEach(issue.labels.prefix(3)) { label in
-                                        Tag(label.name, color: Color(hex: "#\(label.color)"))
+                                        HStack(spacing: 4) {
+                                            Circle()
+                                                .fill(Color(hex: "#\(label.color)"))
+                                                .frame(width: 8, height: 8)
+                                            Text(label.name)
+                                                .font(.caption2.weight(.medium))
+                                                .foregroundStyle(AppTheme.text)
+                                                .lineLimit(1)
+                                        }
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 4)
+                                        .background(AppTheme.surfaceHigh, in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
                                     }
                                 }
-                                .padding(.top, 2)
                             }
                         }
-
-                        Spacer()
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 14)
-
-                    if index < issues.count - 1 {
-                        Divider().padding(.leading, 60)
-                    }
+                    .padding(.vertical, 10)
                 }
             }
-            .panelSurface()
         }
     }
 
@@ -628,50 +451,31 @@ struct GiteaRepoDetail: View {
     @ViewBuilder
     private var branchesTab: some View {
         if isLoadingContent && branches.isEmpty {
-            ProgressView().tint(giteaColor).frame(maxWidth: .infinity, minHeight: 100)
+            SkeletonPanel(rows: 6)
         } else if branches.isEmpty {
             emptyState(icon: "arrow.triangle.branch", text: localizer.t.giteaNoBranches)
         } else {
-            VStack(spacing: 0) {
-                ForEach(Array(branches.enumerated()), id: \.element.id) { index, branch in
-                    HStack(spacing: 12) {
-                        IconTile(icon: "arrow.triangle.branch", tint: giteaColor, size: 36)
-
-                        VStack(alignment: .leading, spacing: 3) {
-                            HStack(spacing: 6) {
-                                Text(branch.name)
-                                    .font(.subheadline.weight(.semibold))
-                                    .lineLimit(1)
-
-                                if branch.protected {
-                                    Image(systemName: "shield")
-                                        .font(.caption2)
-                                        .foregroundStyle(AppTheme.warning)
-                                        .accessibilityHidden(true)
-                                }
-
-                                if branch.name == repo?.default_branch {
-                                    Tag(localizer.t.giteaDefault, color: giteaColor)
-                                }
-                            }
-
-                            Text(branch.commit.message.components(separatedBy: "\n").first ?? "")
-                                .font(.caption)
+            HomelabPanel {
+                PanelRows(branches) { branch in
+                    PanelRow(title: branch.name, detail: branch.commit.message.components(separatedBy: "\n").first, detailLines: 1) {
+                        Image(systemName: "arrow.triangle.branch")
+                            .font(.body)
+                            .foregroundStyle(giteaColor)
+                            .frame(width: 24)
+                            .accessibilityHidden(true)
+                    } trailing: {
+                        if branch.protected {
+                            Image(systemName: "shield")
+                                .font(.subheadline)
                                 .foregroundStyle(AppTheme.textMuted)
-                                .lineLimit(1)
+                                .accessibilityHidden(true)
                         }
-
-                        Spacer()
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 14)
-
-                    if index < branches.count - 1 {
-                        Divider().padding(.leading, 64)
+                        if branch.name == repo?.default_branch {
+                            Tag(localizer.t.giteaDefault, color: giteaColor)
+                        }
                     }
                 }
             }
-            .panelSurface()
         }
     }
 
@@ -679,30 +483,36 @@ struct GiteaRepoDetail: View {
 
     private var branchSelectorSheet: some View {
         NavigationStack {
-            List(branches) { branch in
-                Button {
-                    HapticManager.light()
-                    selectedBranch = branch.name
-                    showBranchSheet = false
-                    viewingFile = nil
-                    Task { await initializeView() }
-                } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "arrow.triangle.branch")
-                            .foregroundStyle(effectiveBranch == branch.name ? giteaColor : AppTheme.textMuted)
-                            .accessibilityHidden(true)
-                        Text(branch.name)
-                            .foregroundStyle(effectiveBranch == branch.name ? giteaColor : .primary)
-                            .fontWeight(effectiveBranch == branch.name ? .semibold : .regular)
-
-                        Spacer()
-
-                        if branch.name == repo?.default_branch {
-                            Tag(localizer.t.giteaDefault, color: giteaColor)
+            HomelabList {
+                ForEach(branches) { branch in
+                    let isSelected = effectiveBranch == branch.name
+                    Button {
+                        HapticManager.light()
+                        selectedBranch = branch.name
+                        showBranchSheet = false
+                        viewingFile = nil
+                        Task { await initializeView() }
+                    } label: {
+                        HStack(spacing: AppTheme.innerPadding) {
+                            Text(branch.name)
+                                .font(.body.weight(isSelected ? .semibold : .regular))
+                                .foregroundStyle(AppTheme.text)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            if branch.name == repo?.default_branch {
+                                Tag(localizer.t.giteaDefault, color: giteaColor)
+                            }
+                            if isSelected {
+                                Image(systemName: "checkmark")
+                                    .font(.body.weight(.semibold))
+                                    .foregroundStyle(giteaColor)
+                                    .accessibilityHidden(true)
+                            }
                         }
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
-                .listRowBackground(effectiveBranch == branch.name ? giteaColor.opacity(0.1) : .clear)
             }
             .navigationTitle(localizer.t.giteaBranches)
             .navigationBarTitleDisplayMode(.inline)
@@ -718,16 +528,7 @@ struct GiteaRepoDetail: View {
     // MARK: - Empty State
 
     private func emptyState(icon: String, text: String) -> some View {
-        VStack(spacing: 10) {
-            Image(systemName: icon)
-                .font(.title.monospacedDigit())
-                .foregroundStyle(AppTheme.textMuted)
-            Text(text)
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.textMuted)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 40)
+        StateMessage(icon: icon, title: text)
     }
 
     // MARK: - Helpers
@@ -751,10 +552,10 @@ struct GiteaRepoDetail: View {
     }
 
     // MARK: - Data Fetching
-    
+
     private func initializeView() async {
         if let ib = initialBranch { selectedBranch = ib }
-        
+
         if initialPath.isEmpty && !isFile {
             await fetchRepo()
         } else if isFile {
@@ -763,7 +564,7 @@ struct GiteaRepoDetail: View {
             await fetchFiles()
         }
     }
-    
+
     private func fetchFileByPath() async {
         isLoadingContent = true
         defer { isLoadingContent = false }

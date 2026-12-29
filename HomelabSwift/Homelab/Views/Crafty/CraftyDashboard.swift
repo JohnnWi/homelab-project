@@ -120,18 +120,7 @@ struct CraftyDashboard: View {
     }
 
     private func metricCard(title: String, value: String, icon: String, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Image(systemName: icon)
-                .foregroundStyle(tint)
-            Text(value)
-                .font(.title2.weight(.semibold).monospacedDigit())
-            Text(title)
-                .font(.caption)
-                .foregroundStyle(AppTheme.textMuted)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(AppTheme.padding)
-        .panelSurface()
+        MetricTile(label: title, value: value, icon: icon, tint: tint)
     }
 
     private func serverCard(_ row: CraftyServerRow) -> some View {
@@ -205,18 +194,7 @@ struct CraftyDashboard: View {
     }
 
     private func detailPill(title: String, value: String, icon: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Image(systemName: icon)
-                .foregroundStyle(craftyColor)
-            Text(value)
-                .font(.subheadline.weight(.semibold))
-            Text(title)
-                .font(.caption)
-                .foregroundStyle(AppTheme.textMuted)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous))
+        MetricTile(label: title, value: value, icon: icon, tint: craftyColor)
     }
 
     private func actionButton(
@@ -385,12 +363,7 @@ private struct CraftyLogsSheet: View {
             Group {
                 switch state {
                 case .idle, .loading:
-                    VStack(spacing: 16) {
-                        ProgressView()
-                        Text(localizer.t.loading)
-                            .foregroundStyle(AppTheme.textMuted)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    SkeletonPanel()
                 case .error(let apiError):
                     ServiceErrorView(error: apiError, retryAction: loadLogs)
                 case .offline:

@@ -325,7 +325,7 @@ struct WakapiDashboard: View {
                     .foregroundStyle(wakapiColor.opacity(0.2))
             }
 
-            Divider()
+            Hairline()
 
             HStack(spacing: 10) {
                 summaryPill(
@@ -474,37 +474,11 @@ struct WakapiDashboard: View {
     }
 
     private func summaryPill(title: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(title)
-                .sectionLabel()
-            Text(value)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.text)
-                .lineLimit(1)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
+        MetricTile(label: title, value: value)
     }
 
     private func activityMetricCard(title: String, value: String, caption: String? = nil) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .sectionLabel()
-            Text(value)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(AppTheme.text)
-            if let caption {
-                Text(caption)
-                    .font(.caption2)
-                    .foregroundStyle(AppTheme.textMuted)
-                    .lineLimit(1)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
+        MetricTile(label: title, value: value, detail: caption)
     }
 
     private func statListCard(
@@ -515,27 +489,15 @@ struct WakapiDashboard: View {
     ) -> some View {
         let sectionTotalSeconds = items.reduce(0) { $0 + $1.effectiveTotalSeconds }
 
-        return VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 8) {
-                Image(systemName: icon)
-                    .foregroundColor(wakapiColor)
-                Text(title)
-                    .font(.headline)
-                Spacer()
-            }
-
-            VStack(spacing: 12) {
-                ForEach(items.prefix(5)) { item in
-                    statRow(
-                        item: item,
-                        filterDimension: filterDimension,
-                        sectionTotalSeconds: sectionTotalSeconds
-                    )
-                }
+        return HomelabPanel(title: title, icon: icon, accent: wakapiColor) {
+            ForEach(items.prefix(5)) { item in
+                statRow(
+                    item: item,
+                    filterDimension: filterDimension,
+                    sectionTotalSeconds: sectionTotalSeconds
+                )
             }
         }
-        .padding(AppTheme.padding)
-        .panelSurface()
     }
 
     @ViewBuilder
@@ -563,30 +525,13 @@ struct WakapiDashboard: View {
     }
 
     private func statRowContent(item: StatItem, sectionTotalSeconds: Double) -> some View {
-        let percent = item.resolvedPercent(sectionTotalSeconds: sectionTotalSeconds)
-
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(item.displayName ?? localizer.t.unknown)
-                    .font(.subheadline)
-                    .lineLimit(1)
-                Spacer()
-                Text(item.displayText ?? formatTime(hours: item.effectiveHours, minutes: item.effectiveMinutes))
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(AppTheme.textMuted)
-            }
-
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule()
-                        .fill(AppTheme.surface)
-                    Capsule()
-                        .fill(wakapiColor.opacity(0.8))
-                        .frame(width: geo.size.width * CGFloat(percent / 100))
-                }
-            }
-            .frame(height: 6)
-        }
+        ShareRow(
+            label: item.displayName ?? localizer.t.unknown,
+            value: item.displayText ?? formatTime(hours: item.effectiveHours, minutes: item.effectiveMinutes),
+            percent: item.resolvedPercent(sectionTotalSeconds: sectionTotalSeconds),
+            tint: wakapiColor
+        )
+        .contentShape(Rectangle())
     }
 
     private func formatTime(hours: Int?, minutes: Int?) -> String {
