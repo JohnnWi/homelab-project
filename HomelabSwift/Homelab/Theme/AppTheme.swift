@@ -232,6 +232,14 @@ extension Color {
         })
     }
 
+    static var paperlessAccessibleAccent: Color {
+        Color(UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(red: 0.482, green: 0.769, blue: 0.498, alpha: 1.0)
+                : UIColor(red: 0.090, green: 0.329, blue: 0.122, alpha: 1.0)
+        })
+    }
+
     init(hex: String) {
         let hex = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
         var int: UInt64 = 0

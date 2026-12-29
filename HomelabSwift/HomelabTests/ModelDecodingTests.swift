@@ -1064,6 +1064,73 @@ final class ModelDecodingTests: XCTestCase {
         XCTAssertThrowsError(try ImmichAPIClient.endpoint(base: "ftp://photos.invalid", path: "albums"))
     }
 
+    private func decodePaperless<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
+        try JSONDecoder().decode(type, from: Data(json.utf8))
+    }
+
+    func testPaperlessStatisticsAcceptBothFileTypeCountersAndSkipMalformedRows() throws {
+        let stats = try decodePaperless(PaperlessStatistics.self, """
+        {"documents_total":12,"documents_inbox":3,"inbox_tag":1,"character_count":5000000000,
+         "document_file_type_counts":[null,{"mime_type":"no/count"},
+         {"mime_type":"image/png","document_count":2},
+         {"mime_type":"application/pdf","mime_type_count":10}]}
+        """)
+        XCTAssertEqual(stats.total, 12)
+        XCTAssertEqual(stats.inbox, 3)
+        XCTAssertEqual(stats.characters, 5_000_000_000)
+        XCTAssertEqual(stats.fileTypes.map(\.mimeType), ["application/pdf", "image/png"])
+        XCTAssertEqual(stats.fileTypes.map(\.count), [10, 2])
+    }
+
+    func testPaperlessStatisticsAllowMissingInboxTagAndRejectOtherServers() throws {
+        let stats = try decodePaperless(
+            PaperlessStatistics.self,
+            #"{"documents_total":0,"documents_inbox":null,"inbox_tag":null}"#
+        )
+        XCTAssertNil(stats.inbox)
+        XCTAssertNil(stats.characters)
+        XCTAssertTrue(stats.fileTypes.isEmpty)
+        XCTAssertThrowsError(try decodePaperless(PaperlessStatistics.self, #"{"status":"ok"}"#))
+    }
+
+    func testPaperlessDocumentsAcceptDatesDateTimesAndOptionalRelations() throws {
+        let documents = try decodePaperless(PaperlessDocuments.self, """
+        {"count":3,"next":null,"previous":null,"results":[{"title":"No id"},
+         {"id":2,"title":"Invoice","created":"2024-05-02","correspondent":7,"document_type":4,"tags":[1,3]},
+         {"id":1,"title":"","created":"2024-05-01T00:00:00+02:00","correspondent":null,"document_type":null,"tags":[]}]}
+        """).documents
+        XCTAssertEqual(documents.map(\.id), [2, 1])
+        XCTAssertEqual(documents.map(\.title), ["Invoice", "—"])
+        // 2024-05-02 and 2024-05-01 at midnight UTC.
+        XCTAssertEqual(documents.map { $0.created?.timeIntervalSince1970 }, [1_714_608_000, 1_714_521_600])
+        XCTAssertEqual(documents.map(\.correspondentId), [7, nil])
+        XCTAssertEqual(documents.map(\.documentTypeId), [4, nil])
+        XCTAssertEqual(documents.map(\.tagIds), [[1, 3], []])
+    }
+
+    func testPaperlessNamesExposeTotalCountAndFurtherPages() throws {
+        let first = try decodePaperless(PaperlessNamesPage.self, """
+        {"count":2,"next":"https://paperless.invalid/api/tags/?page=2","results":[{"id":1,"name":"Inbox"}]}
+        """)
+        XCTAssertEqual(first.count, 2)
+        XCTAssertTrue(first.hasNext)
+        XCTAssertEqual(first.names, [1: "Inbox"])
+        let empty = try decodePaperless(PaperlessNamesPage.self, #"{"count":0,"next":null,"results":[]}"#)
+        XCTAssertFalse(empty.hasNext)
+    }
+
+    func testPaperlessEndpointKeepsPrefixAndTrailingSlash() throws {
+        XCTAssertEqual(
+            try PaperlessAPIClient.endpoint(
+                base: "https://docs.invalid/prefix/?x=1#y",
+                path: "tags/",
+                query: [URLQueryItem(name: "page", value: "1")]
+            ).absoluteString,
+            "https://docs.invalid/prefix/api/tags/?page=1"
+        )
+        XCTAssertThrowsError(try PaperlessAPIClient.endpoint(base: "ftp://docs.invalid", path: "statistics/"))
+    }
+
     func testWakapiSummaryDecodingSupportsNativeSummaryPayload() throws {
         let json = """
         {

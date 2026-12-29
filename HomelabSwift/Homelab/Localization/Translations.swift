@@ -1338,6 +1338,28 @@ struct Translations {
     let immichShared: String
     let immichForbidden: String
     let immichFailed: String
+    let servicePaperlessDesc: String
+    let loginHintPaperless: String
+    let paperlessToken: String
+    let paperlessTokenRequired: String
+    let paperlessInstance: String
+    let paperlessDocuments: String
+    let paperlessStatistics: String
+    let paperlessTotalCount: String
+    let paperlessInboxCount: String
+    let paperlessCharactersCount: String
+    let paperlessFileTypes: String
+    let paperlessOrganization: String
+    let paperlessTags: String
+    let paperlessCorrespondents: String
+    let paperlessDocumentTypes: String
+    let paperlessRecent: String
+    let paperlessNoDocuments: String
+    let paperlessCorrespondent: String
+    let paperlessDocumentType: String
+    let paperlessDocumentTags: String
+    let paperlessForbidden: String
+    let paperlessFailed: String
     let serviceTruenasDesc: String
     let loginHintTruenas: String
     let truenasDashboard: String

@@ -333,6 +333,7 @@ struct HomeView: View {
         case .truenas:           TrueNASDashboard(instanceId: route.instanceId)
         case .homeAssistant:     HomeAssistantDashboard(instanceId: route.instanceId)
         case .immich:            ImmichDashboard(instanceId: route.instanceId)
+        case .paperless:         PaperlessDashboard(instanceId: route.instanceId)
         case .pterodactyl:       PterodactylDashboard(instanceId: route.instanceId)
         case .calagopus:         CalagopusDashboard(instanceId: route.instanceId)
         case .jellyseerr, .prowlarr, .bazarr, .gluetun, .flaresolverr:
@@ -567,6 +568,14 @@ struct HomeView: View {
                     label: String(format: localizer.t.immichPhotosCount, photos) + " · " +
                         String(format: localizer.t.immichVideosCount, videos)
                 )
+            case .paperless:
+                guard let client = await servicesStore.paperlessClient(instanceId: instanceId) else { return nil }
+                let statistics = try await client.getStatistics()
+                var label = localizer.t.paperlessDocuments
+                if let inbox = statistics.inbox, inbox > 0 {
+                    label += " · " + String(format: localizer.t.paperlessInboxCount, Formatters.formatNumber(inbox))
+                }
+                return ServiceSummaryInfo(value: Formatters.formatNumber(statistics.total), label: label)
             case .pterodactyl:
                 guard let client = await servicesStore.pterodactylClient(instanceId: instanceId) else { return nil }
                 let servers = try await client.getServers()

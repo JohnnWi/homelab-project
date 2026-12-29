@@ -71,8 +71,17 @@ struct ServiceLoginView: View {
             || serviceType == .truenas
             || serviceType == .homeAssistant
             || serviceType == .immich
+            || serviceType == .paperless
             || serviceType == .pterodactyl
             || serviceType == .calagopus
+    }
+
+    private var apiKeyPlaceholder: String {
+        switch serviceType {
+        case .homeAssistant: return localizer.t.haToken
+        case .paperless:     return localizer.t.paperlessToken
+        default:             return localizer.t.loginApiKey
+        }
     }
 
     private var usesKomodoAuth: Bool {
@@ -338,7 +347,7 @@ struct ServiceLoginView: View {
             } else if usesApiKeyAuth {
                 InputField(
                     icon: "key.fill",
-                    placeholder: serviceType == .homeAssistant ? localizer.t.haToken : localizer.t.loginApiKey,
+                    placeholder: apiKeyPlaceholder,
                     text: $apiKey,
                     isSecure: !showPassword,
                     showToggle: true,
@@ -495,6 +504,7 @@ struct ServiceLoginView: View {
         case .truenas:           return localizer.t.loginHintTruenas
         case .homeAssistant:     return localizer.t.loginHintHomeAssistant
         case .immich:            return localizer.t.loginHintImmich
+        case .paperless:         return localizer.t.loginHintPaperless
         case .pterodactyl:       return localizer.t.loginHintPterodactyl
         case .calagopus:         return localizer.t.loginHintCalagopus
         case .qbittorrent, .radarr, .sonarr, .lidarr, .jellyseerr, .prowlarr, .bazarr:
@@ -785,6 +795,26 @@ struct ServiceLoginView: View {
                 token: "",
                 username: existingInstance?.username,
                 apiKey: key,
+                fallbackUrl: fallbackUrl,
+                allowSelfSigned: allowSelfSigned
+            )
+
+        case .paperless:
+            let token = normalizedOptional(apiKey) ?? existingInstance?.apiKey
+            guard let token, !token.isEmpty else {
+                throw APIError.custom(localizer.t.paperlessTokenRequired)
+            }
+            let client = PaperlessAPIClient(instanceId: existingInstanceId ?? UUID())
+            await client.configure(url: url, token: token, fallbackUrl: fallbackUrl, allowSelfSigned: allowSelfSigned)
+            try await client.authenticate()
+            return ServiceInstance(
+                id: existingInstanceId ?? UUID(),
+                type: .paperless,
+                label: label,
+                url: url,
+                token: "",
+                username: existingInstance?.username,
+                apiKey: token,
                 fallbackUrl: fallbackUrl,
                 allowSelfSigned: allowSelfSigned
             )

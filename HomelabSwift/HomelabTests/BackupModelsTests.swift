@@ -109,4 +109,37 @@ final class BackupModelsTests: XCTestCase {
         XCTAssertEqual(instance.fallbackUrl, "https://fallback.invalid/prefix")
         XCTAssertEqual(instance.allowSelfSigned, true)
     }
+
+    func testPaperlessBackupRoundTrip() throws {
+        XCTAssertEqual(BackupServiceTypeMapper.backupKey(for: .paperless), "paperless-ngx")
+        XCTAssertEqual(BackupServiceTypeMapper.serviceType(from: "paperless-ngx"), .paperless)
+        // Android writes "paperless".
+        for key in ["paperless", "paperless_ngx", "paperlessngx", "PAPERLESS"] {
+            XCTAssertEqual(BackupServiceTypeMapper.serviceType(from: key), .paperless)
+            XCTAssertEqual(ServiceType.fromStoredRawValue(key), .paperless)
+        }
+
+        let entry = BackupServiceEntry(
+            type: "paperless-ngx",
+            label: "Paperless-ngx",
+            url: "https://primary.invalid/prefix",
+            token: nil,
+            username: nil,
+            apiKey: "test-token",
+            piholePassword: nil,
+            piholeAuthMode: nil,
+            proxmoxAuthMode: nil,
+            proxmoxRealm: nil,
+            unifiAuthMode: nil,
+            fallbackUrl: "https://fallback.invalid/prefix",
+            allowSelfSigned: true,
+            password: nil,
+            isPreferred: true
+        )
+        let instance = try XCTUnwrap(entry.toServiceInstance())
+        XCTAssertEqual(instance.type, .paperless)
+        XCTAssertEqual(instance.apiKey, "test-token")
+        XCTAssertEqual(instance.fallbackUrl, "https://fallback.invalid/prefix")
+        XCTAssertEqual(instance.allowSelfSigned, true)
+    }
 }
