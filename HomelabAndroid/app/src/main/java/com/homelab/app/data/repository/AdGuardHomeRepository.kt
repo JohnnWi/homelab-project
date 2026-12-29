@@ -6,12 +6,32 @@ import com.homelab.app.domain.model.ServiceInstance
 import javax.inject.Inject
 import javax.inject.Singleton
 import retrofit2.HttpException
+import retrofit2.Retrofit
+import retrofit2.http.GET
+import retrofit2.http.Header
+import retrofit2.http.Query
+
+// The shared AdGuardHomeApi accepts only a single reason.
+private interface AdGuardQueryLogApi {
+    @GET("control/querylog")
+    suspend fun getQueryLog(
+        @Header("X-Homelab-Service") service: String = "AdGuardHome",
+        @Header("X-Homelab-Instance-Id") instanceId: String,
+        @Query("limit") limit: Int,
+        @Query("search") search: String?,
+        @Query("reason") reasons: List<String>,
+        @Query("offset") offset: Int?
+    ): AdGuardQueryLogResponse
+}
 
 @Singleton
 class AdGuardHomeRepository @Inject constructor(
     private val api: AdGuardHomeApi,
+    retrofit: Retrofit,
     private val serviceInstancesRepository: ServiceInstancesRepository
 ) {
+
+    private val queryLogApi = retrofit.create(AdGuardQueryLogApi::class.java)
 
     suspend fun authenticate(url: String, username: String, password: String, allowSelfSigned: Boolean = false): String {
         val cleanUrl = normalizeControlStatusUrl(url)
@@ -42,11 +62,28 @@ class AdGuardHomeRepository @Inject constructor(
         offset: Int? = null
     ): List<AdGuardQueryLogEntry> {
         val filter = responseStatus?.takeIf { it.isNotBlank() }
-        val response = try {
-            api.getQueryLog(instanceId = instanceId, limit = limit, search = search, reason = filter, offset = offset)
+        val reasons = when (filter) {
+            "blocked" -> listOf("FilteredBlackList", "FilteredBlockedService")
+            "processed" -> listOf("NotFilteredNotFound", "NotFilteredError", "Rewrite", "RewriteEtcHosts", "RewriteRule")
+            "filtered" -> listOf("FilteredBlackList", "FilteredSafeBrowsing", "FilteredParental", "FilteredInvalid", "FilteredSafeSearch", "FilteredBlockedService", "NotFilteredWhiteList", "Rewrite", "RewriteEtcHosts", "RewriteRule")
+            "whitelisted" -> listOf("NotFilteredWhiteList")
+            "rewritten" -> listOf("Rewrite", "RewriteEtcHosts", "RewriteRule")
+            "blocked_parental" -> listOf("FilteredParental")
+            "blocked_safebrowsing" -> listOf("FilteredSafeBrowsing")
+            "blocked_services" -> listOf("FilteredBlockedService")
+            "safe_search" -> listOf("FilteredSafeSearch")
+            else -> emptyList()
+        }
+        suspend fun legacyRequest() = api.getQueryLog(
+            instanceId = instanceId, limit = limit, search = search, legacyStatus = filter, offset = offset
+        )
+        val response = if (reasons.isEmpty()) {
+            legacyRequest()
+        } else try {
+            queryLogApi.getQueryLog(instanceId = instanceId, limit = limit, search = search, reasons = reasons, offset = offset)
         } catch (error: HttpException) {
-            if (filter == null || error.code() != 400) throw error
-            api.getQueryLog(instanceId = instanceId, limit = limit, search = search, legacyStatus = filter, offset = offset)
+            if (error.code() != 400) throw error
+            legacyRequest()
         }
         val raw = if (response.data.isNotEmpty()) response.data else response.items
         return raw.map { mapQueryEntry(it) }

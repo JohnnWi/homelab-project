@@ -104,7 +104,24 @@ actor AdGuardHomeAPIClient {
             URLQueryItem(name: "limit", value: String(limit))
         ]
         if let search, !search.isEmpty { items.append(URLQueryItem(name: "search", value: search)) }
-        if let responseStatus, !responseStatus.isEmpty { items.append(URLQueryItem(name: "reason", value: responseStatus)) }
+        let reasons: [String]
+        switch responseStatus {
+        case "blocked": reasons = ["FilteredBlackList", "FilteredBlockedService"]
+        case "processed": reasons = ["NotFilteredNotFound", "NotFilteredError", "Rewrite", "RewriteEtcHosts", "RewriteRule"]
+        case "filtered": reasons = ["FilteredBlackList", "FilteredSafeBrowsing", "FilteredParental", "FilteredInvalid", "FilteredSafeSearch", "FilteredBlockedService", "NotFilteredWhiteList", "Rewrite", "RewriteEtcHosts", "RewriteRule"]
+        case "whitelisted": reasons = ["NotFilteredWhiteList"]
+        case "rewritten": reasons = ["Rewrite", "RewriteEtcHosts", "RewriteRule"]
+        case "blocked_parental": reasons = ["FilteredParental"]
+        case "blocked_safebrowsing": reasons = ["FilteredSafeBrowsing"]
+        case "blocked_services": reasons = ["FilteredBlockedService"]
+        case "safe_search": reasons = ["FilteredSafeSearch"]
+        default: reasons = []
+        }
+        if reasons.isEmpty, let responseStatus, !responseStatus.isEmpty {
+            items.append(URLQueryItem(name: "response_status", value: responseStatus))
+        } else {
+            items.append(contentsOf: reasons.map { URLQueryItem(name: "reason", value: $0) })
+        }
         if let offset { items.append(URLQueryItem(name: "offset", value: String(offset))) }
 
         var components = URLComponents()
@@ -117,10 +134,11 @@ actor AdGuardHomeAPIClient {
             data = try await engine.requestData(baseURL: baseURL, fallbackURL: fallbackURL, path: path, headers: authHeaders())
         } catch {
             guard case APIError.httpError(400, _) = error,
-                  let index = items.firstIndex(where: { $0.name == "reason" }) else {
+                  !reasons.isEmpty, let responseStatus else {
                 throw error
             }
-            items[index].name = "response_status"
+            items.removeAll { $0.name == "reason" }
+            items.append(URLQueryItem(name: "response_status", value: responseStatus))
             components.queryItems = items
             guard let legacyPath = components.string else { throw APIError.invalidURL }
             data = try await engine.requestData(baseURL: baseURL, fallbackURL: fallbackURL, path: legacyPath, headers: authHeaders())
