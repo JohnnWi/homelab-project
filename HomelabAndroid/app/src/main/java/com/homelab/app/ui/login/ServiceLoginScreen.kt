@@ -5,9 +5,9 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -77,12 +77,11 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
+import com.homelab.app.ui.components.Notice
 import com.homelab.app.ui.components.ServiceIcon
-import com.homelab.app.ui.components.icon
 import com.homelab.app.ui.theme.FieldShape
 import com.homelab.app.ui.theme.Spacing
 import com.homelab.app.ui.theme.StatusTone
-import com.homelab.app.ui.theme.TileShape
 import com.homelab.app.ui.theme.color
 import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.util.ServiceType
@@ -261,23 +260,23 @@ fun ServiceLoginScreen(
             }
 
             if (hint != null) {
-                LoginNotice(StatusTone.Info, hint)
+                Notice(StatusTone.Info, hint, Modifier.padding(bottom = Spacing.m))
 
                 if (serviceType == ServiceType.NGINX_PROXY_MANAGER) {
-                    LoginNotice(StatusTone.Warning, stringResource(R.string.login_npm_2fa_warning))
+                    Notice(StatusTone.Warning, stringResource(R.string.login_npm_2fa_warning), Modifier.padding(bottom = Spacing.m))
                 }
             }
 
             if (serviceType == ServiceType.HEALTHCHECKS) {
-                LoginNotice(StatusTone.Info, stringResource(R.string.login_healthchecks_api_key_help))
+                Notice(StatusTone.Info, stringResource(R.string.login_healthchecks_api_key_help), Modifier.padding(bottom = Spacing.m))
             }
 
             if (serviceType == ServiceType.PATCHMON) {
-                LoginNotice(StatusTone.Info, stringResource(R.string.patchmon_login_help))
+                Notice(StatusTone.Info, stringResource(R.string.patchmon_login_help), Modifier.padding(bottom = Spacing.m))
             }
 
             AnimatedVisibility(visible = error != null) {
-                LoginNotice(StatusTone.Error, error.orEmpty())
+                Notice(StatusTone.Error, error.orEmpty(), Modifier.padding(bottom = Spacing.m))
             }
 
             fun submit() {
@@ -464,7 +463,7 @@ fun ServiceLoginScreen(
                 )
             } else {
                 if (serviceType == ServiceType.PROXMOX) {
-                    LoginNotice(StatusTone.Info, stringResource(R.string.login_proxmox_auth_mode))
+                    Notice(StatusTone.Info, stringResource(R.string.login_proxmox_auth_mode), Modifier.padding(bottom = Spacing.m))
                 }
 
                 if (serviceType == ServiceType.QBITTORRENT) {
@@ -486,7 +485,7 @@ fun ServiceLoginScreen(
                         placeholder = stringResource(R.string.login_proxmox_api_token_placeholder)
                     )
 
-                    LoginNotice(StatusTone.Info, stringResource(R.string.login_proxmox_api_token_hint))
+                    Notice(StatusTone.Info, stringResource(R.string.login_proxmox_api_token_hint), Modifier.padding(bottom = Spacing.m))
                 } else if (serviceType != ServiceType.QBITTORRENT || apiKey.isBlank()) {
                 if (serviceType != ServiceType.PIHOLE) {
                     val isEmailField = serviceType == ServiceType.BESZEL || serviceType == ServiceType.NGINX_PROXY_MANAGER
@@ -643,23 +642,6 @@ fun ServiceLoginScreen(
 }
 
 /** What the service needs before it can be connected: credentials, permissions, limits. */
-@Composable
-private fun LoginNotice(tone: StatusTone, text: String) {
-    Surface(
-        color = tone.containerColor,
-        shape = TileShape,
-        modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.m)
-    ) {
-        Row(
-            modifier = Modifier.padding(Spacing.m),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.m)
-        ) {
-            Icon(tone.icon, contentDescription = null, tint = tone.color, modifier = Modifier.size(20.dp))
-            Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
-        }
-    }
-}
-
 @Composable
 private fun SecretField(
     value: String,
