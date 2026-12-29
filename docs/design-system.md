@@ -66,7 +66,9 @@ Each service has a brand colour (`ServiceType.brandColor`). The accent used on s
 - Accent on: panel header icon, meters, main chart series, short labels.
 - Never accent on: values, body text, whole cards.
 - Page: `background` with an accent wash at the top, 5% in light and 8% in dark, gone at 35% of the height. The top bar is transparent over it.
-- Panels in older service screens may keep a trace of accent, up to 2% in light and 5% in dark.
+- Panels, tiles and icon tiles stay neutral on every service screen. The wash at the top of the page is the only accented surface.
+- Categories (data series, media types, resource kinds) use the service accent, `info`, `violet` and `outline`, in that order. Green, amber and red are left to status, except where the series is itself a state, such as allowed and blocked queries.
+- Colours that carry their own meaning are kept as they are: programming languages in Gitea, labels coloured by the server, brand logos.
 
 ## Typography
 
@@ -144,10 +146,33 @@ One topic per panel. No panel inside a panel: inside, use tiles or rows.
 
 `KeyValueRow`: muted label on the left, value on the right in `labelLarge`. The value wraps; it is not cut.
 
+### Cards, tiles and actions
+
+- `PanelCard`: the panel surface without a header, for items in a long list. Takes `onClick` when the whole item opens.
+- `TileCard`: the raised surface inside a panel, radius `tile`. For groups that need a boundary within a panel.
+- `ActionTile`: icon over a short label, for commands such as start, stop and restart. A destructive command tints the icon with `error`; the surface stays neutral.
+- `IconTile`: neutral square with an accent icon, to lead a row or a header.
+- `MetricTile` with `selected` and `onClick` works as a filter for the list under it; the selected one has a `brand` border.
+- `SectionHeader`: title, optional count and one trailing action, for a group that sits on the page and not in a panel.
+- `CodeBlock`: monospaced, selectable text for logs, configuration and command output.
+
+### Page
+
+`ServicePage` is the frame of every service screen: accent wash, transparent top bar, optional bottom bar, snackbar and floating button. New service screens start from it.
+
+### Forms
+
+- Outlined fields with radius `field`, one per row; two only when they form a pair, such as user and password.
+- Switches sit at the end of a row with their label. Exclusive options use a segmented button or filter chips.
+- One filled button for the main action. Deleting asks for confirmation in a dialog.
+- Validation and connection errors appear in a `Notice` above the fields.
+
 ### Status
 
-- `StatusMark`: a dot for `ok`, a badge otherwise. The default at the end of a row.
+- `StatusMark`: a dot for `ok`, a badge otherwise. The default at the end of a row. The dot has no visible label: when the word matters, write it next to a `StatusDot`.
 - `StatusBadge`: glyph and label on the tone's tint. Use it when the state is the subject of the panel.
+- `Notice`: a full-width message on the tone's tint, with an optional action, for something that concerns the whole screen.
+- `Tag`: a neutral label for a property that is not a status, such as a protocol or a category.
 - `StatusRail` (Home): one mark per instance, in list order. Marks that are not healthy are taller, so they stand out without colour.
 - Raw server states (`DISK_DSBL`, `DEGRADED`) are shown as the server sends them.
 
@@ -168,6 +193,7 @@ Transparent top bar with title and refresh, instance picker when there is more t
 | Data | Form | Component |
 |---|---|---|
 | Used out of total (storage, quota) | Figure, percentage and bar | `CapacityFigures`, `CapacityMeter` |
+| CPU and memory load | Label, percentage and bar | `MeterRow`, `loadColor` |
 | Share of the maximum in a ranking | Thin bar in the accent colour | `Meter` |
 | Trend over time | 2 dp line, fill at 18% or less | `SmoothLineGraph` |
 | Parts per interval (blocked / allowed) | Stacked bars | `StackedBarChart` |
