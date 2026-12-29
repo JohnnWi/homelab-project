@@ -36,6 +36,7 @@ private final class ServiceClientManager {
     private var immichClients: [UUID: ImmichAPIClient] = [:]
     private var paperlessClients: [UUID: PaperlessAPIClient] = [:]
     private var audiobookshelfClients: [UUID: AudiobookshelfAPIClient] = [:]
+    private var gotifyClients: [UUID: GotifyAPIClient] = [:]
     private var jellyfinClients: [UUID: JellyfinAPIClient] = [:]
     private var pterodactylClients: [UUID: PterodactylAPIClient] = [:]
     private var calagopusClients: [UUID: CalagopusAPIClient] = [:]
@@ -327,6 +328,15 @@ private final class ServiceClientManager {
         return client
     }
 
+    func gotifyClient(id: UUID) -> GotifyAPIClient {
+        if let client = gotifyClients[id] {
+            return client
+        }
+        let client = GotifyAPIClient(instanceId: id)
+        gotifyClients[id] = client
+        return client
+    }
+
     func jellyfinClient(id: UUID) -> JellyfinAPIClient {
         if let client = jellyfinClients[id] {
             return client
@@ -429,6 +439,8 @@ private final class ServiceClientManager {
             paperlessClients.removeValue(forKey: id)
         case .audiobookshelf:
             audiobookshelfClients.removeValue(forKey: id)
+        case .gotify:
+            gotifyClients.removeValue(forKey: id)
         case .jellyfin:
             jellyfinClients.removeValue(forKey: id)
         case .pterodactyl:
@@ -475,6 +487,7 @@ private final class ServiceClientManager {
         immichClients = immichClients.filter { knownInstanceIds.contains($0.key) }
         paperlessClients = paperlessClients.filter { knownInstanceIds.contains($0.key) }
         audiobookshelfClients = audiobookshelfClients.filter { knownInstanceIds.contains($0.key) }
+        gotifyClients = gotifyClients.filter { knownInstanceIds.contains($0.key) }
         jellyfinClients = jellyfinClients.filter { knownInstanceIds.contains($0.key) }
         pterodactylClients = pterodactylClients.filter { knownInstanceIds.contains($0.key) }
         calagopusClients = calagopusClients.filter { knownInstanceIds.contains($0.key) }
@@ -910,6 +923,11 @@ final class ServicesStore {
         return clientManager.audiobookshelfClient(id: instance.id)
     }
 
+    func gotifyClient(instanceId: UUID) async -> GotifyAPIClient? {
+        guard let instance = instancesById[instanceId], instance.type == .gotify else { return nil }
+        return clientManager.gotifyClient(id: instance.id)
+    }
+
     func jellyfinClient(instanceId: UUID) async -> JellyfinAPIClient? {
         guard let instance = instancesById[instanceId], instance.type == .jellyfin else { return nil }
         return clientManager.jellyfinClient(id: instance.id)
@@ -1006,6 +1024,8 @@ final class ServicesStore {
             ok = await clientManager.paperlessClient(id: instanceId).ping()
         case .audiobookshelf:
             ok = await clientManager.audiobookshelfClient(id: instanceId).ping()
+        case .gotify:
+            ok = await clientManager.gotifyClient(id: instanceId).ping()
         case .jellyfin:
             ok = await clientManager.jellyfinClient(id: instanceId).ping()
         case .pterodactyl:
@@ -1536,6 +1556,15 @@ final class ServicesStore {
 
         case .audiobookshelf:
             let client = clientManager.audiobookshelfClient(id: instance.id)
+            await client.configure(
+                url: instance.url,
+                token: instance.apiKey ?? "",
+                fallbackUrl: instance.fallbackUrl,
+                allowSelfSigned: instance.allowSelfSigned
+            )
+
+        case .gotify:
+            let client = clientManager.gotifyClient(id: instance.id)
             await client.configure(
                 url: instance.url,
                 token: instance.apiKey ?? "",

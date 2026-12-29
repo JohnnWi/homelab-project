@@ -249,6 +249,7 @@ struct HomeView: View {
         case .immich:            ImmichDashboard(instanceId: route.instanceId)
         case .paperless:         PaperlessDashboard(instanceId: route.instanceId)
         case .audiobookshelf:    AudiobookshelfDashboard(instanceId: route.instanceId)
+        case .gotify:    GotifyDashboard(instanceId: route.instanceId)
         case .jellyfin:          JellyfinDashboard(instanceId: route.instanceId)
         case .pterodactyl:       PterodactylDashboard(instanceId: route.instanceId)
         case .calagopus:         CalagopusDashboard(instanceId: route.instanceId)
@@ -500,6 +501,15 @@ struct HomeView: View {
                     label: String(format: localizer.t.audiobookshelfSummary,
                                   Formatters.formatNumber(summary.libraries),
                                   summary.total.map(Formatters.formatNumber) ?? "—")
+                )
+            case .gotify:
+                guard let client = await servicesStore.gotifyClient(instanceId: instanceId) else { return nil }
+                let summary = try await client.getSummary()
+                return ServiceSummaryInfo(
+                    value: summary.version,
+                    label: String(format: localizer.t.gotifySummary,
+                                  Formatters.formatNumber(summary.applications),
+                                  Formatters.formatNumber(summary.messages))
                 )
             case .jellyfin:
                 guard let client = await servicesStore.jellyfinClient(instanceId: instanceId) else { return nil }

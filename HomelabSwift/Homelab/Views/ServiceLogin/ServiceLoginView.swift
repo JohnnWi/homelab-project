@@ -73,6 +73,7 @@ struct ServiceLoginView: View {
             || serviceType == .immich
             || serviceType == .paperless
             || serviceType == .audiobookshelf
+            || serviceType == .gotify
             || serviceType == .jellyfin
             || serviceType == .pterodactyl
             || serviceType == .calagopus
@@ -83,6 +84,7 @@ struct ServiceLoginView: View {
         case .homeAssistant: return localizer.t.haToken
         case .paperless:     return localizer.t.paperlessToken
         case .audiobookshelf:     return localizer.t.audiobookshelfToken
+        case .gotify:     return localizer.t.gotifyToken
         default:             return localizer.t.loginApiKey
         }
     }
@@ -434,6 +436,7 @@ struct ServiceLoginView: View {
         case .immich:            return localizer.t.loginHintImmich
         case .paperless:         return localizer.t.loginHintPaperless
         case .audiobookshelf:    return localizer.t.loginHintAudiobookshelf
+        case .gotify:    return localizer.t.loginHintGotify
         case .jellyfin:          return localizer.t.loginHintJellyfin
         case .pterodactyl:       return localizer.t.loginHintPterodactyl
         case .calagopus:         return localizer.t.loginHintCalagopus
@@ -756,6 +759,26 @@ struct ServiceLoginView: View {
             return ServiceInstance(
                 id: existingInstanceId ?? UUID(),
                 type: .audiobookshelf,
+                label: label,
+                url: url,
+                token: "",
+                username: existingInstance?.username,
+                apiKey: token,
+                fallbackUrl: fallbackUrl,
+                allowSelfSigned: allowSelfSigned
+            )
+
+        case .gotify:
+            let token = normalizedOptional(apiKey) ?? existingInstance?.apiKey
+            guard let token, !token.isEmpty else {
+                throw APIError.custom(localizer.t.gotifyTokenRequired)
+            }
+            let client = GotifyAPIClient(instanceId: existingInstanceId ?? UUID())
+            await client.configure(url: url, token: token, fallbackUrl: fallbackUrl, allowSelfSigned: allowSelfSigned)
+            try await client.authenticate()
+            return ServiceInstance(
+                id: existingInstanceId ?? UUID(),
+                type: .gotify,
                 label: label,
                 url: url,
                 token: "",

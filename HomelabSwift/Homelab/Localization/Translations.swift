@@ -1371,6 +1371,26 @@ struct Translations {
     let paperlessDocumentTags: String
     let paperlessForbidden: String
     let paperlessFailed: String
+    let gotifyForbidden: String
+    let gotifyFailed: String
+    let serviceGotifyDesc: String
+    let loginHintGotify: String
+    let gotifyToken: String
+    let gotifyTokenRequired: String
+    let gotifyInstance: String
+    let gotifyServer: String
+    let gotifyVersion: String
+    let gotifyHealth: String
+    let gotifyDatabase: String
+    let gotifyUser: String
+    let gotifyApps: String
+    let gotifyClients: String
+    let gotifyMessages: String
+    let gotifyDefault: String
+    let gotifyUsed: String
+    let gotifyPriority: String
+    let gotifyEmpty: String
+    let gotifySummary: String
     let audiobookshelfForbidden: String
     let audiobookshelfFailed: String
     let serviceAudiobookshelfDesc: String

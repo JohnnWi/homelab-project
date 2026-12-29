@@ -76,6 +76,7 @@ enum BackupServiceTypeMapper {
         case .immich:            return "immich"
         case .paperless:         return "paperless-ngx"
         case .audiobookshelf:    return "audiobookshelf"
+        case .gotify:    return "gotify"
         case .jellyfin:          return "jellyfin"
         case .pterodactyl:       return "pterodactyl"
         case .calagopus:         return "calagopus"
@@ -148,6 +149,7 @@ enum BackupServiceTypeMapper {
              "paperlessngx",
              "paperless":             return .paperless
         case "audiobookshelf":        return .audiobookshelf
+        case "gotify":        return .gotify
         case "jellyfin":             return .jellyfin
         case "pterodactyl":          return .pterodactyl
         case "calagopus":            return .calagopus

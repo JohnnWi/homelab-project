@@ -1479,3 +1479,40 @@ extension ModelDecodingTests {
         XCTAssertNil(ShelfRecent.merge(libraries, pages: [pages[0], nil]))
     }
 }
+
+extension ModelDecodingTests {
+    func testGotifyListsDiscardCredentials() throws {
+        let data = Data(#"[{"id":7,"name":"Fixture","token":"fake-secret","lastUsed":null,"defaultPriority":4}]"#.utf8)
+        let apps = try JSONDecoder().decode([GotifyApplication].self, from: data)
+        let clients = try JSONDecoder().decode([GotifyClient].self, from: data)
+        XCTAssertEqual(apps.first?.defaultPriority, 4)
+        XCTAssertNil(clients.first?.lastUsedDate)
+        for model in [apps[0] as Any, clients[0] as Any] {
+            XCTAssertFalse(Mirror(reflecting: model).children.contains { $0.label == "token" })
+            XCTAssertFalse(String(reflecting: model).contains("fake-secret"))
+        }
+    }
+
+    func testGotifyMessages() throws {
+        let json = """
+        {"messages":[
+          {"id":1,"appid":7,"message":"One","date":"2026-01-01T12:00:00Z"},
+          {"id":2,"appid":8,"message":"Two","date":"2026-01-01T13:00:00.000+01:00"},
+          {"id":3,"appid":8,"message":"Three","date":"invalid"}
+        ],"paging":{}}
+        """
+        let items = try JSONDecoder().decode(GotifyPage.self, from: Data(json.utf8)).messages
+        let apps = [GotifyApplication(id: 7, name: "Fixture", description: nil, defaultPriority: nil)]
+        XCTAssertEqual(items[0].applicationName(in: apps), "Fixture")
+        XCTAssertEqual(items[1].applicationName(in: apps), "8")
+        XCTAssertNotNil(items[0].sentAt)
+        XCTAssertEqual(items[0].sentAt, items[1].sentAt)
+        XCTAssertNil(items[2].sentAt)
+    }
+
+    func testGotifyEndpoint() throws {
+        let url = try GotifyAPIClient.endpoint(base: "https://example.invalid/root/?discard=1#fragment",
+                                               path: "message", query: [URLQueryItem(name: "limit", value: "25")])
+        XCTAssertEqual(url.absoluteString, "https://example.invalid/root/message?limit=25")
+    }
+}
