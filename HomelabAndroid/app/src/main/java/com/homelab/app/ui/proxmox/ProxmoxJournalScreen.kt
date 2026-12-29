@@ -62,13 +62,13 @@ fun ProxmoxJournalScreen(
     val listState = rememberLazyListState()
 
     LaunchedEffect(node) {
-        viewModel.fetchJournal(node, limit = 200)
+        viewModel.fetchJournal(node, lastentries = 200)
     }
 
     fun refresh() {
         isRefreshing = true
         scope.launch {
-            viewModel.fetchJournal(node, limit = 200)
+            viewModel.fetchJournal(node, lastentries = 200)
             isRefreshing = false
         }
     }

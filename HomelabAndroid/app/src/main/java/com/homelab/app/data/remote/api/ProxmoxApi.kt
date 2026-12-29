@@ -126,11 +126,12 @@ interface ProxmoxApi {
         @Header("X-Homelab-Instance-Id") instanceId: String
     ): ProxmoxApiResponse<List<ProxmoxBackupJob>>
 
-    @POST("api2/json/cluster/backup/{id}")
-    suspend fun triggerBackupJob(
+    @POST("api2/json/nodes/{node}/vzdump")
+    suspend fun createBackup(
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Path("id", encoded = true) id: String
+        @Path("node") node: String,
+        @Body body: Map<String, String>
     ): ProxmoxApiResponse<String>
 
     @GET("api2/json/cluster/firewall/rules")
@@ -204,26 +205,6 @@ interface ProxmoxApi {
         @Path("node") node: String,
         @Path("vmid") vmid: Int
     ): ProxmoxApiResponse<String>
-
-    // MARK: - Console (noVNC ticket)
-
-    @POST("api2/json/nodes/{node}/qemu/{vmid}/vncproxy")
-    suspend fun getVMVncTicket(
-        @Header("X-Homelab-Service") service: String = "Proxmox",
-        @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Path("node") node: String,
-        @Path("vmid") vmid: Int,
-        @Body body: Map<String, String> = mapOf("websocket" to "1")
-    ): ProxmoxApiResponse<ProxmoxVncProxyResponse>
-
-    @POST("api2/json/nodes/{node}/lxc/{vmid}/vncproxy")
-    suspend fun getLXCvncTicket(
-        @Header("X-Homelab-Service") service: String = "Proxmox",
-        @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Path("node") node: String,
-        @Path("vmid") vmid: Int,
-        @Body body: Map<String, String> = mapOf("websocket" to "1")
-    ): ProxmoxApiResponse<ProxmoxVncProxyResponse>
 
     // MARK: - Config Updates (VM)
 
@@ -416,12 +397,13 @@ interface ProxmoxApi {
         @Header("X-Homelab-Instance-Id") instanceId: String
     ): ProxmoxApiResponse<List<ProxmoxReplicationJob>>
 
-    @POST("api2/json/cluster/replication/{id}/run")
+    @POST("api2/json/nodes/{node}/replication/{id}/schedule_now")
     suspend fun triggerReplicationJob(
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Path("id", encoded = true) id: String
-    ): ProxmoxApiResponse<String>
+        @Path("node") node: String,
+        @Path("id") id: String
+    ): ProxmoxApiResponse<String?>
 
     // MARK: - Firewall Options
 
@@ -505,8 +487,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
-        @Query("since") since: Long? = null,
-        @Query("limit") limit: Int = 100
+        @Query("lastentries") lastentries: Int = 100
     ): ProxmoxApiResponse<List<ProxmoxJournalLine>>
 
     // MARK: - Network Interfaces

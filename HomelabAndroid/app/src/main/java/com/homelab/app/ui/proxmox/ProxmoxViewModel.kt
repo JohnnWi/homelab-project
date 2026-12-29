@@ -493,14 +493,16 @@ class ProxmoxViewModel @Inject constructor(
         viewModelScope.launch {
             _vncTicketState.value = UiState.Loading
             try {
-                val ticketData = proxmoxRepository.getVncTicket(instanceId, node, vmid, isQemu)
-                val instance = instances.value.find { it.id == instanceId }
-                val baseUrl = instance?.url?.trimEnd('/') ?: ""
+                val instance = servicesRepository.instancesByType.first()
+                    .getValue(com.homelab.app.util.ServiceType.PROXMOX)
+                    .first { it.id == instanceId }
+                require(instance.apiKey.isNullOrBlank() && instance.token.isNotBlank()) {
+                    "Console access requires a Proxmox login ticket"
+                }
                 _vncTicketState.value = UiState.Success(
                     ProxmoxVncTicketData(
-                        ticket = ticketData.ticket,
-                        port = ticketData.port,
-                        baseUrl = baseUrl,
+                        ticket = instance.token,
+                        baseUrl = instance.url.trimEnd('/'),
                         node = node,
                         vmid = vmid,
                         isQemu = isQemu
@@ -739,11 +741,11 @@ class ProxmoxViewModel @Inject constructor(
 
     // MARK: - Journal
 
-    fun fetchJournal(node: String, since: Long? = null, limit: Int = 100) {
+    fun fetchJournal(node: String, lastentries: Int = 100) {
         viewModelScope.launch {
             _journalState.value = UiState.Loading
             try {
-                val journal = proxmoxRepository.getJournal(instanceId, node, since, limit)
+                val journal = proxmoxRepository.getJournal(instanceId, node, lastentries)
                 _journalState.value = UiState.Success(journal)
             } catch (e: Exception) {
                 _journalState.value = UiState.Error(e.message ?: "Failed to fetch journal")
@@ -771,12 +773,16 @@ class ProxmoxViewModel @Inject constructor(
         node: String,
         isQemu: Boolean,
         body: Map<String, String>,
+        templateId: Int? = null,
         onSuccess: () -> Unit = {}
     ) {
         viewModelScope.launch {
             _guestCreateResultState.value = UiState.Loading
             try {
-                val upid = if (isQemu) {
+                val upid = if (templateId != null) {
+                    if (isQemu) proxmoxRepository.cloneVM(instanceId, node, templateId, body)
+                    else proxmoxRepository.cloneLXC(instanceId, node, templateId, body)
+                } else if (isQemu) {
                     proxmoxRepository.createVM(instanceId, node, body)
                 } else {
                     proxmoxRepository.createLXC(instanceId, node, body)
@@ -940,7 +946,6 @@ data class ProxmoxGuestDetailData(
 
 data class ProxmoxVncTicketData(
     val ticket: String,
-    val port: Int?,
     val baseUrl: String,
     val node: String,
     val vmid: Int,

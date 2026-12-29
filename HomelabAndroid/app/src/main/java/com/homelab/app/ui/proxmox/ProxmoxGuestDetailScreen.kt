@@ -905,25 +905,6 @@ private fun GuestConsoleTab(
                             }
                         }
                     } else {
-                        LaunchedEffect(ticketData.ticket) {
-                            val cookieManager = android.webkit.CookieManager.getInstance()
-                            cookieManager.setAcceptCookie(true)
-                            cookieManager.setAcceptThirdPartyCookies(android.webkit.WebView(context), true)
-                            val baseUri = runCatching { java.net.URI(ticketData.baseUrl) }.getOrNull()
-                            val cookieOrigin = baseUri?.scheme?.takeIf { it.isNotBlank() }?.let { scheme ->
-                                val authority = baseUri.authority?.takeIf { it.isNotBlank() } ?: return@let null
-                                "$scheme://$authority"
-                            }
-                            if (!cookieOrigin.isNullOrBlank()) {
-                                val secureAttribute = if (baseUri?.scheme.equals("https", ignoreCase = true)) "; Secure" else ""
-                                cookieManager.setCookie(
-                                    cookieOrigin,
-                                    "PVEAuthCookie=${ticketData.ticket}; Path=/$secureAttribute"
-                                )
-                                cookieManager.flush()
-                            }
-                        }
-
                         AndroidView(
                             factory = { ctx ->
                                 android.webkit.WebView(ctx).apply {
@@ -967,6 +948,11 @@ private fun GuestConsoleTab(
                                             sslError = true
                                             handler?.cancel()
                                         }
+                                    }
+                                    val secure = if (ticketData.baseUrl.startsWith("https://", true)) "; Secure" else ""
+                                    android.webkit.CookieManager.getInstance().apply {
+                                        setAcceptCookie(true)
+                                        setCookie(ticketData.baseUrl, "PVEAuthCookie=${ticketData.ticket}; Path=/$secure")
                                     }
                                     loadUrl(ticketData.buildConsoleUrl())
                                 }

@@ -836,13 +836,11 @@ actor ProxmoxAPIClient {
 
     // MARK: - Backup
 
-    func createBackup(node: String, vmid: Int, guestType _: String, storage: String, mode: String = "snapshot", compress: String = "zstd") async throws -> ProxmoxTaskReference {
-        let params: [String: String] = [
-            "vmid": "\(vmid)",
-            "storage": storage,
-            "mode": mode,
-            "compress": compress
-        ]
+    func createBackup(node: String, vmid: Int, guestType _: String, storage: String?, mode: String? = "snapshot", compress: String? = "zstd") async throws -> ProxmoxTaskReference {
+        var params = ["vmid": String(vmid)]
+        params["storage"] = storage
+        params["mode"] = mode
+        params["compress"] = compress
         return try await authenticatedFormTaskRequest(path: "/api2/json/nodes/\(node)/vzdump", params: params)
     }
 
@@ -851,9 +849,49 @@ actor ProxmoxAPIClient {
         return response.data
     }
 
-    func triggerBackupJob(jobId: String) async throws -> ProxmoxTaskReference {
-        let encodedId = jobId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? jobId
-        return try await authenticatedTaskRequest(path: "/api2/json/cluster/backup/\(encodedId)", method: "POST")
+    func triggerBackupJob(jobId: String) async throws -> [(vmid: Int, task: ProxmoxTaskReference)] {
+        guard let job = try await getBackupJobs().first(where: { $0.id == jobId }),
+              let list = job.vmid, !list.isEmpty else {
+            throw APIError.custom("Run now requires explicit guest IDs")
+        }
+        let ids = try list.components(separatedBy: ",").map { value in
+            guard let id = Int(value.trimmingCharacters(in: .whitespacesAndNewlines)) else {
+                throw APIError.custom("Invalid guest ID: \(value)")
+            }
+            return id
+        }
+        let node = job.node?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        var nodes: [Int: String] = [:]
+        if node.isEmpty {
+            let inventory = try await loadInventory(nodes: getNodes())
+            for (host, guests) in inventory.vmsByNode {
+                for guest in guests { nodes[guest.vmid] = host }
+            }
+            for (host, guests) in inventory.lxcsByNode {
+                for guest in guests { nodes[guest.vmid] = host }
+            }
+        }
+        var tasks: [(vmid: Int, task: ProxmoxTaskReference)] = []
+        var failures: [String] = []
+        var seen = Set<Int>()
+        for id in ids where seen.insert(id).inserted {
+            try Task.checkCancellation()
+            guard let host = node.isEmpty ? nodes[id] : node else {
+                failures.append("Guest \(id): node not found")
+                continue
+            }
+            do {
+                let task = try await createBackup(node: host, vmid: id, guestType: "", storage: job.storage,
+                                                  mode: job.mode, compress: job.compress)
+                tasks.append((id, task))
+            } catch {
+                failures.append("Guest \(id): \(error.localizedDescription)")
+            }
+        }
+        if !failures.isEmpty {
+            throw APIError.custom(failures.joined(separator: "\n"))
+        }
+        return tasks
     }
 
     // MARK: - Networks

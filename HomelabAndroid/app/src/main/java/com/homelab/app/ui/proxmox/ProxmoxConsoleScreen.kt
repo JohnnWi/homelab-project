@@ -5,7 +5,6 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
-import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceError
 import android.webkit.WebView
@@ -211,28 +210,6 @@ fun ProxmoxConsoleScreen(
                         }
                     } else {
                         // Set the PVEAuthCookie before loading the WebView
-                        LaunchedEffect(ticketData.ticket) {
-                            val cookieManager = CookieManager.getInstance()
-                            cookieManager.setAcceptCookie(true)
-                            cookieManager.setAcceptThirdPartyCookies(
-                                android.webkit.WebView(context),
-                                true
-                            )
-                            val baseUri = runCatching { java.net.URI(ticketData.baseUrl) }.getOrNull()
-                            val cookieOrigin = baseUri?.scheme?.takeIf { it.isNotBlank() }?.let { scheme ->
-                                val authority = baseUri.authority?.takeIf { it.isNotBlank() } ?: return@let null
-                                "$scheme://$authority"
-                            }
-                            if (!cookieOrigin.isNullOrBlank()) {
-                                val secureAttribute = if (baseUri?.scheme.equals("https", ignoreCase = true)) "; Secure" else ""
-                                cookieManager.setCookie(
-                                    cookieOrigin,
-                                    "PVEAuthCookie=${ticketData.ticket}; Path=/$secureAttribute"
-                                )
-                                cookieManager.flush()
-                            }
-                        }
-
                         AndroidView(
                             factory = { ctx ->
                                 WebView(ctx).apply {
@@ -279,6 +256,11 @@ fun ProxmoxConsoleScreen(
                                         }
                                     }
 
+                                    val secure = if (ticketData.baseUrl.startsWith("https://", true)) "; Secure" else ""
+                                    android.webkit.CookieManager.getInstance().apply {
+                                        setAcceptCookie(true)
+                                        setCookie(ticketData.baseUrl, "PVEAuthCookie=${ticketData.ticket}; Path=/$secure")
+                                    }
                                     loadUrl(ticketData.buildConsoleUrl())
                                 }
                             },

@@ -139,6 +139,25 @@ fun ProxmoxGuestCreateScreen(
             return
         }
 
+        if (useTemplate) {
+            val source = templateId.trim().toIntOrNull()
+            if (source == null || vmid.toIntOrNull() == null) {
+                createError = "Template ID and VMID must be numeric"
+                return
+            }
+            viewModel.createGuest(
+                node = selectedNode,
+                isQemu = isQemu,
+                templateId = source,
+                body = mapOf(
+                    "newid" to vmid,
+                    (if (isQemu) "name" else "hostname") to name,
+                    "full" to "1"
+                )
+            )
+            return
+        }
+
         val body = mutableMapOf<String, String>()
 
         if (isQemu) {
@@ -150,11 +169,8 @@ fun ProxmoxGuestCreateScreen(
             body["memory"] = memory
             body["net0"] = "e1000,bridge=$networkBridge"
 
-            if (!useTemplate && selectedIso != null) {
+            if (selectedIso != null) {
                 body["cdrom"] = selectedIso!!
-            }
-            if (useTemplate && templateId.isNotBlank()) {
-                body["clone"] = templateId
             }
 
             body["scsihw"] = "virtio-scsi-pci"
@@ -168,11 +184,8 @@ fun ProxmoxGuestCreateScreen(
             body["net0"] = "name=eth0,bridge=$networkBridge"
             body["rootfs"] = "${selectedStorage.ifBlank { "local-lvm" }}:${diskSize}"
 
-            if (!useTemplate && selectedIso != null) {
+            if (selectedIso != null) {
                 body["ostemplate"] = selectedIso!!
-            }
-            if (useTemplate && templateId.isNotBlank()) {
-                body["clone"] = templateId
             }
         }
 

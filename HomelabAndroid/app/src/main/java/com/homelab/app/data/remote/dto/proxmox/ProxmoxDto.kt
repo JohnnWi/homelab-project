@@ -291,16 +291,6 @@ data class ProxmoxTaskLogEntry(
     val t: String? = null
 )
 
-// MARK: - VNC Proxy
-
-@Serializable
-data class ProxmoxVncProxyResponse(
-    val ticket: String,
-    val port: Int? = null,
-    val user: String? = null,
-    val cert: String? = null
-)
-
 // MARK: - VM/LXC Config
 
 @Serializable

@@ -518,7 +518,7 @@ private fun ReplicationJobCard(
                         id = jobId,
                         onSuccess = {
                             scope.launch {
-                                snackbarHostState.showSnackbar("Replication triggered for job $jobId")
+                                snackbarHostState.showSnackbar("Replication scheduled for job $jobId")
                             }
                         }
                     )

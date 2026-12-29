@@ -10,7 +10,6 @@ struct ProxmoxBackupJobsView: View {
     @State private var state: LoadableState<Void> = .idle
     @State private var triggeringJobId: String?
     @State private var triggerError: String?
-    @State private var triggeredTask: ProxmoxTaskReference?
 
     private let proxmoxColor = ServiceType.proxmox.colors.primary
 
@@ -34,16 +33,6 @@ struct ProxmoxBackupJobsView: View {
             Button(localizer.t.done) { triggerError = nil }
         } message: {
             Text(triggerError ?? "")
-        }
-        .task(id: triggeredTask?.upid) {
-            guard triggeredTask != nil else { return }
-            while true {
-                try? await Task.sleep(for: .seconds(3))
-                guard !Task.isCancelled else { break }
-                guard let task = triggeredTask else { break }
-                await checkTriggeredTask(task)
-                guard triggeredTask != nil else { break }
-            }
         }
         .task { await fetchData() }
     }
@@ -261,26 +250,37 @@ struct ProxmoxBackupJobsView: View {
                 triggeringJobId = nil
                 return
             }
-            let task = try await client.triggerBackupJob(jobId: job.id)
-            triggeredTask = task
+            var pending = try await client.triggerBackupJob(jobId: job.id)
+            var failures: [String] = []
+            while !pending.isEmpty {
+                try await Task.sleep(for: .seconds(3))
+                for index in pending.indices.reversed() {
+                    let (id, task) = pending[index]
+                    if let node = task.node {
+                        do {
+                            let status = try await client.getTaskStatus(node: node, upid: task.upid)
+                            if status.isRunning { continue }
+                            if !status.isOk { failures.append("Guest \(id): \(status.exitstatus ?? "Backup failed")") }
+                        } catch {
+                            failures.append("Guest \(id): \(error.localizedDescription)")
+                        }
+                    } else {
+                        failures.append("Guest \(id): missing task node")
+                    }
+                    pending.remove(at: index)
+                }
+            }
+            if !failures.isEmpty {
+                triggerError = failures.joined(separator: "\n")
+                triggeringJobId = nil
+                HapticManager.error()
+                return
+            }
             HapticManager.success()
         } catch {
             triggerError = error.localizedDescription
             HapticManager.error()
         }
         triggeringJobId = nil
-    }
-
-    private func checkTriggeredTask(_ task: ProxmoxTaskReference) async {
-        guard let node = task.node else { return }
-        do {
-            guard let client = await servicesStore.proxmoxClient(instanceId: instanceId) else { return }
-            let taskStatus = try await client.getTaskStatus(node: node, upid: task.upid)
-            if !taskStatus.isRunning {
-                triggeredTask = nil
-            }
-        } catch {
-            triggeredTask = nil
-        }
     }
 }
