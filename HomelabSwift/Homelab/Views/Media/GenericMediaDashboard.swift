@@ -56,16 +56,13 @@ struct GenericMediaDashboard: View {
             state: state,
             onRefresh: { await refreshStatus(silent: false) }
         ) {
-            VStack(spacing: 16) {
+            VStack(spacing: AppTheme.gridSpacing) {
                 headerCard
 
                 if !statusDetails.isEmpty {
                     statusDetailsCard
                 } else if isLoadingDetails {
-                    ProgressView()
-                        .frame(maxWidth: .infinity)
-                        .padding(AppTheme.padding)
-                        .panelSurface()
+                    SkeletonPanel(rows: 2)
                 }
 
                 if let actionMessage {
@@ -86,8 +83,6 @@ struct GenericMediaDashboard: View {
                     missingInstanceCard
                 }
             }
-            .padding(.top, 8)
-
             if showCopiedToast {
                 ToastView(message: localizer.t.settingsCopied)
                     .transition(.opacity)
@@ -145,26 +140,19 @@ struct GenericMediaDashboard: View {
     }
 
     private var headerCard: some View {
-        VStack(spacing: 18) {
-            ServiceIconView(type: serviceType, size: 56)
-                .frame(width: 72, height: 72)
-                .background(serviceType.colors.bg, in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous))
-                .padding(.top, 8)
-
-            VStack(spacing: 6) {
+        HStack(spacing: AppTheme.innerPadding) {
+            ServiceIconTile(type: serviceType, size: 60)
+            VStack(alignment: .leading, spacing: 4) {
                 Text(serviceType.displayName)
-                    .font(.title.weight(.semibold).monospacedDigit())
-
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(AppTheme.text)
                 Text(serviceType.localizedDescription(using: localizer.translations))
                     .font(.subheadline)
                     .foregroundStyle(AppTheme.textMuted)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 24)
+                statusPill.padding(.top, 4)
             }
-
-            statusPill
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: .infinity)
         .padding(AppTheme.padding)
         .panelSurface()
     }
@@ -172,51 +160,29 @@ struct GenericMediaDashboard: View {
     @ViewBuilder
     private var statusPill: some View {
         if isPinging {
-            HStack(spacing: 8) {
+            HStack(spacing: AppTheme.tileSpacing) {
                 ProgressView()
                     .controlSize(.small)
                 Text(localizer.t.statusVerifying)
-                    .font(.caption.weight(.semibold))
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.textMuted)
             }
-            .foregroundStyle(AppTheme.info)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(AppTheme.info.opacity(0.12), in: Capsule())
-        } else if reachability == true {
-            ToneBadge(tone: .ok, label: localizer.t.statusOnline)
-        } else if reachability == false {
-            ToneBadge(tone: .error, label: localizer.t.statusUnreachable)
+        } else if let reachability {
+            ToneBadge(
+                tone: reachability ? .ok : .error,
+                label: reachability ? localizer.t.statusOnline : localizer.t.statusUnreachable
+            )
         } else {
-            HStack(spacing: 8) {
-                Circle()
-                    .fill(AppTheme.textMuted)
-                    .frame(width: 8, height: 8)
-                Text(localizer.t.statusVerifying)
-                    .font(.caption.weight(.semibold))
-            }
-            .foregroundStyle(AppTheme.textMuted)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(AppTheme.surfaceHigh, in: Capsule())
+            ToneBadge(tone: .unknown, label: localizer.t.statusVerifying)
         }
     }
 
     private var statusDetailsCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ForEach(statusDetails) { item in
-                HStack(spacing: 8) {
-                    Text(localizedDetailLabel(item.label))
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-                    Spacer()
-                    Text(item.value)
-                        .font(.subheadline.weight(.semibold))
-                        .multilineTextAlignment(.trailing)
-                }
+        HomelabPanel {
+            PanelRows(statusDetails) { item in
+                KeyValueRow(label: localizedDetailLabel(item.label), value: item.value).padding(.vertical, 4)
             }
         }
-        .padding(AppTheme.padding)
-        .panelSurface()
     }
 
     @ViewBuilder
@@ -235,652 +201,357 @@ struct GenericMediaDashboard: View {
         }
     }
 
+    @ViewBuilder
     private func jellyseerrCard(_ data: JellyseerrSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Text(arr.requests)
-                    .font(.headline)
-                Spacer()
-                if let version = data.version {
-                    ToneBadge(tone: .info, label: "v\(version)")
+        LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
+            MetricTile(label: arr.total, value: "\(data.totalRequests)", icon: "tray.full", tint: accent)
+            MetricTile(label: arr.pending, value: "\(data.pendingRequests)", icon: "clock", tint: data.pendingRequests > 0 ? AppTheme.warning : accent)
+            MetricTile(label: arr.approved, value: "\(data.approvedRequests)", icon: "checkmark.circle", tint: accent)
+            MetricTile(label: arr.available, value: "\(data.availableRequests)", icon: "play.circle", tint: accent)
+        }
+
+        MediaCommandsPanel(
+            commands: (data.pendingRequests > 0 ? [
+                MediaCommand(icon: "checkmark.circle", label: arr.approveOldestPending) {
+                    Task { await runJellyseerrBulkAction(.approveOldestPending) }
+                },
+                MediaCommand(icon: "xmark.circle", label: arr.declineOldestPending, isDestructive: true) {
+                    pendingDecline = nil
+                    showDeclineConfirmation = true
+                }
+            ] : []) + [
+                MediaCommand(icon: "sparkles", label: arr.recentMediaScan) {
+                    Task { await runJellyseerrBulkAction(.runRecentScan) }
+                },
+                MediaCommand(icon: "arrow.triangle.2.circlepath", label: arr.fullMediaScan) {
+                    Task { await runJellyseerrBulkAction(.runFullScan) }
+                }
+            ],
+            columns: 2,
+            accent: accent,
+            isRunning: isRunningServiceAction
+        )
+
+        contentSearchSection(serviceLabel: ServiceType.jellyseerr.displayName)
+
+        HomelabPanel(title: arr.requests, icon: "tray.full", accent: accent) {
+            versionTag(data.version)
+        } content: {
+            if data.recentRequests.isEmpty {
+                PanelNote(localizer.t.noData)
+            } else {
+                PanelRows(Array(data.recentRequests.prefix(8))) { request in
+                    requestRow(request)
                 }
             }
+        }
+    }
 
-            HStack(spacing: 10) {
-                infoChip(title: arr.total, value: "\(data.totalRequests)", color: AppTheme.primary)
-                infoChip(title: arr.pending, value: "\(data.pendingRequests)", color: AppTheme.warning)
-            }
-
-            HStack(spacing: 10) {
-                infoChip(title: arr.approved, value: "\(data.approvedRequests)", color: AppTheme.info)
-                infoChip(title: arr.available, value: "\(data.availableRequests)", color: AppTheme.running)
-            }
-
-            if data.pendingRequests > 0 {
-                HStack(spacing: 10) {
-                    Button {
-                        Task { await runJellyseerrBulkAction(.approveOldestPending) }
-                    } label: {
-                        Label(arr.approveOldestPending, systemImage: "checkmark.circle")
-                            .frame(maxWidth: .infinity)
+    private func requestRow(_ request: JellyseerrRequestSummary) -> some View {
+        VStack(alignment: .leading, spacing: AppTheme.tileSpacing) {
+            HStack(alignment: .top, spacing: AppTheme.tileSpacing) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(request.title)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppTheme.text)
+                        .lineLimit(2)
+                    let detail = [request.requestedBy, request.requestedAt.map { Formatters.formatDate($0) }].compactMap { $0 }
+                    if !detail.isEmpty {
+                        Text(detail.joined(separator: " · "))
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.textMuted)
+                            .lineLimit(1)
                     }
-                    .buttonStyle(.bordered)
-                    .disabled(isRunningServiceAction)
-
-                    Button(role: .destructive) {
-                        pendingDecline = nil
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                ToneBadge(tone: statusTone(request.status), label: request.status)
+            }
+            if request.isPending {
+                HStack(spacing: AppTheme.tileSpacing) {
+                    Button {
+                        Task { await handleJellyseerrRequestAction(request.id, approve: true) }
+                    } label: {
+                        TileLabel(icon: "checkmark", title: localizer.t.confirm, tint: AppTheme.running)
+                    }
+                    Button {
+                        pendingDecline = request
                         showDeclineConfirmation = true
                     } label: {
-                        Label(arr.declineOldestPending, systemImage: "xmark.circle")
-                            .frame(maxWidth: .infinity)
+                        TileLabel(icon: "xmark", title: arr.declineRequest, tint: AppTheme.danger)
                     }
-                    .buttonStyle(.bordered)
-                    .disabled(isRunningServiceAction)
                 }
-                .font(.caption.weight(.semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            }
-
-            HStack(spacing: 10) {
-                Button {
-                    Task { await runJellyseerrBulkAction(.runRecentScan) }
-                } label: {
-                    Label(arr.recentMediaScan, systemImage: "sparkles")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .disabled(isRunningServiceAction)
-
-                Button {
-                    Task { await runJellyseerrBulkAction(.runFullScan) }
-                } label: {
-                    Label(arr.fullMediaScan, systemImage: "arrow.triangle.2.circlepath")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .disabled(isRunningServiceAction)
-            }
-            .font(.caption.weight(.semibold))
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-
-            contentSearchSection(serviceLabel: ServiceType.jellyseerr.displayName)
-
-            if data.recentRequests.isEmpty {
-                Text(localizer.t.noData)
-                    .font(.subheadline)
-                    .foregroundStyle(AppTheme.textMuted)
-            } else {
-                ForEach(data.recentRequests.prefix(8)) { request in
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(alignment: .top) {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(request.title)
-                                    .font(.subheadline.weight(.semibold))
-                                    .lineLimit(2)
-                                HStack(spacing: 6) {
-                                    Tag(request.status, color: statusColor(request.status))
-
-                                    if let requestedBy = request.requestedBy {
-                                        Text(requestedBy)
-                                            .font(.caption2)
-                                            .foregroundStyle(AppTheme.textMuted)
-                                            .lineLimit(1)
-                                    }
-                                }
-                            }
-                            Spacer()
-                        }
-
-                        if let requestedAt = request.requestedAt {
-                            Text(Formatters.formatDate(requestedAt))
-                                .font(.caption2)
-                                .foregroundStyle(AppTheme.textMuted)
-                        }
-
-                        if request.isPending {
-                            HStack(spacing: 8) {
-                                Button {
-                                    Task { await handleJellyseerrRequestAction(request.id, approve: true) }
-                                } label: {
-                                    Label(localizer.t.confirm, systemImage: "checkmark")
-                                        .frame(maxWidth: .infinity)
-                                }
-                                .buttonStyle(.borderedProminent)
-                                .tint(AppTheme.running)
-
-                                Button(role: .destructive) {
-                                    pendingDecline = request
-                                    showDeclineConfirmation = true
-                                } label: {
-                                    Label(arr.declineRequest, systemImage: "xmark")
-                                        .frame(maxWidth: .infinity)
-                                }
-                                .buttonStyle(.bordered)
-                            }
-                            .font(.caption.weight(.semibold))
-                            .disabled(pendingRequestActions.contains(request.id))
-                        }
-                    }
-                    .padding(12)
-                    .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
-                }
+                .buttonStyle(.tile)
+                .disabled(pendingRequestActions.contains(request.id))
             }
         }
-        .padding(AppTheme.padding)
-        .panelSurface()
+        .padding(.vertical, 10)
     }
 
+    @ViewBuilder
+    private func versionTag(_ version: String?) -> some View {
+        if let version {
+            Tag("v\(version)")
+        }
+    }
+
+    @ViewBuilder
     private func prowlarrCard(_ data: ProwlarrSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Text(arr.indexers)
-                    .font(.headline)
-                Spacer()
-                if let version = data.version {
-                    ToneBadge(tone: .info, label: "v\(version)")
-                }
-            }
+        HStack(spacing: AppTheme.tileSpacing) {
+            MetricTile(label: arr.indexers, value: "\(data.indexers.count)", icon: "magnifyingglass", tint: accent)
+            MetricTile(label: arr.apps, value: "\(data.applications.count)", icon: "square.stack.3d.up", tint: accent)
+            MetricTile(
+                label: arr.issues,
+                value: "\(data.unhealthyCount)",
+                icon: data.unhealthyCount > 0 ? "exclamationmark.triangle" : "checkmark.shield",
+                tint: data.unhealthyCount > 0 ? AppTheme.warning : accent
+            )
+        }
+        .fixedSize(horizontal: false, vertical: true)
 
-            HStack(spacing: 10) {
-                infoChip(title: arr.indexers, value: "\(data.indexers.count)", color: AppTheme.primary)
-                infoChip(title: arr.apps, value: "\(data.applications.count)", color: AppTheme.info)
-                infoChip(title: arr.issues, value: "\(data.unhealthyCount)", color: data.unhealthyCount > 0 ? AppTheme.warning : AppTheme.running)
-            }
-
-            HStack(spacing: 10) {
-                Button {
+        MediaCommandsPanel(
+            commands: [
+                MediaCommand(icon: "checkmark.seal", label: arr.testIndexers) {
                     Task { await runProwlarrAction(.testIndexers) }
-                } label: {
-                    Label(arr.testIndexers, systemImage: "checkmark.seal")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .disabled(isRunningServiceAction)
-
-                Button {
+                },
+                MediaCommand(icon: "arrow.triangle.2.circlepath", label: arr.syncApps) {
                     Task { await runProwlarrAction(.syncApps) }
-                } label: {
-                    Label(arr.syncApps, systemImage: "arrow.triangle.2.circlepath")
-                        .frame(maxWidth: .infinity)
+                },
+                MediaCommand(icon: "heart.text.square", label: arr.healthCheck) {
+                    Task { await runProwlarrAction(.healthCheck) }
                 }
-                .buttonStyle(.bordered)
-                .disabled(isRunningServiceAction)
-            }
-            .font(.caption.weight(.semibold))
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
+            ],
+            accent: accent,
+            isRunning: isRunningServiceAction
+        )
 
-            Button {
-                Task { await runProwlarrAction(.healthCheck) }
-            } label: {
-                Label(arr.healthCheck, systemImage: "heart.text.square")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.bordered)
-            .disabled(isRunningServiceAction)
-            .font(.caption.weight(.semibold))
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
+        if !data.healthIssues.isEmpty {
+            MediaIssuesPanel(title: arr.health, messages: Array(data.healthIssues.prefix(4)))
+        }
 
-            contentSearchSection(serviceLabel: ServiceType.prowlarr.displayName)
+        contentSearchSection(serviceLabel: ServiceType.prowlarr.displayName)
 
-            if !data.indexers.isEmpty {
-                ForEach(data.indexers.prefix(10)) { indexer in
-                    HStack(spacing: 10) {
-                        Circle()
-                            .fill(indexer.enabled ? AppTheme.running : AppTheme.textMuted)
-                            .frame(width: 8, height: 8)
-                        Text(indexer.name)
-                            .font(.subheadline.weight(.semibold))
-                            .lineLimit(1)
-                        Spacer()
-                        Text(indexer.status)
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(statusColor(indexer.status))
-                    }
-                    .padding(.vertical, 2)
-                }
+        HomelabPanel(title: arr.indexers, icon: "magnifyingglass", accent: accent) {
+            versionTag(data.version)
+        } content: {
+            if data.indexers.isEmpty {
+                PanelNote(localizer.t.noData)
             } else {
-                Text(localizer.t.noData)
-                    .font(.subheadline)
-                    .foregroundStyle(AppTheme.textMuted)
-            }
-
-            if !data.healthIssues.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(arr.health)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-                    ForEach(data.healthIssues.prefix(4), id: \.self) { issue in
-                        HStack(alignment: .top, spacing: 8) {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .font(.caption)
-                                .foregroundStyle(AppTheme.warning)
-                            Text(issue)
-                                .font(.caption)
-                                .foregroundStyle(AppTheme.textMuted)
-                        }
-                    }
-                }
-            }
-
-            if !data.recentHistory.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(localizer.arr.recentHistory)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-                    ForEach(data.recentHistory.prefix(3), id: \.self) { event in
-                        Text(event)
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.textMuted)
-                            .lineLimit(1)
+                PanelRows(Array(data.indexers.prefix(10))) { indexer in
+                    PanelRow(title: indexer.name) {
+                        StatusMark(tone: indexer.enabled ? statusTone(indexer.status) : .unknown, label: indexer.status)
                     }
                 }
             }
         }
-        .padding(AppTheme.padding)
-        .panelSurface()
+
+        if !data.recentHistory.isEmpty {
+            MediaTextPanel(title: arr.recentHistory, icon: "clock.arrow.circlepath", accent: accent, lines: Array(data.recentHistory.prefix(3)))
+        }
     }
 
+    @ViewBuilder
     private func bazarrCard(_ data: BazarrSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Text(arr.subtitles)
-                    .font(.headline)
-                Spacer()
-                if let version = data.version {
-                    ToneBadge(tone: .info, label: "v\(version)")
+        if !data.badges.isEmpty {
+            LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
+                ForEach(data.badges.prefix(6)) { badge in
+                    MetricTile(label: badge.label, value: badge.value)
                 }
-            }
-
-            if !data.badges.isEmpty {
-                LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
-                    ForEach(data.badges.prefix(6)) { badge in
-                        HStack {
-                            Text(badge.label)
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(AppTheme.textMuted)
-                            Spacer()
-                            Text(badge.value)
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(AppTheme.primary)
-                        }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 8)
-                        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
-                    }
-                }
-            }
-
-            if !data.issues.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(arr.health)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-                    ForEach(data.issues.prefix(3), id: \.self) { issue in
-                        HStack(alignment: .top, spacing: 8) {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .font(.caption)
-                                .foregroundStyle(AppTheme.warning)
-                            Text(issue)
-                                .font(.caption)
-                                .foregroundStyle(AppTheme.textMuted)
-                        }
-                    }
-                }
-            }
-
-            if !data.tasks.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(arr.service)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-                    ForEach(data.tasks.prefix(3), id: \.self) { task in
-                        Text(task)
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.textMuted)
-                            .lineLimit(1)
-                    }
-                }
-            }
-
-            if data.badges.isEmpty && data.issues.isEmpty && data.tasks.isEmpty {
-                Text(localizer.t.noData)
-                    .font(.subheadline)
-                    .foregroundStyle(AppTheme.textMuted)
             }
         }
-        .padding(AppTheme.padding)
-        .panelSurface()
+        if !data.issues.isEmpty {
+            MediaIssuesPanel(title: arr.health, messages: Array(data.issues.prefix(3)))
+        }
+        HomelabPanel(title: arr.subtitles, icon: "captions.bubble", accent: accent) {
+            versionTag(data.version)
+        } content: {
+            if data.tasks.isEmpty {
+                PanelNote(localizer.t.noData)
+            } else {
+                PanelRows(Array(data.tasks.prefix(3))) { task in
+                    Text(task)
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.text)
+                        .lineLimit(2)
+                        .padding(.vertical, 10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }
     }
 
     private func gluetunCard(_ data: GluetunSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(arr.vpn)
-                .font(.headline)
-
-            detailRow(title: arr.statusLabel, value: data.connectionStatus ?? localizer.t.notAvailable)
-            detailRow(title: arr.publicIPLabel, value: data.publicIP ?? localizer.t.notAvailable)
-
+        HomelabPanel(title: arr.vpn, icon: "lock.shield", accent: accent) {
+            if let status = data.connectionStatus {
+                ToneBadge(tone: statusTone(status), label: status)
+            }
+        } content: {
+            detailRow(title: arr.publicIPLabel, value: data.publicIP ?? "—")
             if let country = data.country {
                 detailRow(title: arr.countryLabel, value: country)
             }
-
             if let server = data.serverName {
                 detailRow(title: arr.serverLabel, value: server)
             }
-
             if let provider = data.vpnProvider {
                 detailRow(title: arr.provider, value: provider)
             }
-
             if let port = data.forwardedPort {
                 detailRow(title: arr.forwardedPort, value: port)
             }
-
             Button {
                 Task { await restartGluetunVPN() }
             } label: {
-                Label(arr.restartVpnTunnel, systemImage: "arrow.triangle.2.circlepath")
-                    .frame(maxWidth: .infinity)
+                TileLabel(icon: "arrow.triangle.2.circlepath", title: arr.restartVpnTunnel, tint: accent)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.tile)
             .disabled(isRunningServiceAction)
-            .font(.caption.weight(.semibold))
-            .lineLimit(1)
-            .minimumScaleFactor(0.75)
         }
-        .padding(AppTheme.padding)
-        .panelSurface()
     }
 
     private func flaresolverrCard(_ data: FlaresolverrSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(arr.service)
-                    .font(.headline)
-                Spacer()
-                Button {
-                    Task { await createFlaresolverrSession() }
-                } label: {
-                    Label(arr.newSession, systemImage: "plus")
-                }
-                .font(.caption.weight(.semibold))
-                .buttonStyle(.bordered)
-                .disabled(isRunningServiceAction)
+        HomelabPanel(title: arr.service, icon: "shield.lefthalf.filled", accent: accent) {
+            if let status = data.status {
+                ToneBadge(tone: statusTone(status), label: status)
             }
-
-            detailRow(title: arr.versionLabel, value: data.version ?? localizer.t.notAvailable)
-            detailRow(title: arr.statusLabel, value: data.status ?? localizer.t.notAvailable)
+        } content: {
+            detailRow(title: arr.versionLabel, value: data.version ?? "—")
             detailRow(title: arr.sessions, value: "\(data.sessions.count)")
-
             if let message = data.message, !message.isEmpty {
                 detailRow(title: arr.messageLabel, value: message)
             }
-
             if !data.sessions.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(arr.sessionIds)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-
-                    ForEach(data.sessions.prefix(6), id: \.self) { session in
-                        HStack(spacing: 8) {
-                            Text(session)
-                                .font(.caption.monospaced())
-                                .lineLimit(1)
-                            Spacer()
-                            Button(role: .destructive) {
-                                Task { await destroyFlaresolverrSession(session) }
-                            } label: {
-                                Image(systemName: "trash")
-                                    .font(.caption.weight(.semibold))
-                            }
-                            .buttonStyle(.bordered)
-                            .disabled(pendingSessionDeletions.contains(session))
+                Text(arr.sessionIds)
+                    .sectionLabel()
+                    .padding(.top, AppTheme.tileSpacing)
+                PanelRows(Array(data.sessions.prefix(6))) { session in
+                    HStack(spacing: AppTheme.tileSpacing) {
+                        Text(session)
+                            .font(.footnote.monospaced())
+                            .foregroundStyle(AppTheme.text)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Button(role: .destructive) {
+                            Task { await destroyFlaresolverrSession(session) }
+                        } label: {
+                            Image(systemName: "trash")
+                                .font(.subheadline)
+                                .foregroundStyle(AppTheme.danger)
+                                .frame(width: AppTheme.minTarget, height: AppTheme.minTarget)
+                                .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
+                        .disabled(pendingSessionDeletions.contains(session))
+                        .accessibilityLabel(localizer.t.delete)
                     }
                 }
             }
+            Button {
+                Task { await createFlaresolverrSession() }
+            } label: {
+                TileLabel(icon: "plus", title: arr.newSession, tint: accent)
+            }
+            .buttonStyle(.tile)
+            .disabled(isRunningServiceAction)
         }
-        .padding(AppTheme.padding)
-        .panelSurface()
     }
 
     private func actionMessageCard(_ text: String) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: "checkmark.circle.fill")
-                .foregroundStyle(AppTheme.running)
-            Text(text)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.running)
-            Spacer()
-        }
-        .padding(12)
-        .background(AppTheme.running.opacity(0.12), in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
+        Notice(tone: .ok, text: text)
     }
 
     private func detailsCard(_ instance: ServiceInstance) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+        HomelabPanel(spacing: AppTheme.innerPadding) {
             infoRow(title: arr.urlLabel, value: instance.url)
-
             if let fallback = instance.fallbackUrl, !fallback.isEmpty {
                 infoRow(title: arr.fallbackURLLabel, value: fallback)
             }
-
             if let key = instance.apiKey, !key.isEmpty {
                 infoRow(title: arr.apiKeyLabel, value: maskedSecret(key))
             }
-
-            VStack(spacing: 8) {
-                HStack(spacing: 10) {
-                    Button {
-                        open(instance.url)
-                    } label: {
-                        Label(arr.openService, systemImage: "arrow.up.right.square")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(serviceType.colors.primary)
-
-                    Button {
-                        copy(instance.url)
-                    } label: {
-                        Label(localizer.t.copy.sentenceCased(), systemImage: "doc.on.doc")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
+            LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
+                Button {
+                    open(instance.url)
+                } label: {
+                    TileLabel(icon: "arrow.up.right.square", title: arr.openService, tint: accent)
                 }
-
-                HStack(spacing: 10) {
-                    if let fallback = instance.fallbackUrl, !fallback.isEmpty {
-                        Button {
-                            open(fallback)
-                        } label: {
-                            Label(arr.openFallback, systemImage: "link")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.bordered)
-                    }
-
-                    Button {
-                        Task { await refreshStatus(silent: false) }
-                    } label: {
-                        Label(localizer.t.refresh, systemImage: "arrow.clockwise")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
-                    .disabled(isPinging)
+                Button {
+                    copy(instance.url)
+                } label: {
+                    TileLabel(icon: "doc.on.doc", title: localizer.t.copy.sentenceCased(), tint: accent)
                 }
+                if let fallback = instance.fallbackUrl, !fallback.isEmpty {
+                    Button {
+                        open(fallback)
+                    } label: {
+                        TileLabel(icon: "link", title: arr.openFallback, tint: accent)
+                    }
+                }
+                Button {
+                    Task { await refreshStatus(silent: false) }
+                } label: {
+                    TileLabel(icon: "arrow.clockwise", title: localizer.t.refresh, tint: accent)
+                }
+                .disabled(isPinging)
             }
-            .font(.subheadline.weight(.semibold))
-            .lineLimit(1)
-            .minimumScaleFactor(0.75)
+            .buttonStyle(.tile)
         }
-        .padding(AppTheme.padding)
-        .panelSurface()
     }
 
     private var missingInstanceCard: some View {
-        VStack(spacing: 10) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(AppTheme.warning)
-            Text(localizer.t.settingsNoInstances)
-                .font(.headline)
-                .foregroundStyle(AppTheme.textMuted)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(24)
-        .panelSurface()
+        StateMessage(icon: "exclamationmark.triangle", title: localizer.t.settingsNoInstances, tone: .warning)
     }
 
     private func infoRow(title: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 2) {
             Text(title)
-                .font(.caption.weight(.semibold))
+                .font(.caption.weight(.medium))
                 .foregroundStyle(AppTheme.textMuted)
             Text(value)
-                .font(.subheadline.weight(.semibold))
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(AppTheme.text)
                 .textSelection(.enabled)
         }
     }
 
     private func detailRow(title: String, value: String) -> some View {
-        HStack(spacing: 8) {
-            Text(title)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
-            Spacer()
-            Text(value)
-                .font(.subheadline.weight(.semibold))
-                .multilineTextAlignment(.trailing)
-        }
+        KeyValueRow(label: title, value: value)
     }
 
-    private func infoChip(title: String, value: String, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
-            Text(value)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(color)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .background(color.opacity(0.1), in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
-    }
-
-    @ViewBuilder
     private func contentSearchSection(serviceLabel: String) -> some View {
-        let accent = serviceType.colors.primary
-        let trimmedQuery = contentSearchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
-        let canRunSearch = !isSearchingContent && trimmedQuery.count >= 2
-        let canClearSearch = !isSearchingContent && (!trimmedQuery.isEmpty || !contentSearchResults.isEmpty || contentSearchError != nil)
-
-        VStack(alignment: .leading, spacing: 14) {
-            Text(arr.contentSearchTitle)
-                .font(.headline)
-
-            HStack(spacing: 10) {
-                Image(systemName: "magnifyingglass")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(accent)
-
-                TextField(arr.contentSearchPlaceholder(serviceLabel), text: $contentSearchQuery)
-                    .textInputAutocapitalization(.never)
-                    .disableAutocorrection(true)
-                    .submitLabel(.search)
-                    .onSubmit {
-                        Task { await runContentSearch() }
-                    }
-
-                if !contentSearchQuery.isEmpty {
-                    Button {
-                        contentSearchQuery = ""
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(AppTheme.textMuted)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(arr.clearSearch)
-                }
+        ContentSearchPanel(
+            prompt: arr.contentSearchPlaceholder(serviceLabel),
+            accent: accent,
+            query: $contentSearchQuery,
+            results: contentSearchResults.prefix(8).map { result in
+                MediaSearchResultPresentation(
+                    id: result.id,
+                    title: result.title,
+                    subtitle: result.subtitle,
+                    supporting: result.supporting,
+                    status: result.status.map(localizedSearchStatus),
+                    posterURL: result.posterURL,
+                    artworkHeaders: serviceArtworkHeaders(for: result.posterURL, instance: instance),
+                    detailsURL: result.detailsURL,
+                    details: result.details,
+                    canRequest: result.requestMediaType != nil && result.requestMediaId != nil
+                )
+            },
+            isSearching: isSearchingContent,
+            errorMessage: contentSearchError,
+            onSearch: { Task { await runContentSearch() } },
+            onClear: {
+                contentSearchQuery = ""
+                contentSearchResults = []
+                contentSearchError = nil
+            },
+            onSelect: { id in
+                selectedSearchResult = contentSearchResults.first { $0.id == id }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .panelSurface(cornerRadius: AppTheme.smallRadius)
-
-            HStack(spacing: 10) {
-                Button {
-                    Task { await runContentSearch() }
-                } label: {
-                    Label(arr.searchNow, systemImage: isSearchingContent ? "hourglass" : "sparkle.magnifyingglass")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.glassProminent)
-                .disabled(!canRunSearch)
-
-                Button {
-                    contentSearchQuery = ""
-                    contentSearchResults = []
-                    contentSearchError = nil
-                } label: {
-                    Label(arr.clearSearch, systemImage: "xmark")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.glass)
-                .disabled(!canClearSearch)
-            }
-            .font(.subheadline.weight(.semibold))
-            .lineLimit(1)
-            .minimumScaleFactor(0.75)
-
-            if isSearchingContent {
-                ProgressView()
-                    .controlSize(.small)
-                    .tint(accent)
-            } else if let contentSearchError {
-                Text(contentSearchError)
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.danger)
-                    .lineLimit(2)
-            } else if !trimmedQuery.isEmpty && contentSearchResults.isEmpty {
-                Text(arr.searchNoResults)
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textMuted)
-            }
-
-            if !contentSearchResults.isEmpty {
-                VStack(spacing: 8) {
-                    ForEach(contentSearchResults.prefix(8)) { result in
-                        Button {
-                            selectedSearchResult = result
-                        } label: {
-                            MediaSearchResultRow(
-                                result: MediaSearchResultPresentation(
-                                    id: result.id,
-                                    title: result.title,
-                                    subtitle: result.subtitle,
-                                    supporting: result.supporting,
-                                    status: result.status.map(localizedSearchStatus),
-                                    posterURL: result.posterURL,
-                                    artworkHeaders: serviceArtworkHeaders(for: result.posterURL, instance: instance),
-                                    detailsURL: result.detailsURL,
-                                    details: result.details,
-                                    canRequest: result.requestMediaType != nil && result.requestMediaId != nil
-                                )
-                            )
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
+        )
     }
+
+    private var accent: Color { serviceType.colors.primary }
 
     private func localizedDetailLabel(_ raw: String) -> String {
         switch raw.lowercased() {
@@ -899,18 +570,21 @@ struct GenericMediaDashboard: View {
         }
     }
 
-    private func statusColor(_ status: String) -> Color {
+    private func statusTone(_ status: String) -> StatusTone {
         let normalized = status.lowercased()
-        if normalized.contains("approve") || normalized.contains("available") || normalized.contains("healthy") || normalized.contains("ok") {
-            return AppTheme.running
+        if normalized.contains("unhealthy") || normalized.contains("unavailable") {
+            return .error
+        }
+        if normalized.contains("approve") || normalized.contains("available") || normalized.contains("healthy") || normalized.contains("ok") || normalized.contains("running") {
+            return .ok
         }
         if normalized.contains("pending") || normalized.contains("processing") || normalized.contains("warning") {
-            return AppTheme.warning
+            return .warning
         }
         if normalized.contains("decline") || normalized.contains("error") || normalized.contains("down") || normalized.contains("failed") {
-            return AppTheme.danger
+            return .error
         }
-        return AppTheme.info
+        return .info
     }
 
     private func open(_ rawURL: String) {
@@ -1368,70 +1042,320 @@ struct MediaSearchResultRow: View {
     let result: MediaSearchResultPresentation
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            mediaArtwork
+        HStack(spacing: AppTheme.innerPadding) {
+            ServiceArtworkView(
+                url: result.posterURL.flatMap(URL.init(string:)),
+                headers: result.artworkHeaders,
+                width: 44,
+                height: 64
+            ) {
+                MediaPosterPlaceholder()
+            }
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
+            .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(result.title)
                     .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.text)
                     .lineLimit(2)
-
+                    .multilineTextAlignment(.leading)
                 if let subtitle = result.subtitle {
                     Text(subtitle)
                         .font(.caption)
                         .foregroundStyle(AppTheme.textMuted)
                         .lineLimit(1)
                 }
-
                 if let supporting = result.supporting {
                     Text(supporting)
-                        .font(.caption2)
-                        .foregroundStyle(AppTheme.textMuted)
-                        .lineLimit(1)
-                }
-            }
-
-            Spacer(minLength: 8)
-
-            VStack(alignment: .trailing, spacing: 6) {
-                if let status = result.status {
-                    ToneBadge(tone: .info, label: status)
-                        .lineLimit(1)
-                }
-
-                if result.detailsURL != nil || result.canRequest {
-                    Image(systemName: "chevron.right.circle.fill")
                         .font(.caption)
+                        .monospacedDigit()
                         .foregroundStyle(AppTheme.textMuted)
+                        .lineLimit(1)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            if let status = result.status {
+                Tag(status)
+            }
+            if result.detailsURL != nil || result.canRequest {
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.textMuted)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.vertical, AppTheme.tileSpacing)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct MediaPosterPlaceholder: View {
+    var body: some View {
+        AppTheme.surfaceHigh.overlay {
+            Image(systemName: "film")
+                .font(.body)
+                .foregroundStyle(AppTheme.textMuted)
+        }
+    }
+}
+
+// MARK: - Panels shared by the media services
+
+/// One command of a media server: it queues a job and does not change the page.
+struct MediaCommand: Identifiable {
+    let icon: String
+    let label: String
+    var isDestructive = false
+    let action: () -> Void
+    var id: String { label }
+}
+
+struct MediaCommandsPanel: View {
+    let commands: [MediaCommand]
+    var columns = 3
+    let accent: Color
+    let isRunning: Bool
+    var message: String? = nil
+
+    var body: some View {
+        VStack(spacing: AppTheme.tileSpacing) {
+            if let message {
+                Notice(tone: .ok, text: message).transition(.opacity)
+            }
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.flexible(), spacing: AppTheme.tileSpacing), count: columns),
+                spacing: AppTheme.tileSpacing
+            ) {
+                ForEach(commands) { command in
+                    ActionTile(
+                        icon: command.icon,
+                        label: command.label,
+                        tint: command.isDestructive ? AppTheme.danger : accent,
+                        action: command.action
+                    )
+                }
+            }
+            .disabled(isRunning)
+        }
+        .animation(AppTheme.motion, value: message)
+    }
+}
+
+/// Icon and title on one line, for `.tile` buttons.
+struct TileLabel: View {
+    let icon: String
+    let title: String
+    var tint: Color = AppTheme.accent
+
+    var body: some View {
+        HStack(spacing: AppTheme.tileSpacing) {
+            Image(systemName: icon)
+                .foregroundStyle(tint)
+                .accessibilityHidden(true)
+            Text(title)
+                .foregroundStyle(AppTheme.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+        }
+        .font(.subheadline.weight(.medium))
+        .padding(.horizontal, AppTheme.tileSpacing)
+    }
+}
+
+/// Version and branch of a media server.
+struct ServiceVersionCard: View {
+    let type: ServiceType
+    let versionLabel: String
+    let version: String
+    let branch: String
+
+    var body: some View {
+        PanelRow(title: version, detail: versionLabel) {
+            ServiceIconTile(type: type)
+        } trailing: {
+            FeatureTag(icon: "arrow.triangle.branch", label: branch)
+        }
+        .padding(.horizontal, AppTheme.padding)
+        .padding(.vertical, AppTheme.tileSpacing)
+        .panelSurface()
+    }
+}
+
+/// Search in the catalogue of a media server, with its results.
+struct ContentSearchPanel: View {
+    @Environment(Localizer.self) private var localizer
+    let prompt: String
+    let accent: Color
+    @Binding var query: String
+    let results: [MediaSearchResultPresentation]
+    let isSearching: Bool
+    let errorMessage: String?
+    let onSearch: () -> Void
+    let onClear: () -> Void
+    let onSelect: (String) -> Void
+
+    private var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var canSearch: Bool { !isSearching && trimmedQuery.count >= 2 }
+    private var canClear: Bool { !isSearching && (!trimmedQuery.isEmpty || !results.isEmpty || errorMessage != nil) }
+
+    var body: some View {
+        HomelabPanel(title: localizer.arr.contentSearchTitle, icon: "magnifyingglass", accent: accent, spacing: AppTheme.innerPadding) {
+            SearchField(prompt: prompt, text: $query).submitLabel(.search).onSubmit(onSearch)
+
+            HStack(spacing: AppTheme.tileSpacing) {
+                Button(action: onSearch) {
+                    HStack(spacing: AppTheme.tileSpacing) {
+                        if isSearching {
+                            ProgressView().controlSize(.small)
+                        }
+                        Text(localizer.arr.searchNow)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.filled(accent))
+                .disabled(!canSearch)
+
+                if canClear {
+                    Button(action: onClear) {
+                        TileLabel(icon: "xmark", title: localizer.arr.clearSearch, tint: AppTheme.textMuted)
+                    }
+                    .buttonStyle(.tile)
+                }
+            }
+
+            if let errorMessage {
+                Notice(tone: .error, text: errorMessage)
+            } else if !isSearching && !trimmedQuery.isEmpty && results.isEmpty {
+                PanelNote(localizer.arr.searchNoResults)
+            }
+
+            if !results.isEmpty {
+                PanelRows(results) { result in
+                    Button { onSelect(result.id) } label: {
+                        MediaSearchResultRow(result: result)
+                    }
+                    .buttonStyle(.plain)
                 }
             }
         }
-        .padding(10)
-        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
     }
+}
 
-    @ViewBuilder
-    private var mediaArtwork: some View {
-        ServiceArtworkView(
-            url: result.posterURL.flatMap(URL.init(string:)),
-            headers: result.artworkHeaders,
-            width: 44,
-            height: 64
-        ) {
-            posterPlaceholder
-        }
-        .clipShape(RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
-    }
+/// Rows of a list that starts short, with the button that shows the others.
+struct ExpandableRows<Item, Row: View>: View {
+    @Environment(Localizer.self) private var localizer
+    let items: [Item]
+    let previewCount: Int
+    @Binding var isExpanded: Bool
+    @ViewBuilder let row: (Item) -> Row
 
-    private var posterPlaceholder: some View {
-        RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous)
-            .fill(AppTheme.surfaceRaised)
-            .frame(width: 44, height: 64)
-            .overlay {
-                Image(systemName: "photo")
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textMuted)
+    var body: some View {
+        PanelRows(isExpanded ? items : Array(items.prefix(previewCount)), row: row)
+        if items.count > previewCount {
+            Button {
+                withAnimation(AppTheme.motion) { isExpanded.toggle() }
+            } label: {
+                HStack(spacing: 6) {
+                    Text(isExpanded ? localizer.arr.showLess : localizer.arr.showMore(items.count - previewCount))
+                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                        .font(.caption.weight(.semibold))
+                        .accessibilityHidden(true)
+                }
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(AppTheme.accent)
             }
+            .buttonStyle(.tile)
+        }
+    }
+}
+
+/// A download in progress: name, progress and time left.
+struct MediaDownloadRow: View {
+    let title: String
+    /// 0–1.
+    let progress: Double
+    let size: String
+    let timeLeft: String?
+    let isWarning: Bool
+    let accent: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: AppTheme.tileSpacing) {
+                if isWarning {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.warning)
+                        .accessibilityHidden(true)
+                }
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.text)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(Formatters.formatPercent(progress * 100))
+                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(AppTheme.text)
+            }
+            Meter(percent: progress * 100, fill: isWarning ? AppTheme.warning : accent)
+            HStack {
+                Text(size)
+                Spacer(minLength: AppTheme.tileSpacing)
+                if let timeLeft, !timeLeft.isEmpty, timeLeft != "00:00:00" {
+                    Label(timeLeft, systemImage: "clock")
+                }
+            }
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(AppTheme.textMuted)
+        }
+        .padding(.vertical, 10)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Problems reported by the server itself.
+struct MediaIssuesPanel: View {
+    let title: String
+    let messages: [String]
+
+    var body: some View {
+        HomelabPanel(title: title, icon: "exclamationmark.triangle", accent: AppTheme.warning) {
+            HeaderCount(value: messages.count)
+        } content: {
+            PanelRows(messages) { message in
+                Text(message)
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.text)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 10)
+            }
+        }
+    }
+}
+
+struct MediaTextPanel: View {
+    let title: String
+    let icon: String
+    let accent: Color
+    let lines: [String]
+
+    var body: some View {
+        HomelabPanel(title: title, icon: icon, accent: accent) {
+            PanelRows(lines) { line in
+                Text(line)
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.text)
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 10)
+            }
+        }
     }
 }
 
@@ -1442,88 +1366,78 @@ struct MediaSearchResultDetailSheet: View {
     let isRequesting: Bool
     let onOpenDetails: (() -> Void)?
     let onRequest: (() -> Void)?
-
     @Environment(\.dismiss) private var dismiss
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    HStack(alignment: .top, spacing: 14) {
-                        artwork
+                VStack(alignment: .leading, spacing: AppTheme.padding) {
+                    HStack(alignment: .top, spacing: AppTheme.padding) {
+                        ServiceArtworkView(
+                            url: result.posterURL.flatMap(URL.init(string:)),
+                            headers: result.artworkHeaders,
+                            width: 104,
+                            height: 152
+                        ) {
+                            MediaPosterPlaceholder()
+                        }
+                        .clipShape(RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
+                        .accessibilityHidden(true)
 
                         VStack(alignment: .leading, spacing: 6) {
                             Text(result.title)
-                                .font(.title3.weight(.semibold).monospacedDigit())
-                                .lineLimit(3)
-
+                                .font(.title3.weight(.semibold))
+                                .foregroundStyle(AppTheme.text)
+                                .lineLimit(4)
                             if let subtitle = result.subtitle {
                                 Text(subtitle)
                                     .font(.subheadline)
                                     .foregroundStyle(AppTheme.textMuted)
                             }
-
-                            if let status = result.status {
-                                ToneBadge(tone: .info, label: status)
+                            if let supporting = result.supporting {
+                                Text(supporting)
+                                    .font(.subheadline)
+                                    .foregroundStyle(AppTheme.textMuted)
                             }
-                        }
-
-                        Spacer(minLength: 0)
-                    }
-
-                    if let supporting = result.supporting {
-                        Text(supporting)
-                            .font(.subheadline)
-                            .foregroundStyle(AppTheme.textMuted)
-                    }
-
-                    if !result.details.isEmpty {
-                        let detailRows = result.details.sorted { $0.key < $1.key }
-                        VStack(alignment: .leading, spacing: 8) {
-                            ForEach(Array(detailRows.prefix(7).enumerated()), id: \.offset) { _, detail in
-                                HStack(alignment: .top, spacing: 8) {
-                                    Text(detail.key)
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(AppTheme.textMuted)
-                                        .frame(width: 92, alignment: .leading)
-                                    Text(detail.value)
-                                        .font(.caption)
-                                        .foregroundStyle(AppTheme.textMuted)
-                                        .multilineTextAlignment(.leading)
-                                }
+                            if let status = result.status {
+                                Tag(status)
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(10)
-                        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
+                    }
+
+                    if !result.details.isEmpty {
+                        HomelabPanel {
+                            PanelRows(Array(result.details.sorted { $0.key < $1.key }.prefix(7))) { key, value in
+                                detail(key, value)
+                            }
+                        }
+                    }
+
+                    if let onRequest {
+                        Button(action: onRequest) {
+                            Group {
+                                if isRequesting {
+                                    ProgressView()
+                                } else {
+                                    Label(requestTitle, systemImage: "plus")
+                                }
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.filled)
+                        .disabled(isRequesting)
                     }
 
                     if let onOpenDetails {
                         Button(action: onOpenDetails) {
-                            Label(openDetailsTitle, systemImage: "arrow.up.right.square")
-                                .frame(maxWidth: .infinity)
+                            TileLabel(icon: "arrow.up.right.square", title: openDetailsTitle)
                         }
-                        .buttonStyle(.bordered)
-                    }
-
-                    if let onRequest {
-                        Button {
-                            onRequest()
-                        } label: {
-                            if isRequesting {
-                                ProgressView()
-                                    .frame(maxWidth: .infinity)
-                            } else {
-                                Label(requestTitle, systemImage: "plus.circle.fill")
-                                    .frame(maxWidth: .infinity)
-                            }
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(isRequesting)
+                        .buttonStyle(.tile)
                     }
                 }
-                .padding(16)
+                .padding(AppTheme.padding)
             }
             .background(AppTheme.background)
             .navigationTitle(result.title)
@@ -1536,28 +1450,20 @@ struct MediaSearchResultDetailSheet: View {
         }
     }
 
+    /// Long texts, such as the plot, go under their label.
     @ViewBuilder
-    private var artwork: some View {
-        ServiceArtworkView(
-            url: result.posterURL.flatMap(URL.init(string:)),
-            headers: result.artworkHeaders,
-            width: 88,
-            height: 128
-        ) {
-            placeholderArtwork
-        }
-        .clipShape(RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
-    }
-
-    private var placeholderArtwork: some View {
-        RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
-            .fill(AppTheme.surfaceRaised)
-            .frame(width: 88, height: 128)
-            .overlay {
-                Image(systemName: "photo")
-                    .font(.title3)
-                    .foregroundStyle(AppTheme.textMuted)
+    private func detail(_ label: String, _ value: String) -> some View {
+        if value.count > 60 {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(label).foregroundStyle(AppTheme.textMuted)
+                Text(value).foregroundStyle(AppTheme.text)
             }
+            .font(.subheadline)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, AppTheme.tileSpacing)
+        } else {
+            KeyValueRow(label: label, value: value).padding(.vertical, 4)
+        }
     }
 }
 
@@ -1615,7 +1521,7 @@ struct ArrRequestConfigurationSheet: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            HomelabList {
                 Section {
                     Text(messageText)
                         .font(.subheadline)
@@ -1646,14 +1552,11 @@ struct ArrRequestConfigurationSheet: View {
                     }
                 }
             }
-            .listStyle(.insetGrouped)
-            .scrollContentBackground(.hidden)
-            .background(AppTheme.background)
             .navigationTitle(titleText)
             .navigationBarTitleDisplayMode(.inline)
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 0) {
-                    Divider()
+                    Hairline()
                     Button {
                         onConfirm(
                             ArrRequestSelection(
@@ -1664,24 +1567,16 @@ struct ArrRequestConfigurationSheet: View {
                             )
                         )
                     } label: {
-                        HStack(spacing: 10) {
-                            Image(systemName: "checkmark.circle.fill")
-                                .font(.headline)
-                            Text(confirmTitle)
-                                .font(.headline)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.9)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
+                        Text(confirmTitle)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.9)
+                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(AppTheme.accent)
+                    .buttonStyle(.filled)
                     .disabled(!canConfirm)
-                    .padding(.horizontal, 16)
-                    .padding(.top, 12)
-                    .padding(.bottom, 12)
-                    .background(.ultraThinMaterial)
+                    .padding(.horizontal, AppTheme.padding)
+                    .padding(.vertical, AppTheme.innerPadding)
+                    .background(AppTheme.surface)
                 }
             }
             .toolbar {
@@ -1716,8 +1611,9 @@ struct ArrRequestConfigurationSheet: View {
                     }
                     Spacer()
                     if selection.wrappedValue?.key == option.key {
-                        Image(systemName: "checkmark.circle.fill")
-                            .foregroundStyle(AppTheme.info)
+                        Image(systemName: "checkmark")
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(AppTheme.accent)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -1936,12 +1832,21 @@ private struct BazarrPanel: View {
         }
     }
 
+    private var accent: Color { ServiceType.bazarr.colors.primary }
+
+    private func tileButton(_ title: String, icon: String, tint: Color? = nil, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            TileLabel(icon: icon, title: title, tint: tint ?? accent)
+        }
+        .buttonStyle(.tile)
+    }
+
     var body: some View {
-        LazyVStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Menu(title(tab)) {
+        LazyVStack(alignment: .leading, spacing: AppTheme.gridSpacing) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: AppTheme.tileSpacing) {
                     ForEach(Tab.allCases, id: \.self) { item in
-                        Button(title(item)) {
+                        FilterChip(title: title(item), selected: tab == item, tint: accent) {
                             tab = item
                             movies = false
                             target = nil
@@ -1950,8 +1855,6 @@ private struct BazarrPanel: View {
                         }
                     }
                 }
-                Spacer()
-                Button(failure == nil ? t.refresh : t.retry) { reload() }
             }
             if tab == .history || tab == .blacklist {
                 Picker(title(tab), selection: $movies) {
@@ -1963,26 +1866,30 @@ private struct BazarrPanel: View {
                 }
             }
             if let target {
-                Button(t.bazBack) { self.target = nil; reload() }
-                Text(target.title).font(.headline)
+                tileButton(t.bazBack, icon: "chevron.left") { self.target = nil; reload() }
+                Text(target.title).sectionLabel()
             }
-            if busy || loading { ProgressView() }
-            if let failure { Text(failure).foregroundStyle(AppTheme.danger) }
-            if done { Text(t.bazDone).foregroundStyle(AppTheme.textMuted) }
-            if rows.isEmpty && !loading && failure == nil { Text(t.bazEmpty) }
+            if done { Notice(tone: .ok, text: t.bazDone) }
+            if let failure {
+                Notice(tone: .error, text: failure)
+                tileButton(t.retry, icon: "arrow.clockwise") { reload() }
+            }
+            if loading { SkeletonPanel() }
+            if rows.isEmpty && !loading && failure == nil { StateMessage(icon: "captions.bubble", title: t.bazEmpty) }
             ForEach(rows.indices, id: \.self) { index in
-                VStack(alignment: .leading, spacing: 8) {
+                HomelabPanel {
                     content(rows[index])
-                }.frame(maxWidth: .infinity, alignment: .leading).padding(AppTheme.padding).panelSurface()
+                }
             }
             if target == nil {
-                HStack {
-                    if offset > 0 { Button(t.bazFirst) { offset = 0; reload() } }
-                    let end = offset + rows.count
+                HStack(spacing: AppTheme.tileSpacing) {
+                        if offset > 0 { tileButton(t.bazFirst, icon: "backward.end") { offset = 0; reload() } }
+                        let end = offset + rows.count
                     if end < total && !rows.isEmpty {
-                        Button(String(format: t.bazMore, end, total)) { offset = end; reload() }
+                        tileButton(String(format: t.bazMore, end, total), icon: "chevron.right") { offset = end; reload() }
+                        }
+                        if failure == nil { tileButton(t.refresh, icon: "arrow.clockwise") { reload() } }
                     }
-                }
             }
         }
         .disabled(busy || loading)
@@ -1996,15 +1903,15 @@ private struct BazarrPanel: View {
         } message: { row in Text(row.blacklistLabel) }
     }
 
-    @ViewBuilder private func content(_ row: BazarrRow) -> some View {
+    @ViewBuilder
+    private func content(_ row: BazarrRow) -> some View {
         let provider = row.field("provider")
         if let target {
             let subtitle = row.field("subtitle")
-            Text(row.label([provider, row.language, row.field("score")])).font(.headline)
-            Text(row.field("release_info"))
-            if provider.isEmpty || subtitle.isEmpty { Text(t.bazInvalid) }
+            rowText(row.label([provider, row.language, row.field("score")]), row.field("release_info"))
+            if provider.isEmpty || subtitle.isEmpty { PanelNote(t.bazInvalid) }
             else {
-                Button(t.bazDownload) {
+                tileButton(t.bazDownload, icon: "arrow.down.circle") {
                     var fields = target.ids
                     fields["provider"] = provider
                     fields["subtitle"] = subtitle
@@ -2012,65 +1919,90 @@ private struct BazarrPanel: View {
                     fields["hi"] = String(row.flag("hearing_impaired"))
                     fields["forced"] = String(row.flag("forced"))
                     submit("providers/\(target.kind)", "POST", fields)
-                }.buttonStyle(.borderedProminent)
+                }
             }
         } else {
             switch tab {
             case .tasks:
                 let id = row.field("job_id")
-                Text(row.field("name").isEmpty ? id : row.field("name")).font(.headline)
-                Text(row.flag("job_running") ? t.bazRunning : t.bazIdle)
                 let next = row.field("next_run_time")
-                Text(String(format: t.bazNext, next.isEmpty ? "—" : next))
-                if id.isEmpty { Text(t.bazInvalid) }
-                else { Button(t.bazRun) { submit("system/tasks", "POST", ["taskid": id]) } }
+                HStack(alignment: .top, spacing: AppTheme.tileSpacing) {
+                    rowText(row.field("name").isEmpty ? id : row.field("name"), String(format: t.bazNext, next.isEmpty ? "—" : next))
+                    Tag(row.flag("job_running") ? t.bazRunning : t.bazIdle, color: row.flag("job_running") ? accent : AppTheme.textMuted)
+                }
+                if id.isEmpty { PanelNote(t.bazInvalid) }
+                else { tileButton(t.bazRun, icon: "play") { submit("system/tasks", "POST", ["taskid": id]) } }
             case .blacklist:
                 Text(row.blacklistLabel)
-                if provider.isEmpty || row.field("subs_id").isEmpty { Text(t.bazInvalid) }
-                else { Button(t.bazRemove, role: .destructive) { pending = row } }
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.text)
+                if provider.isEmpty || row.field("subs_id").isEmpty { PanelNote(t.bazInvalid) }
+                else { tileButton(t.bazRemove, icon: "trash", tint: AppTheme.danger) { pending = row } }
             case .history:
-                Text(row.title).font(.headline)
                 let details = row.label([row.field("description"), provider, row.language, row.field("timestamp")])
-                Text(details.isEmpty ? t.bazInvalid : details)
+                rowText(row.title, details.isEmpty ? t.bazInvalid : details)
             case .episodes, .movies:
                 if let item = BazarrTarget(row, movie: tab == .movies) {
                     wanted(row, item)
                 } else {
-                    Text(row.title)
-                    Text(t.bazInvalid)
+                    rowText(row.title, t.bazInvalid)
                 }
             }
         }
     }
 
-    @ViewBuilder private func wanted(_ row: BazarrRow, _ item: BazarrTarget) -> some View {
-        Text(item.title).font(.headline)
+    private func rowText(_ title: String, _ detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(AppTheme.text)
+            if !detail.isEmpty {
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.textMuted)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private func wanted(_ row: BazarrRow, _ item: BazarrTarget) -> some View {
+        HStack(alignment: .top, spacing: AppTheme.tileSpacing) {
+            rowText(item.title, "")
+            Menu {
+                Button(t.bazScan) { perform("scan-disk", item) }
+                Button(t.bazMissing) { perform("search-missing", item) }
+                Button(t.bazSync) { perform("sync", item) }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+                    .font(.body)
+                    .foregroundStyle(accent)
+                    .frame(width: AppTheme.minTarget, height: AppTheme.minTarget)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel(tab == .movies ? t.bazMovieActions : t.bazSeriesActions)
+        }
         let missing = row.values["missing_subtitles"] as? [Any] ?? []
-        if missing.isEmpty { Text(t.bazInvalid) }
+        if missing.isEmpty { PanelNote(t.bazInvalid) }
         ForEach(missing.indices, id: \.self) { index in
             let language = BazarrRow(values: missing[index] as? [String: Any] ?? [:])
             let code = language.field("code2")
-            if code.isEmpty { Text(t.bazInvalid) }
+            if code.isEmpty { PanelNote(t.bazInvalid) }
             else {
                 let forced = language.flag("forced")
                 let hi = language.flag("hi")
                 let name = language.field("name")
                 let label = row.label([name.isEmpty ? code : name, forced ? t.bazForced : "", hi ? t.bazHI : ""])
-                Button(String(format: t.bazAuto, label)) {
+                tileButton(String(format: t.bazAuto, label), icon: "sparkle.magnifyingglass") {
                     var fields = item.ids
                     fields["language"] = code
                     fields["forced"] = String(forced)
                     fields["hi"] = String(hi)
                     submit("\(item.kind)/subtitles", "PATCH", fields)
-                }.buttonStyle(.bordered)
+                }
             }
         }
-        Button(t.bazManual) { target = item; reload() }
-        Menu(tab == .movies ? t.bazMovieActions : t.bazSeriesActions) {
-            Button(t.bazScan) { perform("scan-disk", item) }
-            Button(t.bazMissing) { perform("search-missing", item) }
-            Button(t.bazSync) { perform("sync", item) }
-        }
+        tileButton(t.bazManual, icon: "list.bullet") { target = item; reload() }
     }
 
     private func perform(_ action: String, _ item: BazarrTarget) {

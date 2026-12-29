@@ -6,7 +6,7 @@ struct RadarrDashboard: View {
     @Environment(Localizer.self) private var localizer
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
-    
+
     @State private var client: RadarrAPIClient?
     @State private var systemStatus: RadarrSystemStatus?
     @State private var queue: [RadarrQueueRecord] = []
@@ -14,7 +14,7 @@ struct RadarrDashboard: View {
     @State private var history: [RadarrHistoryRecord] = []
     @State private var healthMessages: [String] = []
     @State private var upcomingTitles: [String] = []
-    
+
     @State private var state: LoadableState<Void> = .idle
     @State private var isFetching = false
     @State private var silentLibrarySkips = 0
@@ -50,11 +50,11 @@ struct RadarrDashboard: View {
                 quickActionsSection
                 contentSearchSection
             }
-            
+
             if !queue.isEmpty {
                 queueSection
             }
-            
+
             if !latestMovies.isEmpty {
                 moviesSection
             }
@@ -70,14 +70,10 @@ struct RadarrDashboard: View {
             if !upcomingTitles.isEmpty {
                 upcomingSection
             }
-            
+
             if queue.isEmpty && latestMovies.isEmpty && history.isEmpty && healthMessages.isEmpty && upcomingTitles.isEmpty {
                 if case .loaded = state {
-                    Text(localizer.t.noData)
-                        .font(.headline)
-                        .foregroundStyle(AppTheme.textMuted)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                        .padding(.top, 40)
+                    StateMessage(icon: "film", title: localizer.t.noData)
                 }
             }
         }
@@ -146,7 +142,7 @@ struct RadarrDashboard: View {
             .presentationDetents([.medium, .large])
         }
     }
-    
+
     @MainActor
     private func fetchData(silent: Bool) async {
         guard servicesStore.instance(id: instanceId) != nil else {
@@ -193,7 +189,7 @@ struct RadarrDashboard: View {
             } else if silent {
                 silentExtrasSkips += 1
             }
-            
+
             state = .loaded(())
         } catch let apiError as APIError {
             if silent {
@@ -209,312 +205,101 @@ struct RadarrDashboard: View {
             }
         }
     }
-    
+
+    private var accent: Color { ServiceType.radarr.colors.primary }
+
     private func systemSection(_ status: RadarrSystemStatus) -> some View {
-        HStack {
-            ServiceIconView(type: .radarr, size: 22)
-                .frame(width: 42, height: 42)
-                .background(ServiceType.radarr.colors.bg, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
-                
-            VStack(alignment: .leading, spacing: 4) {
-                Text(arr.radarrVersion)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
-                Text(status.version)
-                    .font(.subheadline.weight(.semibold))
-            }
-            Spacer()
-            VStack(alignment: .trailing, spacing: 4) {
-                Text(arr.branch)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
-                Text(status.displayBranch)
-                    .font(.caption.weight(.semibold))
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(AppTheme.info.opacity(0.15), in: Capsule())
-                    .foregroundStyle(AppTheme.info)
-            }
-        }
-        .padding(AppTheme.padding)
-        .panelSurface()
+        ServiceVersionCard(type: .radarr, versionLabel: arr.radarrVersion, version: status.version, branch: status.displayBranch)
     }
 
     private var quickActionsSection: some View {
-        VStack(spacing: 10) {
-            if let commandMessage {
-                HStack(spacing: 8) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(AppTheme.running)
-                    Text(commandMessage)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.running)
-                    Spacer()
-                }
-                .padding(10)
-                .background(AppTheme.running.opacity(0.12), in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
-            }
-
-            HStack(spacing: 10) {
-                Button {
+        MediaCommandsPanel(
+            commands: [
+                MediaCommand(icon: "magnifyingglass", label: arr.searchMissing) {
                     Task { await runCommand(.searchMissing) }
-                } label: {
-                    Label(arr.searchMissing, systemImage: "magnifyingglass")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .disabled(isRunningCommand)
-
-                Button {
+                },
+                MediaCommand(icon: "arrow.triangle.2.circlepath", label: arr.refreshIndex) {
                     Task { await runCommand(.refreshIndex) }
-                } label: {
-                    Label(arr.refreshIndex, systemImage: "arrow.clockwise")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .disabled(isRunningCommand)
-            }
-            .font(.caption.weight(.semibold))
-            .lineLimit(1)
-            .minimumScaleFactor(0.72)
-
-            HStack(spacing: 10) {
-                Button {
+                },
+                MediaCommand(icon: "dot.radiowaves.left.and.right", label: arr.rssSync) {
                     Task { await runCommand(.rssSync) }
-                } label: {
-                    Label(arr.rssSync, systemImage: "dot.radiowaves.left.and.right")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .disabled(isRunningCommand)
-
-                Button {
+                },
+                MediaCommand(icon: "folder.badge.gearshape", label: arr.rescan) {
                     Task { await runCommand(.rescanFolders) }
-                } label: {
-                    Label(arr.rescan, systemImage: "folder.badge.gearshape")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .disabled(isRunningCommand)
-            }
-            .font(.caption.weight(.semibold))
-            .lineLimit(1)
-            .minimumScaleFactor(0.72)
-
-            HStack(spacing: 10) {
-                Button {
+                },
+                MediaCommand(icon: "tray.and.arrow.down", label: arr.downloadedScan) {
                     Task { await runCommand(.downloadedScan) }
-                } label: {
-                    Label(arr.downloadedScan, systemImage: "tray.and.arrow.down")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .disabled(isRunningCommand)
-
-                Button {
+                },
+                MediaCommand(icon: "checkmark.shield", label: arr.healthCheck) {
                     Task { await runCommand(.healthCheck) }
-                } label: {
-                    Label(arr.healthCheck, systemImage: "checkmark.shield")
-                        .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.bordered)
-                .disabled(isRunningCommand)
-            }
-            .font(.caption.weight(.semibold))
-            .lineLimit(1)
-            .minimumScaleFactor(0.72)
-        }
-        .padding(AppTheme.padding)
-        .panelSurface()
+            ],
+            accent: accent,
+            isRunning: isRunningCommand,
+            message: commandMessage
+        )
     }
 
     private var contentSearchSection: some View {
-        let accent = ServiceType.radarr.colors.primary
-        let trimmedQuery = lookupQuery.trimmingCharacters(in: .whitespacesAndNewlines)
-        let canRunSearch = !isSearchingCatalog && trimmedQuery.count >= 2
-        let canClearSearch = !isSearchingCatalog && (!trimmedQuery.isEmpty || !lookupResults.isEmpty || searchErrorMessage != nil)
-
-        return VStack(alignment: .leading, spacing: 14) {
-            Text(arr.contentSearchTitle)
-                .font(.headline)
-
-            HStack(spacing: 10) {
-                Image(systemName: "magnifyingglass")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(accent)
-
-                TextField(arr.contentSearchPlaceholder(ServiceType.radarr.displayName), text: $lookupQuery)
-                    .textInputAutocapitalization(.never)
-                    .disableAutocorrection(true)
-                    .submitLabel(.search)
-                    .onSubmit {
-                        Task { await runContentSearch() }
-                    }
-
-                if !lookupQuery.isEmpty {
-                    Button {
-                        lookupQuery = ""
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(AppTheme.textMuted)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(arr.clearSearch)
-                }
+        ContentSearchPanel(
+            prompt: arr.contentSearchPlaceholder(ServiceType.radarr.displayName),
+            accent: accent,
+            query: $lookupQuery,
+            results: lookupResults.prefix(8).map { result in
+                let posterURL = resolvedServiceArtworkURL(result.posterURL, instance: serviceInstance)
+                return MediaSearchResultPresentation(
+                    id: result.id,
+                    title: result.title,
+                    subtitle: result.subtitle,
+                    supporting: result.supporting,
+                    status: result.status.map(localizedSearchStatus),
+                    posterURL: posterURL,
+                    artworkHeaders: serviceArtworkHeaders(for: posterURL, instance: serviceInstance),
+                    detailsURL: result.detailsURL,
+                    details: result.details,
+                    canRequest: result.requestTmdbId != nil
+                )
+            },
+            isSearching: isSearchingCatalog,
+            errorMessage: searchErrorMessage,
+            onSearch: { Task { await runContentSearch() } },
+            onClear: {
+                lookupQuery = ""
+                lookupResults = []
+                searchErrorMessage = nil
+            },
+            onSelect: { id in
+                selectedLookupResult = lookupResults.first { $0.id == id }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .panelSurface(cornerRadius: AppTheme.smallRadius)
-
-            HStack(spacing: 10) {
-                Button {
-                    Task { await runContentSearch() }
-                } label: {
-                    Label(arr.searchNow, systemImage: isSearchingCatalog ? "hourglass" : "sparkle.magnifyingglass")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.glassProminent)
-                .disabled(!canRunSearch)
-
-                Button {
-                    lookupQuery = ""
-                    lookupResults = []
-                    searchErrorMessage = nil
-                } label: {
-                    Label(arr.clearSearch, systemImage: "xmark")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.glass)
-                .disabled(!canClearSearch)
-            }
-            .font(.subheadline.weight(.semibold))
-            .lineLimit(1)
-            .minimumScaleFactor(0.75)
-
-            if isSearchingCatalog {
-                ProgressView()
-                    .controlSize(.small)
-                    .tint(accent)
-            } else if let searchErrorMessage {
-                Text(searchErrorMessage)
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.danger)
-                    .lineLimit(2)
-            } else if !trimmedQuery.isEmpty && lookupResults.isEmpty {
-                Text(arr.searchNoResults)
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textMuted)
-            }
-
-            if !lookupResults.isEmpty {
-                VStack(spacing: 8) {
-                    ForEach(lookupResults.prefix(8)) { result in
-                        Button {
-                            selectedLookupResult = result
-                        } label: {
-                            MediaSearchResultRow(
-                                result: MediaSearchResultPresentation(
-                                    id: result.id,
-                                    title: result.title,
-                                    subtitle: result.subtitle,
-                                    supporting: result.supporting,
-                                    status: result.status.map(localizedSearchStatus),
-                                    posterURL: resolvedServiceArtworkURL(result.posterURL, instance: serviceInstance),
-                                    artworkHeaders: serviceArtworkHeaders(for: resolvedServiceArtworkURL(result.posterURL, instance: serviceInstance), instance: serviceInstance),
-                                    detailsURL: result.detailsURL,
-                                    details: result.details,
-                                    canRequest: result.requestTmdbId != nil
-                                )
-                            )
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
-        .padding(AppTheme.padding)
-        .panelSurface()
+        )
     }
-    
+
     private var queueSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(arr.downloadingWithCount(queue.count))
-                .font(.title2.weight(.semibold).monospacedDigit())
-                .padding(.bottom, 4)
-                .padding(.leading, 4)
-            
-            ForEach(queue) { record in
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack {
-                        Image(systemName: record.isWarning ? "exclamationmark.triangle.fill" : "arrow.down.circle.fill")
-                            .foregroundStyle(record.isWarning ? AppTheme.warning : AppTheme.running)
-                            .font(.title3)
-                            
-                        Text(record.title)
-                            .font(.subheadline.weight(.semibold))
-                            .lineLimit(1)
-                        Spacer()
-                        if let timeleft = record.timeleft, !timeleft.isEmpty, timeleft != "00:00:00" {
-                            Text(timeleft)
-                                .font(.caption2.weight(.semibold))
-                                .foregroundStyle(AppTheme.info)
-                        }
-                    }
-                    
-                    ProgressView(value: record.progress)
-                        .tint(record.isWarning ? AppTheme.warning : AppTheme.running)
-                        
-                    HStack {
-                        Text("\(Formatters.formatBytes(record.size - record.sizeleft)) / \(Formatters.formatBytes(record.size))")
-                            .font(.caption2.weight(.medium))
-                            .foregroundStyle(AppTheme.textMuted)
-                        Spacer()
-                    }
-                }
-                .padding(AppTheme.padding)
-                .panelSurface()
+        HomelabPanel(title: arr.downloadingWithCount(queue.count), icon: "arrow.down.circle", accent: accent) {
+            PanelRows(queue) { record in
+                MediaDownloadRow(
+                    title: record.title,
+                    progress: record.progress,
+                    size: "\(Formatters.formatBytes(record.size - record.sizeleft)) / \(Formatters.formatBytes(record.size))",
+                    timeLeft: record.timeleft,
+                    isWarning: record.isWarning,
+                    accent: accent
+                )
             }
         }
-        .padding(.top, 16)
     }
-    
+
     private var moviesSection: some View {
-        let visible = moviesExpanded ? latestMovies : Array(latestMovies.prefix(listPreviewCount))
-        let remaining = latestMovies.count - min(latestMovies.count, listPreviewCount)
-        return VStack(alignment: .leading, spacing: 14) {
-            Text(arr.latestAdditions)
-                .font(.title2.weight(.semibold).monospacedDigit())
-                .padding(.bottom, 4)
-                .padding(.leading, 4)
-
-            ForEach(visible) { movie in
+        HomelabPanel(title: arr.latestAdditions, icon: "film", accent: accent) {
+            ExpandableRows(items: latestMovies, previewCount: listPreviewCount, isExpanded: $moviesExpanded) { item in
                 Button {
-                    selectedLibraryResult = latestMoviePresentation(movie)
+                    selectedLibraryResult = latestMoviePresentation(item)
                 } label: {
-                    MediaSearchResultRow(result: latestMoviePresentation(movie))
-                }
-                .buttonStyle(.plain)
-            }
-
-            if remaining > 0 || moviesExpanded {
-                Button {
-                    withAnimation(AppTheme.motion) { moviesExpanded.toggle() }
-                } label: {
-                    HStack(spacing: 6) {
-                        Text(moviesExpanded ? arr.showLess : arr.showMore(remaining))
-                            .font(.caption.weight(.semibold))
-                        Image(systemName: moviesExpanded ? "chevron.up" : "chevron.down")
-                            .font(.caption2.weight(.semibold))
-                    }
-                    .foregroundStyle(AppTheme.accent)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
+                    MediaSearchResultRow(result: latestMoviePresentation(item))
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(.top, 16)
     }
 
     private func latestMoviePresentation(_ movie: RadarrMovie) -> MediaSearchResultPresentation {
@@ -552,107 +337,28 @@ struct RadarrDashboard: View {
     }
 
     private var historySection: some View {
-        let visible = historyExpanded ? history : Array(history.prefix(listPreviewCount))
-        let remaining = history.count - min(history.count, listPreviewCount)
-        return VStack(alignment: .leading, spacing: 14) {
-            Text(arr.recentHistory)
-                .font(.title2.weight(.semibold).monospacedDigit())
-                .padding(.bottom, 4)
-                .padding(.leading, 4)
-
-            ForEach(visible) { item in
+        HomelabPanel(title: arr.recentHistory, icon: "clock.arrow.circlepath", accent: accent) {
+            ExpandableRows(items: history, previewCount: listPreviewCount, isExpanded: $historyExpanded) { item in
                 let eventType = item.eventType ?? arr.eventFallback
-                let sourceTitle = item.sourceTitle ?? "-"
-                HStack(spacing: 12) {
-                    Image(systemName: eventType.lowercased().contains("download") ? "arrow.down.circle.fill" : "clock.fill")
-                        .foregroundStyle(eventType.lowercased().contains("download") ? AppTheme.running : AppTheme.warning)
+                PanelRow(title: item.sourceTitle ?? "—", detail: eventType, detailLines: 1) {
+                    Image(systemName: eventType.lowercased().contains("download") ? "arrow.down.circle" : "clock")
+                        .font(.body)
+                        .foregroundStyle(AppTheme.textMuted)
                         .frame(width: 24)
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(sourceTitle)
-                            .font(.subheadline.weight(.semibold))
-                            .lineLimit(1)
-                        Text(eventType)
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.textMuted)
-                    }
-                    Spacer()
+                        .accessibilityHidden(true)
+                } trailing: {
+                    EmptyView()
                 }
-                .padding(AppTheme.padding)
-                .panelSurface()
-            }
-
-            if remaining > 0 || historyExpanded {
-                Button {
-                    withAnimation(AppTheme.motion) { historyExpanded.toggle() }
-                } label: {
-                    HStack(spacing: 6) {
-                        Text(historyExpanded ? arr.showLess : arr.showMore(remaining))
-                            .font(.caption.weight(.semibold))
-                        Image(systemName: historyExpanded ? "chevron.up" : "chevron.down")
-                            .font(.caption2.weight(.semibold))
-                    }
-                    .foregroundStyle(AppTheme.accent)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
-                }
-                .buttonStyle(.plain)
             }
         }
-        .padding(.top, 16)
     }
 
     private var healthSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(arr.health)
-                .font(.title2.weight(.semibold).monospacedDigit())
-                .padding(.bottom, 4)
-                .padding(.leading, 4)
-
-            ForEach(healthMessages.prefix(5), id: \.self) { message in
-                HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(AppTheme.warning)
-                    Text(message)
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.textMuted)
-                    Spacer()
-                }
-                .padding(AppTheme.padding)
-                .panelSurface()
-            }
-        }
-        .padding(.top, 16)
+        MediaIssuesPanel(title: arr.health, messages: Array(healthMessages.prefix(5)))
     }
 
     private var upcomingSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(arr.upcoming)
-                .font(.title2.weight(.semibold).monospacedDigit())
-                .padding(.bottom, 4)
-                .padding(.leading, 4)
-
-            if upcomingTitles.isEmpty {
-                Text(arr.noUpcoming)
-                    .font(.subheadline)
-                    .foregroundStyle(AppTheme.textMuted)
-                    .padding(.horizontal, 4)
-            } else {
-                ForEach(upcomingTitles, id: \.self) { title in
-                    HStack(spacing: 10) {
-                        Image(systemName: "calendar")
-                            .foregroundStyle(AppTheme.info)
-                        Text(title)
-                            .font(.subheadline.weight(.semibold))
-                            .lineLimit(1)
-                        Spacer()
-                    }
-                    .padding(AppTheme.padding)
-                    .panelSurface()
-                }
-            }
-        }
-        .padding(.top, 16)
+        MediaTextPanel(title: arr.upcoming, icon: "calendar", accent: accent, lines: upcomingTitles)
     }
 
     @MainActor

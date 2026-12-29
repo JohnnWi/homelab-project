@@ -117,7 +117,7 @@ struct MediaDashboardView: View {
             let health = try await healthTask
             let upcoming = try await upcomingTask
             return MediaCardPreviewData(
-                headline: "v\(status.version) • \(status.displayBranch)",
+                headline: "v\(status.version) · \(status.displayBranch)",
                 metrics: [
                     MediaCardPreviewMetric(label: arr.download, value: "\(queue.totalRecords)"),
                     MediaCardPreviewMetric(label: arr.health, value: "\(health.count)"),
@@ -137,7 +137,7 @@ struct MediaDashboardView: View {
             let health = try await healthTask
             let upcoming = try await upcomingTask
             return MediaCardPreviewData(
-                headline: "v\(status.version) • \(status.displayBranch)",
+                headline: "v\(status.version) · \(status.displayBranch)",
                 metrics: [
                     MediaCardPreviewMetric(label: arr.download, value: "\(queue.totalRecords)"),
                     MediaCardPreviewMetric(label: arr.health, value: "\(health.count)"),
@@ -157,7 +157,7 @@ struct MediaDashboardView: View {
             let health = try await healthTask
             let upcoming = try await upcomingTask
             return MediaCardPreviewData(
-                headline: "v\(status.version) • \(status.displayBranch)",
+                headline: "v\(status.version) · \(status.displayBranch)",
                 metrics: [
                     MediaCardPreviewMetric(label: arr.download, value: "\(queue.totalRecords)"),
                     MediaCardPreviewMetric(label: arr.health, value: "\(health.count)"),
