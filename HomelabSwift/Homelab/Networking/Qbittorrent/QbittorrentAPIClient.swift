@@ -250,7 +250,7 @@ actor QbittorrentAPIClient {
         ]
         req.httpBody = components.query?.data(using: .utf8)
 
-        let session = BaseNetworkEngine.authSession(allowSelfSigned: storedAllowSelfSigned, timeout: 10)
+        let session = BaseNetworkEngine.authSession(allowSelfSigned: storedAllowSelfSigned, timeout: 20)
 
         AppLogger.shared.network("--> POST \(fullUrl.forLogging)", source: "qBittorrent")
         let (data, response) = try await session.data(for: req)

@@ -290,7 +290,7 @@ actor TrueNASAPIClient {
         components.path = endpoint
         components.query = nil
         guard let url = components.url else { throw APIError.invalidURL }
-        let session = BaseNetworkEngine.authSession(allowSelfSigned: storedAllowSelfSigned, timeout: 10)
+        let session = BaseNetworkEngine.authSession(allowSelfSigned: storedAllowSelfSigned, timeout: 20)
         return session.webSocketTask(with: url)
     }
 

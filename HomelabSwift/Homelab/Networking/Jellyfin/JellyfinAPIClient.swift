@@ -113,7 +113,7 @@ actor JellyfinAPIClient {
             let info: JellyfinServerInfo
             do {
                 // Short timeout: an unreachable primary must not delay the fallback URL.
-                info = try await server.get(JellyfinServerInfo.self, path: "System/Info", timeout: 8)
+                info = try await server.get(JellyfinServerInfo.self, path: "System/Info", timeout: 20)
             } catch {
                 failure = error
                 continue

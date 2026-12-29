@@ -77,7 +77,7 @@ actor ImmichAPIClient {
 
     func authenticate() async throws {
         // The version endpoint is public: only users/me proves that the server accepts the key.
-        try await withServer(timeout: 10) { server, _ in
+        try await withServer(timeout: 20) { server, _ in
             do {
                 _ = try await server.get(ImmichUser.self, path: "users/me")
             } catch APIError.httpError(statusCode: 403, body: _) {
@@ -87,7 +87,7 @@ actor ImmichAPIClient {
     }
 
     func ping() async -> Bool {
-        (try? await withServer(timeout: 10) { _, version in version }) != nil
+        (try? await withServer(timeout: 20) { _, version in version }) != nil
     }
 
     func getDashboardSnapshot() async throws -> ImmichDashboardSnapshot {
@@ -138,7 +138,7 @@ actor ImmichAPIClient {
             let version: String
             do {
                 // Short timeout: an unreachable primary must not delay the fallback URL.
-                version = try await server.get(ImmichVersion.self, path: "server/version", timeout: 8).displayName
+                version = try await server.get(ImmichVersion.self, path: "server/version", timeout: 20).displayName
             } catch {
                 failure = error
                 continue

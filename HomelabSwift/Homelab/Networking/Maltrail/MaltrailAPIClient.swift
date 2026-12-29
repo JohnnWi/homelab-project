@@ -426,13 +426,13 @@ actor MaltrailAPIClient {
 
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
-        request.timeoutInterval = 10
+        request.timeoutInterval = 20
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let cookie, !cookie.isEmpty {
             request.setValue(cookie, forHTTPHeaderField: "Cookie")
         }
 
-        let session = BaseNetworkEngine.authSession(allowSelfSigned: storedAllowSelfSigned, timeout: 10)
+        let session = BaseNetworkEngine.authSession(allowSelfSigned: storedAllowSelfSigned, timeout: 20)
         let (data, response) = try await session.data(for: request)
         try Self.validate(response: response, data: data)
         return data
@@ -441,7 +441,7 @@ actor MaltrailAPIClient {
     private func authenticateAgainst(baseURL: String, username: String, password: String) async throws -> String {
         guard let url = URL(string: "\(baseURL)/login") else { throw APIError.invalidURL }
 
-        let session = BaseNetworkEngine.authSession(allowSelfSigned: storedAllowSelfSigned, timeout: 10)
+        let session = BaseNetworkEngine.authSession(allowSelfSigned: storedAllowSelfSigned, timeout: 20)
         guard var components = URLComponents(url: url.appendingPathComponent("params"), resolvingAgainstBaseURL: false) else {
             throw APIError.invalidURL
         }
@@ -460,7 +460,7 @@ actor MaltrailAPIClient {
 
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.timeoutInterval = 10
+        request.timeoutInterval = 20
         request.setValue("application/x-www-form-urlencoded; charset=utf-8", forHTTPHeaderField: "Content-Type")
         request.setValue("text/plain", forHTTPHeaderField: "Accept")
         request.httpBody = payload.data(using: .utf8)

@@ -130,7 +130,7 @@ actor PaperlessAPIClient {
         _ read: @Sendable (PaperlessServer, PaperlessStatistics) async throws -> T
     ) async throws -> T {
         guard !token.isEmpty, !bases.isEmpty else { throw APIError.notConfigured }
-        let session = BaseNetworkEngine.authSession(allowSelfSigned: insecure, timeout: 30)
+        let session = BaseNetworkEngine.authSession(allowSelfSigned: insecure, timeout: 20)
         defer { session.finishTasksAndInvalidate() }
         var failure: Error = APIError.invalidURL
         for base in bases {
@@ -138,9 +138,7 @@ actor PaperlessAPIClient {
             let server = PaperlessServer(base: base, token: token, session: session)
             let statistics: PaperlessStatistics
             do {
-                // Shorter timeout: an unreachable primary must not delay the fallback URL for too long,
-                // but the server needs some time to add up the statistics of a large archive.
-                statistics = try await server.get(PaperlessStatistics.self, path: "statistics/", timeout: 15)
+                statistics = try await server.get(PaperlessStatistics.self, path: "statistics/", timeout: 20)
             } catch {
                 failure = error
                 continue

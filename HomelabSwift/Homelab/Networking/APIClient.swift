@@ -25,8 +25,8 @@ final class BaseNetworkEngine: Sendable {
     let serviceType: ServiceType
     let instanceId: UUID
     private let allowSelfSigned: Bool
-    private let timeoutInterval: TimeInterval = 8
-    private let pingTimeout: TimeInterval = 3
+    private let timeoutInterval: TimeInterval = 20
+    private let pingTimeout: TimeInterval = 20
 
     // MARK: - Shared delegates & sessions
 
@@ -37,24 +37,24 @@ final class BaseNetworkEngine: Sendable {
 
     // Insecure sessions (self-signed certs allowed — default for homelab)
     private static let insecureRequestSession: URLSession = {
-        makeSession(delegate: insecureDelegate, timeout: 8)
+        makeSession(delegate: insecureDelegate, timeout: 20)
     }()
     private static let insecurePingSession: URLSession = {
-        makeSession(delegate: insecureDelegate, timeout: 3)
+        makeSession(delegate: insecureDelegate, timeout: 20)
     }()
     private static let insecureImageSession: URLSession = {
-        makeSession(delegate: insecureDelegate, timeout: 8, cachePolicy: .returnCacheDataElseLoad)
+        makeSession(delegate: insecureDelegate, timeout: 20, cachePolicy: .returnCacheDataElseLoad)
     }()
 
     // Secure sessions (standard TLS validation — used when allowSelfSigned = false)
     private static let secureRequestSession: URLSession = {
-        makeSession(delegate: secureDelegate, timeout: 8)
+        makeSession(delegate: secureDelegate, timeout: 20)
     }()
     private static let securePingSession: URLSession = {
-        makeSession(delegate: secureDelegate, timeout: 3)
+        makeSession(delegate: secureDelegate, timeout: 20)
     }()
     private static let secureImageSession: URLSession = {
-        makeSession(delegate: secureDelegate, timeout: 8, cachePolicy: .returnCacheDataElseLoad)
+        makeSession(delegate: secureDelegate, timeout: 20, cachePolicy: .returnCacheDataElseLoad)
     }()
 
     private static func makeSession(
@@ -97,7 +97,7 @@ final class BaseNetworkEngine: Sendable {
 
     static func imageData(from url: URL, headers: [String: String] = [:]) async throws -> Data {
         var request = URLRequest(url: url)
-        request.timeoutInterval = 8
+        request.timeoutInterval = 20
         headers.forEach { key, value in
             request.setValue(value, forHTTPHeaderField: key)
         }

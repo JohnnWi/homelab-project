@@ -100,7 +100,7 @@ actor ProxmoxAPIClient {
     }
 
     private func authenticationSession() -> URLSession {
-        BaseNetworkEngine.authSession(allowSelfSigned: storedAllowSelfSigned, timeout: 10)
+        BaseNetworkEngine.authSession(allowSelfSigned: storedAllowSelfSigned, timeout: 20)
     }
 
     private func markAuthenticated(ticket: String, csrf: String) {
@@ -162,7 +162,7 @@ actor ProxmoxAPIClient {
         req.httpMethod = "POST"
         req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         req.httpBody = bodyString.data(using: .utf8)
-        req.timeoutInterval = 10
+        req.timeoutInterval = 20
 
         let session = authenticationSession()
 
@@ -245,7 +245,7 @@ actor ProxmoxAPIClient {
         req.httpMethod = "POST"
         req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         req.httpBody = body
-        req.timeoutInterval = 10
+        req.timeoutInterval = 20
 
         let (data, resp) = try await authenticationSession().data(for: req)
         guard let http = resp as? HTTPURLResponse else {
@@ -274,7 +274,7 @@ actor ProxmoxAPIClient {
         var req = URLRequest(url: versionURL)
         req.httpMethod = "GET"
         req.setValue("PVEAPIToken=\(apiToken)", forHTTPHeaderField: "Authorization")
-        req.timeoutInterval = 10
+        req.timeoutInterval = 20
 
         let session = authenticationSession()
 

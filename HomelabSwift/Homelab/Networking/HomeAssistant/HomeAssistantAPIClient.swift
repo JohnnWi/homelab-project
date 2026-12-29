@@ -27,7 +27,7 @@ actor HomeAssistantAPIClient {
     }
 
     func authenticate() async throws {
-        try await withServer(timeout: 10) { base, session in
+        try await withServer(timeout: 20) { base, session in
             let status = try await self.get(HomeAssistantStatus.self, path: "", base: base, session: session)
             guard status.message == "API running." else {
                 throw APIError.decodingError(URLError(.cannotParseResponse))

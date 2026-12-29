@@ -81,13 +81,13 @@ actor GiteaAPIClient {
 
     private func authenticateAgainst(url: String, username: String, password: String) async throws -> (token: String, username: String) {
         let basicAuth = "Basic " + Data("\(username):\(password)".utf8).base64EncodedString()
-        let session = BaseNetworkEngine.authSession(allowSelfSigned: storedAllowSelfSigned, timeout: 8)
+        let session = BaseNetworkEngine.authSession(allowSelfSigned: storedAllowSelfSigned, timeout: 20)
 
         // Verify credentials via /user
         guard let userURL = URL(string: "\(url)/api/v1/user") else { throw APIError.invalidURL }
         var userReq = URLRequest(url: userURL)
         userReq.setValue(basicAuth, forHTTPHeaderField: "Authorization")
-        userReq.timeoutInterval = 8
+        userReq.timeoutInterval = 20
 
         let (_, userResp) = try await session.data(for: userReq)
         guard let http = userResp as? HTTPURLResponse, http.statusCode == 200 else {
@@ -106,7 +106,7 @@ actor GiteaAPIClient {
             tokReq.setValue(basicAuth, forHTTPHeaderField: "Authorization")
             tokReq.setValue("application/json", forHTTPHeaderField: "Content-Type")
             tokReq.httpBody = body
-            tokReq.timeoutInterval = 8
+            tokReq.timeoutInterval = 20
 
             if let (tokData, tokResp) = try? await session.data(for: tokReq),
                let tokHttp = tokResp as? HTTPURLResponse,

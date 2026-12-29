@@ -99,9 +99,9 @@ actor PortainerAPIClient {
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = body1
-        req.timeoutInterval = 8
+        req.timeoutInterval = 20
 
-        let session = BaseNetworkEngine.authSession(allowSelfSigned: storedAllowSelfSigned, timeout: 8)
+        let session = BaseNetworkEngine.authSession(allowSelfSigned: storedAllowSelfSigned, timeout: 20)
         let (data1, resp1) = try await session.data(for: req)
 
         if let http = resp1 as? HTTPURLResponse, http.statusCode == 200 {

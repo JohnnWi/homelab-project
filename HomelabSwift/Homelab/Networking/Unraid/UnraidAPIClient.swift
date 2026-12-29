@@ -57,7 +57,7 @@ actor UnraidAPIClient {
 
     private func query(_ document: Query) async throws -> UnraidSnapshot {
         guard !key.isEmpty, !bases.isEmpty else { throw APIError.notConfigured }
-        let session = BaseNetworkEngine.authSession(allowSelfSigned: insecure, timeout: 10)
+        let session = BaseNetworkEngine.authSession(allowSelfSigned: insecure, timeout: 20)
         defer { session.finishTasksAndInvalidate() }
         var failure: Error = APIError.invalidURL
         let apiKey = key
