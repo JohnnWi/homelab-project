@@ -347,11 +347,6 @@ The GoFundMe campaign is dedicated only to covering the Apple Developer Program 
 
 **[→ Donate on GoFundMe](https://gofund.me/25ff55d40)**
 
-Crypto donations are optional, unrestricted donations to support the project and its maintenance:
-
-**EVM Wallet (Ethereum, BSC, Polygon, etc.)**  
-`0x649641868e6876c2c1f04584a95679e01c1aaf0d`
-
 ---
 
 ## 📄 License
