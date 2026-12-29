@@ -1378,6 +1378,8 @@ extension Translations {
         proxmoxVMs: "Virtual Machines",
         proxmoxContainers: "Containers",
         proxmoxStorage: "Storage",
+        proxmoxJournal: "Node journal",
+        proxmoxJournalEmpty: "No journal entries",
         proxmoxTasks: "Recent Tasks",
         proxmoxOverview: "Overview",
         proxmoxRunning: "Running",

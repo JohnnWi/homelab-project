@@ -1380,6 +1380,8 @@ extension Translations {
         proxmoxVMs: "Machines Virtuelles",
         proxmoxContainers: "Conteneurs",
         proxmoxStorage: "Stockage",
+        proxmoxJournal: "Journal du nœud",
+        proxmoxJournalEmpty: "Aucune entrée dans le journal",
         proxmoxTasks: "Tâches Récentes",
         proxmoxOverview: "Aperçu",
         proxmoxRunning: "En cours",

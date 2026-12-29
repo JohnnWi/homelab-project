@@ -391,6 +391,13 @@ struct ProxmoxNodeDetailView: View {
                 }
                 .buttonStyle(.plain)
 
+                NavigationLink {
+                    ProxmoxJournalView(instanceId: instanceId, nodeName: nodeName)
+                } label: {
+                    quickActionButton(icon: "text.alignleft", label: localizer.t.proxmoxJournal)
+                }
+                .buttonStyle(.plain)
+
                 NavigationLink(value: ProxmoxRoute.services(instanceId: instanceId, nodeName: nodeName)) {
                     quickActionButton(icon: "gearshape.2.fill", label: localizer.t.proxmoxServices)
                 }
@@ -770,6 +777,59 @@ private struct NodePerformanceChart: View {
             .frame(height: 170)
 
             ChartLegend(items: series.map { ($0.label, $0.color) })
+        }
+    }
+}
+
+private struct ProxmoxJournalView: View {
+    let instanceId: UUID
+    let nodeName: String
+
+    @Environment(ServicesStore.self) private var servicesStore
+    @Environment(Localizer.self) private var localizer
+    @State private var state: LoadableState<Void> = .idle
+    @State private var items: [ProxmoxJournalLine] = []
+
+    var body: some View {
+        ServiceDashboardLayout(serviceType: .proxmox, instanceId: instanceId, state: state, onRefresh: fetchData) {
+            if items.isEmpty {
+                StateMessage(icon: "text.alignleft", title: localizer.t.proxmoxJournalEmpty)
+            } else {
+                LazyVStack(alignment: .leading, spacing: 10) {
+                    ForEach(items.indices, id: \.self) { index in
+                        let line = items[index]
+                        VStack(alignment: .leading, spacing: 4) {
+                            if let timestamp = line.timestamp {
+                                Text(Date(timeIntervalSince1970: timestamp).formatted())
+                                    .font(.caption)
+                                    .foregroundStyle(AppTheme.textMuted)
+                            }
+                            Text(line.text)
+                                .font(.system(.footnote, design: .monospaced))
+                        }
+                    }
+                }
+                .panelSurface()
+            }
+        }
+        .navigationTitle(localizer.t.proxmoxJournal + " · " + nodeName)
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await fetchData() }
+    }
+
+    private func fetchData() async {
+        state = .loading
+        guard let client = await servicesStore.proxmoxClient(instanceId: instanceId) else {
+            state = .error(.notConfigured)
+            return
+        }
+        do {
+            items = try await client.getJournal(node: nodeName)
+            state = .loaded(())
+        } catch let error as APIError {
+            state = .error(error)
+        } catch {
+            state = .error(.custom(error.localizedDescription))
         }
     }
 }

@@ -1380,6 +1380,8 @@ extension Translations {
         proxmoxVMs: "Máquinas Virtuales",
         proxmoxContainers: "Contenedores",
         proxmoxStorage: "Almacenamiento",
+        proxmoxJournal: "Registro del nodo",
+        proxmoxJournalEmpty: "No hay entradas en el registro",
         proxmoxTasks: "Tareas Recientes",
         proxmoxOverview: "Resumen",
         proxmoxRunning: "En ejecución",

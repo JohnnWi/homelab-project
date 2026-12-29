@@ -1450,6 +1450,8 @@ struct Translations {
     let proxmoxVMs: String
     let proxmoxContainers: String
     let proxmoxStorage: String
+    let proxmoxJournal: String
+    let proxmoxJournalEmpty: String
     let proxmoxTasks: String
     let proxmoxOverview: String
     let proxmoxRunning: String
