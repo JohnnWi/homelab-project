@@ -2141,4 +2141,20 @@
     <string name="mealie_today">Speiseplan für heute</string>
     <string name="mealie_no_meals">Für heute sind keine Mahlzeiten geplant.</string>
     <string name="mealie_summary">Rezepte · %1$s Kategorien</string>
+
+    <string name="service_linkding">Linkding</string>
+    <string name="login_hint_linkding">Kopiere das API-Token aus Einstellungen → Integrationen.</string>
+    <string name="linkding_instance">Linkding-Instanz</string>
+    <string name="linkding_overview">Übersicht</string>
+    <string name="linkding_user">Benutzername</string>
+    <string name="linkding_active">Aktive Lesezeichen</string>
+    <string name="linkding_archived">Archivierte Lesezeichen</string>
+    <string name="linkding_tags">Tags</string>
+    <string name="linkding_recent">Neueste Lesezeichen</string>
+    <string name="linkding_unread">Ungelesen</string>
+    <string name="linkding_marker">Archiviert</string>
+    <string name="linkding_empty">Keine Einträge</string>
+    <string name="linkding_token">API-Token</string>
+    <string name="linkding_token_required">API-Token eingeben</string>
+    <string name="linkding_summary">Aktive Lesezeichen %1$s\nTags %2$s</string>
 </resources>

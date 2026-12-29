@@ -75,6 +75,7 @@ private fun ServiceType.brandColor(dark: Boolean): Color = when (this) {
     ServiceType.TRUENAS -> if (dark) Color(0xFF0095D5) else Color(0xFF0078B0)
     ServiceType.HOME_ASSISTANT -> if (dark) Color(0xFF48C6F5) else Color(0xFF007BA6)
     ServiceType.IMMICH -> if (dark) Color(0xFFADCBFA) else Color(0xFF4250AF)
+    ServiceType.LINKDING -> if (dark) Color(0xFFB7ABFF) else Color(0xFF5641A7)
     ServiceType.GOTIFY -> if (dark) Color(0xFF8ACBFF) else Color(0xFF12649A)
     ServiceType.MEALIE -> if (dark) Color(0xFFFFB36B) else Color(0xFF994600)
     ServiceType.AUDIOBOOKSHELF -> if (dark) Color(0xFFFFC078) else Color(0xFF874704)
@@ -155,6 +156,7 @@ val ServiceType.iconUrl: String
         ServiceType.TRUENAS -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/truenas-scale.png"
         ServiceType.HOME_ASSISTANT -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/home-assistant.png"
         ServiceType.IMMICH -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/immich.png"
+        ServiceType.LINKDING -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/linkding.png"
         ServiceType.GOTIFY -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/gotify.png"
         ServiceType.MEALIE -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/mealie.png"
         ServiceType.AUDIOBOOKSHELF -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/audiobookshelf.png"
@@ -264,6 +266,7 @@ val ServiceType.fallbackIcon: ImageVector
         ServiceType.TRUENAS -> Icons.Default.Storage
         ServiceType.HOME_ASSISTANT -> Icons.Default.Home
         ServiceType.IMMICH -> Icons.Default.PhotoLibrary
+        ServiceType.LINKDING -> Icons.Default.Star
         ServiceType.GOTIFY -> Icons.Default.Notifications
         ServiceType.MEALIE -> Icons.Default.Restaurant
         ServiceType.AUDIOBOOKSHELF -> Icons.Default.Headphones

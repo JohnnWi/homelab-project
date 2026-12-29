@@ -2144,4 +2144,20 @@
     <string name="mealie_today">Menu du jour</string>
     <string name="mealie_no_meals">Aucun repas prévu aujourd’hui.</string>
     <string name="mealie_summary">recettes · %1$s catégories</string>
+
+    <string name="service_linkding">Linkding</string>
+    <string name="login_hint_linkding">Copiez le jeton API depuis Paramètres → Intégrations.</string>
+    <string name="linkding_instance">Instance Linkding</string>
+    <string name="linkding_overview">Vue d’ensemble</string>
+    <string name="linkding_user">Nom d’utilisateur</string>
+    <string name="linkding_active">Favoris actifs</string>
+    <string name="linkding_archived">Favoris archivés</string>
+    <string name="linkding_tags">Étiquettes</string>
+    <string name="linkding_recent">Favoris récents</string>
+    <string name="linkding_unread">Non lu</string>
+    <string name="linkding_marker">Archivé</string>
+    <string name="linkding_empty">Aucun élément</string>
+    <string name="linkding_token">Jeton API</string>
+    <string name="linkding_token_required">Saisissez un jeton API</string>
+    <string name="linkding_summary">Favoris actifs %1$s\nÉtiquettes %2$s</string>
 </resources>

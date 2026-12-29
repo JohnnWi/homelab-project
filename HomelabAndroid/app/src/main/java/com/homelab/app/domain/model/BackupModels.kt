@@ -81,6 +81,7 @@ object BackupServiceTypeMapper {
             ServiceType.TRUENAS -> "truenas"
             ServiceType.HOME_ASSISTANT -> "homeassistant"
             ServiceType.IMMICH -> "immich"
+            ServiceType.LINKDING -> "linkding"
             ServiceType.GOTIFY -> "gotify"
             ServiceType.MEALIE -> "mealie"
             ServiceType.AUDIOBOOKSHELF -> "audiobookshelf"
@@ -130,6 +131,7 @@ object BackupServiceTypeMapper {
             "proxmox" -> ServiceType.PROXMOX
             "homeassistant", "home_assistant", "home-assistant" -> ServiceType.HOME_ASSISTANT
             "immich" -> ServiceType.IMMICH
+            "linkding" -> ServiceType.LINKDING
             "gotify" -> ServiceType.GOTIFY
             "mealie" -> ServiceType.MEALIE
             "audiobookshelf" -> ServiceType.AUDIOBOOKSHELF

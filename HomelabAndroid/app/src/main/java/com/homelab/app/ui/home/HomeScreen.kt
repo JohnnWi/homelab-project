@@ -317,6 +317,7 @@ private fun summaryCaption(type: ServiceType, summary: HomeViewModel.InstanceSum
     ServiceType.HOME_ASSISTANT -> summary.subValue.orEmpty() + "\n" + stringResource(R.string.ha_count, summary.label)
     ServiceType.IMMICH -> stringResource(R.string.immich_photos_count, summary.subValue.orEmpty()) + "\n" +
         stringResource(R.string.immich_videos_count, summary.label)
+    ServiceType.LINKDING -> stringResource(R.string.linkding_summary, summary.subValue.orEmpty(), summary.label)
     ServiceType.GOTIFY -> stringResource(R.string.gotify_summary, summary.subValue.orEmpty(), summary.label)
     ServiceType.MEALIE -> stringResource(R.string.mealie_summary, summary.label) + summary.subValue?.let { " · $it" }.orEmpty()
     ServiceType.AUDIOBOOKSHELF -> stringResource(R.string.audiobookshelf_summary, summary.subValue.orEmpty(), summary.label)
@@ -365,6 +366,7 @@ private val textSummaryTypes = setOf(
     ServiceType.UNRAID,
     ServiceType.HOME_ASSISTANT,
     ServiceType.IMMICH,
+    ServiceType.LINKDING,
     ServiceType.GOTIFY,
     ServiceType.MEALIE,
     ServiceType.AUDIOBOOKSHELF,

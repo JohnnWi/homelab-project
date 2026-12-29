@@ -29,6 +29,7 @@ import com.homelab.app.data.repository.TechnitiumRepository
 import com.homelab.app.data.repository.TrueNasRepository
 import com.homelab.app.data.repository.HomeAssistantRepository
 import com.homelab.app.data.repository.ImmichRepository
+import com.homelab.app.data.repository.LinkdingRepository
 import com.homelab.app.data.repository.GotifyRepository
 import com.homelab.app.data.repository.MealieRepository
 import com.homelab.app.data.repository.AudiobookshelfRepository
@@ -86,6 +87,7 @@ class ServiceLoginViewModel @Inject constructor(
     private val trueNasRepository: TrueNasRepository,
     private val homeAssistantRepository: HomeAssistantRepository,
     private val immichRepository: ImmichRepository,
+    private val linkdingRepository: LinkdingRepository,
     private val gotifyRepository: GotifyRepository,
     private val mealieRepository: MealieRepository,
     private val audiobookshelfRepository: AudiobookshelfRepository,
@@ -698,6 +700,23 @@ class ServiceLoginViewModel @Inject constructor(
                                 allowSelfSigned = allowSelfSigned
                             )
                         }
+                        ServiceType.LINKDING -> {
+                            require(trimmedApiKey.isNotBlank()) { context.getString(R.string.linkding_token_required) }
+                            linkdingRepository.authenticate(
+                                url = cleanUrl,
+                                apiKey = trimmedApiKey,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned
+                            )
+                            ServiceInstance(
+                                id = instanceId,
+                                type = serviceType,
+                                label = normalizedLabel,
+                                url = cleanUrl,
+                                apiKey = trimmedApiKey,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned
+                            )
                         ServiceType.GOTIFY -> {
                             require(trimmedApiKey.isNotBlank()) { context.getString(R.string.gotify_token_required) }
                             gotifyRepository.authenticate(
