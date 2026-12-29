@@ -731,6 +731,13 @@ actor ProxmoxAPIClient {
 
     // MARK: - Tasks
 
+    func getClusterTasks() async throws -> [ProxmoxTask] {
+        let response: ProxmoxAPIResponse<[ProxmoxTask]> = try await authenticatedRequest(
+            path: "/api2/json/cluster/tasks"
+        )
+        return response.data.sorted { ($0.starttime ?? 0) > ($1.starttime ?? 0) }
+    }
+
     func getTasks(node: String, limit: Int = 20) async throws -> [ProxmoxTask] {
         let response: ProxmoxAPIResponse<[ProxmoxTask]> = try await authenticatedRequest(path: "/api2/json/nodes/\(node)/tasks?limit=\(limit)")
         return response.data

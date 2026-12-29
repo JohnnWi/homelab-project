@@ -348,6 +348,36 @@ struct ProxmoxTask: Decodable, Identifiable, Hashable {
     let pstart: Int?
     let exitstatus: String?
 
+    // PVE uses "id" for the task target. Keep the UPID as SwiftUI identity.
+    private enum CodingKeys: String, CodingKey {
+        case upid, type, status, starttime, endtime, user, node, pstart, exitstatus
+        case target = "id"
+    }
+
+    private enum Target: Decodable, Hashable {
+        case number(Int)
+        case name(String)
+
+        init(from decoder: Decoder) throws {
+            let value = try decoder.singleValueContainer()
+            if let number = try? value.decode(Int.self) {
+                self = .number(number)
+            } else {
+                self = .name(try value.decode(String.self))
+            }
+        }
+    }
+
+    private var target: Target?
+
+    var guestID: Int? {
+        switch target {
+        case .number(let id): return id
+        case .name(let name): return Int(name)
+        case nil: return nil
+        }
+    }
+
     init(
         upid: String,
         type: String? = nil,
