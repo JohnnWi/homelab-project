@@ -11,6 +11,10 @@ struct HomeAssistantDashboard: View {
     @State private var state: LoadableState<Void> = .idle
     @State private var searchQuery = ""
 
+    @State private var busyEntities: Set<String> = []
+    @State private var actionError: String?
+    @State private var refreshID = UUID()
+
     private let accent = ServiceType.homeAssistant.colors.primary
 
     init(instanceId: UUID) {
@@ -50,6 +54,14 @@ struct HomeAssistantDashboard: View {
             }
         }
         .navigationTitle(ServiceType.homeAssistant.displayName)
+        .alert(t.error, isPresented: Binding(
+            get: { actionError != nil },
+            set: { if !$0 { actionError = nil } }
+        )) {
+            Button(t.close, role: .cancel) {}
+        } message: {
+            Text(actionError ?? "")
+        }
         .task(id: selectedInstanceId) { await fetchDashboard() }
     }
 
@@ -94,15 +106,61 @@ struct HomeAssistantDashboard: View {
                 .font(.subheadline.weight(.semibold).monospacedDigit())
                 .foregroundStyle(AppTheme.text)
                 .multilineTextAlignment(.trailing)
+            control(for: entity)
+                .disabled(busyEntities.contains(entity.id))
+                .tint(accent)
+                .frame(minWidth: 44, minHeight: 44)
         }
         .padding(AppTheme.innerPadding)
         .panelSurface(cornerRadius: AppTheme.smallRadius)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder
+    private func control(for entity: HomeAssistantEntity) -> some View {
+        switch entity.domain {
+        case "switch", "light", "input_boolean":
+            Toggle(entity.name, isOn: Binding(
+                get: { entity.state == "on" },
+                set: { perform($0 ? "turn_on" : "turn_off", for: entity) }
+            ))
+            .labelsHidden()
+        case "scene":
+            Button(t.haActivate) { perform("turn_on", for: entity) }
+        case "automation":
+            Button(t.actionStart) { perform("trigger", for: entity) }
+        case "script":
+            Button(t.haRun) { perform("turn_on", for: entity) }
+        default:
+            EmptyView()
+        }
+    }
+
+    private func perform(_ service: String, for entity: HomeAssistantEntity) {
+        guard busyEntities.insert(entity.id).inserted else { return }
+        let id = selectedInstanceId
+        Task {
+            defer { if id == selectedInstanceId { busyEntities.remove(entity.id) } }
+            do {
+                guard let client = await servicesStore.homeAssistantClient(instanceId: id) else {
+                    throw APIError.notConfigured
+                }
+                guard id == selectedInstanceId else { return }
+                try await client.callService(domain: entity.domain, service: service, entityId: entity.id)
+                guard id == selectedInstanceId else { return }
+                await fetchDashboard()
+            } catch {
+                guard id == selectedInstanceId else { return }
+                actionError = "\(entity.name) — \(error.localizedDescription)"
+            }
+        }
     }
 
     private func selectInstance(_ id: UUID) {
         selectedInstanceId = id
         servicesStore.setPreferredInstance(id: id, for: .homeAssistant)
+        busyEntities.removeAll()
+        actionError = nil
         snapshot = nil
         searchQuery = ""
         state = .loading
@@ -110,7 +168,10 @@ struct HomeAssistantDashboard: View {
 
     private func fetchDashboard() async {
         let id = selectedInstanceId
+        let requestID = UUID()
+        refreshID = requestID
         guard let client = await servicesStore.homeAssistantClient(instanceId: id) else {
+            guard refreshID == requestID else { return }
             state = .error(.notConfigured)
             return
         }
@@ -118,11 +179,11 @@ struct HomeAssistantDashboard: View {
         if case .loaded = state {} else { state = .loading }
         do {
             let result = try await client.getDashboardSnapshot()
-            guard id == selectedInstanceId, !Task.isCancelled else { return }
+            guard refreshID == requestID, id == selectedInstanceId, !Task.isCancelled else { return }
             snapshot = result
             state = .loaded(Void())
         } catch {
-            guard id == selectedInstanceId, !Task.isCancelled else { return }
+            guard refreshID == requestID, id == selectedInstanceId, !Task.isCancelled else { return }
             state = .error(error as? APIError ?? .networkError(error))
         }
     }

@@ -1313,6 +1313,8 @@ struct Translations {
     let haCount: String
     let haUnits: String
     let haComponents: String
+    let haActivate: String
+    let haRun: String
     let haSearch: String
     let haEmpty: String
     let haChanged: String

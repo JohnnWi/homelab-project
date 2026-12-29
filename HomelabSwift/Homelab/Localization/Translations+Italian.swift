@@ -1241,6 +1241,8 @@ extension Translations {
         haCount: "Entità: %@",
         haUnits: "Unità: %@",
         haComponents: "Componenti caricati: %@",
+        haActivate: "Attiva",
+        haRun: "Esegui",
         haSearch: "Cerca entità",
         haEmpty: "Nessuna entità trovata",
         haChanged: "Ultima modifica: %@",

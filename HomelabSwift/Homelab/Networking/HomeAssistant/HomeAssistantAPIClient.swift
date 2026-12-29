@@ -10,16 +10,18 @@ private final class HomeAssistantRedirectPolicy: NSObject, URLSessionTaskDelegat
     }
 }
 
-/// Read-only client for the official Home Assistant REST API.
+/// Client for the official Home Assistant REST API.
 actor HomeAssistantAPIClient {
     let instanceId: UUID
     private var bases: [String] = []
+    private var dashboardBase: String?
     private var token = ""
     private var insecure = true
 
     init(instanceId: UUID) { self.instanceId = instanceId }
 
     func configure(url: String, token: String, fallbackUrl: String?, allowSelfSigned: Bool?) {
+        dashboardBase = nil
         bases = [url, fallbackUrl ?? ""].map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
         self.token = token.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -39,11 +41,49 @@ actor HomeAssistantAPIClient {
 
     func getDashboardSnapshot() async throws -> HomeAssistantDashboardSnapshot {
         // Large installations return several megabytes from /api/states.
-        try await withServer(timeout: 30) { base, session in
+        let (base, snapshot) = try await withServer(timeout: 30) { base, session in
             let config = try await self.get(HomeAssistantConfig.self, path: "config", base: base, session: session)
             let states = try await self.get(HomeAssistantStates.self, path: "states", base: base, session: session)
-            return HomeAssistantDashboardSnapshot(config: config, entities: states.entities)
+            return (base, HomeAssistantDashboardSnapshot(config: config, entities: states.entities))
         }
+        dashboardBase = base
+        return snapshot
+    }
+
+    func callService(domain: String, service: String, entityId: String) async throws {
+        try await post(path: "services/\(domain)/\(service)", body: ["entity_id": entityId])
+    }
+
+    private func post<Body: Encodable>(path: String, body: Body) async throws {
+        // Never replay a command on fallback after an ambiguous timeout.
+        guard let base = dashboardBase ?? bases.first, !token.isEmpty else {
+            throw APIError.notConfigured
+        }
+        let session = BaseNetworkEngine.authSession(allowSelfSigned: insecure, timeout: 30)
+        defer { session.finishTasksAndInvalidate() }
+        var request = try makeRequest(base: base, path: path)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(body)
+        _ = try await send(request, session: session, accepted: 200...200)
+    }
+
+    private func makeRequest(base: String, path: String) throws -> URLRequest {
+        var request = URLRequest(url: try Self.endpoint(base: base, path: path))
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        return request
+    }
+
+    private func send(_ request: URLRequest, session: URLSession, accepted: ClosedRange<Int>) async throws -> Data {
+        let (body, response) = try await session.data(for: request, delegate: HomeAssistantRedirectPolicy())
+        guard let http = response as? HTTPURLResponse else { throw APIError.invalidURL }
+        if [401, 403].contains(http.statusCode) { throw APIError.unauthorized }
+        guard accepted.contains(http.statusCode) else {
+            throw APIError.httpError(statusCode: http.statusCode, body: "")
+        }
+        return body
     }
 
     /// Runs the whole read against one server, moving to the fallback URL only if it fails.
@@ -69,16 +109,8 @@ actor HomeAssistantAPIClient {
     private func get<T: Decodable & Sendable>(
         _ type: T.Type, path: String, base: String, session: URLSession
     ) async throws -> T {
-        var request = URLRequest(url: try Self.endpoint(base: base, path: path))
-        request.cachePolicy = .reloadIgnoringLocalCacheData
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        let (body, response) = try await session.data(for: request, delegate: HomeAssistantRedirectPolicy())
-        guard let http = response as? HTTPURLResponse else { throw APIError.invalidURL }
-        if [401, 403].contains(http.statusCode) { throw APIError.unauthorized }
-        guard (200..<300).contains(http.statusCode) else {
-            throw APIError.httpError(statusCode: http.statusCode, body: "")
-        }
+        let request = try makeRequest(base: base, path: path)
+        let body = try await send(request, session: session, accepted: 200...299)
         do {
             return try JSONDecoder().decode(type, from: body)
         } catch {
