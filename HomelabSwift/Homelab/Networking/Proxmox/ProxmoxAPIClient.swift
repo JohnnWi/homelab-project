@@ -722,6 +722,13 @@ actor ProxmoxAPIClient {
         return response.data
     }
 
+    func getJournal(node: String, lastEntries: Int = 200) async throws -> [ProxmoxJournalLine] {
+        let response: ProxmoxAPIResponse<[ProxmoxJournalLine]> = try await authenticatedRequest(
+            path: "/api2/json/nodes/\(node)/journal?lastentries=\(lastEntries)"
+        )
+        return response.data
+    }
+
     // MARK: - Tasks
 
     func getTasks(node: String, limit: Int = 20) async throws -> [ProxmoxTask] {

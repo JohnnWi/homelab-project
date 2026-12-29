@@ -315,6 +315,25 @@ struct ProxmoxSnapshot: Decodable, Identifiable, Hashable {
     }
 }
 
+struct ProxmoxJournalLine: Decodable {
+    let text: String
+    let timestamp: Double?
+
+    private enum CodingKeys: String, CodingKey { case text, t, timestamp }
+
+    init(from decoder: Decoder) throws {
+        if let line = try? decoder.singleValueContainer().decode(String.self) {
+            text = line
+            timestamp = nil
+        } else {
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            text = try values.decode(String.self, forKey: .text)
+            timestamp = try values.decodeIfPresent(Double.self, forKey: .t)
+                ?? values.decodeIfPresent(Double.self, forKey: .timestamp)
+        }
+    }
+}
+
 // MARK: - Task
 
 struct ProxmoxTask: Decodable, Identifiable, Hashable {
