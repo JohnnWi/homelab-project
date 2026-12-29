@@ -1,7 +1,6 @@
 package com.homelab.app.ui.proxmox
 import com.homelab.app.R
 import androidx.compose.ui.res.stringResource
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -24,11 +23,14 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.data.remote.dto.proxmox.ProxmoxBackupJob
+import com.homelab.app.ui.theme.StatusGray
+import com.homelab.app.ui.theme.StatusGreen
 import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.ui.proxmox.components.ProxmoxEmptyState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import kotlinx.coroutines.launch
@@ -83,9 +85,7 @@ fun ProxmoxBackupScreen(
             Box(modifier = Modifier.fillMaxSize()) {
             when (val state = backupJobsState) {
                 is UiState.Idle, is UiState.Loading -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Error -> {
                     ErrorScreen(
@@ -118,9 +118,7 @@ fun ProxmoxBackupScreen(
                     }
                 }
                 else -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingScreen()
                 }
             }
             }
@@ -162,13 +160,13 @@ private fun BackupJobCard(
                             modifier = Modifier
                                 .size(6.dp)
                                 .clip(CircleShape)
-                                .background(if (job.isEnabled) Color.Green else Color.Gray)
+                                .background(if (job.isEnabled) StatusGreen else StatusGray)
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
                             text = if (job.isEnabled) stringResource(R.string.proxmox_enabled) else stringResource(R.string.proxmox_disabled),
                             fontSize = 11.sp,
-                            color = if (job.isEnabled) Color.Green else Color.Gray
+                            color = if (job.isEnabled) StatusGreen else StatusGray
                         )
                     }
                 }
@@ -178,12 +176,12 @@ private fun BackupJobCard(
 
             // Schedule
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Schedule, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(14.dp))
+                Icon(Icons.Default.Schedule, contentDescription = null, tint = StatusGray, modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = job.schedule ?: stringResource(R.string.proxmox_no_schedule),
                     fontSize = 12.sp,
-                    color = Color.Gray
+                    color = StatusGray
                 )
             }
 
@@ -191,12 +189,12 @@ private fun BackupJobCard(
 
             // Storage
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Storage, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(14.dp))
+                Icon(Icons.Default.Storage, contentDescription = null, tint = StatusGray, modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = job.storage ?: stringResource(R.string.proxmox_unknown_status),
                     fontSize = 12.sp,
-                    color = Color.Gray
+                    color = StatusGray
                 )
             }
 
@@ -205,13 +203,13 @@ private fun BackupJobCard(
             // Mode and compress
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (!job.mode.isNullOrBlank()) {
-                    Chip(text = "${stringResource(R.string.proxmox_mode)}: ${job.mode}", fontSize = 10.sp)
+                    Chip(text = "${stringResource(R.string.proxmox_mode)}: ${job.mode}", fontSize = 11.sp)
                 }
                 if (!job.compress.isNullOrBlank()) {
-                    Chip(text = "${stringResource(R.string.proxmox_compress)}: ${job.compress}", fontSize = 10.sp)
+                    Chip(text = "${stringResource(R.string.proxmox_compress)}: ${job.compress}", fontSize = 11.sp)
                 }
                 if (job.backupAll) {
-                    Chip(text = stringResource(R.string.proxmox_all_vms), fontSize = 10.sp)
+                    Chip(text = stringResource(R.string.proxmox_all_vms), fontSize = 11.sp)
                 }
             }
 
@@ -221,7 +219,7 @@ private fun BackupJobCard(
                 Text(
                     text = "${stringResource(R.string.proxmox_vms_list)}: ${job.vmidList.joinToString(", ")}",
                     fontSize = 11.sp,
-                    color = Color.Gray,
+                    color = StatusGray,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -249,12 +247,12 @@ private fun BackupJobCard(
 private fun Chip(text: String, fontSize: androidx.compose.ui.unit.TextUnit) {
     Surface(
         modifier = Modifier.clip(RoundedCornerShape(12.dp)),
-        color = Color.Gray.copy(alpha = 0.15f)
+        color = StatusGray.copy(alpha = 0.15f)
     ) {
         Text(
             text = text,
             fontSize = fontSize,
-            color = Color.Gray,
+            color = StatusGray,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
         )
     }

@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.homelab.app.ui.theme.StatusGray
+import com.homelab.app.ui.theme.StatusRed
 import com.homelab.app.util.UiState
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -101,14 +103,14 @@ fun ProxmoxConfigScreen(
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             CircularProgressIndicator()
                             Spacer(Modifier.height(16.dp))
-                            Text(stringResource(R.string.proxmox_loading_config_dots), color = Color.Gray)
+                            Text(stringResource(R.string.proxmox_loading_config_dots), color = StatusGray)
                         }
                     }
                 }
                 is UiState.Error -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("${stringResource(R.string.proxmox_error_status)}: ${state.message}", color = Color.Red)
+                            Text("${stringResource(R.string.proxmox_error_status)}: ${state.message}", color = StatusRed)
                             Spacer(Modifier.height(16.dp))
                             Button(onClick = { viewModel.fetchGuestConfig(node, vmid, isQemu) }) {
                                 Text(stringResource(R.string.proxmox_retry))
@@ -221,13 +223,13 @@ fun ProxmoxConfigScreen(
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = CardDefaults.cardColors(
-                                    containerColor = Color.Red.copy(alpha = 0.1f)
+                                    containerColor = StatusRed.copy(alpha = 0.1f)
                                 )
                             ) {
                                 Text(
                                     error,
                                     modifier = Modifier.padding(12.dp),
-                                    color = Color.Red
+                                    color = StatusRed
                                 )
                             }
                         }

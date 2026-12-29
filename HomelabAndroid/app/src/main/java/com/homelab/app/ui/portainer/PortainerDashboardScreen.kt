@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,7 +46,16 @@ import com.homelab.app.data.remote.dto.portainer.PortainerEndpoint
 import com.homelab.app.data.remote.dto.portainer.DockerSnapshotRaw
 import com.homelab.app.ui.components.M3ExpressiveButtonCard
 import com.homelab.app.ui.components.ServiceInstancePicker
+import com.homelab.app.ui.theme.StatusBlue
+import com.homelab.app.ui.theme.StatusGreen
+import com.homelab.app.ui.theme.StatusOrange
+import com.homelab.app.ui.theme.StatusPurple
+import com.homelab.app.ui.theme.StatusRed
+import com.homelab.app.ui.theme.panelBorderColor
+import com.homelab.app.ui.theme.panelColor
+import com.homelab.app.ui.theme.panelRaisedColor
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.servicePageBrush
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import com.homelab.app.ui.common.ErrorScreen
@@ -53,32 +63,15 @@ import com.homelab.app.util.ResourceFormatters
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 
-private fun portainerPageBackground(isDarkTheme: Boolean, accent: Color): Brush = if (isDarkTheme) {
-    Brush.verticalGradient(
-        listOf(
-            Color(0xFF0A1018),
-            Color(0xFF0E1520),
-            accent.copy(alpha = 0.05f),
-            Color(0xFF0A111A)
-        )
-    )
-} else {
-    Brush.verticalGradient(
-        listOf(
-            Color(0xFFF8F8F5),
-            Color(0xFFF4F4F1),
-            accent.copy(alpha = 0.015f),
-            Color(0xFFF7F7F4)
-        )
-    )
-}
+private fun portainerPageBackground(isDarkTheme: Boolean, accent: Color): Brush =
+    servicePageBrush(isDarkTheme, accent)
 
 private fun portainerCardColor(
     isDarkTheme: Boolean,
     accent: Color? = null,
     tint: Float = if (isDarkTheme) 0.055f else 0.03f
 ): Color {
-    val base = if (isDarkTheme) Color(0xFF121C2A) else Color(0xFFF4F4F1)
+    val base = panelColor(isDarkTheme)
     return accent?.let { lerp(base, it, tint.coerceIn(0f, 0.22f)) } ?: base
 }
 
@@ -87,7 +80,7 @@ private fun portainerRaisedCardColor(
     accent: Color? = null,
     tint: Float = if (isDarkTheme) 0.05f else 0.025f
 ): Color {
-    val base = if (isDarkTheme) Color(0xFF1A2638) else Color(0xFFF9F9F7)
+    val base = panelRaisedColor(isDarkTheme)
     return accent?.let { lerp(base, it, tint.coerceIn(0f, 0.18f)) } ?: base
 }
 
@@ -96,7 +89,7 @@ private fun portainerBorderTone(
     accent: Color? = null,
     tint: Float = if (isDarkTheme) 0.14f else 0.08f
 ): Color {
-    val base = if (isDarkTheme) Color(0xFF34465F) else Color(0xFFD4D6D1)
+    val base = panelBorderColor(isDarkTheme)
     return accent?.let { lerp(base, it, tint.coerceIn(0f, 0.35f)) } ?: base
 }
 
@@ -268,7 +261,7 @@ fun PortainerDashboardScreen(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                                item { ResourceCard(icon = Icons.Default.Image, value = "${snapshot.imageCount}", label = stringResource(R.string.portainer_images), color = Color(0xFFFF9800)) }
+                                item { ResourceCard(icon = Icons.Default.Image, value = "${snapshot.imageCount}", label = stringResource(R.string.portainer_images), color = StatusOrange) }
                                 item { ResourceCard(icon = Icons.Default.SdStorage, value = "${snapshot.volumeCount}", label = stringResource(R.string.portainer_volumes), color = ServiceType.PORTAINER.primaryColor) }
                                 item {
                                     val cpuValue = if (snapshot.totalCpu > 0) "${snapshot.totalCpu}" else stringResource(R.string.not_available)
@@ -276,7 +269,7 @@ fun PortainerDashboardScreen(
                                         icon = Icons.Default.Memory,
                                         value = cpuValue,
                                         label = stringResource(R.string.portainer_cpu_label),
-                                        color = Color(0xFF2196F3)
+                                        color = StatusBlue
                                     )
                                 }
                                 item {
@@ -290,7 +283,7 @@ fun PortainerDashboardScreen(
                                         icon = Icons.Default.Storage,
                                         value = memoryValue,
                                         label = stringResource(R.string.beszel_memory),
-                                        color = Color(0xFF9C27B0)
+                                        color = StatusPurple
                                     )
                                 }
 
@@ -303,10 +296,10 @@ fun PortainerDashboardScreen(
                                         )
                                     }
                                     if (snapshot.healthyContainerCount > 0) {
-                                        item(span = { GridItemSpan(maxLineSpan) }) { MiniStatCard(label = stringResource(R.string.portainer_healthy), value = snapshot.healthyContainerCount, color = Color(0xFF4CAF50)) }
+                                        item(span = { GridItemSpan(maxLineSpan) }) { MiniStatCard(label = stringResource(R.string.portainer_healthy), value = snapshot.healthyContainerCount, color = StatusGreen) }
                                     }
                                     if (snapshot.unhealthyContainerCount > 0) {
-                                        item(span = { GridItemSpan(maxLineSpan) }) { MiniStatCard(label = stringResource(R.string.portainer_unhealthy), value = snapshot.unhealthyContainerCount, color = Color(0xFFF44336)) }
+                                        item(span = { GridItemSpan(maxLineSpan) }) { MiniStatCard(label = stringResource(R.string.portainer_unhealthy), value = snapshot.unhealthyContainerCount, color = StatusRed) }
                                     }
                                 }
                             }
@@ -351,8 +344,8 @@ private fun EndpointCard(
             isDarkTheme,
             accent = when {
                 isSelected -> ServiceType.PORTAINER.primaryColor
-                endpoint.isOnline -> Color(0xFF4CAF50)
-                else -> Color(0xFFF44336)
+                endpoint.isOnline -> StatusGreen
+                else -> StatusRed
             },
             tint = if (isSelected) if (isDarkTheme) 0.16f else 0.10f else if (isDarkTheme) 0.10f else 0.06f
         ),
@@ -362,8 +355,8 @@ private fun EndpointCard(
                 isDarkTheme,
                 accent = when {
                     isSelected -> ServiceType.PORTAINER.primaryColor
-                    endpoint.isOnline -> Color(0xFF4CAF50)
-                    else -> Color(0xFFF44336)
+                    endpoint.isOnline -> StatusGreen
+                    else -> StatusRed
                 }
             ).copy(alpha = if (isDarkTheme) 0.72f else 0.58f)
         )
@@ -374,7 +367,7 @@ private fun EndpointCard(
                     modifier = Modifier
                         .size(10.dp)
                         .clip(CircleShape)
-                        .background(if (endpoint.isOnline) Color(0xFF4CAF50) else Color(0xFFF44336))
+                        .background(if (endpoint.isOnline) StatusGreen else StatusRed)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 if (isSelected) {
@@ -442,14 +435,14 @@ private fun ServerInfoSection(endpoint: PortainerEndpoint, raw: DockerSnapshotRa
                         Icon(
                             if (endpoint.isOnline) Icons.Default.Wifi else Icons.Default.WifiOff,
                             contentDescription = stringResource(if (endpoint.isOnline) R.string.home_status_online else R.string.home_status_offline),
-                            tint = if (endpoint.isOnline) Color(0xFF4CAF50) else Color(0xFFF44336),
+                            tint = if (endpoint.isOnline) StatusGreen else StatusRed,
                             modifier = Modifier.size(14.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = stringResource(if (endpoint.isOnline) R.string.home_status_online else R.string.home_status_offline),
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (endpoint.isOnline) Color(0xFF4CAF50) else Color(0xFFF44336)
+                            color = if (endpoint.isOnline) StatusGreen else StatusRed
                         )
                     }
                 }
@@ -537,7 +530,7 @@ private fun ResourceCard(icon: androidx.compose.ui.graphics.vector.ImageVector, 
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(12.dp),
                 color = color.copy(alpha = if (isDarkTheme) 0.18f else 0.12f),
                 modifier = Modifier.size(36.dp)
             ) {
@@ -561,7 +554,7 @@ private fun ContainerSummaryCard(
     val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
     val shellAccent = if (isDarkTheme) ServiceType.PORTAINER.primaryColor else null
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = portainerCardColor(isDarkTheme, accent = shellAccent, tint = if (isDarkTheme) 0.09f else 0f),
         border = BorderStroke(1.dp, portainerBorderTone(isDarkTheme, accent = shellAccent).copy(alpha = if (isDarkTheme) 0.72f else 0.58f)),
         modifier = Modifier.fillMaxWidth()
@@ -582,14 +575,14 @@ private fun ContainerSummaryCard(
                 SummaryStatColumn(
                     label = stringResource(R.string.portainer_running),
                     value = running,
-                    color = Color(0xFF4CAF50),
+                    color = StatusGreen,
                     modifier = Modifier.weight(1f)
                 )
                 VerticalDivider(color = portainerBorderTone(isDarkTheme, accent = shellAccent).copy(alpha = if (isDarkTheme) 0.58f else 0.48f), modifier = Modifier.height(36.dp))
                 SummaryStatColumn(
                     label = stringResource(R.string.portainer_stopped),
                     value = stopped,
-                    color = Color(0xFFF44336),
+                    color = StatusRed,
                     modifier = Modifier.weight(1f)
                 )
                 VerticalDivider(color = portainerBorderTone(isDarkTheme, accent = shellAccent).copy(alpha = if (isDarkTheme) 0.58f else 0.48f), modifier = Modifier.height(36.dp))
@@ -633,7 +626,7 @@ private fun SummaryStatColumn(
         )
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 12.sp),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, lineHeight = 12.sp),
             color = if (isDarkTheme) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.92f) else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 2,
             overflow = TextOverflow.Clip,

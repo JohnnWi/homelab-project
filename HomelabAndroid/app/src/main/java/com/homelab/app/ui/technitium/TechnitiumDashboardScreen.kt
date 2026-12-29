@@ -46,7 +46,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -87,11 +86,18 @@ import com.homelab.app.data.repository.TechnitiumStatsRange
 import com.homelab.app.data.repository.TechnitiumTopClient
 import com.homelab.app.data.repository.TechnitiumTopDomain
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.components.Meter
 import com.homelab.app.ui.components.ServiceInstancePicker
+import com.homelab.app.ui.components.StackedBarChart
 import com.homelab.app.ui.theme.StatusGreen
 import com.homelab.app.ui.theme.StatusOrange
 import com.homelab.app.ui.theme.StatusRed
+import com.homelab.app.ui.theme.panelBorderColor
+import com.homelab.app.ui.theme.panelColor
+import com.homelab.app.ui.theme.panelRaisedColor
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.servicePageBrush
+import com.homelab.app.ui.theme.trackColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import java.text.NumberFormat
@@ -99,47 +105,30 @@ import java.util.Locale
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.max
 
-private fun technitiumPageBackground(isDarkTheme: Boolean, accent: Color): Brush = if (isDarkTheme) {
-    Brush.verticalGradient(
-        listOf(
-            Color(0xFF0A1015),
-            Color(0xFF0E161D),
-            accent.copy(alpha = 0.04f),
-            Color(0xFF0A1117)
-        )
-    )
-} else {
-    Brush.verticalGradient(
-        listOf(
-            Color(0xFFF7FAFD),
-            Color(0xFFF2F7FB),
-            accent.copy(alpha = 0.025f),
-            Color(0xFFF8FBFE)
-        )
-    )
-}
+private fun technitiumPageBackground(isDarkTheme: Boolean, accent: Color): Brush =
+    servicePageBrush(isDarkTheme, accent)
 
 private fun technitiumCardColor(isDarkTheme: Boolean, accent: Color? = null): Color {
-    val neutral = if (isDarkTheme) Color(0xFF121820) else Color(0xFFF3F7FB)
-    val tintAmount = if (isDarkTheme) 0.09f else 0.05f
+    val neutral = panelColor(isDarkTheme)
+    val tintAmount = if (isDarkTheme) 0.05f else 0.02f
     return accent?.let { lerp(neutral, it, tintAmount) } ?: neutral
 }
 
 private fun technitiumRaisedCardColor(isDarkTheme: Boolean, accent: Color? = null): Color {
-    val neutral = if (isDarkTheme) Color(0xFF18202A) else Color(0xFFF8FBFE)
-    val tintAmount = if (isDarkTheme) 0.065f else 0.04f
+    val neutral = panelRaisedColor(isDarkTheme)
+    val tintAmount = if (isDarkTheme) 0.05f else 0.02f
     return accent?.let { lerp(neutral, it, tintAmount) } ?: neutral
 }
 
 private fun technitiumBorderColor(isDarkTheme: Boolean, accent: Color? = null): Color {
-    val neutral = if (isDarkTheme) Color(0xFF2D3B4C) else Color(0xFFC5D6E7)
+    val neutral = panelBorderColor(isDarkTheme)
     val tintAmount = if (isDarkTheme) 0.16f else 0.10f
     return accent?.let { lerp(neutral, it, tintAmount) } ?: neutral
 }
 
 private fun technitiumTrackColor(isDarkTheme: Boolean, accent: Color? = null): Color {
-    val neutral = if (isDarkTheme) Color(0xFF243140) else Color(0xFFD9E5F1)
-    val tintAmount = if (isDarkTheme) 0.09f else 0.05f
+    val neutral = trackColor(isDarkTheme)
+    val tintAmount = if (isDarkTheme) 0.05f else 0.02f
     return accent?.let { lerp(neutral, it, tintAmount) } ?: neutral
 }
 
@@ -452,7 +441,7 @@ private fun TechnitiumDashboardContent(
         item {
             Surface(
                 color = cardColor,
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(20.dp),
                 border = BorderStroke(1.dp, borderColor)
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -491,7 +480,7 @@ private fun TechnitiumDashboardContent(
             val blockingEnabled = data.settings.enableBlocking
             Surface(
                 color = raisedCardColor,
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(20.dp),
                 border = BorderStroke(1.dp, borderColor)
             ) {
                 Column(
@@ -627,7 +616,7 @@ private fun TechnitiumDashboardContent(
         item {
             Surface(
                 color = cardColor,
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(20.dp),
                 border = BorderStroke(1.dp, borderColor)
             ) {
                 Column(
@@ -701,7 +690,7 @@ private fun TechnitiumDashboardContent(
         item {
             Surface(
                 color = cardColor,
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(20.dp),
                 border = BorderStroke(1.dp, borderColor)
             ) {
                 Column(
@@ -817,7 +806,7 @@ private fun TechnitiumDashboardContent(
                     items(data.blockedDomains.take(60), key = { "blocked-$it" }) { domain ->
                         Surface(
                             color = cardColor,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(16.dp),
                             border = BorderStroke(1.dp, borderColor)
                         ) {
                             Row(
@@ -929,7 +918,7 @@ private fun SummaryMetricCard(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = iconTint.copy(alpha = 0.14f),
                     modifier = Modifier.size(30.dp)
                 ) {
@@ -969,44 +958,7 @@ private fun TechnitiumQueryChart(
         return
     }
 
-    val maxValue = max(1, total.maxOrNull() ?: 0)
-    val barCount = total.size
-
-    Canvas(modifier = modifier) {
-        val availableWidth = size.width
-        val rawBarWidth = availableWidth / (barCount * 1.6f)
-        val barWidth = rawBarWidth.coerceAtLeast(3f)
-        val gap = (barWidth * 0.5f).coerceAtLeast(2f)
-        val totalWidth = (barCount * barWidth) + ((barCount - 1).coerceAtLeast(0) * gap)
-        val startX = ((availableWidth - totalWidth).coerceAtLeast(0f)) / 2f
-
-        total.forEachIndexed { index, totalVal ->
-            val blockedVal = blocked.getOrNull(index)?.coerceAtLeast(0) ?: 0
-            val allowedVal = (totalVal - blockedVal).coerceAtLeast(0)
-
-            val blockedHeight = (blockedVal.toFloat() / maxValue) * size.height
-            val allowedHeight = (allowedVal.toFloat() / maxValue) * size.height
-            val x = startX + index * (barWidth + gap)
-            val yBlocked = size.height - blockedHeight
-            val yAllowed = size.height - blockedHeight - allowedHeight
-
-            if (allowedHeight > 0f) {
-                drawRect(
-                    color = allowedColor,
-                    topLeft = Offset(x, yAllowed),
-                    size = androidx.compose.ui.geometry.Size(barWidth, allowedHeight)
-                )
-            }
-
-            if (blockedHeight > 0f) {
-                drawRect(
-                    color = blockedColor,
-                    topLeft = Offset(x, yBlocked),
-                    size = androidx.compose.ui.geometry.Size(barWidth, blockedHeight)
-                )
-            }
-        }
-    }
+    StackedBarChart(total = total, part = blocked, restColor = allowedColor, partColor = blockedColor, modifier = modifier)
 }
 
 @Composable
@@ -1027,7 +979,7 @@ private fun TopClientCard(
 ) {
     Surface(
         color = cardColor,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         border = BorderStroke(1.dp, borderColor)
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1063,14 +1015,7 @@ private fun TopClientCard(
                     leadingIcon = { Icon(Icons.Default.LockClock, null) }
                 )
             }
-            LinearProgressIndicator(
-                progress = { client.hits.toFloat() / max(1, maxHits).toFloat() },
-                color = ServiceType.TECHNITIUM.primaryColor,
-                trackColor = trackColor,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-            )
+            Meter(client.hits.toFloat() / max(1, maxHits).toFloat(), fill = ServiceType.TECHNITIUM.primaryColor, height = 6.dp)
         }
     }
 }
@@ -1085,7 +1030,7 @@ private fun TopDomainCard(
 ) {
     Surface(
         color = cardColor,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         border = BorderStroke(1.dp, borderColor)
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1105,14 +1050,7 @@ private fun TopDomainCard(
                 )
             }
 
-            LinearProgressIndicator(
-                progress = { domain.hits.toFloat() / max(1, maxHits).toFloat() },
-                color = ServiceType.TECHNITIUM.primaryColor,
-                trackColor = trackColor,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-            )
+            Meter(domain.hits.toFloat() / max(1, maxHits).toFloat(), fill = ServiceType.TECHNITIUM.primaryColor, height = 6.dp)
         }
     }
 }
@@ -1229,7 +1167,7 @@ private fun ZoneStat(
 private fun LogCard(log: TechnitiumLogFile, cardColor: Color, borderColor: Color) {
     Surface(
         color = cardColor,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         border = BorderStroke(1.dp, borderColor)
     ) {
         Row(
@@ -1261,7 +1199,7 @@ private fun LogCard(log: TechnitiumLogFile, cardColor: Color, borderColor: Color
 private fun EmptyPanel(message: String, cardColor: Color, borderColor: Color) {
     Surface(
         color = cardColor,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         border = BorderStroke(1.dp, borderColor),
         modifier = Modifier.fillMaxWidth()
     ) {

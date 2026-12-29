@@ -24,15 +24,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.nginxpm.NpmProxyHost
+import com.homelab.app.ui.theme.StatusBlue
+import com.homelab.app.ui.theme.StatusGray
 import com.homelab.app.ui.theme.StatusGreen
+import com.homelab.app.ui.theme.StatusOrange
 import com.homelab.app.ui.theme.StatusRed
+import com.homelab.app.ui.theme.panelBorderColor
+import com.homelab.app.ui.theme.panelColor
+import com.homelab.app.ui.theme.panelRaisedColor
 
 private fun npmCardColor(
     isDarkTheme: Boolean,
     accent: Color? = null,
     tint: Float = if (isDarkTheme) 0.10f else 0.07f
 ): Color {
-    val base = if (isDarkTheme) Color(0xFF271C16) else Color(0xFFFFF0E8)
+    val base = panelColor(isDarkTheme)
     return accent?.let { lerp(base, it, tint.coerceIn(0f, 0.22f)) } ?: base
 }
 
@@ -41,7 +47,7 @@ private fun npmRaisedCardColor(
     accent: Color? = null,
     tint: Float = if (isDarkTheme) 0.08f else 0.05f
 ): Color {
-    val base = if (isDarkTheme) Color(0xFF33251E) else Color(0xFFFFF6F1)
+    val base = panelRaisedColor(isDarkTheme)
     return accent?.let { lerp(base, it, tint.coerceIn(0f, 0.18f)) } ?: base
 }
 
@@ -50,7 +56,7 @@ private fun npmBorderTone(
     accent: Color? = null,
     tint: Float = if (isDarkTheme) 0.28f else 0.20f
 ): Color {
-    val base = if (isDarkTheme) Color(0xFF5A4336) else Color(0xFFE2BFA8)
+    val base = panelBorderColor(isDarkTheme)
     return accent?.let { lerp(base, it, tint.coerceIn(0f, 0.35f)) } ?: base
 }
 
@@ -252,8 +258,8 @@ fun FeatureChip(
 private fun featureChipColor(text: String): Color =
     when (text.lowercase()) {
         "ssl" -> StatusGreen
-        "http/2" -> Color(0xFF2196F3)
-        "cache" -> Color(0xFFFFB74D)
-        "block exploits" -> Color(0xFFF44336)
-        else -> Color(0xFF8E8E93)
+        "http/2" -> StatusBlue
+        "cache" -> StatusOrange
+        "block exploits" -> StatusRed
+        else -> StatusGray
     }

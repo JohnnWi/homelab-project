@@ -38,12 +38,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.beszel.BeszelSystem
 import com.homelab.app.ui.theme.isThemeDark
+import com.homelab.app.ui.theme.panelBorderColor
+import com.homelab.app.ui.theme.panelColor
+import com.homelab.app.ui.theme.panelRaisedColor
 import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.ui.theme.StatusGreen
 import com.homelab.app.ui.theme.StatusRed
 import com.homelab.app.ui.theme.StatusOrange
 import com.homelab.app.ui.theme.StatusBlue
 import com.homelab.app.ui.theme.StatusPurple
+import com.homelab.app.ui.theme.servicePageBrush
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.ResourceFormatters
 import com.homelab.app.util.UiState
@@ -52,34 +56,17 @@ import com.homelab.app.ui.components.ServiceInstancePicker
 import java.text.NumberFormat
 import java.util.*
 
-private fun beszelPageBackground(isDarkTheme: Boolean, accent: Color): Brush = if (isDarkTheme) {
-    Brush.verticalGradient(
-        listOf(
-            Color(0xFF0B0E12),
-            Color(0xFF11161C),
-            accent.copy(alpha = 0.007f),
-            Color(0xFF0A0D11)
-        )
-    )
-} else {
-    Brush.verticalGradient(
-        listOf(
-            Color(0xFFF8F9FC),
-            Color(0xFFF5F7FA),
-            accent.copy(alpha = 0.010f),
-            Color(0xFFF7F8FB)
-        )
-    )
-}
+private fun beszelPageBackground(isDarkTheme: Boolean, accent: Color): Brush =
+    servicePageBrush(isDarkTheme, accent)
 
 private fun beszelNeutralCardColor(isDarkTheme: Boolean): Color =
-    if (isDarkTheme) Color(0xFF12171F) else Color(0xFFF5F7FA)
+    panelColor(isDarkTheme)
 
 private fun beszelNeutralRaisedColor(isDarkTheme: Boolean): Color =
-    if (isDarkTheme) Color(0xFF171E2A) else Color(0xFFF9FAFC)
+    panelRaisedColor(isDarkTheme)
 
 private fun beszelNeutralBorderColor(isDarkTheme: Boolean): Color =
-    if (isDarkTheme) Color(0xFF33455D) else Color(0xFFD4DCE8)
+    panelBorderColor(isDarkTheme)
 
 private fun beszelCardColor(isDarkTheme: Boolean, accent: Color): Color =
     accent.copy(alpha = if (isDarkTheme) 0.018f else 0.020f)
@@ -237,7 +224,7 @@ private fun OverviewCard(systems: List<BeszelSystem>) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = beszelRaisedColor(isDarkTheme, beszelColor),
                 modifier = Modifier.size(48.dp)
             ) {
@@ -421,7 +408,7 @@ private fun InfoChip(icon: androidx.compose.ui.graphics.vector.ImageVector, icon
     Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
         Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Icon(icon, contentDescription = text, modifier = Modifier.size(10.dp), tint = iconColor)
-            Text(text, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Medium), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(text, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -430,7 +417,7 @@ private fun InfoChip(icon: androidx.compose.ui.graphics.vector.ImageVector, icon
 private fun NetworkLabel(icon: androidx.compose.ui.graphics.vector.ImageVector, color: Color, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Icon(icon, contentDescription = text, modifier = Modifier.size(12.dp), tint = color)
-        Text(text, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Medium), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

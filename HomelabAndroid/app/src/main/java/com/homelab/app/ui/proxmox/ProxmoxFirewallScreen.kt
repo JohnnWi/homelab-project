@@ -1,7 +1,6 @@
 package com.homelab.app.ui.proxmox
 import androidx.compose.ui.res.stringResource
 import com.homelab.app.R
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,10 +24,16 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.data.remote.dto.proxmox.ProxmoxFirewallRule
+import com.homelab.app.ui.theme.StatusBlue
+import com.homelab.app.ui.theme.StatusGray
+import com.homelab.app.ui.theme.StatusGreen
+import com.homelab.app.ui.theme.StatusOrange
+import com.homelab.app.ui.theme.StatusRed
 import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.proxmox.components.ProxmoxEmptyState
 import com.homelab.app.util.UiState
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -103,9 +108,7 @@ fun ProxmoxFirewallScreen(
             // Firewall Rules List
             when (val state = firewallRulesState) {
                 is UiState.Idle, is UiState.Loading -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Error -> {
                     ErrorScreen(
@@ -133,9 +136,7 @@ fun ProxmoxFirewallScreen(
                     }
                 }
                 else -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingScreen()
                 }
             }
             }
@@ -161,7 +162,7 @@ private fun FirewallToggleCard(
             Icon(
                 Icons.Default.Shield,
                 contentDescription = null,
-                tint = Color(0xFF2196F3),
+                tint = StatusBlue,
                 modifier = Modifier.size(24.dp)
             )
             Spacer(Modifier.width(12.dp))
@@ -177,7 +178,7 @@ private fun FirewallToggleCard(
                         else -> stringResource(R.string.proxmox_loading_dots)
                     },
                     fontSize = 12.sp,
-                    color = Color.Gray
+                    color = StatusGray
                 )
             }
             when (optionsState) {
@@ -201,10 +202,10 @@ private fun FirewallRuleCard(
     isDark: Boolean
 ) {
     val actionColor = when (rule.action?.uppercase()) {
-        "ACCEPT" -> Color(0xFF4CAF50)
-        "DROP" -> Color(0xFFF44336)
-        "REJECT" -> Color(0xFFFF9800)
-        else -> Color.Gray
+        "ACCEPT" -> StatusGreen
+        "DROP" -> StatusRed
+        "REJECT" -> StatusOrange
+        else -> StatusGray
     }
 
     val cardBg = if (isDark) Color(0xFF1E1E1E) else Color(0xFFF5F5F5)
@@ -257,7 +258,7 @@ private fun FirewallRuleCard(
                 Icon(
                     directionIcon,
                     contentDescription = null,
-                    tint = Color.Gray,
+                    tint = StatusGray,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(Modifier.width(4.dp))
@@ -269,7 +270,7 @@ private fun FirewallRuleCard(
                         },
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
-                    color = Color.Gray,
+                    color = StatusGray,
                     modifier = Modifier.weight(1f)
                 )
 
@@ -278,7 +279,7 @@ private fun FirewallRuleCard(
                     modifier = Modifier
                         .size(8.dp)
                         .clip(CircleShape)
-                        .background(if (rule.isEnabled) Color.Green else Color.Gray)
+                        .background(if (rule.isEnabled) StatusGreen else StatusGray)
                 )
             }
 
@@ -307,7 +308,7 @@ private fun FirewallRuleCard(
                     Text(
                         text = rule.comment,
                         fontSize = 11.sp,
-                        color = Color.Gray,
+                        color = StatusGray,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -324,8 +325,8 @@ private fun DetailRow(icon: androidx.compose.ui.graphics.vector.ImageVector, lab
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(13.dp))
-        Text(text = "$label:", fontSize = 11.sp, color = Color.Gray, fontWeight = FontWeight.Medium)
+        Icon(icon, contentDescription = null, tint = StatusGray, modifier = Modifier.size(13.dp))
+        Text(text = "$label:", fontSize = 11.sp, color = StatusGray, fontWeight = FontWeight.Medium)
         Text(
             text = value,
             fontSize = 11.sp,
@@ -339,13 +340,13 @@ private fun DetailRow(icon: androidx.compose.ui.graphics.vector.ImageVector, lab
 @Composable
 private fun SmallChip(text: String) {
     Surface(
-        modifier = Modifier.clip(RoundedCornerShape(10.dp)),
-        color = Color.Gray.copy(alpha = 0.12f)
+        modifier = Modifier.clip(RoundedCornerShape(12.dp)),
+        color = StatusGray.copy(alpha = 0.12f)
     ) {
         Text(
             text = text,
-            fontSize = 10.sp,
-            color = Color.Gray,
+            fontSize = 11.sp,
+            color = StatusGray,
             fontFamily = FontFamily.Monospace,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
         )

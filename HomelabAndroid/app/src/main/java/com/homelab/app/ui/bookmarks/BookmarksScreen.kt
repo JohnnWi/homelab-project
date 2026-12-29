@@ -53,6 +53,7 @@ import com.homelab.app.R
 import com.homelab.app.data.model.Bookmark
 import com.homelab.app.data.model.Category
 import com.homelab.app.data.model.IconType
+import com.homelab.app.ui.common.LoadingScreen
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -148,9 +149,7 @@ fun BookmarksScreen(
             )
 
             if (uiState.isLoading) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
+                LoadingScreen()
             } else if (uiState.categories.isEmpty()) {
                 // Empty state
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -381,7 +380,7 @@ fun CategoryHeader(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 6.dp),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         tonalElevation = 1.dp
     ) {
@@ -396,7 +395,7 @@ fun CategoryHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(12.dp))
                     .clickable(onClick = onToggle)
                     .padding(end = 6.dp)
             ) {
@@ -605,7 +604,7 @@ fun BookmarkListCard(
                             Text(
                                 text = tag,
                                 style = MaterialTheme.typography.labelSmall,
-                                fontSize = 10.sp,
+                                fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                             )
@@ -615,7 +614,7 @@ fun BookmarkListCard(
                         Text(
                             text = "+${bookmark.tags.size - 3}",
                             style = MaterialTheme.typography.labelSmall,
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(start = 2.dp)
                         )
@@ -701,7 +700,7 @@ fun BookmarkGridCard(
                         Text(
                             text = tag,
                             style = MaterialTheme.typography.labelSmall,
-                            fontSize = 9.sp,
+                            fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
                             modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
                         )
@@ -774,7 +773,7 @@ private fun BookmarksReorderDialog(
                                     modifier = Modifier.weight(1f)
                                 )
                                 Surface(
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     color = MaterialTheme.colorScheme.secondaryContainer
                                 ) {
                                     Text(
@@ -806,7 +805,7 @@ private fun BookmarksReorderDialog(
                             } else {
                                 categoryBookmarks.forEachIndexed { bookmarkIndex, bookmark ->
                                     Surface(
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = RoundedCornerShape(12.dp),
                                         color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.45f),
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -834,7 +833,7 @@ private fun BookmarksReorderDialog(
                                             )
 
                                             Surface(
-                                                shape = RoundedCornerShape(10.dp),
+                                                shape = RoundedCornerShape(12.dp),
                                                 color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f)
                                             ) {
                                                 Text(

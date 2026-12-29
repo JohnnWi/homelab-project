@@ -39,11 +39,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.nginxpm.*
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.ui.components.ServiceInstancePicker
 import com.homelab.app.ui.nginxpm.components.*
+import com.homelab.app.ui.theme.StatusGray
 import com.homelab.app.ui.theme.StatusGreen
+import com.homelab.app.ui.theme.StatusOrange
 import com.homelab.app.ui.theme.StatusRed
+import com.homelab.app.ui.theme.panelBorderColor
+import com.homelab.app.ui.theme.panelColor
+import com.homelab.app.ui.theme.panelRaisedColor
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.servicePageBrush
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import kotlinx.coroutines.flow.collectLatest
@@ -63,32 +70,15 @@ private const val TAB_SSL = 6
 private const val TAB_USERS = 7
 private const val TAB_AUDIT_LOGS = 8
 
-private fun npmPageBackground(isDarkTheme: Boolean, accent: Color): Brush = if (isDarkTheme) {
-    Brush.verticalGradient(
-        listOf(
-            Color(0xFF110D0A),
-            Color(0xFF1A130E),
-            accent.copy(alpha = 0.055f),
-            Color(0xFF120E0A)
-        )
-    )
-} else {
-    Brush.verticalGradient(
-        listOf(
-            Color(0xFFFFFAF7),
-            Color(0xFFFFF4EE),
-            accent.copy(alpha = 0.03f),
-            Color(0xFFFFF8F3)
-        )
-    )
-}
+private fun npmPageBackground(isDarkTheme: Boolean, accent: Color): Brush =
+    servicePageBrush(isDarkTheme, accent)
 
 private fun npmCardColor(
     isDarkTheme: Boolean,
     accent: Color? = null,
     tint: Float = if (isDarkTheme) 0.055f else 0.035f
 ): Color {
-    val base = if (isDarkTheme) Color(0xFF271C16) else Color(0xFFFFF0E8)
+    val base = panelColor(isDarkTheme)
     return accent?.let { lerp(base, it, tint.coerceIn(0f, 0.22f)) } ?: base
 }
 
@@ -97,7 +87,7 @@ private fun npmRaisedCardColor(
     accent: Color? = null,
     tint: Float = if (isDarkTheme) 0.05f else 0.03f
 ): Color {
-    val base = if (isDarkTheme) Color(0xFF33251E) else Color(0xFFFFF6F1)
+    val base = panelRaisedColor(isDarkTheme)
     return accent?.let { lerp(base, it, tint.coerceIn(0f, 0.18f)) } ?: base
 }
 
@@ -106,7 +96,7 @@ private fun npmBorderTone(
     accent: Color? = null,
     tint: Float = if (isDarkTheme) 0.15f else 0.10f
 ): Color {
-    val base = if (isDarkTheme) Color(0xFF5A4336) else Color(0xFFE2BFA8)
+    val base = panelBorderColor(isDarkTheme)
     return accent?.let { lerp(base, it, tint.coerceIn(0f, 0.35f)) } ?: base
 }
 
@@ -265,9 +255,7 @@ fun NpmDashboardScreen(
 
                 when (val state = dashboardState) {
                     is UiState.Loading, is UiState.Idle -> {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(color = npmColor)
-                        }
+                        LoadingScreen()
                     }
                     is UiState.Error -> {
                         ErrorScreen(
@@ -758,7 +746,7 @@ private fun auditActionColor(action: String?): Color {
     val normalized = action?.lowercase() ?: ""
     return when {
         "create" in normalized -> StatusGreen
-        "update" in normalized -> Color(0xFFFF9500)
+        "update" in normalized -> StatusOrange
         "delete" in normalized -> StatusRed
         else -> NpmOrange
     }
@@ -928,9 +916,10 @@ private fun DashboardMenu(
     val usersLabel = stringResource(R.string.npm_users)
     val auditLogsLabel = stringResource(R.string.npm_audit_logs)
 
-    val items = remember(data, accessListLabel, sslLabel, usersLabel, auditLogsLabel) {
+    val accessListColor = StatusGray
+    val items = remember(data, accessListLabel, sslLabel, usersLabel, auditLogsLabel, accessListColor) {
         listOf(
-            DashboardMenuItem(Icons.Default.People, "${data.accessLists.size}", accessListLabel, Color(0xFF8E8E93), TAB_ACCESS_LISTS),
+            DashboardMenuItem(Icons.Default.People, "${data.accessLists.size}", accessListLabel, accessListColor, TAB_ACCESS_LISTS),
             DashboardMenuItem(Icons.Default.Lock, "${data.certificates.size}", sslLabel, NpmOrange, TAB_SSL),
             DashboardMenuItem(Icons.Default.Person, "${data.users.size}", usersLabel, Color(0xFF5C6BC0), TAB_USERS),
             DashboardMenuItem(Icons.AutoMirrored.Filled.ReceiptLong, "${data.auditLogs.size}", auditLogsLabel, Color(0xFF4DB6AC), TAB_AUDIT_LOGS)
@@ -1000,7 +989,7 @@ private fun RowScope.DashboardMenuCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(12.dp),
                 color = item.color.copy(alpha = 0.12f),
                 modifier = Modifier.size(36.dp)
             ) {
@@ -1094,14 +1083,14 @@ private fun DashboardHeroCard(
                 HeroStatChip(
                     label = stringResource(R.string.npm_streams),
                     value = report.stream,
-                    color = Color(0xFF34C759),
+                    color = StatusGreen,
                     modifier = Modifier.weight(1f),
                     onClick = onStreams
                 )
                 HeroStatChip(
                     label = stringResource(R.string.npm_404_hosts),
                     value = report.dead,
-                    color = Color(0xFFFF9500),
+                    color = StatusOrange,
                     modifier = Modifier.weight(1f),
                     onClick = onDeadHosts
                 )

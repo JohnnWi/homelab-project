@@ -90,40 +90,29 @@ import com.homelab.app.data.remote.dto.patchmon.PatchmonIntegrationsResponse
 import com.homelab.app.data.remote.dto.patchmon.PatchmonNotesResponse
 import com.homelab.app.data.remote.dto.patchmon.PatchmonPackagesResponse
 import com.homelab.app.data.remote.dto.patchmon.PatchmonReportsResponse
+import com.homelab.app.ui.components.SectionHeader
 import com.homelab.app.ui.components.ServiceIcon
 import com.homelab.app.ui.components.ServiceInstancePicker
+import com.homelab.app.ui.theme.StatusGreen
+import com.homelab.app.ui.theme.panelBorderColor
+import com.homelab.app.ui.theme.panelColor
+import com.homelab.app.ui.theme.panelRaisedColor
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.servicePageBrush
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 
-private fun patchmonDetailPageBackground(isDarkTheme: Boolean, accent: Color): Brush = if (isDarkTheme) {
-    Brush.verticalGradient(
-        listOf(
-            Color(0xFF0B0F12),
-            Color(0xFF10151B),
-            accent.copy(alpha = 0.045f),
-            Color(0xFF090D11)
-        )
-    )
-} else {
-    Brush.verticalGradient(
-        listOf(
-            Color(0xFFF8F9F7),
-            Color(0xFFF5F6F4),
-            accent.copy(alpha = 0.018f),
-            Color(0xFFF7F8F6)
-        )
-    )
-}
+private fun patchmonDetailPageBackground(isDarkTheme: Boolean, accent: Color): Brush =
+    servicePageBrush(isDarkTheme, accent)
 
 private fun patchmonDetailCardColor(isDarkTheme: Boolean): Color =
-    if (isDarkTheme) Color(0xFF121923) else Color(0xFFFBFBF9)
+    panelColor(isDarkTheme)
 
 private fun patchmonDetailRaisedCardColor(isDarkTheme: Boolean): Color =
-    if (isDarkTheme) Color(0xFF1A2330) else Color(0xFFFEFEFC)
+    panelRaisedColor(isDarkTheme)
 
 private fun patchmonDetailBorderTone(isDarkTheme: Boolean): Color =
-    if (isDarkTheme) Color(0xFF334052) else Color(0xFFD9DED7)
+    panelBorderColor(isDarkTheme)
 
 private fun patchmonDetailBorderColor(isDarkTheme: Boolean): Color =
     patchmonDetailBorderTone(isDarkTheme).copy(alpha = if (isDarkTheme) 0.56f else 0.40f)
@@ -415,7 +404,7 @@ private fun PatchmonDetailHeroCard(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = patchmonDetailCardColor(isDark),
         border = BorderStroke(1.dp, patchmonDetailBorderColor(isDark))
     ) {
@@ -506,7 +495,7 @@ private fun HeroMiniStat(
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.45f
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         color = color.copy(alpha = if (isDark) 0.18f else 0.10f),
         border = BorderStroke(1.dp, color.copy(alpha = if (isDark) 0.36f else 0.26f))
     ) {
@@ -543,7 +532,7 @@ private fun InlineErrorCard(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.28f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.20f))
     ) {
@@ -620,7 +609,7 @@ private fun OverviewTab(
             StateCard(integrationsState) { integrations ->
                 val docker = integrations.integrations["docker"]
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(20.dp),
                     color = patchmonDetailCardColor(isDarkTheme),
                     border = BorderStroke(1.dp, patchmonDetailBorderColor(isDarkTheme)),
                     modifier = Modifier.fillMaxWidth()
@@ -657,7 +646,7 @@ private fun OverviewTab(
             StateCard(notesState) { notes ->
                 val text = notes.notes?.trim().orEmpty()
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(20.dp),
                     color = patchmonDetailCardColor(isDarkTheme),
                     border = BorderStroke(1.dp, patchmonDetailBorderColor(isDarkTheme)),
                     modifier = Modifier.fillMaxWidth()
@@ -717,7 +706,7 @@ private fun SystemTab(state: UiState<PatchmonHostSystem>) {
                 )
                 system.diskDetails.forEach { disk ->
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(20.dp),
                         color = patchmonDetailCardColor(isDarkTheme),
                         border = BorderStroke(1.dp, patchmonDetailBorderColor(isDarkTheme)),
                         modifier = Modifier.fillMaxWidth()
@@ -777,7 +766,7 @@ private fun NetworkTab(state: UiState<PatchmonHostNetwork>) {
                 )
                 network.networkInterfaces.forEach { iface ->
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(20.dp),
                         color = patchmonDetailCardColor(isDarkTheme),
                         border = BorderStroke(1.dp, patchmonDetailBorderColor(isDarkTheme)),
                         modifier = Modifier.fillMaxWidth()
@@ -829,7 +818,7 @@ private fun PackagesTab(
     ) {
         item {
             Surface(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(20.dp),
                 color = patchmonDetailCardColor(isDarkTheme),
                 border = BorderStroke(1.dp, patchmonDetailBorderColor(isDarkTheme)),
                 modifier = Modifier.fillMaxWidth()
@@ -904,7 +893,7 @@ private fun PackagesTab(
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         payload.packages.forEach { pkg ->
                             Surface(
-                                shape = RoundedCornerShape(18.dp),
+                                shape = RoundedCornerShape(20.dp),
                                 color = patchmonDetailCardColor(isDarkTheme),
                                 border = BorderStroke(1.dp, patchmonDetailBorderColor(isDarkTheme)),
                                 modifier = Modifier.fillMaxWidth()
@@ -972,7 +961,7 @@ private fun ReportsTab(state: UiState<PatchmonReportsResponse>) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 reports.reports.forEach { report ->
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(20.dp),
                         color = patchmonDetailCardColor(isDarkTheme),
                         border = BorderStroke(1.dp, patchmonDetailBorderColor(isDarkTheme)),
                         modifier = Modifier.fillMaxWidth()
@@ -1049,7 +1038,7 @@ private fun AgentTab(state: UiState<PatchmonAgentQueueResponse>) {
             } else {
                 queue.jobHistory.forEach { job ->
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(20.dp),
                         color = patchmonDetailCardColor(isDarkTheme),
                         border = BorderStroke(1.dp, patchmonDetailBorderColor(isDarkTheme)),
                         modifier = Modifier.fillMaxWidth()
@@ -1381,11 +1370,12 @@ private fun PatchmonHostDetailViewModel.DetailTab.icon(): ImageVector {
     }
 }
 
+@Composable
 private fun PatchmonHostDetailViewModel.DetailTab.accentColor(): Color {
     return when (this) {
         PatchmonHostDetailViewModel.DetailTab.OVERVIEW -> Color(0xFF4F8DF7)
         PatchmonHostDetailViewModel.DetailTab.SYSTEM -> Color(0xFF38BDF8)
-        PatchmonHostDetailViewModel.DetailTab.NETWORK -> Color(0xFF22C55E)
+        PatchmonHostDetailViewModel.DetailTab.NETWORK -> StatusGreen
         PatchmonHostDetailViewModel.DetailTab.PACKAGES -> Color(0xFFEAB308)
         PatchmonHostDetailViewModel.DetailTab.REPORTS -> Color(0xFFA78BFA)
         PatchmonHostDetailViewModel.DetailTab.AGENT -> Color(0xFF84CC16)

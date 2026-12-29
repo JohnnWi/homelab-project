@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SettingsApplications
 import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -66,6 +65,7 @@ import com.homelab.app.data.remote.dto.wakapi.WakapiStatItem
 import com.homelab.app.data.remote.dto.wakapi.WakapiSummaryResponse
 import com.homelab.app.data.repository.WakapiSummaryFilter
 import com.homelab.app.ui.components.ServiceInstancePicker
+import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import java.time.Instant
@@ -143,9 +143,7 @@ fun WakapiDashboardScreen(
         ) {
             when (val s = state) {
                 is UiState.Loading -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Error -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

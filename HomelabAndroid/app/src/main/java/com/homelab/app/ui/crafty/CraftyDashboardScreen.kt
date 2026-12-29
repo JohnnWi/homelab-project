@@ -77,6 +77,8 @@ import com.homelab.app.data.repository.CraftyDashboardData
 import com.homelab.app.data.repository.CraftyServerAction
 import com.homelab.app.data.repository.CraftyServerWithStats
 import com.homelab.app.ui.components.ServiceInstancePicker
+import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.theme.StatusGreen
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import java.util.Locale
@@ -172,9 +174,7 @@ fun CraftyDashboardScreen(
         ) {
             when (val ui = state) {
                 is UiState.Loading -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Error -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -353,7 +353,7 @@ private fun CraftyServerCard(
     val accent = when {
         stats == null -> MaterialTheme.colorScheme.outline
         stats.crashed -> MaterialTheme.colorScheme.error
-        stats.running -> Color(0xFF16A34A)
+        stats.running -> StatusGreen
         stats.waitingStart || stats.updating || stats.downloading -> MaterialTheme.colorScheme.tertiary
         else -> MaterialTheme.colorScheme.outline
     }

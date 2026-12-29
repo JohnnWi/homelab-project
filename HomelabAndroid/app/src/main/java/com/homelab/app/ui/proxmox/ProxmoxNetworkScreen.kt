@@ -26,17 +26,25 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.proxmox.ProxmoxNetworkInterface
+import com.homelab.app.ui.theme.StatusBlue
+import com.homelab.app.ui.theme.StatusGray
+import com.homelab.app.ui.theme.StatusGreen
+import com.homelab.app.ui.theme.StatusOrange
+import com.homelab.app.ui.theme.StatusPurple
 import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.servicePanelColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.ui.proxmox.components.ProxmoxEmptyState
+import com.homelab.app.ui.components.StatusBadge
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import kotlinx.coroutines.launch
 
 private fun proxmoxCardColor(isDarkTheme: Boolean, accent: Color): Color =
-    accent.copy(alpha = if (isDarkTheme) 0.07f else 0.08f)
+    servicePanelColor(isDarkTheme, accent)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -68,7 +76,7 @@ fun ProxmoxNetworkScreen(
             TopAppBar(
                 title = { Column {
                     Text(stringResource(R.string.proxmox_network_configuration))
-                    Text(node, fontSize = 12.sp, color = Color.Gray)
+                    Text(node, fontSize = 12.sp, color = StatusGray)
                 } },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
@@ -91,14 +99,10 @@ fun ProxmoxNetworkScreen(
             Box(modifier = Modifier.fillMaxSize()) {
             when (val state = networkState) {
                 is UiState.Idle -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Loading -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Error -> {
                     ErrorScreen(
@@ -108,7 +112,7 @@ fun ProxmoxNetworkScreen(
                 }
                 is UiState.Offline -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(stringResource(R.string.proxmox_no_internet), color = Color.Gray)
+                        Text(stringResource(R.string.proxmox_no_internet), color = StatusGray)
                     }
                 }
                 is UiState.Success -> {
@@ -148,10 +152,10 @@ private fun NetworkInterfaceCard(
 ) {
     val (icon, typeLabel, typeColor) = when (iface.type?.lowercase()) {
         "bridge" -> Triple(Icons.Default.DeviceHub, "Bridge", Color(0xFF00BCD4))
-        "bond" -> Triple(Icons.Default.Link, "Bond", Color(0xFFFF9800))
-        "eth" -> Triple(Icons.Default.Lan, "Ethernet", Color(0xFF4CAF50))
-        "alias" -> Triple(Icons.AutoMirrored.Filled.CallSplit, "Alias", Color(0xFF9C27B0))
-        else -> Triple(Icons.Default.Router, iface.type ?: stringResource(R.string.proxmox_unknown_status), Color.Gray)
+        "bond" -> Triple(Icons.Default.Link, "Bond", StatusOrange)
+        "eth" -> Triple(Icons.Default.Lan, "Ethernet", StatusGreen)
+        "alias" -> Triple(Icons.AutoMirrored.Filled.CallSplit, "Alias", StatusPurple)
+        else -> Triple(Icons.Default.Router, iface.type ?: stringResource(R.string.proxmox_unknown_status), StatusGray)
     }
 
     Card(
@@ -175,15 +179,15 @@ private fun NetworkInterfaceCard(
                     Spacer(Modifier.width(8.dp))
                     Column {
                         Text(iface.iface, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                        Text(typeLabel, fontSize = 10.sp, color = typeColor, fontWeight = FontWeight.Medium)
+                        Text(typeLabel, fontSize = 11.sp, color = typeColor, fontWeight = FontWeight.Medium)
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (iface.isActive) {
-                        StatusBadge("Active", Color.Green)
+                        StatusBadge("Active", StatusGreen)
                     }
                     if (iface.isAutostart) {
-                        StatusBadge("Autostart", Color.Blue)
+                        StatusBadge("Autostart", StatusBlue)
                     }
                 }
             }
@@ -217,19 +221,19 @@ private fun NetworkInterfaceCard(
             // Comments
             if (!iface.comments.isNullOrBlank()) {
                 Spacer(Modifier.height(6.dp))
-                HorizontalDivider(color = Color.Gray.copy(alpha = 0.15f), modifier = Modifier.padding(vertical = 4.dp))
+                HorizontalDivider(color = StatusGray.copy(alpha = 0.15f), modifier = Modifier.padding(vertical = 4.dp))
                 Row(verticalAlignment = Alignment.Top) {
                     Icon(
                         Icons.AutoMirrored.Filled.Comment,
                         contentDescription = null,
-                        tint = Color.Gray,
+                        tint = StatusGray,
                         modifier = Modifier.size(14.dp).align(Alignment.CenterVertically)
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
                         iface.comments,
                         fontSize = 11.sp,
-                        color = Color.Gray,
+                        color = StatusGray,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -254,7 +258,7 @@ private fun StatusBadge(label: String, color: Color) {
                     .background(color)
             )
             Spacer(Modifier.width(4.dp))
-            Text(label, fontSize = 9.sp, color = color, fontWeight = FontWeight.Medium)
+            Text(label, fontSize = 11.sp, color = color, fontWeight = FontWeight.Medium)
         }
     }
 }
@@ -271,9 +275,9 @@ private fun InfoRowWithIcon(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-            Icon(icon, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(13.dp))
+            Icon(icon, contentDescription = null, tint = StatusGray, modifier = Modifier.size(13.dp))
             Spacer(Modifier.width(6.dp))
-            Text(label, fontSize = 11.sp, color = Color.Gray, maxLines = 1)
+            Text(label, fontSize = 11.sp, color = StatusGray, maxLines = 1)
         }
         Text(value, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1.5f), maxLines = 2)
     }

@@ -37,7 +37,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Tv
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -56,7 +55,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -75,9 +73,16 @@ import com.homelab.app.data.remote.dto.plex.PlexHistoryItem
 import com.homelab.app.data.remote.dto.plex.PlexRecentItem
 import com.homelab.app.data.remote.dto.plex.PlexSession
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.ui.components.ServiceIcon
 import com.homelab.app.ui.components.ServiceInstancePicker
+import com.homelab.app.ui.theme.StatusGreen
+import com.homelab.app.ui.theme.StatusOrange
+import com.homelab.app.ui.theme.panelBorderColor
+import com.homelab.app.ui.theme.panelColor
+import com.homelab.app.ui.theme.panelRaisedColor
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.servicePageBrush
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import kotlinx.coroutines.delay
@@ -95,13 +100,12 @@ fun PlexDashboardScreen(
     val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
 
     val accent = ServiceType.PLEX.primaryColor
-    val moviesTone = Color(0xFFF59E0B)
+    val moviesTone = StatusOrange
     val showsTone = Color(0xFF8B5CF6)
     val musicTone = Color(0xFFEC4899)
     val sessionsTone = Color(0xFF22D3EE)
 
     val pageBrush = remember(isDarkTheme) { plexPageBackground(isDarkTheme, accent) }
-    val pageGlow = remember(isDarkTheme) { if (isDarkTheme) accent.copy(alpha = 0.12f) else accent.copy(alpha = 0.06f) }
 
     Scaffold(
         topBar = {
@@ -139,28 +143,9 @@ fun PlexDashboardScreen(
                 .fillMaxSize()
                 .background(pageBrush)
         ) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(pageGlow, Color.Transparent),
-                            center = Offset(160f, 80f),
-                            radius = 560f
-                        )
-                    )
-            )
-
             when (val state = uiState) {
                 is UiState.Loading, UiState.Idle -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(paddingValues),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(color = accent)
-                    }
+                    LoadingScreen(Modifier.padding(paddingValues))
                 }
 
                 is UiState.Error -> {
@@ -290,34 +275,17 @@ private fun StaggeredSection(
     }
 }
 
-private fun plexPageBackground(isDarkTheme: Boolean, accent: Color): Brush = if (isDarkTheme) {
-    Brush.verticalGradient(
-        listOf(
-            Color(0xFF090B11),
-            Color(0xFF0B0F16),
-            accent.copy(alpha = 0.05f),
-            Color(0xFF07090E)
-        )
-    )
-} else {
-    Brush.verticalGradient(
-        listOf(
-            Color(0xFFF9FAFF),
-            Color(0xFFF3F6FF),
-            accent.copy(alpha = 0.04f),
-            Color(0xFFF6F8FD)
-        )
-    )
-}
+private fun plexPageBackground(isDarkTheme: Boolean, accent: Color): Brush =
+    servicePageBrush(isDarkTheme, accent)
 
 private fun plexCardColor(isDarkTheme: Boolean): Color =
-    if (isDarkTheme) Color(0xFF121924) else Color(0xFFFAFBFF)
+    panelColor(isDarkTheme)
 
 private fun plexRaisedCardColor(isDarkTheme: Boolean): Color =
-    if (isDarkTheme) Color(0xFF1A2230) else Color(0xFFFFFFFF)
+    panelRaisedColor(isDarkTheme)
 
 private fun plexBorderTone(isDarkTheme: Boolean): Color =
-    if (isDarkTheme) Color(0xFF313A4C) else Color(0xFFD5DDF2)
+    panelBorderColor(isDarkTheme)
 
 @Composable
 private fun PlexHeroCard(
@@ -330,7 +298,7 @@ private fun PlexHeroCard(
     val cardColor = plexCardColor(isDarkTheme)
     val borderColor = accent.copy(alpha = if (isDarkTheme) 0.45f else 0.3f)
     Surface(
-        shape = RoundedCornerShape(26.dp),
+        shape = RoundedCornerShape(20.dp),
         color = cardColor,
         border = BorderStroke(1.2.dp, borderColor),
         modifier = Modifier.fillMaxWidth()
@@ -396,7 +364,7 @@ private fun PlexHeroCard(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Surface(
-                                    color = Color(0xFF10B981),
+                                    color = StatusGreen,
                                     shape = CircleShape,
                                     modifier = Modifier.size(8.dp)
                                 ) {}
@@ -410,7 +378,7 @@ private fun PlexHeroCard(
                             Text(
                                 text = stringResource(R.string.plex_active_sessions),
                                 style = MaterialTheme.typography.labelSmall,
-                                fontSize = 9.sp,
+                                fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -576,7 +544,7 @@ private fun StatCardSmall(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = iconTint.copy(alpha = iconChipAlpha),
                     modifier = Modifier.size(28.dp)
                 ) {
@@ -604,13 +572,14 @@ private fun StatCardSmall(
     }
 }
 
+@Composable
 private fun colorForLibType(type: String): Color {
     return when (type) {
-        "movie" -> Color(0xFFF59E0B)
+        "movie" -> StatusOrange
         "show" -> Color(0xFF3B82F6)
         "episode" -> Color(0xFF60A5FA)
         "artist", "album", "track" -> Color(0xFFEC4899)
-        "photo" -> Color(0xFF10B981)
+        "photo" -> StatusGreen
         else -> Color(0xFF8B5CF6)
     }
 }
@@ -685,7 +654,7 @@ private fun LibrariesSection(
                             if (lib.type == "show" && lib.episodeCount > 0) {
                                 Text(
                                     text = "${java.text.NumberFormat.getInstance().format(lib.episodeCount)} ep.",
-                                    fontSize = 9.sp,
+                                    fontSize = 11.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -720,7 +689,7 @@ private fun SessionTag(text: String, tint: Color) {
     ) {
         Text(
             text = text,
-            fontSize = 9.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
             color = tint,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
@@ -756,7 +725,7 @@ private fun ActiveSessionsSection(
                     shape = RoundedCornerShape(percent = 50)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
-                        Surface(color = Color.Green, shape = CircleShape, modifier = Modifier.size(6.dp)) {}
+                        Surface(color = StatusGreen, shape = CircleShape, modifier = Modifier.size(6.dp)) {}
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = "${sessions.size}",
@@ -770,7 +739,7 @@ private fun ActiveSessionsSection(
             
             sessions.forEach { session ->
                 val isPlaying = session.playerState == "playing"
-                val stateColor = if (isPlaying) Color.Green else Color(0xFFF59E0B)
+                val stateColor = if (isPlaying) StatusGreen else StatusOrange
                 val cardBg = if (isDarkTheme) Color(0xFF1A2230).copy(alpha = 0.5f) else Color(0xFFFFFFFF).copy(alpha = 0.5f)
                 
                 Surface(
@@ -804,7 +773,7 @@ private fun ActiveSessionsSection(
                                 if (session.displaySubtitle.isNotEmpty()) {
                                     Text(
                                         text = session.displaySubtitle,
-                                        fontSize = 10.sp,
+                                        fontSize = 11.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -822,7 +791,7 @@ private fun ActiveSessionsSection(
                                 )
                                 Text(
                                     text = session.playerPlatform.replaceFirstChar { it.uppercase() },
-                                    fontSize = 9.sp,
+                                    fontSize = 11.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1
                                 )
@@ -849,9 +818,9 @@ private fun ActiveSessionsSection(
                                 SessionTag(text = session.resolutionLabel, tint = Color(0xFF60A5FA))
                             }
                             if (session.isTranscoding) {
-                                SessionTag(text = "Transcode", tint = Color(0xFFF59E0B))
+                                SessionTag(text = "Transcode", tint = StatusOrange)
                             } else {
-                                SessionTag(text = "Direct", tint = Color(0xFF10B981))
+                                SessionTag(text = "Direct", tint = StatusGreen)
                             }
                             if (session.bandwidth > 0) {
                                 val mbps = String.format(java.util.Locale.US, "%.1f Mbps", session.bandwidthMbps)
@@ -931,7 +900,7 @@ private fun WatchHistorySection(items: List<PlexHistoryItem>, isDarkTheme: Boole
                     if (item.displayTitle != item.title) {
                         Text(
                             text = item.title,
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -941,7 +910,7 @@ private fun WatchHistorySection(items: List<PlexHistoryItem>, isDarkTheme: Boole
                 if (item.viewedAt > 0) {
                     Text(
                         text = android.text.format.DateUtils.getRelativeTimeSpanString(item.viewedAt).toString(),
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1
                     )
@@ -989,7 +958,7 @@ private fun RecentlyAddedSection(items: List<PlexRecentItem>, isDarkTheme: Boole
                     if (item.year != null) {
                         Text(
                             text = "${item.year}",
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -999,7 +968,7 @@ private fun RecentlyAddedSection(items: List<PlexRecentItem>, isDarkTheme: Boole
                 } else ""
                 Text(
                     text = dateStr,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

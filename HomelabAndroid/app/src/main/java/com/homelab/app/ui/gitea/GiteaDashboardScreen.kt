@@ -44,10 +44,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.gitea.*
 import com.homelab.app.ui.components.ServiceInstancePicker
+import com.homelab.app.ui.theme.StatusBlue
+import com.homelab.app.ui.theme.StatusGreen
+import com.homelab.app.ui.theme.StatusOrange
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.theme.panelBorderColor
+import com.homelab.app.ui.theme.panelColor
+import com.homelab.app.ui.theme.panelRaisedColor
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.servicePageBrush
+import com.homelab.app.ui.theme.trackColor
 import java.text.SimpleDateFormat
 import java.util.*
 import kotlin.math.max
@@ -72,34 +80,17 @@ val langColors = mapOf(
     "Kotlin" to Color(0xFFA97BFF)
 )
 
-private fun giteaPageBackground(isDarkTheme: Boolean, accent: Color): Brush = if (isDarkTheme) {
-    Brush.verticalGradient(
-        listOf(
-            Color(0xFF0A1015),
-            Color(0xFF0F1620),
-            accent.copy(alpha = 0.045f),
-            Color(0xFF0A1118)
-        )
-    )
-} else {
-    Brush.verticalGradient(
-        listOf(
-            Color(0xFFF8FAFF),
-            Color(0xFFF2F6FF),
-            accent.copy(alpha = 0.03f),
-            Color(0xFFF6F8FF)
-        )
-    )
-}
+private fun giteaPageBackground(isDarkTheme: Boolean, accent: Color): Brush =
+    servicePageBrush(isDarkTheme, accent)
 
 private fun giteaNeutralCardColor(isDarkTheme: Boolean): Color =
-    if (isDarkTheme) Color(0xFF121B29) else Color(0xFFF3F5F7)
+    panelColor(isDarkTheme)
 
 private fun giteaNeutralRaisedCardColor(isDarkTheme: Boolean): Color =
-    if (isDarkTheme) Color(0xFF1A2738) else Color(0xFFF8FAFC)
+    panelRaisedColor(isDarkTheme)
 
 private fun giteaNeutralBorderTone(isDarkTheme: Boolean): Color =
-    if (isDarkTheme) Color(0xFF33465D) else Color(0xFFD3DBE3)
+    panelBorderColor(isDarkTheme)
 
 private fun giteaCardColor(
     isDarkTheme: Boolean,
@@ -120,7 +111,7 @@ private fun giteaBorderTone(
     .compositeOver(giteaNeutralBorderTone(isDarkTheme))
 
 private fun giteaTrackTone(isDarkTheme: Boolean): Color =
-    if (isDarkTheme) Color(0xFF2A374A) else Color(0xFFE0EBD9)
+    trackColor(isDarkTheme)
 
 val HeatmapColors: List<Color>
     @Composable
@@ -263,13 +254,13 @@ fun GiteaDashboardScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 Box(modifier = Modifier.weight(1f)) {
-                                    MiniStat(icon = Icons.Default.Folder, iconColor = Color(0xFF4CAF50), value = "${repoStats.first}", label = stringResource(R.string.gitea_repos))
+                                    MiniStat(icon = Icons.Default.Folder, iconColor = StatusGreen, value = "${repoStats.first}", label = stringResource(R.string.gitea_repos))
                                 }
                                 Box(modifier = Modifier.weight(1f)) {
-                                    MiniStat(icon = Icons.Default.Star, iconColor = Color(0xFFFF9800), value = "${repoStats.second}", label = stringResource(R.string.gitea_stars))
+                                    MiniStat(icon = Icons.Default.Star, iconColor = StatusOrange, value = "${repoStats.second}", label = stringResource(R.string.gitea_stars))
                                 }
                                 Box(modifier = Modifier.weight(1f)) {
-                                    MiniStat(icon = Icons.AutoMirrored.Filled.CallMerge, iconColor = Color(0xFF2196F3), value = "$totalBranches", label = stringResource(R.string.gitea_branches))
+                                    MiniStat(icon = Icons.AutoMirrored.Filled.CallMerge, iconColor = StatusBlue, value = "$totalBranches", label = stringResource(R.string.gitea_branches))
                                 }
                             }
                         }
@@ -422,7 +413,7 @@ private fun UserOverviewCard(
                 ) {
                     SummaryStat(
                         icon = Icons.Default.Folder,
-                        iconColor = Color(0xFF4CAF50),
+                        iconColor = StatusGreen,
                         value = "$repos",
                         label = stringResource(R.string.gitea_repos),
                         modifier = Modifier.weight(1f)
@@ -430,7 +421,7 @@ private fun UserOverviewCard(
                     VerticalDivider(color = giteaBorderTone(isDarkTheme, accent).copy(alpha = if (isDarkTheme) 0.58f else 0.48f))
                     SummaryStat(
                         icon = Icons.Default.Star,
-                        iconColor = Color(0xFFFF9800),
+                        iconColor = StatusOrange,
                         value = "$stars",
                         label = stringResource(R.string.gitea_stars),
                         modifier = Modifier.weight(1f)
@@ -438,7 +429,7 @@ private fun UserOverviewCard(
                     VerticalDivider(color = giteaBorderTone(isDarkTheme, accent).copy(alpha = if (isDarkTheme) 0.58f else 0.48f))
                     SummaryStat(
                         icon = Icons.AutoMirrored.Filled.CallMerge,
-                        iconColor = Color(0xFF2196F3),
+                        iconColor = StatusBlue,
                         value = "$branches",
                         label = stringResource(R.string.gitea_branches),
                         modifier = Modifier.weight(1f)
@@ -467,7 +458,7 @@ private fun SummaryStat(
         Text(value, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Medium),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -497,7 +488,7 @@ private fun MiniStat(icon: androidx.compose.ui.graphics.vector.ImageVector, icon
             Text(value, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Medium),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -565,19 +556,19 @@ private fun RepoCard(repo: GiteaRepo, onClick: () -> Unit) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             // Header
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(if (repo.isPrivate) Icons.Default.Lock else Icons.Default.LockOpen, contentDescription = stringResource(if (repo.isPrivate) R.string.gitea_private else R.string.gitea_public), tint = if (repo.isPrivate) Color(0xFFFF9800) else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
+                Icon(if (repo.isPrivate) Icons.Default.Lock else Icons.Default.LockOpen, contentDescription = stringResource(if (repo.isPrivate) R.string.gitea_private else R.string.gitea_public), tint = if (repo.isPrivate) StatusOrange else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(repo.name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = ServiceType.GITEA.primaryColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(modifier = Modifier.weight(1f))
                     if (repo.fork) {
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
+                            shape = RoundedCornerShape(8.dp),
                             color = giteaRaisedCardColor(isDarkTheme, repoAccent),
                             border = BorderStroke(1.dp, giteaBorderTone(isDarkTheme, repoAccent).copy(alpha = if (isDarkTheme) 0.62f else 0.52f))
                         ) {
                             Row(modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Icon(Icons.AutoMirrored.Filled.CallMerge, contentDescription = stringResource(R.string.gitea_fork), modifier = Modifier.size(10.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(stringResource(R.string.gitea_fork), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(stringResource(R.string.gitea_fork), style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                         Spacer(modifier = Modifier.width(6.dp))
@@ -595,11 +586,11 @@ private fun RepoCard(repo: GiteaRepo, onClick: () -> Unit) {
                 if (repo.language?.isNotEmpty() == true) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(langColors[repo.language!!] ?: MaterialTheme.colorScheme.onSurfaceVariant))
-                        Text(repo.language!!, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Medium), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(repo.language!!, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Icon(Icons.Default.Star, contentDescription = stringResource(R.string.gitea_stars), modifier = Modifier.size(12.dp), tint = Color(0xFFFF9800))
+                    Icon(Icons.Default.Star, contentDescription = stringResource(R.string.gitea_stars), modifier = Modifier.size(12.dp), tint = StatusOrange)
                     Text("${repo.stars_count}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -608,7 +599,7 @@ private fun RepoCard(repo: GiteaRepo, onClick: () -> Unit) {
                 }
                 Spacer(modifier = Modifier.weight(1f))
                 val context = androidx.compose.ui.platform.LocalContext.current
-                Text(formatRelativeDate(repo.updated_at, context), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(formatRelativeDate(repo.updated_at, context), style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -645,11 +636,11 @@ private fun HeatmapSection(heatmap: List<GiteaHeatmapItem>) {
                 // Legend
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Spacer(modifier = Modifier.weight(1f))
-                    Text(stringResource(R.string.gitea_heatmap_less), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.gitea_heatmap_less), style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     HeatmapColors.forEach { color ->
                         Box(modifier = Modifier.size(10.dp).clip(RoundedCornerShape(2.dp)).background(color))
                     }
-                    Text(stringResource(R.string.gitea_heatmap_more), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.gitea_heatmap_more), style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

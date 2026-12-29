@@ -59,7 +59,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -89,7 +88,7 @@ internal fun BeszelHeaderCard(system: BeszelSystem) {
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     ) {
         Row(
@@ -121,7 +120,7 @@ internal fun BeszelHeaderCard(system: BeszelSystem) {
                 )
             }
 
-            Surface(shape = RoundedCornerShape(14.dp), color = statusColor.copy(alpha = 0.1f)) {
+            Surface(shape = RoundedCornerShape(16.dp), color = statusColor.copy(alpha = 0.1f)) {
                 Row(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -161,7 +160,7 @@ internal fun CombinedHeaderCard(system: BeszelSystem, info: BeszelSystemInfo?, d
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     ) {
         Column {
@@ -339,7 +338,7 @@ internal fun ContainersNavigationCard(onNavigateToContainers: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(12.dp),
                 color = ServiceType.BESZEL.primaryColor.copy(alpha = 0.1f),
                 modifier = Modifier.size(36.dp)
             ) {
@@ -399,7 +398,7 @@ internal fun SystemInfoSection(info: BeszelSystemInfo?, details: BeszelSystemDet
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = ServiceType.BESZEL.primaryColor.copy(alpha = 0.08f),
                         modifier = Modifier.size(32.dp)
                     ) {
@@ -603,7 +602,7 @@ internal fun DiskResourceCard(
             // Card header shows overall disk status
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = StatusOrange.copy(alpha = 0.1f),
                     modifier = Modifier.size(36.dp)
                 ) {
@@ -682,7 +681,7 @@ internal fun DiskResourceCard(
                             modifier = Modifier
                                 .fillMaxWidth(progress)
                                 .height(6.dp)
-                                .background(Brush.horizontalGradient(listOf(barColor.copy(alpha = 0.7f), barColor)))
+                                .background(barColor)
                         )
                     }
 
@@ -888,7 +887,7 @@ private fun GpuMetricsCard(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = accentUsage.copy(alpha = 0.12f),
                     modifier = Modifier.size(32.dp)
                 ) {
@@ -982,7 +981,7 @@ internal fun ExtraMetricChip(
 ) {
     Surface(
         modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         color = accentColor.copy(alpha = 0.06f)
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -991,7 +990,7 @@ internal fun ExtraMetricChip(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = accentColor.copy(alpha = 0.12f),
                     modifier = Modifier.size(32.dp)
                 ) {
@@ -1063,7 +1062,7 @@ internal fun ResourceCard(
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = iconColor.copy(alpha = 0.1f),
                     modifier = Modifier.size(36.dp)
                 ) {
@@ -1098,7 +1097,7 @@ internal fun ResourceCard(
                     modifier = Modifier
                         .fillMaxWidth(animatedProgress)
                         .height(8.dp)
-                        .background(Brush.horizontalGradient(listOf(progressColor.copy(alpha = 0.7f), progressColor)))
+                        .background(progressColor)
                 )
             }
 
@@ -1229,7 +1228,7 @@ private fun PerCoreBarTile(label: String, value: Double) {
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .height(barHeight.dp)
-                    .background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.7f), accent)))
+                    .background(accent)
             )
         }
 
@@ -1439,7 +1438,7 @@ internal fun SmartDevicesSection(
 internal fun ContainerStat(icon: ImageVector, value: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(10.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+        Text(value, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
     }
 }
 

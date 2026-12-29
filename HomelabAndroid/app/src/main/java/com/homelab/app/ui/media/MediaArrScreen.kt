@@ -119,6 +119,9 @@ import com.homelab.app.data.repository.MediaArrSnapshot
 import com.homelab.app.data.repository.QbittorrentTorrentItem
 import com.homelab.app.domain.model.ServiceInstance
 import com.homelab.app.ui.components.ServiceIcon
+import com.homelab.app.ui.theme.StatusGreen
+import com.homelab.app.ui.theme.StatusOrange
+import com.homelab.app.ui.theme.StatusRed
 import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.util.ServiceType
 import coil3.compose.AsyncImage
@@ -306,7 +309,7 @@ fun MediaArrScreen(
             if (tailscaleConnected || hasUnreachable) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.42f),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -585,7 +588,7 @@ private fun MediaServiceGridCard(
 
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = cardColor,
         border = cardBorder
     ) {
@@ -771,9 +774,9 @@ private fun MediaCardStatusChip(
     }
     val statusColor = when {
         !isConnected -> MaterialTheme.colorScheme.onSurfaceVariant
-        reachable == true -> Color(0xFF4CAF50)
+        reachable == true -> StatusGreen
         pinging -> MaterialTheme.colorScheme.tertiary
-        reachable == false -> Color(0xFFEF5350)
+        reachable == false -> StatusRed
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
@@ -863,7 +866,7 @@ private fun MediaContentSearchPanel(
     MediaAccentSection(
         accent = accent,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         borderAlpha = 0.18f,
         contentPadding = PaddingValues(10.dp)
     ) {
@@ -871,7 +874,7 @@ private fun MediaContentSearchPanel(
                 value = query,
                 onValueChange = onQueryChange,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(15.dp),
+                shape = RoundedCornerShape(16.dp),
                 singleLine = true,
                 placeholder = {
                     Text(
@@ -916,7 +919,7 @@ private fun MediaContentSearchPanel(
                 Button(
                     onClick = onSearch,
                     enabled = actionsEnabled && !isSearching && query.trim().length >= 2,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = accent,
@@ -948,7 +951,7 @@ private fun MediaContentSearchPanel(
                 FilledTonalButton(
                     onClick = onClear,
                     enabled = actionsEnabled && !isSearching && canClear,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.filledTonalButtonColors(
                         containerColor = accent.copy(alpha = 0.16f),
@@ -1408,13 +1411,13 @@ private fun MediaServiceDashboardBody(
                         )
                         QbActionIconButton(
                             icon = Icons.Default.PlayArrow,
-                            tint = Color(0xFF3BCB5A),
+                            tint = StatusGreen,
                             onClick = { onAction(MediaArrAction.QBITTORRENT_RESUME_ALL) },
                             enabled = actionsEnabled
                         )
                         QbActionIconButton(
                             icon = Icons.Default.Pause,
-                            tint = Color(0xFFE0AE2B),
+                            tint = StatusOrange,
                             onClick = { onAction(MediaArrAction.QBITTORRENT_PAUSE_ALL) },
                             enabled = actionsEnabled
                         )
@@ -1425,7 +1428,7 @@ private fun MediaServiceDashboardBody(
             if (filteredQbItems.isEmpty()) {
                 item {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -1551,7 +1554,7 @@ private fun MediaServiceDashboardBody(
                 if (searchError != null) {
                     item {
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(12.dp),
                             color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -1568,7 +1571,7 @@ private fun MediaServiceDashboardBody(
                 } else if (lastSearchQuery.isNotBlank() && !isSearching && searchResults.isEmpty()) {
                     item {
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(12.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -1721,7 +1724,7 @@ private fun MediaServiceDashboardBody(
 
                 items(visibleHighlights) { value ->
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -1761,7 +1764,7 @@ private fun MediaServiceDashboardBody(
 
                 items(visibleWarnings) { value ->
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.42f),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -1878,7 +1881,7 @@ private fun MediaDashboardHeaderCard(snapshot: MediaArrSnapshot) {
     MediaAccentSection(
         accent = accent,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         borderAlpha = 0.22f,
         contentPadding = PaddingValues(0.dp)
     ) {
@@ -1965,12 +1968,12 @@ private fun MediaDashboardHeaderCard(snapshot: MediaArrSnapshot) {
                         Box(
                             modifier = Modifier
                                 .size(10.dp)
-                                .background(Color(0xFF44D15F), RoundedCornerShape(5.dp))
+                                .background(StatusGreen, RoundedCornerShape(8.dp))
                         )
                         Text(
                             text = stringResource(R.string.home_status_online),
                             style = MaterialTheme.typography.labelMedium,
-                            color = Color(0xFF44D15F),
+                            color = StatusGreen,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -2142,7 +2145,7 @@ private fun JellyseerrOverviewCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 MediaMetricBadge("Requests", snapshot.metric("Requests")?.value ?: "0", accent, Modifier.weight(1f))
-                MediaMetricBadge("Pending", snapshot.metric("Pending")?.value ?: "0", Color(0xFFE0AE2B), Modifier.weight(1f))
+                MediaMetricBadge("Pending", snapshot.metric("Pending")?.value ?: "0", StatusOrange, Modifier.weight(1f))
             }
 
             Row(
@@ -2150,7 +2153,7 @@ private fun JellyseerrOverviewCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 MediaMetricBadge("Approved", snapshot.metric("Approved")?.value ?: "0", Color(0xFF59A5FF), Modifier.weight(1f))
-                MediaMetricBadge("Available", snapshot.metric("Available")?.value ?: "0", Color(0xFF3BCB5A), Modifier.weight(1f))
+                MediaMetricBadge("Available", snapshot.metric("Available")?.value ?: "0", StatusGreen, Modifier.weight(1f))
             }
 
             val approvePending = snapshot.actions.contains(MediaArrAction.JELLYSEERR_APPROVE_PENDING)
@@ -2239,7 +2242,7 @@ private fun ProwlarrOverviewCard(
             ) {
                 MediaMetricBadge("Indexers", snapshot.metric("Indexers")?.value ?: "0", Color(0xFF10E4B0), Modifier.weight(1f))
                 MediaMetricBadge("Apps", snapshot.metric("Applications")?.value ?: snapshot.metric("Apps")?.value ?: "0", Color(0xFF59A5FF), Modifier.weight(1f))
-                MediaMetricBadge("Issues", snapshot.metric("Health")?.value ?: snapshot.metric("Issues")?.value ?: "0", Color(0xFFE0AE2B), Modifier.weight(1f))
+                MediaMetricBadge("Issues", snapshot.metric("Health")?.value ?: snapshot.metric("Issues")?.value ?: "0", StatusOrange, Modifier.weight(1f))
             }
 
             Row(
@@ -2521,7 +2524,7 @@ private fun MediaServiceFooterCard(
     onOpen: (String) -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -2648,7 +2651,7 @@ private fun MediaDownloadRow(
     accent: Color
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -2791,7 +2794,7 @@ private fun MediaMetricGrid(
             ) {
                 row.forEach { metric ->
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         modifier = Modifier.weight(1f)
                     ) {
@@ -2929,7 +2932,7 @@ private fun QbittorrentOverviewSection(snapshot: MediaArrSnapshot) {
                 title = localizedMetricLabel("Download"),
                 value = download,
                 icon = "arrow.down.circle.fill",
-                tint = Color(0xFF3BCB5A),
+                tint = StatusGreen,
                 compact = true,
                 modifier = Modifier.weight(1f)
             )
@@ -2959,7 +2962,7 @@ private fun QbittorrentOverviewSection(snapshot: MediaArrSnapshot) {
                 title = localizedMetricLabel("Alt Speed"),
                 value = altSpeed,
                 icon = "gauge.with.needle",
-                tint = Color(0xFF3BCB5A),
+                tint = StatusGreen,
                 compact = true,
                 modifier = Modifier.weight(1f)
             )
@@ -3324,7 +3327,7 @@ private fun MediaContentSearchResultDialog(
 
                 if (result.details.isNotEmpty()) {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -3753,7 +3756,7 @@ private fun QbTorrentRow(
                 Box(
                     modifier = Modifier
                         .size(10.dp)
-                        .background(statusColor, RoundedCornerShape(5.dp))
+                        .background(statusColor, RoundedCornerShape(8.dp))
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(

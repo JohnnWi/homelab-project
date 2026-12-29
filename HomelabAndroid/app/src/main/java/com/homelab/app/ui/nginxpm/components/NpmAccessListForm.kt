@@ -139,7 +139,7 @@ fun NpmAccessListForm(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (item in items) {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -220,7 +220,7 @@ fun NpmAccessListForm(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (client in clients) {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant,
                         modifier = Modifier.fillMaxWidth()
                     ) {

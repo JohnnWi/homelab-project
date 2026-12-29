@@ -43,7 +43,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -89,9 +88,16 @@ import com.homelab.app.data.remote.dto.jellystat.JellystatLibraryTypeViews
 import com.homelab.app.data.remote.dto.jellystat.JellystatSeriesPoint
 import com.homelab.app.data.remote.dto.jellystat.JellystatWatchSummary
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.ui.components.ServiceInstancePicker
 import com.homelab.app.ui.theme.HomelabTheme
+import com.homelab.app.ui.theme.StatusOrange
+import com.homelab.app.ui.theme.panelBorderColor
+import com.homelab.app.ui.theme.panelColor
+import com.homelab.app.ui.theme.panelRaisedColor
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.servicePageBrush
+import com.homelab.app.ui.theme.trackColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import java.text.SimpleDateFormat
@@ -117,11 +123,8 @@ fun JellystatDashboardScreen(
     val viewsTone = Color(0xFFEC4899)
     val activeTone = Color(0xFF22D3EE)
     val topLibraryTone = Color(0xFF8B5CF6)
-    val averageTone = Color(0xFFF59E0B)
+    val averageTone = StatusOrange
     val pageBrush = remember(isDarkTheme) { jellyPageBackground(isDarkTheme, accent) }
-    val pageGlow = remember(isDarkTheme) {
-        if (isDarkTheme) accent.copy(alpha = 0.1f) else accent.copy(alpha = 0.05f)
-    }
 
     Scaffold(
         topBar = {
@@ -159,28 +162,9 @@ fun JellystatDashboardScreen(
                 .fillMaxSize()
                 .background(pageBrush)
         ) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(pageGlow, Color.Transparent),
-                            center = Offset(160f, 80f),
-                            radius = 560f
-                        )
-                    )
-            )
-
             when (val state = uiState) {
                 is UiState.Loading, UiState.Idle -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(paddingValues),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(color = accent)
-                    }
+                    LoadingScreen(Modifier.padding(paddingValues))
                 }
 
                 is UiState.Error -> {
@@ -299,37 +283,20 @@ private fun StaggeredSection(
     }
 }
 
-private fun jellyPageBackground(isDarkTheme: Boolean, accent: Color): Brush = if (isDarkTheme) {
-    Brush.verticalGradient(
-        listOf(
-            Color(0xFF090B11),
-            Color(0xFF0B0F16),
-            accent.copy(alpha = 0.05f),
-            Color(0xFF07090E)
-        )
-    )
-} else {
-    Brush.verticalGradient(
-        listOf(
-            Color(0xFFF9FAFF),
-            Color(0xFFF3F6FF),
-            accent.copy(alpha = 0.035f),
-            Color(0xFFF6F8FD)
-        )
-    )
-}
+private fun jellyPageBackground(isDarkTheme: Boolean, accent: Color): Brush =
+    servicePageBrush(isDarkTheme, accent)
 
 private fun jellyCardColor(isDarkTheme: Boolean): Color =
-    if (isDarkTheme) Color(0xFF121924) else Color(0xFFFAFBFF)
+    panelColor(isDarkTheme)
 
 private fun jellyRaisedCardColor(isDarkTheme: Boolean): Color =
-    if (isDarkTheme) Color(0xFF1A2230) else Color(0xFFFFFFFF)
+    panelRaisedColor(isDarkTheme)
 
 private fun jellyBorderTone(isDarkTheme: Boolean): Color =
-    if (isDarkTheme) Color(0xFF313A4C) else Color(0xFFD5DDF2)
+    panelBorderColor(isDarkTheme)
 
 private fun jellyTrackTone(isDarkTheme: Boolean): Color =
-    if (isDarkTheme) Color(0xFF263042) else Color(0xFFE5EAF5)
+    trackColor(isDarkTheme)
 
 @Composable
 private fun JellystatHeroCard(
@@ -344,7 +311,7 @@ private fun JellystatHeroCard(
     val cardColor = jellyCardColor(isDarkTheme)
     val borderColor = accent.copy(alpha = if (isDarkTheme) 0.45f else 0.3f)
     Surface(
-        shape = RoundedCornerShape(26.dp),
+        shape = RoundedCornerShape(20.dp),
         color = cardColor,
         border = BorderStroke(1.2.dp, borderColor),
         modifier = Modifier.fillMaxWidth()
@@ -375,7 +342,7 @@ private fun JellystatHeroCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(
                     color = accent.copy(alpha = if (isDarkTheme) 0.2f else 0.14f),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.size(44.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -528,7 +495,7 @@ private fun RangePicker(
     val ranges = listOf(7, 30, 90)
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         color = jellyCardColor(darkTheme),
         border = BorderStroke(1.1.dp, jellyBorderTone(darkTheme).copy(alpha = if (darkTheme) 0.72f else 0.56f))
     ) {
@@ -657,7 +624,7 @@ private fun InsightCard(
 ) {
     Surface(
         modifier = modifier.heightIn(min = 92.dp),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(
@@ -769,7 +736,7 @@ private fun MetricCard(
     val iconChipAlpha = if (darkTheme) 0.24f else 0.18f
     Surface(
         modifier = modifier.heightIn(min = 108.dp),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         color = cardColor,
         border = BorderStroke(1.2.dp, borderColor)
     ) {
@@ -839,7 +806,7 @@ private fun MediaBreakdownCard(summary: JellystatWatchSummary, accent: Color) {
     val values = summary.viewsByType
     val items = listOf(
         MediaItem(stringResource(R.string.jellystat_songs), values.audio, Color(0xFFF43F5E), Icons.Default.MusicNote),
-        MediaItem(stringResource(R.string.jellystat_movies), values.movie, Color(0xFFF59E0B), Icons.Default.LocalMovies),
+        MediaItem(stringResource(R.string.jellystat_movies), values.movie, StatusOrange, Icons.Default.LocalMovies),
         MediaItem(stringResource(R.string.jellystat_episodes), values.series, Color(0xFF3B82F6), Icons.Default.Tv),
         MediaItem(stringResource(R.string.jellystat_other), values.other, Color(0xFF8B5CF6), Icons.Default.VideoLibrary)
     )
@@ -847,7 +814,7 @@ private fun MediaBreakdownCard(summary: JellystatWatchSummary, accent: Color) {
     val total = values.totalViews.coerceAtLeast(1)
 
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         color = jellyCardColor(darkTheme),
         border = BorderStroke(1.1.dp, jellyBorderTone(darkTheme).copy(alpha = if (darkTheme) 0.7f else 0.58f)),
         modifier = Modifier.fillMaxWidth()
@@ -886,7 +853,7 @@ private fun MediaBreakdownCard(summary: JellystatWatchSummary, accent: Color) {
                         MediaLegend(items = items, total = total)
 
                         Surface(
-                            shape = RoundedCornerShape(22.dp),
+                            shape = RoundedCornerShape(20.dp),
                             color = jellyRaisedCardColor(darkTheme),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -912,7 +879,7 @@ private fun MediaBreakdownCard(summary: JellystatWatchSummary, accent: Color) {
                         }
 
                         Surface(
-                            shape = RoundedCornerShape(22.dp),
+                            shape = RoundedCornerShape(20.dp),
                             color = jellyRaisedCardColor(darkTheme),
                             modifier = Modifier.weight(0.94f)
                         ) {
@@ -951,7 +918,7 @@ private fun MediaLegend(items: List<MediaItem>, total: Int) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = item.color.copy(alpha = 0.14f),
                         modifier = Modifier.size(28.dp)
                     ) {
@@ -1078,7 +1045,7 @@ private fun TrendCard(summary: JellystatWatchSummary, accent: Color) {
     val maxViews = recent.maxOfOrNull { it.totalViews }?.coerceAtLeast(1) ?: 1
 
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         color = jellyCardColor(darkTheme),
         border = BorderStroke(1.1.dp, jellyBorderTone(darkTheme).copy(alpha = if (darkTheme) 0.7f else 0.58f)),
         modifier = Modifier.fillMaxWidth()
@@ -1296,7 +1263,7 @@ private fun JellystatCardsPreview() {
                 viewsTone = Color(0xFFEC4899),
                 activeTone = Color(0xFF22D3EE),
                 topLibraryTone = Color(0xFF8B5CF6),
-                averageTone = Color(0xFFF59E0B)
+                averageTone = StatusOrange
             )
             MediaBreakdownCard(summary = summary, accent = accent)
             TrendCard(summary = summary, accent = accent)

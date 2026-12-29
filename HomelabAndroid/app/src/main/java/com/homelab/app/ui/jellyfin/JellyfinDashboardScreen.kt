@@ -1,18 +1,15 @@
 package com.homelab.app.ui.jellyfin
 
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
@@ -22,13 +19,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -42,11 +37,25 @@ import com.homelab.app.data.repository.JellyfinPanel
 import com.homelab.app.data.repository.JellyfinSession
 import com.homelab.app.data.repository.dataOrNull
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.components.HomelabPanel
+import com.homelab.app.ui.components.KeyValueRow
+import com.homelab.app.ui.components.MetricGrid
+import com.homelab.app.ui.components.PanelNote
+import com.homelab.app.ui.components.PanelRow
+import com.homelab.app.ui.components.PanelRows
 import com.homelab.app.ui.components.ServiceInstancePicker
+import com.homelab.app.ui.components.StatusBadge
+import com.homelab.app.ui.components.labelOf
+import com.homelab.app.ui.theme.Spacing
+import com.homelab.app.ui.theme.StatusTone
+import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.servicePageBrush
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import java.text.NumberFormat
+import androidx.compose.ui.graphics.Color
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,7 +94,7 @@ fun JellyfinDashboardScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         },
         containerColor = MaterialTheme.colorScheme.background
@@ -93,13 +102,12 @@ fun JellyfinDashboardScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .background(servicePageBrush(isThemeDark(), accent))
                 .padding(paddingValues)
         ) {
             when (val state = uiState) {
                 UiState.Loading, UiState.Idle -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = accent)
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Error -> ErrorScreen(
                     message = state.message,
@@ -135,8 +143,8 @@ private fun JellyfinContent(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(Spacing.l),
+        verticalArrangement = Arrangement.spacedBy(Spacing.m)
     ) {
         item {
             ServiceInstancePicker(
@@ -149,14 +157,14 @@ private fun JellyfinContent(
         item {
             JellyfinCard(stringResource(R.string.jellyfin_server)) {
                 Text(data.info.name ?: stringResource(R.string.service_jellyfin), style = MaterialTheme.typography.titleLarge)
-                data.info.version?.let { Text(stringResource(R.string.jellyfin_version, it)) }
-                data.info.operatingSystem?.let { Text(stringResource(R.string.jellyfin_os, it)) }
+                data.info.version?.let { KeyValueRow(labelOf(R.string.jellyfin_version), it) }
+                data.info.operatingSystem?.let { KeyValueRow(labelOf(R.string.jellyfin_os), it) }
             }
         }
         item {
             JellyfinCard(stringResource(R.string.jellyfin_library)) {
                 JellyfinPanelContent(data.counts) { counts ->
-                    listOf(
+                    val metrics = listOf(
                         R.string.jellyfin_movies_count to counts.movies,
                         R.string.jellyfin_series_count to counts.series,
                         R.string.jellyfin_episodes_count to counts.episodes,
@@ -164,62 +172,51 @@ private fun JellyfinContent(
                         R.string.jellyfin_albums_count to counts.albums,
                         R.string.jellyfin_songs_count to counts.songs,
                         R.string.jellyfin_books_count to counts.books
-                    ).forEach { (label, value) ->
-                        if (value != null) Text(stringResource(label, numbers.format(value)))
-                    }
+                    ).mapNotNull { (label, value) -> value?.let { labelOf(label) to numbers.format(it) } }
+                    MetricGrid(metrics)
                 }
             }
         }
         val sessions = data.sessions.dataOrNull()
         item {
-            JellyfinSectionTitle(
-                stringResource(R.string.jellyfin_sessions, sessions?.let { numbers.format(it.size) } ?: "—")
-            )
-            JellyfinPanelContent(data.sessions) { list ->
-                if (list.isEmpty()) {
-                    Text(stringResource(R.string.jellyfin_no_sessions), style = MaterialTheme.typography.bodySmall)
+            JellyfinCard(stringResource(R.string.jellyfin_sessions, sessions?.let { numbers.format(it.size) } ?: "—")) {
+                JellyfinPanelContent(data.sessions) { list ->
+                    if (list.isEmpty()) PanelNote(stringResource(R.string.jellyfin_no_sessions))
+                    else PanelRows(list) { session -> JellyfinSessionRow(session) }
                 }
             }
         }
-        items(sessions.orEmpty(), key = { "session-${it.id}" }) { session -> JellyfinSessionCard(session) }
         val libraries = data.libraries.dataOrNull()
         item {
-            JellyfinSectionTitle(
-                stringResource(R.string.jellyfin_libraries, libraries?.let { numbers.format(it.size) } ?: "—")
-            )
-            JellyfinPanelContent(data.libraries) { list ->
-                if (list.isEmpty()) {
-                    Text(stringResource(R.string.jellyfin_no_libraries), style = MaterialTheme.typography.bodySmall)
+            JellyfinCard(stringResource(R.string.jellyfin_libraries, libraries?.let { numbers.format(it.size) } ?: "—")) {
+                JellyfinPanelContent(data.libraries) { list ->
+                    if (list.isEmpty()) PanelNote(stringResource(R.string.jellyfin_no_libraries))
+                    else PanelRows(list) { library ->
+                        PanelRow(title = library.name, trailing = { PanelNote(jellyfinCollectionTypeLabel(library.collectionType)) })
+                    }
                 }
             }
-        }
-        items(libraries.orEmpty(), key = { "library-${it.id}" }) { library ->
-            JellyfinCard(library.name) { Text(jellyfinCollectionTypeLabel(library.collectionType)) }
         }
     }
 }
 
+/** What is playing leads the row; who and where follow. An idle session only shows the user. */
 @Composable
-private fun JellyfinSessionCard(session: JellyfinSession) {
-    JellyfinCard(session.userName ?: stringResource(R.string.jellyfin_unknown_user)) {
-        val device = listOfNotNull(session.client, session.deviceName).joinToString(" · ")
-        if (device.isNotEmpty()) {
-            Text(device, style = MaterialTheme.typography.bodySmall)
+private fun JellyfinSessionRow(session: JellyfinSession) {
+    val user = session.userName ?: stringResource(R.string.jellyfin_unknown_user)
+    val device = listOfNotNull(session.client, session.deviceName).joinToString(" · ")
+    val playing = session.nowPlaying
+    PanelRow(
+        title = playing?.let { listOfNotNull(it.seriesName, it.title).joinToString(" – ") } ?: user,
+        detail = if (playing == null) device else listOf(user, device).filter { it.isNotEmpty() }.joinToString(" · "),
+        trailing = {
+            when {
+                playing == null -> StatusBadge(StatusTone.Unknown, stringResource(R.string.jellyfin_idle))
+                session.isPaused -> StatusBadge(StatusTone.Info, stringResource(R.string.jellyfin_paused))
+                else -> StatusBadge(StatusTone.Ok, stringResource(R.string.jellyfin_playing))
+            }
         }
-        val playing = session.nowPlaying
-        if (playing == null) {
-            Text(stringResource(R.string.jellyfin_idle))
-        } else {
-            Text(
-                text = listOfNotNull(playing.seriesName, playing.title).joinToString(" – "),
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                text = stringResource(if (session.isPaused) R.string.jellyfin_paused else R.string.jellyfin_playing),
-                color = ServiceType.JELLYFIN.primaryColor
-            )
-        }
-    }
+    )
 }
 
 /** Types introduced by future server versions are shown exactly as the server reports them. */
@@ -242,25 +239,15 @@ private fun jellyfinCollectionTypeLabel(type: String?): String = when (type) {
 }
 
 @Composable
-private fun JellyfinSectionTitle(text: String) {
-    Text(text, style = MaterialTheme.typography.titleMedium, color = ServiceType.JELLYFIN.primaryColor)
-}
-
-@Composable
 private fun JellyfinCard(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            JellyfinSectionTitle(title)
-            content()
-        }
-    }
+    HomelabPanel(title = title, accent = ServiceType.JELLYFIN.primaryColor, contentSpacing = Spacing.xs, content = content)
 }
 
 @Composable
 private fun <T> JellyfinPanelContent(panel: JellyfinPanel<T>, content: @Composable (T) -> Unit) {
     when (panel) {
         is JellyfinPanel.Available -> content(panel.data)
-        JellyfinPanel.Forbidden -> Text(stringResource(R.string.jellyfin_forbidden), style = MaterialTheme.typography.bodySmall)
-        JellyfinPanel.Failed -> Text(stringResource(R.string.jellyfin_failed), style = MaterialTheme.typography.bodySmall)
+        JellyfinPanel.Forbidden -> PanelNote(stringResource(R.string.jellyfin_forbidden))
+        JellyfinPanel.Failed -> PanelNote(stringResource(R.string.jellyfin_failed))
     }
 }

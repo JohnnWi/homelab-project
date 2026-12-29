@@ -104,7 +104,11 @@ import com.homelab.app.data.repository.DockhandStackAction
 import com.homelab.app.ui.common.ErrorScreen
 import com.homelab.app.ui.components.ServiceIcon
 import com.homelab.app.ui.components.ServiceInstancePicker
+import com.homelab.app.ui.theme.panelBorderColor
+import com.homelab.app.ui.theme.panelColor
+import com.homelab.app.ui.theme.panelRaisedColor
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.servicePageBrush
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import kotlinx.coroutines.flow.collectLatest
@@ -117,38 +121,21 @@ private val DockhandRunningColor = Color(0xFF16A34A)
 private val DockhandInfoColor = Color(0xFF4A90A4)
 private val DockhandWarningColor = Color(0xFFE8A317)
 
-private fun dockhandPageBackground(isDarkTheme: Boolean, accent: Color): Brush = if (isDarkTheme) {
-    Brush.verticalGradient(
-        listOf(
-            Color(0xFF0A0F13),
-            Color(0xFF0E1418),
-            accent.copy(alpha = 0.025f),
-            Color(0xFF090D11)
-        )
-    )
-} else {
-    Brush.verticalGradient(
-        listOf(
-            Color(0xFFF4F8FE),
-            Color(0xFFEDF5FE),
-            accent.copy(alpha = 0.025f),
-            Color(0xFFF8FBFF)
-        )
-    )
-}
+private fun dockhandPageBackground(isDarkTheme: Boolean, accent: Color): Brush =
+    servicePageBrush(isDarkTheme, accent)
 
 private fun dockhandCardColor(isDarkTheme: Boolean): Color =
-    if (isDarkTheme) Color(0xFF14181C) else Color(0xFFFFFFFF)
+    panelColor(isDarkTheme)
 
 private fun dockhandRaisedCardColor(isDarkTheme: Boolean): Color =
-    if (isDarkTheme) Color(0xFF181D22) else Color(0xFFF8FAFC)
+    panelRaisedColor(isDarkTheme)
 
 private fun dockhandSelectedCardColor(isDarkTheme: Boolean, accent: Color): Color =
     accent.copy(alpha = if (isDarkTheme) 0.05f else 0.04f)
-        .compositeOver(if (isDarkTheme) Color(0xFF181D22) else Color(0xFFF7FAFC))
+        .compositeOver(panelColor(isDarkTheme))
 
 private fun dockhandBorderColor(isDarkTheme: Boolean): Color =
-    if (isDarkTheme) Color(0xFF2A3138) else Color(0xFFD8E2EC)
+    panelBorderColor(isDarkTheme)
 
 private fun dockhandSubtleAccentSurface(isDarkTheme: Boolean, accent: Color): Color =
     accent.copy(alpha = if (isDarkTheme) 0.035f else 0.03f)
@@ -832,7 +819,7 @@ private fun DockhandTabChip(
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         color = if (selected) selectedCardColor else cardColor,
         border = BorderStroke(1.dp, if (selected) accent.copy(alpha = 0.28f) else borderColor.copy(alpha = 0.82f))
     ) {

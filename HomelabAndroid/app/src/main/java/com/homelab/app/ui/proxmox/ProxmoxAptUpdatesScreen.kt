@@ -1,7 +1,6 @@
 package com.homelab.app.ui.proxmox
 import androidx.compose.ui.res.stringResource
 import com.homelab.app.R
-
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -22,17 +21,21 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.data.remote.dto.proxmox.ProxmoxAptPackage
+import com.homelab.app.ui.theme.StatusGray
+import com.homelab.app.ui.theme.StatusGreen
 import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.servicePanelColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.ui.proxmox.components.ProxmoxEmptyState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import kotlinx.coroutines.launch
 
 private fun proxmoxCardColor(isDarkTheme: Boolean, accent: Color): Color =
-    accent.copy(alpha = if (isDarkTheme) 0.07f else 0.08f)
+    servicePanelColor(isDarkTheme, accent)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,9 +87,7 @@ fun ProxmoxAptUpdatesScreen(
             Box(modifier = Modifier.fillMaxSize()) {
             when (val state = aptUpdatesState) {
                 is UiState.Idle, is UiState.Loading -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Error -> {
                     ErrorScreen(
@@ -101,7 +102,7 @@ fun ProxmoxAptUpdatesScreen(
                             icon = Icons.Default.CheckCircle,
                             title = stringResource(R.string.proxmox_system_up_to_date),
                             subtitle = stringResource(R.string.proxmox_no_updates, node),
-                            iconTint = Color.Green
+                            iconTint = StatusGreen
                         )
                     } else {
                         Column(modifier = Modifier.fillMaxSize()) {
@@ -132,7 +133,7 @@ fun ProxmoxAptUpdatesScreen(
                                             color = serviceColor
                                         )
                                     }
-                                    Text("${stringResource(R.string.proxmox_node_label)}: $node", fontSize = 12.sp, color = Color.Gray)
+                                    Text("${stringResource(R.string.proxmox_node_label)}: $node", fontSize = 12.sp, color = StatusGray)
                                 }
                             }
 
@@ -152,9 +153,7 @@ fun ProxmoxAptUpdatesScreen(
                     }
                 }
                 else -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingScreen()
                 }
             }
             }
@@ -204,13 +203,13 @@ private fun AptPackageCard(
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!pkg.arch.isNullOrBlank()) {
-                    Chip(text = "${stringResource(R.string.proxmox_arch)}: ${pkg.arch}", fontSize = 10.sp)
+                    Chip(text = "${stringResource(R.string.proxmox_arch)}: ${pkg.arch}", fontSize = 11.sp)
                 }
                 if (!pkg.origin.isNullOrBlank()) {
-                    Chip(text = "${stringResource(R.string.proxmox_origin)}: ${pkg.origin}", fontSize = 10.sp)
+                    Chip(text = "${stringResource(R.string.proxmox_origin)}: ${pkg.origin}", fontSize = 11.sp)
                 }
                 if (!pkg.`package`.isNullOrBlank() && pkg.`package` != pkg.title) {
-                    Chip(text = pkg.`package`, fontSize = 10.sp)
+                    Chip(text = pkg.`package`, fontSize = 11.sp)
                 }
             }
         }
@@ -221,12 +220,12 @@ private fun AptPackageCard(
 private fun Chip(text: String, fontSize: androidx.compose.ui.unit.TextUnit) {
     Surface(
         modifier = Modifier.clip(RoundedCornerShape(12.dp)),
-        color = Color.Gray.copy(alpha = 0.15f)
+        color = StatusGray.copy(alpha = 0.15f)
     ) {
         Text(
             text = text,
             fontSize = fontSize,
-            color = Color.Gray,
+            color = StatusGray,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
         )
     }

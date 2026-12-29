@@ -2,7 +2,6 @@ package com.homelab.app.ui.adguard
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -22,7 +21,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -51,6 +49,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.adguard.AdGuardQueryLogEntry
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.ui.theme.StatusGreen
 import com.homelab.app.ui.theme.StatusRed
 import com.homelab.app.util.UiState
@@ -103,7 +102,7 @@ fun AdGuardHomeQueryLogScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 12.dp),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(16.dp),
                 singleLine = true
             )
 
@@ -135,9 +134,7 @@ fun AdGuardHomeQueryLogScreen(
 
             when (val state = queryState) {
                 is UiState.Loading, is UiState.Idle -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Error -> {
                     ErrorScreen(
@@ -217,7 +214,7 @@ private fun QueryLogRow(entry: AdGuardQueryLogEntry, onAllow: () -> Unit) {
                 .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(shape = RoundedCornerShape(10.dp), color = accent.copy(alpha = 0.18f), modifier = Modifier.size(36.dp)) {
+            Surface(shape = RoundedCornerShape(12.dp), color = accent.copy(alpha = 0.18f), modifier = Modifier.size(36.dp)) {
                 Icon(
                     imageVector = if (entry.blocked) Icons.Default.Warning else Icons.Default.CheckCircle,
                     contentDescription = null,
@@ -235,7 +232,7 @@ private fun QueryLogRow(entry: AdGuardQueryLogEntry, onAllow: () -> Unit) {
             }
             if (entry.blocked) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = StatusGreen.copy(alpha = 0.16f),
                     modifier = Modifier.clickable(onClick = onAllow)
                 ) {

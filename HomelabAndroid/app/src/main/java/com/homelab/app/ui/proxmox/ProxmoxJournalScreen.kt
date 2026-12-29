@@ -1,7 +1,6 @@
 package com.homelab.app.ui.proxmox
 import androidx.compose.ui.res.stringResource
 import com.homelab.app.R
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -24,11 +23,14 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.data.remote.dto.proxmox.ProxmoxJournalLine
+import com.homelab.app.ui.theme.StatusGray
 import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.servicePanelColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.ui.proxmox.components.ProxmoxEmptyState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import java.text.SimpleDateFormat
@@ -37,7 +39,7 @@ import java.util.Locale
 import kotlinx.coroutines.launch
 
 private fun journalCardColor(isDarkTheme: Boolean, accent: Color): Color =
-    accent.copy(alpha = if (isDarkTheme) 0.07f else 0.08f)
+    servicePanelColor(isDarkTheme, accent)
 
 private val journalTimeFormat = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault())
 
@@ -99,14 +101,10 @@ fun ProxmoxJournalScreen(
             Box(modifier = Modifier.fillMaxSize()) {
                 when (val state = journalState) {
                     is UiState.Idle -> {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator()
-                        }
+                        LoadingScreen()
                     }
                     is UiState.Loading -> {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator()
-                        }
+                        LoadingScreen()
                     }
                     is UiState.Error -> {
                         ErrorScreen(
@@ -140,7 +138,7 @@ fun ProxmoxJournalScreen(
                     }
                     is UiState.Offline -> {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(stringResource(R.string.proxmox_no_internet), color = Color.Gray)
+                            Text(stringResource(R.string.proxmox_no_internet), color = StatusGray)
                         }
                     }
                 }
@@ -180,9 +178,9 @@ private fun JournalLineItem(
         line.n?.let { n ->
             Text(
                 text = "#$n",
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 fontFamily = FontFamily.Monospace,
-                color = Color.Gray,
+                color = StatusGray,
                 modifier = Modifier.width(48.dp),
                 maxLines = 1
             )

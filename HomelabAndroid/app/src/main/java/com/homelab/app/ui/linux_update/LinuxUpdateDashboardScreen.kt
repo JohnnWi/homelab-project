@@ -73,34 +73,21 @@ import com.homelab.app.data.repository.LinuxUpdateSystemDetail
 import com.homelab.app.ui.common.ErrorScreen
 import com.homelab.app.ui.components.ServiceIcon
 import com.homelab.app.ui.components.ServiceInstancePicker
+import com.homelab.app.ui.theme.StatusGreen
+import com.homelab.app.ui.theme.StatusOrange
+import com.homelab.app.ui.theme.panelColor
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.servicePageBrush
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import kotlinx.coroutines.flow.collectLatest
 
-private fun linuxUpdatePageBackground(isDarkTheme: Boolean, accent: Color): Brush = if (isDarkTheme) {
-    Brush.verticalGradient(
-        listOf(
-            Color(0xFF090B0F),
-            Color(0xFF11151D),
-            accent.copy(alpha = 0.07f),
-            Color(0xFF090C12)
-        )
-    )
-} else {
-    Brush.verticalGradient(
-        listOf(
-            Color(0xFFF6F8FA),
-            Color(0xFFF2F4F8),
-            accent.copy(alpha = 0.03f),
-            Color(0xFFF7F8FA)
-        )
-    )
-}
+private fun linuxUpdatePageBackground(isDarkTheme: Boolean, accent: Color): Brush =
+    servicePageBrush(isDarkTheme, accent)
 
 private fun linuxUpdateCardColor(isDarkTheme: Boolean, accent: Color): Color =
     accent.copy(alpha = if (isDarkTheme) 0.07f else 0.03f)
-        .compositeOver(if (isDarkTheme) Color(0xFF151B25) else Color(0xFFFAFBFC))
+        .compositeOver(panelColor(isDarkTheme))
 
 private fun linuxUpdateBorderColor(isDarkTheme: Boolean, accent: Color): Color =
     accent.copy(alpha = if (isDarkTheme) 0.2f else 0.08f)
@@ -296,7 +283,7 @@ private fun LinuxUpdateOverviewCard(
 ) {
     val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = linuxUpdateCardColor(isDarkTheme, accent),
         border = BorderStroke(1.dp, linuxUpdateBorderColor(isDarkTheme, accent)),
         modifier = Modifier.fillMaxWidth()
@@ -359,7 +346,7 @@ private fun LinuxUpdateOverviewCard(
                     title = stringResource(R.string.linux_update_updates_total),
                     value = stats.totalUpdates.toString(),
                     icon = Icons.Default.Update,
-                    tint = Color(0xFFF59E0B),
+                    tint = StatusOrange,
                     selected = selectedFilter == LinuxUpdateViewModel.Filter.UPDATES,
                     onClick = {
                         onSelectFilter(
@@ -518,7 +505,7 @@ private fun LinuxUpdateSystemCard(
                     Spacer(modifier = Modifier.width(6.dp))
                     BadgeNumber(
                         value = system.updateCount,
-                        tint = Color(0xFFF59E0B)
+                        tint = StatusOrange
                     )
                 }
 
@@ -752,7 +739,7 @@ private fun LinuxUpdateSystemDetailContent(
         item {
             SectionTitle(title = stringResource(R.string.linux_update_detail_system_info))
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow
             ) {
                 Column(
@@ -903,10 +890,10 @@ private fun LinuxUpdatePackageCard(
     upgradeLabel: String,
     onUpgradePackage: () -> Unit
 ) {
-    val badgeColor = if (item.isSecurityFlag) MaterialTheme.colorScheme.error else Color(0xFFF59E0B)
+    val badgeColor = if (item.isSecurityFlag) MaterialTheme.colorScheme.error else StatusOrange
 
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
@@ -971,8 +958,8 @@ private fun LinuxUpdatePackageCard(
 @Composable
 private fun LinuxUpdateHistoryCard(entry: LinuxUpdateHistoryEntry) {
     val statusColor = when (entry.status.lowercase()) {
-        "success", "done" -> Color(0xFF16A34A)
-        "warning" -> Color(0xFFF59E0B)
+        "success", "done" -> StatusGreen
+        "warning" -> StatusOrange
         "failed", "error" -> MaterialTheme.colorScheme.error
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
@@ -989,7 +976,7 @@ private fun LinuxUpdateHistoryCard(entry: LinuxUpdateHistoryEntry) {
     }
 
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
@@ -1087,7 +1074,7 @@ private fun DetailRow(label: String, value: String) {
 @Composable
 private fun PlaceholderCard(text: String) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Text(
@@ -1122,7 +1109,7 @@ private fun BadgeNumber(value: Int, tint: Color) {
 @Composable
 private fun MetricPill(label: String, value: String) {
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.68f)
     ) {
         Column(
@@ -1210,7 +1197,7 @@ private fun systemStatusColor(system: LinuxUpdateSystem): Color {
     return when {
         system.hasCheckIssue -> MaterialTheme.colorScheme.error
         system.isReachableFlag == false -> MaterialTheme.colorScheme.error
-        system.updateCount > 0 -> Color(0xFFF59E0B)
-        else -> Color(0xFF16A34A)
+        system.updateCount > 0 -> StatusOrange
+        else -> StatusGreen
     }
 }

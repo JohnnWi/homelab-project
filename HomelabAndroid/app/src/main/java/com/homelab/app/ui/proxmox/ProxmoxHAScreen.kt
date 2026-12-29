@@ -1,6 +1,5 @@
 package com.homelab.app.ui.proxmox
 import com.homelab.app.R
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -29,24 +28,31 @@ import com.homelab.app.data.remote.dto.proxmox.ProxmoxHAResource
 import com.homelab.app.data.remote.dto.proxmox.ProxmoxReplicationJob
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import com.homelab.app.ui.theme.StatusGray
+import com.homelab.app.ui.theme.StatusGreen
+import com.homelab.app.ui.theme.StatusOrange
+import com.homelab.app.ui.theme.StatusRed
 import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.servicePanelColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.ui.proxmox.components.ProxmoxEmptyState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 
 private fun proxmoxCardColor(isDarkTheme: Boolean, accent: Color): Color =
-    accent.copy(alpha = if (isDarkTheme) 0.07f else 0.08f)
+    servicePanelColor(isDarkTheme, accent)
 
+@Composable
 private fun stateColor(state: String?): Color {
     return when (state?.lowercase()) {
-        "started", "online", "active" -> Color.Green
-        "stopped", "offline" -> Color.Red
+        "started", "online", "active" -> StatusGreen
+        "stopped", "offline" -> StatusRed
         "error", "failed" -> Color(0xFFE53935)
-        "started_standalone", "fence", "fenced" -> Color(0xFFFF9800)
-        else -> Color.Gray
+        "started_standalone", "fence", "fenced" -> StatusOrange
+        else -> StatusGray
     }
 }
 
@@ -157,9 +163,7 @@ private fun HAResourcesTab(
 ) {
     when (val s = state) {
         is UiState.Idle, is UiState.Loading -> {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
+            LoadingScreen()
         }
         is UiState.Error -> {
             ErrorScreen(
@@ -186,9 +190,7 @@ private fun HAResourcesTab(
             }
         }
         else -> {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
+            LoadingScreen()
         }
     }
 }
@@ -225,13 +227,13 @@ private fun HAResourceCard(
                     Text(
                         text = if (resource.isVm) "VM" else if (resource.isCt) stringResource(R.string.proxmox_container_label) else (resource.type ?: stringResource(R.string.proxmox_unknown_status)),
                         fontSize = 11.sp,
-                        color = Color.Gray
+                        color = StatusGray
                     )
                     if (!resource.group.isNullOrBlank()) {
                         Spacer(Modifier.width(6.dp))
-                        Text("•", fontSize = 10.sp, color = Color.Gray)
+                        Text("•", fontSize = 11.sp, color = StatusGray)
                         Spacer(Modifier.width(6.dp))
-                        Text("${stringResource(R.string.proxmox_group_label)}: ${resource.group}", fontSize = 11.sp, color = Color.Gray)
+                        Text("${stringResource(R.string.proxmox_group_label)}: ${resource.group}", fontSize = 11.sp, color = StatusGray)
                     }
                 }
             }
@@ -253,23 +255,23 @@ private fun HAResourceCard(
         }
 
         if (!resource.comment.isNullOrBlank() || resource.max_relocate != null || resource.max_restart != null) {
-            HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = Color.Gray.copy(alpha = 0.15f))
+            HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = StatusGray.copy(alpha = 0.15f))
             Row(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (resource.max_relocate != null) {
-                    Chip(text = "Max Relocate: ${resource.max_relocate}", fontSize = 10.sp)
+                    Chip(text = "Max Relocate: ${resource.max_relocate}", fontSize = 11.sp)
                 }
                 if (resource.max_restart != null) {
-                    Chip(text = "Max Restart: ${resource.max_restart}", fontSize = 10.sp)
+                    Chip(text = "Max Restart: ${resource.max_restart}", fontSize = 11.sp)
                 }
             }
             if (!resource.comment.isNullOrBlank()) {
                 Text(
                     text = resource.comment,
                     fontSize = 11.sp,
-                    color = Color.Gray,
+                    color = StatusGray,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -288,9 +290,7 @@ private fun HAGroupsTab(
 ) {
     when (val s = state) {
         is UiState.Idle, is UiState.Loading -> {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
+            LoadingScreen()
         }
         is UiState.Error -> {
             ErrorScreen(
@@ -317,9 +317,7 @@ private fun HAGroupsTab(
             }
         }
         else -> {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
+            LoadingScreen()
         }
     }
 }
@@ -352,7 +350,7 @@ private fun HAGroupCard(
                         fontWeight = FontWeight.Medium
                     )
                     if (!group.type.isNullOrBlank()) {
-                        Text("${stringResource(R.string.proxmox_type)}: ${group.type}", fontSize = 11.sp, color = Color.Gray)
+                        Text("${stringResource(R.string.proxmox_type)}: ${group.type}", fontSize = 11.sp, color = StatusGray)
                     }
                 }
             }
@@ -362,7 +360,7 @@ private fun HAGroupCard(
                 Text(
                     text = group.comment,
                     fontSize = 11.sp,
-                    color = Color.Gray,
+                    color = StatusGray,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -372,7 +370,7 @@ private fun HAGroupCard(
 
             // Nodes
             if (group.nodeList.isNotEmpty()) {
-                Text(stringResource(R.string.proxmox_nodes), fontSize = 11.sp, fontWeight = FontWeight.Medium, color = Color.Gray)
+                Text(stringResource(R.string.proxmox_nodes), fontSize = 11.sp, fontWeight = FontWeight.Medium, color = StatusGray)
                 Spacer(Modifier.height(6.dp))
                 group.nodeList.forEach { nodeName ->
                     Row(
@@ -381,7 +379,7 @@ private fun HAGroupCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Dns, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(14.dp))
+                            Icon(Icons.Default.Dns, contentDescription = null, tint = StatusGray, modifier = Modifier.size(14.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(nodeName, fontSize = 12.sp)
                         }
@@ -391,7 +389,7 @@ private fun HAGroupCard(
                             ?.split(":")
                             ?.lastOrNull()
                         if (priority != null) {
-                            Chip(text = "${stringResource(R.string.proxmox_priority)}: $priority", fontSize = 10.sp)
+                            Chip(text = "${stringResource(R.string.proxmox_priority)}: $priority", fontSize = 11.sp)
                         }
                     }
                 }
@@ -403,10 +401,10 @@ private fun HAGroupCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (group.restricted == 1) {
-                    Chip(text = stringResource(R.string.proxmox_restricted), fontSize = 10.sp)
+                    Chip(text = stringResource(R.string.proxmox_restricted), fontSize = 11.sp)
                 }
                 if (group.nofailback == 1) {
-                    Chip(text = stringResource(R.string.proxmox_no_failback), fontSize = 10.sp)
+                    Chip(text = stringResource(R.string.proxmox_no_failback), fontSize = 11.sp)
                 }
             }
         }
@@ -424,9 +422,7 @@ private fun ReplicationTab(
 ) {
     when (val s = state) {
         is UiState.Idle, is UiState.Loading -> {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
+            LoadingScreen()
         }
         is UiState.Error -> {
             ErrorScreen(
@@ -453,9 +449,7 @@ private fun ReplicationTab(
             }
         }
         else -> {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
+            LoadingScreen()
         }
     }
 }
@@ -480,7 +474,7 @@ private fun ReplicationJobCard(
             Icon(
                 Icons.Default.Sync,
                 contentDescription = null,
-                tint = if (job.isEnabled) color else Color.Gray,
+                tint = if (job.isEnabled) color else StatusGray,
                 modifier = Modifier.size(22.dp)
             )
             Spacer(Modifier.width(10.dp))
@@ -494,21 +488,21 @@ private fun ReplicationJobCard(
                     Text(
                         text = "Guest: ${job.guestId ?: "-"}",
                         fontSize = 11.sp,
-                        color = Color.Gray
+                        color = StatusGray
                     )
                     if (!job.source.isNullOrBlank()) {
                         Spacer(Modifier.width(6.dp))
-                        Text("->", fontSize = 10.sp, color = Color.Gray)
+                        Text("->", fontSize = 11.sp, color = StatusGray)
                         Spacer(Modifier.width(6.dp))
-                        Text("${stringResource(R.string.proxmox_target)}: ${job.target}", fontSize = 11.sp, color = Color.Gray)
+                        Text("${stringResource(R.string.proxmox_target)}: ${job.target}", fontSize = 11.sp, color = StatusGray)
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (!job.schedule.isNullOrBlank()) {
-                        Chip(text = "${stringResource(R.string.proxmox_schedule_label)}: ${job.schedule}", fontSize = 10.sp)
+                        Chip(text = "${stringResource(R.string.proxmox_schedule_label)}: ${job.schedule}", fontSize = 11.sp)
                     }
                     if (job.fail_count != null && job.fail_count > 0) {
-                        Chip(text = "${stringResource(R.string.proxmox_failures)}: ${job.fail_count}", fontSize = 10.sp)
+                        Chip(text = "${stringResource(R.string.proxmox_failures)}: ${job.fail_count}", fontSize = 11.sp)
                     }
                 }
             }
@@ -529,7 +523,7 @@ private fun ReplicationJobCard(
                 Icon(
                     Icons.Default.PlayArrow,
                     contentDescription = stringResource(R.string.proxmox_run_now),
-                    tint = if (job.isEnabled) color else Color.Gray,
+                    tint = if (job.isEnabled) color else StatusGray,
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -541,12 +535,12 @@ private fun ReplicationJobCard(
 private fun Chip(text: String, fontSize: androidx.compose.ui.unit.TextUnit) {
     Surface(
         modifier = Modifier.clip(RoundedCornerShape(12.dp)),
-        color = Color.Gray.copy(alpha = 0.15f)
+        color = StatusGray.copy(alpha = 0.15f)
     ) {
         Text(
             text = text,
             fontSize = fontSize,
-            color = Color.Gray,
+            color = StatusGray,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
         )
     }

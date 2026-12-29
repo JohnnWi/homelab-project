@@ -25,8 +25,13 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.proxmox.ProxmoxTask
+import com.homelab.app.ui.theme.StatusBlue
+import com.homelab.app.ui.theme.StatusGray
+import com.homelab.app.ui.theme.StatusGreen
+import com.homelab.app.ui.theme.StatusRed
 import com.homelab.app.util.UiState
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.ui.proxmox.components.ProxmoxEmptyState
 import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
@@ -67,14 +72,10 @@ fun ProxmoxGlobalTasksScreen(
                     LaunchedEffect(Unit) {
                         viewModel.fetchGlobalTasks()
                     }
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Loading -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Error -> {
                     ErrorScreen(
@@ -84,7 +85,7 @@ fun ProxmoxGlobalTasksScreen(
                 }
                 is UiState.Offline -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(stringResource(R.string.proxmox_no_internet), color = Color.Gray)
+                        Text(stringResource(R.string.proxmox_no_internet), color = StatusGray)
                     }
                 }
                 is UiState.Success -> {
@@ -131,8 +132,8 @@ private fun GlobalTaskRow(
     serviceColor: Color,
     onClick: () -> Unit
 ) {
-    val cardColor = if (isDark) Color.DarkGray.copy(alpha = 0.35f) else Color.LightGray.copy(alpha = 0.35f)
-    val statusColor = if (task.isOk) Color.Green else if (task.isRunning) Color.Blue else Color.Red
+    val cardColor = if (isDark) StatusGray.copy(alpha = 0.35f) else StatusGray.copy(alpha = 0.35f)
+    val statusColor = if (task.isOk) StatusGreen else if (task.isRunning) StatusBlue else StatusRed
 
     Card(
         modifier = Modifier.fillMaxWidth().clickable { onClick() },
@@ -157,7 +158,7 @@ private fun GlobalTaskRow(
                     if (!task.node.isNullOrBlank()) {
                         Text(
                             text = task.node,
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
                             color = serviceColor,
                             modifier = Modifier
@@ -180,8 +181,8 @@ private fun GlobalTaskRow(
                 // User
                 Text(
                     text = task.user ?: "-",
-                    fontSize = 10.sp,
-                    color = Color.Gray
+                    fontSize = 11.sp,
+                    color = StatusGray
                 )
             }
 
@@ -191,15 +192,15 @@ private fun GlobalTaskRow(
             ) {
                 Text(
                     text = task.duration,
-                    fontSize = 10.sp,
-                    color = Color.Gray,
+                    fontSize = 11.sp,
+                    color = StatusGray,
                     fontWeight = FontWeight.Medium
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
                     text = task.formattedStart,
-                    fontSize = 9.sp,
-                    color = Color.Gray
+                    fontSize = 11.sp,
+                    color = StatusGray
                 )
             }
         }

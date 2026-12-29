@@ -48,7 +48,11 @@ import com.homelab.app.data.remote.dto.portainer.*
 import com.homelab.app.ui.theme.StatusGreen
 import com.homelab.app.ui.theme.StatusRed
 import com.homelab.app.ui.theme.StatusOrange
+import com.homelab.app.ui.theme.panelColor
+import com.homelab.app.ui.theme.panelRaisedColor
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.components.Meter
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.ResourceFormatters
 import java.time.Instant
@@ -59,7 +63,7 @@ private fun portainerDetailCardColor(
     tint: Float = 0.08f
 ): Color {
     val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
-    val base = if (isDarkTheme) Color(0xFF121C2A) else Color(0xFFF4F4F1)
+    val base = panelColor(isDarkTheme)
     return accent?.let { lerp(base, it, tint.coerceIn(0f, 0.22f)) } ?: base
 }
 
@@ -69,7 +73,7 @@ private fun portainerDetailRaisedColor(
     tint: Float = 0.06f
 ): Color {
     val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
-    val base = if (isDarkTheme) Color(0xFF1A2638) else Color(0xFFF9F9F7)
+    val base = panelRaisedColor(isDarkTheme)
     return accent?.let { lerp(base, it, tint.coerceIn(0f, 0.18f)) } ?: base
 }
 
@@ -116,9 +120,7 @@ fun ContainerDetailScreen(
         containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
         if (isLoading && container == null) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = ServiceType.PORTAINER.primaryColor)
-            }
+            LoadingScreen()
         } else if (error != null && container == null) {
             Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                 Text(
@@ -148,7 +150,7 @@ fun ContainerDetailScreen(
                 val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
                 val shellAccent = if (isDarkTheme) ServiceType.PORTAINER.primaryColor else null
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(20.dp),
                     color = portainerDetailCardColor(accent = shellAccent, tint = if (isDarkTheme) 0.09f else 0f),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -184,7 +186,7 @@ fun ContainerDetailScreen(
                                         Text(
                                             text = stringResource(resId),
                                             fontWeight = FontWeight.SemiBold,
-                                            fontSize = 9.sp,
+                                            fontSize = 11.sp,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                             textAlign = TextAlign.Center,
@@ -293,13 +295,13 @@ private fun ContainerHeaderCard(
         ResourceFormatters.formatUptimeHours(it.toDouble(), androidx.compose.ui.platform.LocalContext.current)
     } ?: detail.state.status.ifBlank { stringResource(R.string.not_available) }
     val statusColor = when {
-        detail.state.paused -> Color(0xFFFFB74D)
-        detail.state.running -> Color(0xFF4CAF50)
-        else -> Color(0xFFF44336)
+        detail.state.paused -> StatusOrange
+        detail.state.running -> StatusGreen
+        else -> StatusRed
     }
 
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = portainerDetailCardColor(accent = statusColor, tint = if (MaterialTheme.colorScheme.background.luminance() < 0.45f) 0.10f else 0.06f),
         border = BorderStroke(1.dp, statusColor.copy(alpha = if (MaterialTheme.colorScheme.background.luminance() < 0.45f) 0.68f else 0.52f)),
         modifier = modifier
@@ -348,9 +350,9 @@ private fun ContainerHeaderCard(
 @Composable
 private fun StatusPill(label: String, status: String) {
     val color = when (status.lowercase()) {
-        "running" -> Color(0xFF4CAF50)
-        "paused" -> Color(0xFFFFB74D)
-        "exited", "dead" -> Color(0xFFF44336)
+        "running" -> StatusGreen
+        "paused" -> StatusOrange
+        "exited", "dead" -> StatusRed
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     Surface(
@@ -379,7 +381,7 @@ private fun ActionSegmentGroup(actions: List<ActionSegment>) {
     val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
     val shellAccent = if (isDarkTheme) ServiceType.PORTAINER.primaryColor else null
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         color = portainerDetailRaisedColor(accent = shellAccent, tint = if (isDarkTheme) 0.06f else 0f),
         tonalElevation = 0.dp,
         shadowElevation = 0.dp
@@ -388,7 +390,7 @@ private fun ActionSegmentGroup(actions: List<ActionSegment>) {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(44.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(16.dp))
         ) {
             actions.forEachIndexed { index, action ->
                 val isLast = index == actions.lastIndex
@@ -447,13 +449,13 @@ private fun VolumeChip(mount: com.homelab.app.data.remote.dto.portainer.Containe
     val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
     val chipAccent = if (isDarkTheme) MaterialTheme.colorScheme.primary else null
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(12.dp),
         color = portainerDetailRaisedColor(accent = chipAccent, tint = if (isDarkTheme) 0.10f else 0f)
     ) {
         Column(modifier = Modifier.padding(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Surface(
-                    shape = RoundedCornerShape(6.dp),
+                    shape = RoundedCornerShape(8.dp),
                     color = portainerDetailRaisedColor(accent = chipAccent, tint = if (isDarkTheme) 0.12f else 0f)
                 ) {
                     Text(
@@ -531,21 +533,13 @@ private fun StatsTabContent(stats: com.homelab.app.data.remote.dto.portainer.Con
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     color = ServiceType.PORTAINER.primaryColor
                 )
-                LinearProgressIndicator(
-                    progress = { cpuProgress },
-                    color = ServiceType.PORTAINER.primaryColor,
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                )
+                Meter(cpuProgress, fill = ServiceType.PORTAINER.primaryColor, height = 6.dp)
             }
         }
 
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = portainerDetailRaisedColor(accent = Color(0xFFFFB74D), tint = if (MaterialTheme.colorScheme.background.luminance() < 0.45f) 0.10f else 0.06f)
+            color = portainerDetailRaisedColor(accent = StatusOrange, tint = if (MaterialTheme.colorScheme.background.luminance() < 0.45f) 0.10f else 0.06f)
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
@@ -558,15 +552,7 @@ private fun StatsTabContent(stats: com.homelab.app.data.remote.dto.portainer.Con
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                LinearProgressIndicator(
-                    progress = { memProgress },
-                    color = Color(0xFFFFB74D),
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                )
+                Meter(memProgress, fill = StatusOrange, height = 6.dp)
                 Text(
                     text = stringResource(R.string.portainer_memory_percent) + ": " + memPercentLabel,
                     style = MaterialTheme.typography.bodySmall,
@@ -578,7 +564,7 @@ private fun StatsTabContent(stats: com.homelab.app.data.remote.dto.portainer.Con
         if (stats.networks != null && stats.networks.isNotEmpty()) {
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = portainerDetailRaisedColor(accent = Color(0xFF81C784), tint = if (MaterialTheme.colorScheme.background.luminance() < 0.45f) 0.10f else 0.06f)
+                color = portainerDetailRaisedColor(accent = StatusGreen, tint = if (MaterialTheme.colorScheme.background.luminance() < 0.45f) 0.10f else 0.06f)
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(

@@ -37,18 +37,26 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.proxmox.*
+import com.homelab.app.ui.theme.StatusBlue
+import com.homelab.app.ui.theme.StatusGray
+import com.homelab.app.ui.theme.StatusGreen
+import com.homelab.app.ui.theme.StatusOrange
+import com.homelab.app.ui.theme.StatusPurple
+import com.homelab.app.ui.theme.StatusRed
 import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.servicePanelColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.ui.components.ServiceInstancePicker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 
 private fun proxmoxCardColor(isDarkTheme: Boolean, accent: Color): Color =
-    accent.copy(alpha = if (isDarkTheme) 0.07f else 0.08f)
+    servicePanelColor(isDarkTheme, accent)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -112,9 +120,7 @@ fun ProxmoxDashboardScreen(
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             when (val state = uiState) {
                 is UiState.Idle -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Error -> {
                     ErrorScreen(
@@ -203,7 +209,7 @@ fun ProxmoxDashboardScreen(
                                 onValueChange = { searchQuery = it },
                                 modifier = Modifier.fillMaxWidth(),
                                 placeholder = { Text(stringResource(R.string.proxmox_search_placeholder), fontSize = 13.sp) },
-                                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = Color.Gray) },
+                                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = StatusGray) },
                                 trailingIcon = {
                                     if (searchQuery.isNotBlank()) {
                                         IconButton(onClick = { searchQuery = "" }) {
@@ -215,7 +221,7 @@ fun ProxmoxDashboardScreen(
                                 shape = RoundedCornerShape(12.dp),
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedBorderColor = serviceColor,
-                                    unfocusedBorderColor = Color.Gray.copy(alpha = 0.3f)
+                                    unfocusedBorderColor = StatusGray.copy(alpha = 0.3f)
                                 ),
                                 textStyle = LocalTextStyle.current.copy(fontSize = 13.sp)
                             )
@@ -236,20 +242,20 @@ fun ProxmoxDashboardScreen(
                                             if (favoritesOnly) Icons.Default.Star else Icons.Outlined.StarOutline,
                                             contentDescription = null,
                                             modifier = Modifier.size(16.dp),
-                                            tint = if (favoritesOnly) Color(0xFFFFC107) else Color.Gray
+                                            tint = if (favoritesOnly) StatusOrange else StatusGray
                                         )
                                     },
                                     colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = Color(0xFFFFC107).copy(alpha = 0.15f),
-                                        selectedLabelColor = Color(0xFFFFC107),
-                                        selectedLeadingIconColor = Color(0xFFFFC107)
+                                        selectedContainerColor = StatusOrange.copy(alpha = 0.15f),
+                                        selectedLabelColor = StatusOrange,
+                                        selectedLeadingIconColor = StatusOrange
                                     )
                                 )
                                 if (favoriteIds.isNotEmpty()) {
                                     Text(
                                         "${favoriteIds.size} pinned",
                                         fontSize = 11.sp,
-                                        color = Color.Gray,
+                                        color = StatusGray,
                                         modifier = Modifier.align(Alignment.CenterVertically)
                                     )
                                 }
@@ -270,7 +276,7 @@ fun ProxmoxDashboardScreen(
                             QuickNavCard(
                                 icon = Icons.Default.Shield,
                                 label = stringResource(R.string.proxmox_firewall),
-                                color = Color(0xFF9C27B0),
+                                color = StatusPurple,
                                 isDark = isDark,
                                 onClick = onNavigateToFirewall
                             )
@@ -279,7 +285,7 @@ fun ProxmoxDashboardScreen(
                             QuickNavCard(
                                 icon = Icons.Default.Group,
                                 label = stringResource(R.string.proxmox_ha),
-                                color = Color(0xFFFF9800),
+                                color = StatusOrange,
                                 isDark = isDark,
                                 onClick = onNavigateToHA
                             )
@@ -306,7 +312,7 @@ fun ProxmoxDashboardScreen(
                             QuickNavCard(
                                 icon = Icons.Default.Timeline,
                                 label = stringResource(R.string.proxmox_cluster_tasks),
-                                color = Color(0xFF607D8B),
+                                color = StatusGray,
                                 isDark = isDark,
                                 onClick = onNavigateToGlobalTasks
                             )
@@ -321,9 +327,9 @@ fun ProxmoxDashboardScreen(
                                 Row(Modifier.padding(16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Column {
                                         Text(stringResource(R.string.proxmox_dashboard), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                                        Text("v${data.version.version ?: "?"} (${data.version.release ?: "?"})", fontSize = 12.sp, color = Color.Gray)
+                                        Text("v${data.version.version ?: "?"} (${data.version.release ?: "?"})", fontSize = 12.sp, color = StatusGray)
                                     }
-                                    Text("${data.onlineNodes}/${data.nodes.size} ${if (data.onlineNodes == 1) stringResource(R.string.proxmox_node) else stringResource(R.string.proxmox_nodes_lower)}", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = if (data.onlineNodes == data.nodes.size) Color.Green else Color.Red)
+                                    Text("${data.onlineNodes}/${data.nodes.size} ${if (data.onlineNodes == 1) stringResource(R.string.proxmox_node) else stringResource(R.string.proxmox_nodes_lower)}", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = if (data.onlineNodes == data.nodes.size) StatusGreen else StatusRed)
                                 }
                             }
                         }
@@ -343,7 +349,7 @@ fun ProxmoxDashboardScreen(
                                 icon = Icons.Default.Storage,
                                 label = stringResource(R.string.proxmox_containers),
                                 value = "${data.runningLXCs}/${data.totalLXCs}",
-                                color = Color(0xFF4CAF50),
+                                color = StatusGreen,
                                 isDark = isDark
                             )
                         }
@@ -363,25 +369,25 @@ fun ProxmoxDashboardScreen(
                                             Icon(
                                                 Icons.Default.Dns,
                                                 contentDescription = null,
-                                                tint = if (node.isOnline) serviceColor else Color.Gray,
+                                                tint = if (node.isOnline) serviceColor else StatusGray,
                                                 modifier = Modifier.size(24.dp)
                                             )
                                             Spacer(Modifier.width(8.dp))
                                             Column(Modifier.weight(1f)) {
                                                 Text(node.node, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                                                Text("${node.formattedUptime} uptime", fontSize = 10.sp, color = Color.Gray)
+                                                Text("${node.formattedUptime} uptime", fontSize = 11.sp, color = StatusGray)
                                             }
                                             Box(
                                                 modifier = Modifier
                                                     .size(8.dp)
                                                     .clip(CircleShape)
-                                                    .background(if (node.isOnline) Color.Green else Color.Red)
+                                                    .background(if (node.isOnline) StatusGreen else StatusRed)
                                             )
                                         }
                                         Spacer(Modifier.height(8.dp))
                                         ProgressBar(label = stringResource(R.string.proxmox_cpu), percent = node.cpuPercent, color = serviceColor)
                                         Spacer(Modifier.height(4.dp))
-                                        ProgressBar(label = stringResource(R.string.proxmox_ram), percent = node.memPercent, color = Color.Blue)
+                                        ProgressBar(label = stringResource(R.string.proxmox_ram), percent = node.memPercent, color = StatusBlue)
                                     }
                                 }
                             }
@@ -403,7 +409,7 @@ fun ProxmoxDashboardScreen(
                                 Text(stringResource(R.string.proxmox_containers), fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
                             }
                             items(filteredLxcs, key = { it.first.vmid }) { (lxc, node) ->
-                                GuestCard(vm = null, lxc = lxc, node = node, isQemu = false, color = Color(0xFF4CAF50), isDark = isDark, isFavorite = favoriteIds.contains("${node}-lxc-${lxc.vmid}"), onAction = { action -> viewModel.performAction(action, node, lxc.vmid, false) }, onNavigate = { onNavigateToGuest(node, lxc.vmid, false) }, snackbarHostState = snackbarHostState, context = context, scope = scope)
+                                GuestCard(vm = null, lxc = lxc, node = node, isQemu = false, color = StatusGreen, isDark = isDark, isFavorite = favoriteIds.contains("${node}-lxc-${lxc.vmid}"), onAction = { action -> viewModel.performAction(action, node, lxc.vmid, false) }, onNavigate = { onNavigateToGuest(node, lxc.vmid, false) }, snackbarHostState = snackbarHostState, context = context, scope = scope)
                             }
                         }
 
@@ -430,16 +436,16 @@ fun ProxmoxDashboardScreen(
                             items(filteredPools, key = { it.poolid }) { pool ->
                                 Card(
                                     modifier = Modifier.fillMaxWidth().clickable { onNavigateToPool(pool.poolid) },
-                                    colors = CardDefaults.cardColors(containerColor = proxmoxCardColor(isDark, Color(0xFF9C27B0)))
+                                    colors = CardDefaults.cardColors(containerColor = proxmoxCardColor(isDark, StatusPurple))
                                 ) {
                                     Column(Modifier.padding(12.dp)) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(Icons.Default.Folder, contentDescription = null, tint = Color(0xFF9C27B0))
+                                            Icon(Icons.Default.Folder, contentDescription = null, tint = StatusPurple)
                                             Spacer(Modifier.width(8.dp))
                                             Text(pool.poolid, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                                         }
                                         if (!pool.comment.isNullOrBlank()) {
-                                            Text(pool.comment, fontSize = 10.sp, color = Color.Gray, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                            Text(pool.comment, fontSize = 11.sp, color = StatusGray, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                         }
                                     }
                                 }
@@ -453,9 +459,9 @@ fun ProxmoxDashboardScreen(
                                     modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    Icon(Icons.Default.Search, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(48.dp))
+                                    Icon(Icons.Default.Search, contentDescription = null, tint = StatusGray, modifier = Modifier.size(48.dp))
                                     Spacer(Modifier.height(8.dp))
-                                    Text(stringResource(R.string.proxmox_no_results, searchQuery), color = Color.Gray, fontSize = 14.sp)
+                                    Text(stringResource(R.string.proxmox_no_results, searchQuery), color = StatusGray, fontSize = 14.sp)
                                 }
                             }
                         }
@@ -463,9 +469,7 @@ fun ProxmoxDashboardScreen(
                     }
                 }
                 else -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingScreen()
                 }
             }
         }
@@ -505,7 +509,7 @@ private fun StatCard(icon: androidx.compose.ui.graphics.vector.ImageVector, labe
             Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
             Spacer(Modifier.height(4.dp))
             Text(value, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Text(label, fontSize = 10.sp, color = Color.Gray)
+            Text(label, fontSize = 11.sp, color = StatusGray)
         }
     }
 }
@@ -514,8 +518,8 @@ private fun StatCard(icon: androidx.compose.ui.graphics.vector.ImageVector, labe
 private fun ProgressBar(label: String, percent: Double, color: Color) {
     Column {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, fontSize = 9.sp, color = Color.Gray)
-            Text("${String.format("%.0f", percent)}%", fontSize = 9.sp, color = color, fontWeight = FontWeight.Medium)
+            Text(label, fontSize = 11.sp, color = StatusGray)
+            Text("${String.format("%.0f", percent)}%", fontSize = 11.sp, color = color, fontWeight = FontWeight.Medium)
         }
         Spacer(Modifier.height(2.dp))
         Box(
@@ -523,7 +527,7 @@ private fun ProgressBar(label: String, percent: Double, color: Color) {
                 .fillMaxWidth()
                 .height(4.dp)
                 .clip(RoundedCornerShape(2.dp))
-                .background(Color.Gray.copy(alpha = 0.2f))
+                .background(StatusGray.copy(alpha = 0.2f))
         ) {
             Box(
                 modifier = Modifier
@@ -579,7 +583,7 @@ private fun GuestCard(
                 Icon(
                     if (isQemu) Icons.Default.Computer else Icons.Default.Storage,
                     contentDescription = null,
-                    tint = if (isRunning) color else Color.Gray,
+                    tint = if (isRunning) color else StatusGray,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(Modifier.width(6.dp))
@@ -591,24 +595,24 @@ private fun GuestCard(
                             Icon(
                                 Icons.Default.Star,
                                 contentDescription = null,
-                                tint = Color(0xFFFFC107),
+                                tint = StatusOrange,
                                 modifier = Modifier.size(12.dp)
                             )
                         }
                     }
-                    Text("#$vmid • $node", fontSize = 9.sp, color = Color.Gray)
+                    Text("#$vmid • $node", fontSize = 11.sp, color = StatusGray)
                 }
                 Box(
                     modifier = Modifier
                         .size(6.dp)
                         .clip(CircleShape)
-                        .background(if (isRunning) Color.Green else if (isStopped) Color.Red else Color.Yellow)
+                        .background(if (isRunning) StatusGreen else if (isStopped) StatusRed else StatusOrange)
                 )
             }
             Spacer(Modifier.height(6.dp))
             ProgressBar(label = stringResource(R.string.proxmox_cpu), percent = cpuPercent, color = color)
             Spacer(Modifier.height(2.dp))
-            ProgressBar(label = stringResource(R.string.proxmox_ram), percent = memPercent, color = Color.Blue)
+            ProgressBar(label = stringResource(R.string.proxmox_ram), percent = memPercent, color = StatusBlue)
 
             if (actionLabel != null) {
                 Spacer(Modifier.height(6.dp))
@@ -617,7 +621,7 @@ private fun GuestCard(
                     modifier = Modifier.fillMaxWidth(),
                     contentPadding = PaddingValues(4.dp)
                 ) {
-                    Text(actionLabel, fontSize = 9.sp, color = color, fontWeight = FontWeight.Medium)
+                    Text(actionLabel, fontSize = 11.sp, color = color, fontWeight = FontWeight.Medium)
                 }
             }
         }
@@ -631,13 +635,13 @@ private fun GuestCard(
             val startSent = stringResource(R.string.proxmox_start_sent)
             if (isStopped) {
                 DropdownMenuItem(
-                    text = { Text(startSent, color = Color.Green) },
+                    text = { Text(startSent, color = StatusGreen) },
                     onClick = {
                         showMenu = false
                         onAction(ProxmoxGuestAction.START)
                         launchSnackbar(snackbarHostState, startSent, scope)
                     },
-                    leadingIcon = { Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.Green) }
+                    leadingIcon = { Icon(Icons.Default.PlayArrow, contentDescription = null, tint = StatusGreen) }
                 )
             } else {
                 val shutdownSent = stringResource(R.string.proxmox_shutdown_sent)
@@ -653,13 +657,13 @@ private fun GuestCard(
                     leadingIcon = { Icon(Icons.Default.PowerSettingsNew, contentDescription = null) }
                 )
                 DropdownMenuItem(
-                    text = { Text(stopSent, color = Color.Red) },
+                    text = { Text(stopSent, color = StatusRed) },
                     onClick = {
                         showMenu = false
                         onAction(ProxmoxGuestAction.STOP)
                         launchSnackbar(snackbarHostState, stopSent, scope)
                     },
-                    leadingIcon = { Icon(Icons.Default.Stop, contentDescription = null, tint = Color.Red) }
+                    leadingIcon = { Icon(Icons.Default.Stop, contentDescription = null, tint = StatusRed) }
                 )
                 DropdownMenuItem(
                     text = { Text(rebootSent) },

@@ -695,7 +695,7 @@ private fun MetricProgressRow(label: String, value: Double, accent: Color) {
 @Composable
 private fun NetworkInterfaceRow(name: String, snapshot: BeszelNetworkInterface) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(

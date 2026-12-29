@@ -175,7 +175,7 @@ private fun UserRuleRow(rule: String) {
 
     AdGuardGlassCard(shape = RoundedCornerShape(16.dp)) {
         Row(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = RoundedCornerShape(10.dp), color = accent.copy(alpha = 0.15f), modifier = Modifier.size(36.dp)) {
+            Surface(shape = RoundedCornerShape(12.dp), color = accent.copy(alpha = 0.15f), modifier = Modifier.size(36.dp)) {
                 Icon(if (isAllow) Icons.Default.Done else Icons.Default.Warning, contentDescription = null, tint = accent, modifier = Modifier.padding(8.dp))
             }
             Spacer(modifier = Modifier.width(12.dp))

@@ -74,40 +74,29 @@ import com.homelab.app.R
 import com.homelab.app.data.remote.dto.patchmon.PatchmonHost
 import com.homelab.app.ui.components.ServiceIcon
 import com.homelab.app.ui.components.ServiceInstancePicker
+import com.homelab.app.ui.theme.StatusGreen
+import com.homelab.app.ui.theme.panelBorderColor
+import com.homelab.app.ui.theme.panelColor
+import com.homelab.app.ui.theme.panelRaisedColor
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.servicePageBrush
+import com.homelab.app.ui.theme.trackColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import java.time.Duration
 import java.time.OffsetDateTime
 
-private fun patchmonPageBackground(isDarkTheme: Boolean, accent: Color): Brush = if (isDarkTheme) {
-    Brush.verticalGradient(
-        listOf(
-            Color(0xFF0B0F12),
-            Color(0xFF10151B),
-            accent.copy(alpha = 0.045f),
-            Color(0xFF090D11)
-        )
-    )
-} else {
-    Brush.verticalGradient(
-        listOf(
-            Color(0xFFF8F9F7),
-            Color(0xFFF5F6F4),
-            accent.copy(alpha = 0.018f),
-            Color(0xFFF7F8F6)
-        )
-    )
-}
+private fun patchmonPageBackground(isDarkTheme: Boolean, accent: Color): Brush =
+    servicePageBrush(isDarkTheme, accent)
 
 private fun patchmonNeutralCardColor(isDarkTheme: Boolean): Color =
-    if (isDarkTheme) Color(0xFF121923) else Color(0xFFF3F4F2)
+    panelColor(isDarkTheme)
 
 private fun patchmonNeutralRaisedCardColor(isDarkTheme: Boolean): Color =
-    if (isDarkTheme) Color(0xFF1A2330) else Color(0xFFF8F9F7)
+    panelRaisedColor(isDarkTheme)
 
 private fun patchmonNeutralBorderTone(isDarkTheme: Boolean): Color =
-    if (isDarkTheme) Color(0xFF334052) else Color(0xFFD7DDD6)
+    panelBorderColor(isDarkTheme)
 
 private fun patchmonCardColor(
     isDarkTheme: Boolean,
@@ -128,7 +117,7 @@ private fun patchmonBorderTone(
     .compositeOver(patchmonNeutralBorderTone(isDarkTheme))
 
 private fun patchmonTrackTone(isDarkTheme: Boolean): Color =
-    if (isDarkTheme) Color(0xFF263142) else Color(0xFFE2E5E1)
+    trackColor(isDarkTheme)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -428,7 +417,7 @@ private fun PatchmonOverviewCard(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SummaryLine(
                     text = "${summary.activeHosts} ${stringResource(R.string.patchmon_hosts_active)}",
-                    color = Color(0xFF4CAF50)
+                    color = StatusGreen
                 )
                 SummaryLine(
                     text = "$offlineHosts ${stringResource(R.string.home_status_offline)}",
@@ -492,7 +481,7 @@ private fun GroupFilterRow(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = accent.copy(alpha = 0.12f),
                     modifier = Modifier.size(36.dp)
                 ) {
@@ -628,7 +617,7 @@ private fun PatchmonHostCard(
     val statusColor = when {
         host.securityUpdatesCount > 0 -> MaterialTheme.colorScheme.error
         host.needsReboot -> MaterialTheme.colorScheme.tertiary
-        host.status.equals("active", ignoreCase = true) -> Color(0xFF4CAF50)
+        host.status.equals("active", ignoreCase = true) -> StatusGreen
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     val hostCardAccent = statusColor
@@ -665,7 +654,7 @@ private fun PatchmonHostCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = accent.copy(alpha = 0.12f),
                         modifier = Modifier.size(48.dp)
                     ) {

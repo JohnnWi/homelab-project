@@ -113,6 +113,7 @@ import com.homelab.app.data.remote.dto.beszel.BeszelContainerStatsRecord
 import com.homelab.app.data.remote.dto.beszel.BeszelRecordStats
 import com.homelab.app.data.remote.dto.beszel.BeszelSystemRecord
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.theme.StatusGray
 import com.homelab.app.ui.theme.StatusGreen
 import com.homelab.app.ui.theme.StatusOrange
 import com.homelab.app.ui.theme.StatusRed
@@ -597,7 +598,7 @@ private fun healthLabel(health: BeszelContainerHealth): String = when (health) {
 
 @Composable
 private fun healthColor(health: BeszelContainerHealth): Color = when (health) {
-    BeszelContainerHealth.NONE -> Color.Gray
+    BeszelContainerHealth.NONE -> StatusGray
     BeszelContainerHealth.STARTING -> StatusOrange
     BeszelContainerHealth.HEALTHY -> StatusGreen
     BeszelContainerHealth.UNHEALTHY -> StatusRed

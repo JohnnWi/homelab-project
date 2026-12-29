@@ -12,7 +12,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -62,7 +61,12 @@ import com.homelab.app.ui.theme.StatusBlue
 import com.homelab.app.ui.theme.StatusGreen
 import com.homelab.app.ui.theme.StatusOrange
 import com.homelab.app.ui.theme.StatusPurple
+import com.homelab.app.ui.theme.StatusRed
+import com.homelab.app.ui.theme.panelBorderColor
+import com.homelab.app.ui.theme.panelColor
+import com.homelab.app.ui.theme.panelRaisedColor
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.servicePageBrush
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import android.content.ClipData
@@ -73,40 +77,23 @@ import kotlinx.coroutines.launch
 
 private val HealthchecksGreen = Color(0xFF16A34A)
 
-private fun healthchecksPageBackground(isDarkTheme: Boolean, accent: Color): Brush = if (isDarkTheme) {
-    Brush.verticalGradient(
-        listOf(
-            Color(0xFF0A110D),
-            Color(0xFF0F1913),
-            accent.copy(alpha = 0.045f),
-            Color(0xFF0A120E)
-        )
-    )
-} else {
-    Brush.verticalGradient(
-        listOf(
-            Color(0xFFF7FCF8),
-            Color(0xFFF1F9F4),
-            accent.copy(alpha = 0.03f),
-            Color(0xFFF5FBF7)
-        )
-    )
-}
+private fun healthchecksPageBackground(isDarkTheme: Boolean, accent: Color): Brush =
+    servicePageBrush(isDarkTheme, accent)
 
 private fun healthchecksCardColor(isDarkTheme: Boolean, accent: Color): Color {
-    val neutral = if (isDarkTheme) Color(0xFF121A16) else Color(0xFFF3F8F4)
-    val tintAmount = if (isDarkTheme) 0.10f else 0.055f
+    val neutral = panelColor(isDarkTheme)
+    val tintAmount = if (isDarkTheme) 0.05f else 0.02f
     return lerp(neutral, accent, tintAmount)
 }
 
 private fun healthchecksRaisedCardColor(isDarkTheme: Boolean, accent: Color): Color {
-    val neutral = if (isDarkTheme) Color(0xFF18211D) else Color(0xFFF9FCFA)
-    val tintAmount = if (isDarkTheme) 0.075f else 0.04f
+    val neutral = panelRaisedColor(isDarkTheme)
+    val tintAmount = if (isDarkTheme) 0.05f else 0.02f
     return lerp(neutral, accent, tintAmount)
 }
 
 private fun healthchecksBorderTone(isDarkTheme: Boolean, accent: Color): Color {
-    val neutral = if (isDarkTheme) Color(0xFF2E3C35) else Color(0xFFBED4C8)
+    val neutral = panelBorderColor(isDarkTheme)
     val tintAmount = if (isDarkTheme) 0.18f else 0.10f
     return lerp(neutral, accent, tintAmount)
 }
@@ -123,9 +110,9 @@ enum class HealthchecksStatusFilter(val status: String, val labelRes: Int) {
 @Composable
 private fun healthchecksStatusColor(status: String): Color {
     return when (status.lowercase()) {
-        "up" -> Color(0xFF22C55E)
-        "down" -> Color(0xFFEF4444)
-        "grace" -> Color(0xFFF59E0B)
+        "up" -> StatusGreen
+        "down" -> StatusRed
+        "grace" -> StatusOrange
         "paused" -> Color(0xFFFBBF24)
         "new" -> Color(0xFF38BDF8)
         else -> MaterialTheme.colorScheme.onSurfaceVariant
@@ -277,7 +264,7 @@ fun HealthchecksDashboardScreen(
                             item {
                                 Surface(
                                     color = MaterialTheme.colorScheme.errorContainer.copy(alpha = if (isDarkTheme) 0.24f else 0.8f),
-                                    shape = RoundedCornerShape(18.dp),
+                                    shape = RoundedCornerShape(20.dp),
                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = if (isDarkTheme) 0.38f else 0.28f))
                                 ) {
                                     Row(
@@ -395,7 +382,7 @@ fun HealthchecksChecksScreen(
                             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                             placeholder = { Text(stringResource(R.string.healthchecks_search)) },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(20.dp),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = serviceColor,
                                 unfocusedBorderColor = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -1088,7 +1075,7 @@ private fun HealthchecksOverviewCard(
     )
 
     Surface(
-        shape = RoundedCornerShape(26.dp),
+        shape = RoundedCornerShape(20.dp),
         color = healthchecksCardColor(isDarkTheme, serviceAccent),
         border = BorderStroke(1.dp, healthchecksBorderTone(isDarkTheme, serviceAccent).copy(alpha = if (isDarkTheme) 0.72f else 0.58f)),
         modifier = Modifier.animateContentSize()
@@ -1168,7 +1155,7 @@ private fun SummaryTile(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(12.dp),
                 color = color.copy(alpha = if (isDarkTheme) 0.22f else 0.16f)
             ) {
                 Icon(icon, contentDescription = null, tint = color, modifier = Modifier.padding(6.dp))
@@ -1266,7 +1253,7 @@ private data class StatItem(
 @Composable
 private fun StatGrid(items: List<StatItem>) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHighest
     ) {
         val rows = items.chunked(2)
@@ -1351,7 +1338,7 @@ private fun CheckOverviewCard(check: HealthchecksCheck) {
     )
 
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         tonalElevation = 2.dp,
         shadowElevation = 1.dp,
@@ -1431,7 +1418,7 @@ private fun IntegrationRowItem(channelId: String, channel: HealthchecksChannel?)
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Surface(shape = RoundedCornerShape(10.dp), color = tint.copy(alpha = 0.16f)) {
+        Surface(shape = RoundedCornerShape(12.dp), color = tint.copy(alpha = 0.16f)) {
             Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.padding(8.dp))
         }
         Column(modifier = Modifier.weight(1f)) {
@@ -1564,7 +1551,7 @@ private fun BadgeCard(
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)) {
+                Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)) {
                     Icon(Icons.Default.Badge, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(8.dp))
                 }
                 Text(name, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
@@ -1608,7 +1595,7 @@ private fun BadgeCard(
 private fun FilterBar(selected: HealthchecksStatusFilter, onSelect: (HealthchecksStatusFilter) -> Unit) {
     val scrollState = rememberScrollState()
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Row(
@@ -1635,7 +1622,7 @@ private fun FilterBar(selected: HealthchecksStatusFilter, onSelect: (Healthcheck
                 Box(
                     modifier = Modifier
                         .scale(scale)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(16.dp))
                         .background(bgColor)
                         .clickable { onSelect(filter) }
                         .padding(horizontal = 8.dp, vertical = 5.dp)
@@ -1680,7 +1667,7 @@ private fun SectionHeader(
 @Composable
 private fun EmptyState(text: String) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Row(
@@ -1722,7 +1709,7 @@ private fun ErrorBanner(message: String, isWarning: Boolean = false) {
 @Composable
 private fun FormSection(title: String, icon: ImageVector, content: @Composable ColumnScope.() -> Unit) {
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         tonalElevation = 2.dp
     ) {
@@ -1835,7 +1822,7 @@ private fun IntegrationToggle(
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Surface(shape = RoundedCornerShape(10.dp), color = tint.copy(alpha = 0.16f)) {
+        Surface(shape = RoundedCornerShape(12.dp), color = tint.copy(alpha = 0.16f)) {
             Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.padding(6.dp))
         }
         Column(modifier = Modifier.weight(1f).padding(start = 10.dp)) {

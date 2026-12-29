@@ -96,6 +96,9 @@ import com.homelab.app.data.repository.UnifiRadio
 import com.homelab.app.data.repository.UnifiSite
 import com.homelab.app.ui.components.ServiceIcon
 import com.homelab.app.ui.components.ServiceInstancePicker
+import com.homelab.app.ui.theme.StatusGreen
+import com.homelab.app.ui.theme.StatusOrange
+import com.homelab.app.ui.theme.StatusRed
 import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
@@ -190,7 +193,7 @@ fun UnifiDashboardScreen(
                         item { InfoBanner(text = stringResource(R.string.unifi_demo_info), accent = accent) }
                     }
                     actionMessage?.let { message ->
-                        item { InfoBanner(text = message, accent = Color(0xFF34C759)) }
+                        item { InfoBanner(text = message, accent = StatusGreen) }
                     }
                     item {
                         SiteChips(
@@ -333,7 +336,7 @@ private fun UnifiHero(data: UnifiDashboardData, allSites: List<UnifiSite>) {
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 HeroStat(stringResource(R.string.unifi_devices), "${data.onlineDeviceCount}/${deviceTotal(data)}", Icons.Default.Devices, accent, Modifier.weight(1f))
-                HeroStat(stringResource(R.string.unifi_clients), "${data.totalClients}", Icons.Default.Groups, Color(0xFF34C759), Modifier.weight(1f))
+                HeroStat(stringResource(R.string.unifi_clients), "${data.totalClients}", Icons.Default.Groups, StatusGreen, Modifier.weight(1f))
                 HeroStat(stringResource(R.string.unifi_sites), "${if (site == null) allSites.size else 1}", Icons.Default.CloudQueue, Color(0xFF8B5CF6), Modifier.weight(1f))
             }
         }
@@ -345,7 +348,7 @@ private fun HeroStat(label: String, value: String, icon: ImageVector, color: Col
     Surface(
         modifier = modifier.height(92.dp),
         color = color.copy(alpha = 0.10f),
-        shape = RoundedCornerShape(18.dp)
+        shape = RoundedCornerShape(20.dp)
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
@@ -387,11 +390,11 @@ private fun SiteChips(
 private fun OverviewGrid(data: UnifiDashboardData, accent: Color) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            MetricCard(stringResource(R.string.unifi_download), formatRate(data.devices.sumOf { it.rxBps ?: 0.0 }), Icons.Default.Speed, Color(0xFF34C759), Modifier.weight(1f))
+            MetricCard(stringResource(R.string.unifi_download), formatRate(data.devices.sumOf { it.rxBps ?: 0.0 }), Icons.Default.Speed, StatusGreen, Modifier.weight(1f))
             MetricCard(stringResource(R.string.unifi_upload), formatRate(data.devices.sumOf { it.txBps ?: 0.0 }), Icons.Default.Speed, accent, Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            MetricCard(stringResource(R.string.unifi_updates), "${data.devices.count { it.upgradeable }}", Icons.Default.Update, Color(0xFFFF9500), Modifier.weight(1f))
+            MetricCard(stringResource(R.string.unifi_updates), "${data.devices.count { it.upgradeable }}", Icons.Default.Update, StatusOrange, Modifier.weight(1f))
             MetricCard(stringResource(R.string.unifi_networks), "${data.networks.size}", Icons.Default.Dns, Color(0xFF8B5CF6), Modifier.weight(1f))
         }
     }
@@ -402,7 +405,7 @@ private fun MetricCard(label: String, value: String, icon: ImageVector, color: C
     Card(
         modifier = modifier.height(104.dp),
         colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.10f)),
-        shape = RoundedCornerShape(18.dp)
+        shape = RoundedCornerShape(20.dp)
     ) {
         Column(
             modifier = Modifier.fillMaxSize().padding(14.dp),
@@ -421,7 +424,7 @@ private fun MetricCard(label: String, value: String, icon: ImageVector, color: C
 private fun InfoBanner(text: String, accent: Color) {
     Surface(
         color = accent.copy(alpha = 0.10f),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         border = BorderStroke(1.dp, accent.copy(alpha = 0.22f))
     ) {
         Row(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -439,7 +442,7 @@ private fun OperationsBoard(data: UnifiDashboardData, accent: Color) {
     val poeWatts = data.devices.flatMap { it.ports }.sumOf { it.poePowerWatts ?: 0.0 }
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(20.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -449,9 +452,9 @@ private fun OperationsBoard(data: UnifiDashboardData, accent: Color) {
                 Text(stringResource(R.string.unifi_operations), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                OpsChip(stringResource(R.string.unifi_offline), "$offline", if (offline == 0) Color(0xFF34C759) else Color(0xFFFF9500), Modifier.weight(1f))
-                OpsChip(stringResource(R.string.unifi_updates), "$updates", if (updates == 0) accent else Color(0xFFFF9500), Modifier.weight(1f))
-                OpsChip("PoE", String.format(Locale.US, "%.1f W", poeWatts), Color(0xFF34C759), Modifier.weight(1f))
+                OpsChip(stringResource(R.string.unifi_offline), "$offline", if (offline == 0) StatusGreen else StatusOrange, Modifier.weight(1f))
+                OpsChip(stringResource(R.string.unifi_updates), "$updates", if (updates == 0) accent else StatusOrange, Modifier.weight(1f))
+                OpsChip("PoE", String.format(Locale.US, "%.1f W", poeWatts), StatusGreen, Modifier.weight(1f))
             }
         }
     }
@@ -474,7 +477,7 @@ private fun ClientExperienceCard(data: UnifiDashboardData, accent: Color) {
     val weakSignal = data.clients.count { (it.signalDbm ?: 0) <= -75 }
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        shape = RoundedCornerShape(22.dp)
+        shape = RoundedCornerShape(20.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -487,14 +490,14 @@ private fun ClientExperienceCard(data: UnifiDashboardData, accent: Color) {
                     label = stringResource(R.string.unifi_experience),
                     value = averageExperience?.let { "${it.toInt()}%" } ?: "N/A",
                     icon = Icons.Default.Wifi,
-                    color = Color(0xFF34C759),
+                    color = StatusGreen,
                     modifier = Modifier.weight(1f)
                 )
                 MetricCard(
                     label = stringResource(R.string.unifi_weak_signal),
                     value = "$weakSignal",
                     icon = Icons.Default.Speed,
-                    color = if (weakSignal == 0) accent else Color(0xFFFF9500),
+                    color = if (weakSignal == 0) accent else StatusOrange,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -509,7 +512,7 @@ private fun InternetActivityCard(data: UnifiDashboardData, accent: Color) {
     val latency = data.ispMetrics.mapNotNull { it.latencyMs }
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -593,7 +596,7 @@ private fun TopologyCard(data: UnifiDashboardData, accent: Color) {
     val aps = data.devices.filter { it.isAccessPoint }
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        shape = RoundedCornerShape(24.dp)
+        shape = RoundedCornerShape(20.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -608,7 +611,7 @@ private fun TopologyCard(data: UnifiDashboardData, accent: Color) {
             ) {
                 TopologyNode(stringResource(R.string.unifi_gateway), gateways.size, Icons.Default.Router, accent)
                 TopologyLink()
-                TopologyNode(stringResource(R.string.unifi_switch), switches.size, Icons.Default.Lan, Color(0xFF34C759))
+                TopologyNode(stringResource(R.string.unifi_switch), switches.size, Icons.Default.Lan, StatusGreen)
                 TopologyLink()
                 TopologyNode(stringResource(R.string.unifi_aps), aps.size, Icons.Default.Wifi, Color(0xFF8B5CF6))
             }
@@ -679,7 +682,7 @@ private fun DeviceFilters(
             singleLine = true,
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             placeholder = { Text(stringResource(R.string.unifi_search_devices)) },
-            shape = RoundedCornerShape(18.dp)
+            shape = RoundedCornerShape(20.dp)
         )
     }
 }
@@ -714,7 +717,7 @@ private fun ClientFilters(
             singleLine = true,
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             placeholder = { Text(stringResource(R.string.unifi_search_clients)) },
-            shape = RoundedCornerShape(18.dp)
+            shape = RoundedCornerShape(20.dp)
         )
     }
 }
@@ -724,7 +727,7 @@ private fun DeviceRow(device: UnifiDevice, accent: Color, onClick: () -> Unit) {
     Card(
         modifier = Modifier.clickable(onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        shape = RoundedCornerShape(18.dp)
+        shape = RoundedCornerShape(20.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(14.dp),
@@ -737,7 +740,7 @@ private fun DeviceRow(device: UnifiDevice, accent: Color, onClick: () -> Unit) {
                     Text(device.name, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (device.upgradeable) {
                         Spacer(modifier = Modifier.width(6.dp))
-                        Icon(Icons.Default.Update, contentDescription = null, tint = Color(0xFFFF9500), modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.Update, contentDescription = null, tint = StatusOrange, modifier = Modifier.size(16.dp))
                     }
                 }
                 Text(
@@ -772,10 +775,10 @@ private fun ClientRow(client: UnifiClient, accent: Color, onClick: () -> Unit) {
     Card(
         modifier = Modifier.clickable(onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        shape = RoundedCornerShape(18.dp)
+        shape = RoundedCornerShape(20.dp)
     ) {
         Row(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = RoundedCornerShape(14.dp), color = accent.copy(alpha = 0.12f), modifier = Modifier.size(50.dp)) {
+            Surface(shape = RoundedCornerShape(16.dp), color = accent.copy(alpha = 0.12f), modifier = Modifier.size(50.dp)) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(if (client.isWireless) Icons.Default.Wifi else Icons.Default.Lan, contentDescription = null, tint = accent, modifier = Modifier.size(28.dp))
                 }
@@ -786,10 +789,10 @@ private fun ClientRow(client: UnifiClient, accent: Color, onClick: () -> Unit) {
                     Text(client.name, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (client.isGuestUnauthorized) {
                         Spacer(modifier = Modifier.width(6.dp))
-                        Surface(shape = RoundedCornerShape(999.dp), color = Color(0xFFFF9500).copy(alpha = 0.14f)) {
+                        Surface(shape = RoundedCornerShape(999.dp), color = StatusOrange.copy(alpha = 0.14f)) {
                             Text(
                                 stringResource(R.string.unifi_guest_unauthorized),
-                                color = Color(0xFFFF9500),
+                                color = StatusOrange,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
@@ -819,9 +822,9 @@ private fun ClientRow(client: UnifiClient, accent: Color, onClick: () -> Unit) {
 
 @Composable
 private fun NetworkRow(network: UnifiNetwork, accent: Color) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), shape = RoundedCornerShape(18.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), shape = RoundedCornerShape(20.dp)) {
         Row(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = RoundedCornerShape(14.dp), color = accent.copy(alpha = 0.12f), modifier = Modifier.size(50.dp)) {
+            Surface(shape = RoundedCornerShape(16.dp), color = accent.copy(alpha = 0.12f), modifier = Modifier.size(50.dp)) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(Icons.Default.Dns, contentDescription = null, tint = accent, modifier = Modifier.size(28.dp))
                 }
@@ -842,9 +845,9 @@ private fun NetworkRow(network: UnifiNetwork, accent: Color) {
 
 @Composable
 private fun HostRow(host: UnifiHost, accent: Color) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), shape = RoundedCornerShape(18.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), shape = RoundedCornerShape(20.dp)) {
         Row(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = RoundedCornerShape(14.dp), color = accent.copy(alpha = 0.12f), modifier = Modifier.size(50.dp)) {
+            Surface(shape = RoundedCornerShape(16.dp), color = accent.copy(alpha = 0.12f), modifier = Modifier.size(50.dp)) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(Icons.Default.CloudQueue, contentDescription = null, tint = accent, modifier = Modifier.size(28.dp))
                 }
@@ -870,7 +873,7 @@ private fun DeviceGlyph(device: UnifiDevice, accent: Color, modifier: Modifier =
     val assetResId = remember(device.model, device.name, device.type) {
         unifiDeviceAssetResId(context, device)
     }
-    Surface(shape = RoundedCornerShape(15.dp), color = accent.copy(alpha = 0.12f), modifier = modifier) {
+    Surface(shape = RoundedCornerShape(16.dp), color = accent.copy(alpha = 0.12f), modifier = modifier) {
         Box(contentAlignment = Alignment.Center) {
             if (assetResId != 0) {
                 Image(
@@ -914,20 +917,20 @@ private fun StatusDot(online: Boolean) {
     Box(
         modifier = Modifier
             .size(10.dp)
-            .background(if (online) Color(0xFF34C759) else Color(0xFFFF9500), CircleShape)
+            .background(if (online) StatusGreen else StatusOrange, CircleShape)
     )
 }
 
 @Composable
 private fun StatusPill(text: String, online: Boolean) {
     Surface(
-        color = if (online) Color(0xFF34C759).copy(alpha = 0.14f) else Color(0xFFFF9500).copy(alpha = 0.16f),
+        color = if (online) StatusGreen.copy(alpha = 0.14f) else StatusOrange.copy(alpha = 0.16f),
         shape = RoundedCornerShape(999.dp)
     ) {
         Text(
             text = text,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-            color = if (online) Color(0xFF34C759) else Color(0xFFFF9500),
+            color = if (online) StatusGreen else StatusOrange,
             fontWeight = FontWeight.Bold,
             maxLines = 1
         )
@@ -1023,11 +1026,11 @@ private fun ClientDetailSheet(
             }
         }
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), shape = RoundedCornerShape(22.dp)) {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), shape = RoundedCornerShape(20.dp)) {
                 Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(stringResource(R.string.unifi_traffic_now), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                        MetricCard(stringResource(R.string.unifi_download), formatRate(client.rxBps ?: 0.0), Icons.Default.Speed, Color(0xFF34C759), Modifier.weight(1f))
+                        MetricCard(stringResource(R.string.unifi_download), formatRate(client.rxBps ?: 0.0), Icons.Default.Speed, StatusGreen, Modifier.weight(1f))
                         MetricCard(stringResource(R.string.unifi_upload), formatRate(client.txBps ?: 0.0), Icons.Default.Speed, accent, Modifier.weight(1f))
                     }
                     client.experiencePercent?.let {
@@ -1069,7 +1072,7 @@ private fun ClientDetailMetric(label: String, value: String, color: Color) {
 private fun OverviewGridForDevice(device: UnifiDevice, accent: Color) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            MetricCard(stringResource(R.string.unifi_download), formatRate(device.rxBps ?: 0.0), Icons.Default.Speed, Color(0xFF34C759), Modifier.weight(1f))
+            MetricCard(stringResource(R.string.unifi_download), formatRate(device.rxBps ?: 0.0), Icons.Default.Speed, StatusGreen, Modifier.weight(1f))
             MetricCard(stringResource(R.string.unifi_upload), formatRate(device.txBps ?: 0.0), Icons.Default.Speed, accent, Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
@@ -1081,7 +1084,7 @@ private fun OverviewGridForDevice(device: UnifiDevice, accent: Color) {
 
 @Composable
 private fun DeviceHealthCard(device: UnifiDevice, accent: Color) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), shape = RoundedCornerShape(22.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), shape = RoundedCornerShape(20.dp)) {
         Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.unifi_device_health), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
@@ -1110,7 +1113,7 @@ private fun MiniHealth(label: String, value: String, icon: ImageVector, color: C
 
 @Composable
 private fun PortsCard(ports: List<UnifiPort>, accent: Color) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), shape = RoundedCornerShape(22.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), shape = RoundedCornerShape(20.dp)) {
         Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.unifi_ports), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -1126,9 +1129,9 @@ private fun PortsCard(ports: List<UnifiPort>, accent: Color) {
 @Composable
 private fun PortRow(port: UnifiPort, accent: Color) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Surface(shape = RoundedCornerShape(10.dp), color = if (port.poe) Color(0xFF34C759).copy(alpha = 0.14f) else accent.copy(alpha = 0.12f), modifier = Modifier.size(42.dp)) {
+        Surface(shape = RoundedCornerShape(12.dp), color = if (port.poe) StatusGreen.copy(alpha = 0.14f) else accent.copy(alpha = 0.12f), modifier = Modifier.size(42.dp)) {
             Box(contentAlignment = Alignment.Center) {
-                Text("${port.number}", color = if (port.poe) Color(0xFF34C759) else accent, fontWeight = FontWeight.Bold)
+                Text("${port.number}", color = if (port.poe) StatusGreen else accent, fontWeight = FontWeight.Bold)
             }
         }
         Spacer(modifier = Modifier.width(12.dp))
@@ -1151,7 +1154,7 @@ private fun PortRow(port: UnifiPort, accent: Color) {
 
 @Composable
 private fun RadiosCard(radios: List<UnifiRadio>, accent: Color) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), shape = RoundedCornerShape(22.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), shape = RoundedCornerShape(20.dp)) {
         Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.unifi_radios), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             radios.forEach { radio ->
@@ -1164,7 +1167,7 @@ private fun RadiosCard(radios: List<UnifiRadio>, accent: Color) {
 @Composable
 private fun RadioRow(radio: UnifiRadio, accent: Color) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Surface(shape = RoundedCornerShape(10.dp), color = accent.copy(alpha = 0.12f), modifier = Modifier.size(42.dp)) {
+        Surface(shape = RoundedCornerShape(12.dp), color = accent.copy(alpha = 0.12f), modifier = Modifier.size(42.dp)) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(Icons.Default.Wifi, contentDescription = null, tint = accent, modifier = Modifier.size(24.dp))
             }
@@ -1192,7 +1195,7 @@ private fun RadioRow(radio: UnifiRadio, accent: Color) {
 
 @Composable
 private fun InfoCard(device: UnifiDevice) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), shape = RoundedCornerShape(22.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), shape = RoundedCornerShape(20.dp)) {
         Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             InfoRow("IP", device.ipAddress)
             InfoRow("MAC", device.macAddress)
@@ -1206,7 +1209,7 @@ private fun InfoCard(device: UnifiDevice) {
 
 @Composable
 private fun InfoCard(client: UnifiClient) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), shape = RoundedCornerShape(22.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), shape = RoundedCornerShape(20.dp)) {
         Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             InfoRow("IP", client.ipAddress)
             InfoRow("MAC", client.macAddress)
@@ -1227,7 +1230,7 @@ private fun InfoRow(label: String, value: String?) {
 
 @Composable
 private fun EmptyCard(message: String) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), shape = RoundedCornerShape(18.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), shape = RoundedCornerShape(20.dp)) {
         Text(message, modifier = Modifier.padding(18.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -1378,19 +1381,21 @@ private fun formatBytes(bytes: Double): String {
     }
 }
 
+@Composable
 private fun signalColor(signalDbm: Int): Color {
     return when {
-        signalDbm >= -65 -> Color(0xFF34C759)
-        signalDbm >= -75 -> Color(0xFFFF9500)
-        else -> Color(0xFFFF3B30)
+        signalDbm >= -65 -> StatusGreen
+        signalDbm >= -75 -> StatusOrange
+        else -> StatusRed
     }
 }
 
+@Composable
 private fun utilizationColor(percent: Double): Color {
     return when {
-        percent < 60.0 -> Color(0xFF34C759)
-        percent < 80.0 -> Color(0xFFFF9500)
-        else -> Color(0xFFFF3B30)
+        percent < 60.0 -> StatusGreen
+        percent < 80.0 -> StatusOrange
+        else -> StatusRed
     }
 }
 

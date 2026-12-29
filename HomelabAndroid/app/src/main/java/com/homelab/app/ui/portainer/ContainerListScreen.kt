@@ -39,7 +39,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.portainer.ContainerAction
 import com.homelab.app.data.remote.dto.portainer.PortainerContainer
+import com.homelab.app.ui.theme.StatusBlue
+import com.homelab.app.ui.theme.StatusGray
+import com.homelab.app.ui.theme.StatusGreen
+import com.homelab.app.ui.theme.StatusOrange
+import com.homelab.app.ui.theme.StatusRed
+import com.homelab.app.ui.theme.panelBorderColor
+import com.homelab.app.ui.theme.panelColor
+import com.homelab.app.ui.theme.panelRaisedColor
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.components.StatusDot
 import com.homelab.app.util.ServiceType
 import java.text.SimpleDateFormat
 import java.util.*
@@ -50,7 +60,7 @@ private fun portainerListCardColor(
     tint: Float = 0.08f
 ): Color {
     val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
-    val base = if (isDarkTheme) Color(0xFF121C2A) else Color(0xFFF4F4F1)
+    val base = panelColor(isDarkTheme)
     return accent?.let { lerp(base, it, tint.coerceIn(0f, 0.22f)) } ?: base
 }
 
@@ -60,7 +70,7 @@ private fun portainerListRaisedColor(
     tint: Float = 0.06f
 ): Color {
     val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
-    val base = if (isDarkTheme) Color(0xFF1A2638) else Color(0xFFF9F9F7)
+    val base = panelRaisedColor(isDarkTheme)
     return accent?.let { lerp(base, it, tint.coerceIn(0f, 0.18f)) } ?: base
 }
 
@@ -70,7 +80,7 @@ private fun portainerListBorderColor(
     tint: Float = 0.16f
 ): Color {
     val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
-    val base = if (isDarkTheme) Color(0xFF34465F) else Color(0xFFD4D6D1)
+    val base = panelBorderColor(isDarkTheme)
     return accent?.let { lerp(base, it, tint.coerceIn(0f, 0.18f)) } ?: base
 }
 
@@ -182,9 +192,7 @@ fun ContainerListScreen(
             }
 
             if (isLoading) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = ServiceType.PORTAINER.primaryColor)
-                }
+                LoadingScreen()
             } else if (containers.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -233,9 +241,9 @@ fun ContainerRowCard(
     )
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val stateColor = when (container.state.lowercase()) {
-        "running" -> Color(0xFF4CAF50)
-        "paused" -> Color(0xFFFFB74D)
-        "exited", "dead" -> Color(0xFFF44336)
+        "running" -> StatusGreen
+        "paused" -> StatusOrange
+        "exited", "dead" -> StatusRed
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
@@ -283,19 +291,19 @@ fun ContainerRowCard(
                             "running" -> {
                                 QuickActionIcon(
                                     icon = Icons.Default.Stop,
-                                    color = Color(0xFFF44336),
+                                    color = StatusRed,
                                     onClick = { onAction(ContainerAction.stop) },
                                     contentDescription = stringResource(R.string.portainer_stop)
                                 )
                                 QuickActionIcon(
                                     icon = Icons.Default.Pause,
-                                    color = Color(0xFF2196F3),
+                                    color = StatusBlue,
                                     onClick = { onAction(ContainerAction.pause) },
                                     contentDescription = stringResource(R.string.portainer_pause)
                                 )
                                 QuickActionIcon(
                                     icon = Icons.Default.Refresh,
-                                    color = Color(0xFFFF9800),
+                                    color = StatusOrange,
                                     onClick = { onAction(ContainerAction.restart) },
                                     contentDescription = stringResource(R.string.portainer_restart)
                                 )
@@ -303,13 +311,13 @@ fun ContainerRowCard(
                             "paused" -> {
                                 QuickActionIcon(
                                     icon = Icons.Default.PlayArrow,
-                                    color = Color(0xFF4CAF50),
+                                    color = StatusGreen,
                                     onClick = { onAction(ContainerAction.unpause) },
                                     contentDescription = stringResource(R.string.portainer_resume)
                                 )
                                 QuickActionIcon(
                                     icon = Icons.Default.Stop,
-                                    color = Color(0xFFF44336),
+                                    color = StatusRed,
                                     onClick = { onAction(ContainerAction.stop) },
                                     contentDescription = stringResource(R.string.portainer_stop)
                                 )
@@ -317,7 +325,7 @@ fun ContainerRowCard(
                             else -> {
                                 QuickActionIcon(
                                     icon = Icons.Default.PlayArrow,
-                                    color = Color(0xFF4CAF50),
+                                    color = StatusGreen,
                                     onClick = { onAction(ContainerAction.start) },
                                     contentDescription = stringResource(R.string.portainer_start)
                                 )
@@ -361,13 +369,13 @@ fun ContainerRowCard(
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         visiblePorts.forEach { port ->
                             Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = portainerListRaisedColor(accent = Color(0xFF2196F3), tint = if (MaterialTheme.colorScheme.background.luminance() < 0.45f) 0.12f else 0.08f)
+                                shape = RoundedCornerShape(8.dp),
+                                color = portainerListRaisedColor(accent = StatusBlue, tint = if (MaterialTheme.colorScheme.background.luminance() < 0.45f) 0.12f else 0.08f)
                             ) {
                                 Text(
                                     text = "${port.publicPort}:${port.privatePort}/${port.type}",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = Color(0xFF2196F3),
+                                    color = StatusBlue,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                 )
                             }
@@ -395,14 +403,14 @@ fun ContainerRowCard(
                     icon = Icons.Default.Storage,
                     label = stringResource(R.string.portainer_mem_short),
                     value = memUsage?.let { formatIosBytes(it) } ?: stringResource(R.string.not_available),
-                    color = Color(0xFFFFB74D),
+                    color = StatusOrange,
                     modifier = Modifier.weight(1f)
                 )
                 MiniStatChip(
                     icon = Icons.Default.Public,
                     label = stringResource(R.string.portainer_net_short),
                     value = netBytes?.let { formatIosBytes(it) } ?: stringResource(R.string.not_available),
-                    color = Color(0xFF81C784),
+                    color = StatusGreen,
                     modifier = Modifier.weight(1f)
                 )
                 MiniStatChip(
@@ -420,10 +428,10 @@ fun ContainerRowCard(
 @Composable
 private fun StatusDot(status: String) {
     val color = when (status) {
-        "running" -> Color(0xFF4CAF50)
-        "paused" -> Color(0xFFFFB74D)
-        "exited", "dead" -> Color(0xFFF44336)
-        else -> Color.Gray
+        "running" -> StatusGreen
+        "paused" -> StatusOrange
+        "exited", "dead" -> StatusRed
+        else -> StatusGray
     }
     Box(
         modifier = Modifier
@@ -450,7 +458,7 @@ private fun QuickActionIcon(
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
 
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(12.dp),
         color = color.copy(alpha = 0.12f),
         modifier = Modifier
             .scale(scale)
@@ -481,7 +489,7 @@ private fun MiniStatChip(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(12.dp),
         color = portainerListRaisedColor(accent = color, tint = if (MaterialTheme.colorScheme.background.luminance() < 0.45f) 0.12f else 0.08f),
         modifier = modifier
     ) {
@@ -496,7 +504,7 @@ private fun MiniStatChip(
                 Icon(icon, contentDescription = label, tint = color, modifier = Modifier.size(14.dp))
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

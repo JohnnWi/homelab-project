@@ -56,6 +56,7 @@ import com.homelab.app.data.remote.dto.pihole.PiholeQueryLogEntry
 import com.homelab.app.ui.theme.StatusBlue
 import com.homelab.app.ui.theme.StatusGreen
 import com.homelab.app.ui.theme.StatusRed
+import com.homelab.app.ui.theme.panelColor
 import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
@@ -77,7 +78,7 @@ private const val ALL_CLIENT = "__all__"
 @Composable
 private fun piholeQueryCardColor(): Color {
     val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
-    return if (isDarkTheme) Color(0xFF24191A) else Color(0xFFFDEEEF)
+    return panelColor(isDarkTheme)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

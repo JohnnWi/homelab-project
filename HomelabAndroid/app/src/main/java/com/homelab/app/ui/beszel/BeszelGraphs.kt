@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -39,13 +40,14 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
+import com.homelab.app.ui.theme.StatusRed
 
 @Composable
 internal fun SmoothLineGraph(
     data: List<Double>,
     graphColor: Color,
     secondaryData: List<Double>? = null,
-    secondaryColor: Color = Color.Red,
+    secondaryColor: Color = StatusRed,
     enableScrub: Boolean = false,
     selectedIndex: Int? = null,
     onSelectedIndexChange: ((Int?) -> Unit)? = null,
@@ -69,13 +71,16 @@ internal fun SmoothLineGraph(
 
     val animationProgress by animateFloatAsState(
         targetValue = 1f,
-        animationSpec = tween(durationMillis = 1000, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 400, easing = FastOutSlowInEasing),
         label = "graph_appear"
     )
 
     val haptic = LocalHapticFeedback.current
     var dragX by remember(data.size) { mutableStateOf(0f) }
     var graphWidthPx by remember(data.size) { mutableStateOf(1f) }
+    val scrubColor = MaterialTheme.colorScheme.outline
+    val tooltipColor = MaterialTheme.colorScheme.inverseSurface
+    val tooltipTextColor = MaterialTheme.colorScheme.inverseOnSurface.toArgb()
     val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
 
     Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
@@ -202,7 +207,7 @@ internal fun SmoothLineGraph(
             drawPath(
                 path = fillPath,
                 brush = Brush.verticalGradient(
-                    colors = listOf(graphColor.copy(alpha = 0.4f), Color.Transparent),
+                    colors = listOf(graphColor.copy(alpha = 0.18f), Color.Transparent),
                     startY = 0f,
                     endY = height
                 )
@@ -237,7 +242,7 @@ internal fun SmoothLineGraph(
                 val y = height - ((data[idx] - minVal) / range * height).toFloat() * animationProgress
 
                 drawLine(
-                    color = Color.White.copy(alpha = 0.5f),
+                    color = scrubColor,
                     start = Offset(x, 0f),
                     end = Offset(x, height),
                     strokeWidth = 1.dp.toPx()
@@ -258,7 +263,7 @@ internal fun SmoothLineGraph(
                         null
                     }
 
-                    val textSizePx = 14.sp.toPx()
+                    val textSizePx = 12.sp.toPx()
                     val paddingX = 6.dp.toPx()
                     val paddingY = 4.dp.toPx()
                     val lineSpacing = 4.dp.toPx()
@@ -267,7 +272,7 @@ internal fun SmoothLineGraph(
 
                     val paint = Paint().apply {
                         isAntiAlias = true
-                        color = android.graphics.Color.WHITE
+                        color = tooltipTextColor
                         textSize = textSizePx
                     }
 
@@ -284,7 +289,7 @@ internal fun SmoothLineGraph(
                     val boxTop = rawY.coerceAtLeast(4.dp.toPx())
 
                     drawRoundRect(
-                        color = Color.Black.copy(alpha = 0.7f),
+                        color = tooltipColor,
                         topLeft = Offset(boxLeft, boxTop),
                         size = Size(boxWidth, boxHeight),
                         cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx())

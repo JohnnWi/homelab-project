@@ -36,13 +36,13 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.VpnLock
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
@@ -89,7 +89,10 @@ import com.homelab.app.data.remote.dto.pangolin.PangolinSiteResource
 import com.homelab.app.data.remote.dto.pangolin.PangolinTarget
 import com.homelab.app.domain.model.ServiceInstance
 import com.homelab.app.ui.components.ServiceIcon
+import com.homelab.app.ui.theme.StatusGray
+import com.homelab.app.ui.theme.StatusRed
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.servicePageBrush
 import com.homelab.app.util.ServiceType
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -97,25 +100,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-private fun pangolinPageBackground(isDarkTheme: Boolean, accent: Color): Brush = if (isDarkTheme) {
-    Brush.verticalGradient(
-        listOf(
-            Color(0xFF0A0E12),
-            Color(0xFF0F1318),
-            accent.copy(alpha = 0.03f),
-            Color(0xFF0A0D11)
-        )
-    )
-} else {
-    Brush.verticalGradient(
-        listOf(
-            Color(0xFFFFFBF7),
-            Color(0xFFFFF4EA),
-            accent.copy(alpha = 0.045f),
-            Color(0xFFFFFAF5)
-        )
-    )
-}
+private fun pangolinPageBackground(isDarkTheme: Boolean, accent: Color): Brush =
+    servicePageBrush(isDarkTheme, accent)
 
 private fun pangolinTopBarColor(isDarkTheme: Boolean, accent: Color): Color = if (isDarkTheme) {
     Color(0xFF0A0E12).copy(alpha = 0.98f)
@@ -640,11 +626,12 @@ private fun formatTrafficValue(totalMegabytes: Double): String {
     }
 }
 
+@Composable
 private fun targetAccent(target: PangolinTarget, defaultAccent: Color): Color = when {
-    (target.hcHealth ?: target.healthStatus ?: "").contains("unhealthy", ignoreCase = true) -> Color(0xFFDC2626)
+    (target.hcHealth ?: target.healthStatus ?: "").contains("unhealthy", ignoreCase = true) -> StatusRed
     (target.hcHealth ?: target.healthStatus ?: "").contains("healthy", ignoreCase = true) -> defaultAccent
     target.enabled -> defaultAccent.copy(alpha = 0.75f)
-    else -> Color.Gray
+    else -> StatusGray
 }
 
 @Composable
@@ -683,7 +670,7 @@ private fun PangolinSection(
 @Composable
 private fun OverviewPill(icon: ImageVector, title: String, value: String, accent: Color) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
         border = pangolinCardBorder(accent)
     ) {
@@ -1614,7 +1601,7 @@ private fun <T> PangolinDropdownField(
 @Composable
 private fun PangolinDetailChip(text: String, accent: Color) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         color = accent.copy(alpha = 0.10f)
     ) {
         Text(

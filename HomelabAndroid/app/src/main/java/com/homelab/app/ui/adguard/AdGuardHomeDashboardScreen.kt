@@ -67,7 +67,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
@@ -81,58 +80,47 @@ import com.homelab.app.data.remote.dto.adguard.AdGuardStats
 import com.homelab.app.data.remote.dto.adguard.AdGuardTopItem
 import com.homelab.app.ui.common.ErrorScreen
 import com.homelab.app.ui.components.ServiceInstancePicker
+import com.homelab.app.ui.components.StackedBarChart
 import com.homelab.app.ui.theme.StatusGreen
 import com.homelab.app.ui.theme.StatusOrange
 import com.homelab.app.ui.theme.StatusRed
 import com.homelab.app.ui.theme.StatusBlue
+import com.homelab.app.ui.theme.panelBorderColor
+import com.homelab.app.ui.theme.panelColor
+import com.homelab.app.ui.theme.panelRaisedColor
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.servicePageBrush
+import com.homelab.app.ui.theme.trackColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import java.text.NumberFormat
 import java.util.Locale
 
-private fun adguardPageBackground(isDarkTheme: Boolean, accent: Color): Brush = if (isDarkTheme) {
-    Brush.verticalGradient(
-        listOf(
-            Color(0xFF0A110D),
-            Color(0xFF0F1913),
-            accent.copy(alpha = 0.045f),
-            Color(0xFF0A120E)
-        )
-    )
-} else {
-    Brush.verticalGradient(
-        listOf(
-            Color(0xFFF7FCF8),
-            Color(0xFFF1F9F4),
-            accent.copy(alpha = 0.03f),
-            Color(0xFFF5FBF7)
-        )
-    )
-}
+private fun adguardPageBackground(isDarkTheme: Boolean, accent: Color): Brush =
+    servicePageBrush(isDarkTheme, accent)
 
 private val AdGuardLinkBlue = Color(0xFF4D8FFF)
 
 private fun adguardCardColor(isDarkTheme: Boolean, accent: Color? = null): Color {
-    val neutral = if (isDarkTheme) Color(0xFF121A16) else Color(0xFFF3F8F4)
-    val tintAmount = if (isDarkTheme) 0.10f else 0.055f
+    val neutral = panelColor(isDarkTheme)
+    val tintAmount = if (isDarkTheme) 0.05f else 0.02f
     return accent?.let { lerp(neutral, it, tintAmount) } ?: neutral
 }
 
 private fun adguardRaisedCardColor(isDarkTheme: Boolean, accent: Color? = null): Color {
-    val neutral = if (isDarkTheme) Color(0xFF18211D) else Color(0xFFF9FCFA)
-    val tintAmount = if (isDarkTheme) 0.075f else 0.04f
+    val neutral = panelRaisedColor(isDarkTheme)
+    val tintAmount = if (isDarkTheme) 0.05f else 0.02f
     return accent?.let { lerp(neutral, it, tintAmount) } ?: neutral
 }
 
 private fun adguardBorderTone(isDarkTheme: Boolean, accent: Color? = null): Color {
-    val neutral = if (isDarkTheme) Color(0xFF2E3C35) else Color(0xFFBED4C8)
+    val neutral = panelBorderColor(isDarkTheme)
     val tintAmount = if (isDarkTheme) 0.18f else 0.10f
     return accent?.let { lerp(neutral, it, tintAmount) } ?: neutral
 }
 
 private fun adguardTrackTone(isDarkTheme: Boolean, accent: Color? = null): Color {
-    val neutral = if (isDarkTheme) Color(0xFF25382E) else Color(0xFFDCE9E2)
+    val neutral = trackColor(isDarkTheme)
     val tintAmount = if (isDarkTheme) 0.14f else 0.08f
     return accent?.let { lerp(neutral, it, tintAmount) } ?: neutral
 }
@@ -521,7 +509,7 @@ private fun StatCard(icon: androidx.compose.ui.graphics.vector.ImageVector, icon
         border = BorderStroke(1.dp, adguardBorderTone(isDarkTheme, iconBg).copy(alpha = if (isDarkTheme) 0.72f else 0.58f))
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Surface(shape = RoundedCornerShape(10.dp), color = iconBg.copy(alpha = if (isDarkTheme) 0.22f else 0.16f), modifier = Modifier.size(36.dp)) {
+            Surface(shape = RoundedCornerShape(12.dp), color = iconBg.copy(alpha = if (isDarkTheme) 0.22f else 0.16f), modifier = Modifier.size(36.dp)) {
                 Icon(icon, contentDescription = label, tint = iconBg, modifier = Modifier.padding(8.dp))
             }
             Text(text = value, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1)
@@ -587,50 +575,11 @@ private fun AdGuardQueryChart(
     blockedColor: Color,
     modifier: Modifier = Modifier
 ) {
-    val points = total
-    if (points.isEmpty()) {
+    if (total.isEmpty()) {
         Text(text = stringResource(R.string.adguard_no_data), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         return
     }
-    val maxValue = maxOf(points.maxOrNull() ?: 1, 1)
-    val barCount = points.size
-
-    androidx.compose.foundation.Canvas(modifier = modifier) {
-        val availableWidth = size.width
-        val rawBarWidth = availableWidth / (barCount * 1.6f)
-        val barWidth = rawBarWidth.coerceAtLeast(3f)
-        val gap = (barWidth * 0.5f).coerceAtLeast(2f)
-        val totalWidth = (barCount * barWidth) + ((barCount - 1).coerceAtLeast(0) * gap)
-        val startX = ((availableWidth - totalWidth).coerceAtLeast(0f)) / 2f
-
-        points.forEachIndexed { index, totalVal ->
-            val blockedVal = blocked.getOrNull(index) ?: 0
-            val allowedVal = (totalVal - blockedVal).coerceAtLeast(0)
-
-            val totalHeight = (totalVal.toFloat() / maxValue) * size.height
-            val blockedHeight = (blockedVal.toFloat() / maxValue) * size.height
-            val allowedHeight = (allowedVal.toFloat() / maxValue) * size.height
-
-            val x = startX + index * (barWidth + gap)
-            val yBlocked = size.height - blockedHeight
-            val yAllowed = size.height - blockedHeight - allowedHeight
-
-            if (allowedHeight > 0f) {
-                drawRect(
-                    color = allowedColor,
-                    topLeft = androidx.compose.ui.geometry.Offset(x, yAllowed),
-                    size = androidx.compose.ui.geometry.Size(barWidth, allowedHeight)
-                )
-            }
-            if (blockedHeight > 0f) {
-                drawRect(
-                    color = blockedColor,
-                    topLeft = androidx.compose.ui.geometry.Offset(x, yBlocked),
-                    size = androidx.compose.ui.geometry.Size(barWidth, blockedHeight)
-                )
-            }
-        }
-    }
+    StackedBarChart(total = total, part = blocked, restColor = allowedColor, partColor = blockedColor, modifier = modifier)
 }
 
 @Composable
@@ -692,7 +641,7 @@ private fun RowScope.QuickActionCard(
         border = BorderStroke(1.dp, adguardBorderTone(isDarkTheme, color).copy(alpha = if (isDarkTheme) 0.72f else 0.58f))
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Surface(shape = RoundedCornerShape(10.dp), color = color.copy(alpha = if (isDarkTheme) 0.24f else 0.18f), modifier = Modifier.size(36.dp)) {
+            Surface(shape = RoundedCornerShape(12.dp), color = color.copy(alpha = if (isDarkTheme) 0.24f else 0.18f), modifier = Modifier.size(36.dp)) {
                 Icon(icon, contentDescription = title, tint = color, modifier = Modifier.padding(8.dp))
             }
             Text(
@@ -716,7 +665,7 @@ private fun InfoCard(icon: androidx.compose.ui.graphics.vector.ImageVector, labe
         border = BorderStroke(1.dp, adguardBorderTone(isDarkTheme, accent).copy(alpha = if (isDarkTheme) 0.72f else 0.58f))
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Surface(shape = RoundedCornerShape(10.dp), color = accent.copy(alpha = if (isDarkTheme) 0.22f else 0.16f), modifier = Modifier.size(34.dp)) {
+            Surface(shape = RoundedCornerShape(12.dp), color = accent.copy(alpha = if (isDarkTheme) 0.22f else 0.16f), modifier = Modifier.size(34.dp)) {
                 Icon(icon, contentDescription = label, tint = accent, modifier = Modifier.padding(7.dp))
             }
             Text(

@@ -1,7 +1,6 @@
 package com.homelab.app.ui.proxmox
 import com.homelab.app.R
 import androidx.compose.ui.res.stringResource
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -24,13 +23,16 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.data.remote.dto.proxmox.ProxmoxStorageIso
+import com.homelab.app.ui.theme.StatusGray
+import com.homelab.app.ui.theme.StatusGreen
 import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.servicePanelColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 
 private fun createCardColor(isDarkTheme: Boolean, accent: Color): Color =
-    accent.copy(alpha = if (isDarkTheme) 0.07f else 0.08f)
+    servicePanelColor(isDarkTheme, accent)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -416,7 +418,7 @@ fun ProxmoxGuestCreateScreen(
                                         if (isos.isEmpty()) {
                                             Text(
                                                 if (isQemu) stringResource(R.string.proxmox_no_isos, selectedStorage) else stringResource(R.string.proxmox_no_templates, selectedStorage),
-                                                color = Color.Gray
+                                                color = StatusGray
                                             )
                                         } else {
                                             var isoExpanded by remember { mutableStateOf(false) }
@@ -441,7 +443,7 @@ fun ProxmoxGuestCreateScreen(
                                                             text = {
                                                                 Column {
                                                                     Text(iso.name)
-                                                                    Text(iso.formattedSize, style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                                                                    Text(iso.formattedSize, style = MaterialTheme.typography.bodySmall, color = StatusGray)
                                                                 }
                                                             },
                                                             onClick = {
@@ -562,7 +564,7 @@ fun ProxmoxGuestCreateScreen(
                 showSuccessDialog = false
                 viewModel.clearGuestCreateResult()
             },
-            icon = { Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color.Green) },
+            icon = { Icon(Icons.Default.CheckCircle, contentDescription = null, tint = StatusGreen) },
             title = { Text(stringResource(R.string.proxmox_guest_created)) },
             text = { Text(stringResource(R.string.proxmox_task_upid, successUpid)) },
             confirmButton = {

@@ -128,7 +128,7 @@ private fun BlockedServiceRow(name: String, enabled: Boolean, onToggle: (Boolean
                 .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(shape = RoundedCornerShape(10.dp), color = StatusRed.copy(alpha = 0.15f), modifier = Modifier.size(36.dp)) {
+            Surface(shape = RoundedCornerShape(12.dp), color = StatusRed.copy(alpha = 0.15f), modifier = Modifier.size(36.dp)) {
                 Icon(Icons.Default.Block, contentDescription = null, tint = StatusRed, modifier = Modifier.padding(8.dp))
             }
             Spacer(modifier = Modifier.width(12.dp))

@@ -1,7 +1,6 @@
 package com.homelab.app.ui.proxmox
 import androidx.compose.ui.res.stringResource
 import com.homelab.app.R
-
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -21,8 +20,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.data.remote.dto.proxmox.ProxmoxTaskLogEntry
 import com.homelab.app.data.remote.dto.proxmox.ProxmoxTask
+import com.homelab.app.ui.theme.StatusGray
+import com.homelab.app.ui.theme.StatusGreen
 import com.homelab.app.util.UiState
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
@@ -73,7 +75,7 @@ fun ProxmoxTaskLogScreen(
                             Text(
                                 text = if (task.isRunning) stringResource(R.string.proxmox_running_task) else (task.exitstatus ?: task.status ?: stringResource(R.string.proxmox_finished_label)),
                                 fontSize = 12.sp,
-                                color = if (task.isRunning) Color(0xFF2E7D32) else Color.Gray
+                                color = if (task.isRunning) StatusGreen else StatusGray
                             )
                         }
                     }
@@ -89,9 +91,7 @@ fun ProxmoxTaskLogScreen(
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             when (val state = taskLogState) {
                 is UiState.Idle, is UiState.Loading -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Error -> {
                     ErrorScreen(
@@ -101,14 +101,14 @@ fun ProxmoxTaskLogScreen(
                 }
                 is UiState.Offline -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(stringResource(R.string.proxmox_no_internet), color = Color.Gray)
+                        Text(stringResource(R.string.proxmox_no_internet), color = StatusGray)
                     }
                 }
                 is UiState.Success -> {
                     val logEntries = state.data
                     if (logEntries.isEmpty()) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(stringResource(R.string.proxmox_empty_log), color = Color.Gray)
+                            Text(stringResource(R.string.proxmox_empty_log), color = StatusGray)
                         }
                     } else {
                         LazyColumn(
@@ -150,12 +150,12 @@ private fun TaskStatusHeader(task: ProxmoxTask) {
             Text(
                 text = if (task.isRunning) stringResource(R.string.proxmox_task_active) else stringResource(R.string.proxmox_task_done),
                 fontWeight = FontWeight.Medium,
-                color = if (task.isRunning) Color(0xFF2E7D32) else Color.Gray
+                color = if (task.isRunning) StatusGreen else StatusGray
             )
             Text(
                 text = task.exitstatus ?: task.status ?: "-",
                 fontSize = 12.sp,
-                color = Color.Gray
+                color = StatusGray
             )
         }
     }
@@ -169,8 +169,8 @@ private fun LogEntryRow(entry: ProxmoxTaskLogEntry) {
     ) {
         Text(
             text = "[${entry.n}]",
-            fontSize = 10.sp,
-            color = Color.Gray,
+            fontSize = 11.sp,
+            color = StatusGray,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.widthIn(min = 40.dp)
         )

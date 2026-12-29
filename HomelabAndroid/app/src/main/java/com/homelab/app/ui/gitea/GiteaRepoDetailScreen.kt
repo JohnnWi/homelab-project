@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,10 +42,16 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.gitea.*
+import com.homelab.app.ui.theme.StatusBlue
+import com.homelab.app.ui.theme.StatusGray
+import com.homelab.app.ui.theme.StatusGreen
+import com.homelab.app.ui.theme.StatusOrange
+import com.homelab.app.ui.theme.StatusRed
 import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.util.ResourceFormatters
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -154,9 +161,7 @@ fun GiteaRepoDetailScreen(
             } else {
                 when (val state = uiState) {
                     is UiState.Loading, is UiState.Idle -> {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(color = ServiceType.GITEA.primaryColor)
-                        }
+                        LoadingScreen()
                     }
                     is UiState.Error -> {
                         ErrorScreen(
@@ -245,8 +250,8 @@ fun GiteaRepoDetailScreen(
                                 )
                                 Spacer(modifier = Modifier.weight(1f))
                                 if (branch.name == repo?.default_branch) {
-                                    Surface(shape = RoundedCornerShape(6.dp), color = ServiceType.GITEA.primaryColor.copy(alpha = 0.1f)) {
-                                        Text(stringResource(R.string.default_branch), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold), color = ServiceType.GITEA.primaryColor, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                                    Surface(shape = RoundedCornerShape(8.dp), color = ServiceType.GITEA.primaryColor.copy(alpha = 0.1f)) {
+                                        Text(stringResource(R.string.default_branch), style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold), color = ServiceType.GITEA.primaryColor, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
                                     }
                                 }
                             }
@@ -267,7 +272,7 @@ private fun RepoHeader(repo: GiteaRepo, branchesCount: Int, effectiveBranch: Str
     ) {
         Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(if (repo.isPrivate) Icons.Default.Lock else Icons.Default.LockOpen, contentDescription = stringResource(if (repo.isPrivate) R.string.gitea_private else R.string.gitea_public), tint = if (repo.isPrivate) Color(0xFFFF9800) else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                Icon(if (repo.isPrivate) Icons.Default.Lock else Icons.Default.LockOpen, contentDescription = stringResource(if (repo.isPrivate) R.string.gitea_private else R.string.gitea_public), tint = if (repo.isPrivate) StatusOrange else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                 Text(repo.full_name, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold))
             }
             if (!repo.description.isNullOrEmpty()) {
@@ -275,15 +280,15 @@ private fun RepoHeader(repo: GiteaRepo, branchesCount: Int, effectiveBranch: Str
             }
             Row(modifier = Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Icon(Icons.Default.Star, contentDescription = stringResource(R.string.gitea_stars_label), tint = Color(0xFFFF9800), modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.Star, contentDescription = stringResource(R.string.gitea_stars_label), tint = StatusOrange, modifier = Modifier.size(16.dp))
                     Text("${repo.stars_count}", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Icon(Icons.AutoMirrored.Filled.CallMerge, contentDescription = stringResource(R.string.gitea_branches), tint = Color(0xFF2196F3), modifier = Modifier.size(16.dp))
+                    Icon(Icons.AutoMirrored.Filled.CallMerge, contentDescription = stringResource(R.string.gitea_branches), tint = StatusBlue, modifier = Modifier.size(16.dp))
                     Text("$branchesCount", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Icon(Icons.Default.TripOrigin, contentDescription = stringResource(R.string.gitea_issues), tint = Color(0xFF4CAF50), modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.TripOrigin, contentDescription = stringResource(R.string.gitea_issues), tint = StatusGreen, modifier = Modifier.size(16.dp))
                     Text("${repo.open_issues_count}", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (!repo.language.isNullOrEmpty()) {
@@ -413,7 +418,7 @@ private fun FileBrowserContent(viewModel: GiteaRepoDetailViewModel, modifier: Mo
                                 Icon(Icons.Default.ChevronRight, contentDescription = stringResource(R.string.home_open), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(12.dp))
                             } else if (file.size > 0) {
                                 val context = LocalContext.current
-                                Text(ResourceFormatters.formatBytes(file.size.toDouble(), context), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(ResourceFormatters.formatBytes(file.size.toDouble(), context), style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                         if (index < files.lastIndex) {
@@ -451,7 +456,7 @@ private fun FileViewerContent(viewModel: GiteaRepoDetailViewModel, file: GiteaFi
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
         if (file.isMarkdown || file.isImage) {
-            Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.padding(bottom = 16.dp).fillMaxWidth()) {
+            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.padding(bottom = 16.dp).fillMaxWidth()) {
                 Row(modifier = Modifier.padding(4.dp)) {
                     Surface(shape = RoundedCornerShape(8.dp), color = if (viewMode == GiteaViewMode.PREVIEW) MaterialTheme.colorScheme.surface else Color.Transparent, modifier = Modifier.weight(1f).clickable { viewModel.setViewMode(GiteaViewMode.PREVIEW) }) {
                         Text(stringResource(R.string.preview), modifier = Modifier.padding(vertical = 8.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), color = if (viewMode == GiteaViewMode.PREVIEW) ServiceType.GITEA.primaryColor else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -465,9 +470,7 @@ private fun FileViewerContent(viewModel: GiteaRepoDetailViewModel, file: GiteaFi
 
         Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth().weight(1f)) {
             if (isLoading) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = ServiceType.GITEA.primaryColor)
-                }
+                LoadingScreen()
             } else {
                 Column {
                     Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -475,7 +478,7 @@ private fun FileViewerContent(viewModel: GiteaRepoDetailViewModel, file: GiteaFi
                         Text(file.name, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Spacer(modifier = Modifier.weight(1f))
                         if (file.size > 0) {
-                            Text(ResourceFormatters.formatBytes(file.size.toDouble(), LocalContext.current), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(ResourceFormatters.formatBytes(file.size.toDouble(), LocalContext.current), style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
@@ -600,7 +603,7 @@ private fun CommitsTabContent(viewModel: GiteaRepoDetailViewModel) {
                             Text(commit.commit.message.split("\n").firstOrNull() ?: "", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(commit.commit.author?.name ?: stringResource(R.string.not_available), style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(ResourceFormatters.formatDate(commit.commit.author?.date ?: ""), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(ResourceFormatters.formatDate(commit.commit.author?.date ?: ""), style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Text(commit.sha.take(7), style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = ServiceType.GITEA.primaryColor)
                         }
@@ -627,27 +630,27 @@ private fun IssuesTabContent(viewModel: GiteaRepoDetailViewModel) {
             Column {
                 issues.forEachIndexed { index, issue ->
                     Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-                        Surface(shape = RoundedCornerShape(10.dp), color = if (issue.isOpen) Color(0xFF4CAF50).copy(alpha = 0.1f) else Color(0xFFF44336).copy(alpha = 0.1f), modifier = Modifier.size(32.dp)) {
-                            Icon(Icons.Default.TripOrigin, contentDescription = stringResource(R.string.gitea_issues), tint = if (issue.isOpen) Color(0xFF4CAF50) else Color(0xFFF44336), modifier = Modifier.padding(6.dp))
+                        Surface(shape = RoundedCornerShape(12.dp), color = if (issue.isOpen) StatusGreen.copy(alpha = 0.1f) else StatusRed.copy(alpha = 0.1f), modifier = Modifier.size(32.dp)) {
+                            Icon(Icons.Default.TripOrigin, contentDescription = stringResource(R.string.gitea_issues), tint = if (issue.isOpen) StatusGreen else StatusRed, modifier = Modifier.padding(6.dp))
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text("#${issue.number} ${issue.title}", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(issue.user?.login ?: stringResource(R.string.not_available), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(ResourceFormatters.formatDate(issue.created_at), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(ResourceFormatters.formatDate(issue.created_at), style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 if (issue.comments > 0) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Icon(Icons.Default.ChatBubbleOutline, contentDescription = stringResource(R.string.gitea_issues), modifier = Modifier.size(10.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        Text("${issue.comments}", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text("${issue.comments}", style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
                             }
                             if (issue.labels.isNotEmpty()) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     issue.labels.take(3).forEach { label ->
-                                        val color = try { Color(android.graphics.Color.parseColor("#${label.color}")) } catch (e: Exception) { Color.Gray }
+                                        val color = try { Color(android.graphics.Color.parseColor("#${label.color}")) } catch (e: Exception) { StatusGray }
                                         Surface(shape = RoundedCornerShape(8.dp), color = color.copy(alpha = 0.2f)) {
-                                            Text(label.name, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold), color = color, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+                                            Text(label.name, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold), color = color, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
                                         }
                                     }
                                 }
@@ -679,18 +682,18 @@ private fun BranchesTabContent(viewModel: GiteaRepoDetailViewModel, defaultBranc
             Column {
                 branches.forEachIndexed { index, branch ->
                     Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Surface(shape = RoundedCornerShape(10.dp), color = ServiceType.GITEA.primaryColor.copy(alpha = 0.1f), modifier = Modifier.size(36.dp)) {
+                        Surface(shape = RoundedCornerShape(12.dp), color = ServiceType.GITEA.primaryColor.copy(alpha = 0.1f), modifier = Modifier.size(36.dp)) {
                             Icon(Icons.AutoMirrored.Filled.CallMerge, contentDescription = stringResource(R.string.gitea_branches), tint = ServiceType.GITEA.primaryColor, modifier = Modifier.padding(8.dp))
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(branch.name, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 if (branch.protected) {
-                                    Icon(Icons.Default.Shield, contentDescription = stringResource(R.string.protected_branch), tint = Color(0xFFFF9800), modifier = Modifier.size(10.dp))
+                                    Icon(Icons.Default.Shield, contentDescription = stringResource(R.string.protected_branch), tint = StatusOrange, modifier = Modifier.size(10.dp))
                                 }
                                 if (branch.name == defaultBranch) {
-                                    Surface(shape = RoundedCornerShape(6.dp), color = ServiceType.GITEA.primaryColor.copy(alpha = 0.1f)) {
-                                        Text(stringResource(R.string.default_branch), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold), color = ServiceType.GITEA.primaryColor, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                                    Surface(shape = RoundedCornerShape(8.dp), color = ServiceType.GITEA.primaryColor.copy(alpha = 0.1f)) {
+                                        Text(stringResource(R.string.default_branch), style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold), color = ServiceType.GITEA.primaryColor, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
                                     }
                                 }
                             }

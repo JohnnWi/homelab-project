@@ -65,11 +65,15 @@ import com.homelab.app.data.repository.MaltrailDashboardData
 import com.homelab.app.data.repository.MaltrailEvent
 import com.homelab.app.domain.model.ServiceInstance
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.components.SectionHeader
 import com.homelab.app.ui.components.ServiceIcon
 import com.homelab.app.ui.components.ServiceInstancePicker
 import com.homelab.app.ui.theme.StatusOrange
 import com.homelab.app.ui.theme.StatusRed
+import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.servicePageBrush
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import java.text.NumberFormat
@@ -114,7 +118,7 @@ fun MaltrailDashboardScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         },
         containerColor = MaterialTheme.colorScheme.background
@@ -127,9 +131,7 @@ fun MaltrailDashboardScreen(
         ) {
             when (val state = uiState) {
                 UiState.Loading, UiState.Idle -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = accent)
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Error -> {
                     ErrorScreen(
@@ -602,7 +604,7 @@ private fun DashboardCard(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface.copy(alpha = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) 0.92f else 0.98f),
         border = BorderStroke(1.dp, borderColor),
         tonalElevation = 1.dp
@@ -615,16 +617,7 @@ private fun DashboardCard(
 }
 
 @Composable
-private fun maltrailPageBrush(accent: Color): Brush {
-    val background = MaterialTheme.colorScheme.background
-    return Brush.verticalGradient(
-        colors = listOf(
-            accent.copy(alpha = if (background.luminance() < 0.5f) 0.18f else 0.10f).compositeOver(background),
-            background,
-            background
-        )
-    )
-}
+private fun maltrailPageBrush(accent: Color): Brush = servicePageBrush(isThemeDark(), accent)
 
 @Composable
 private fun severityColor(event: MaltrailEvent): Color {

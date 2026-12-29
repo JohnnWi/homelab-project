@@ -1,19 +1,15 @@
 package com.homelab.app.ui.immich
 
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
@@ -23,13 +19,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -43,12 +37,25 @@ import com.homelab.app.data.repository.ImmichDashboardSnapshot
 import com.homelab.app.data.repository.ImmichPanel
 import com.homelab.app.data.repository.dataOrNull
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.components.CapacityMeter
+import com.homelab.app.ui.components.HomelabPanel
+import com.homelab.app.ui.components.KeyValueRow
+import com.homelab.app.ui.components.MetricGrid
+import com.homelab.app.ui.components.PanelNote
+import com.homelab.app.ui.components.PanelRow
+import com.homelab.app.ui.components.PanelRows
 import com.homelab.app.ui.components.ServiceInstancePicker
+import com.homelab.app.ui.components.labelOf
+import com.homelab.app.ui.theme.Spacing
+import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.servicePageBrush
 import com.homelab.app.util.ResourceFormatters
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import java.text.NumberFormat
+import androidx.compose.ui.graphics.Color
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -87,7 +94,7 @@ fun ImmichDashboardScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         },
         containerColor = MaterialTheme.colorScheme.background
@@ -95,13 +102,12 @@ fun ImmichDashboardScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .background(servicePageBrush(isThemeDark(), accent))
                 .padding(paddingValues)
         ) {
             when (val state = uiState) {
                 UiState.Loading, UiState.Idle -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = accent)
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Error -> ErrorScreen(
                     message = state.message,
@@ -142,8 +148,8 @@ private fun ImmichContent(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(Spacing.l),
+        verticalArrangement = Arrangement.spacedBy(Spacing.m)
     ) {
         item {
             ServiceInstancePicker(
@@ -157,12 +163,9 @@ private fun ImmichContent(
             ImmichCard(stringResource(R.string.immich_server)) {
                 Text(data.version, style = MaterialTheme.typography.titleLarge)
                 ImmichPanelContent(data.about) { about ->
-                    about.build?.let { Text(stringResource(R.string.immich_build, it)) }
+                    about.build?.let { KeyValueRow(labelOf(R.string.immich_build), it) }
                     if (about.components.isNotEmpty()) {
-                        Text(
-                            stringResource(R.string.immich_components, about.components.joinToString(" · ")),
-                            style = MaterialTheme.typography.bodySmall
-                        )
+                        PanelNote(stringResource(R.string.immich_components, about.components.joinToString(" · ")))
                     }
                 }
             }
@@ -170,23 +173,34 @@ private fun ImmichContent(
         item {
             ImmichCard(stringResource(R.string.immich_library)) {
                 ImmichPanelContent(data.assets) { assets ->
-                    Text(stringResource(R.string.immich_photos_count, count(assets.images)))
-                    Text(stringResource(R.string.immich_videos_count, count(assets.videos)))
-                    Text(stringResource(R.string.immich_total_count, count(assets.total)))
+                    MetricGrid(
+                        listOf(
+                            labelOf(R.string.immich_photos_count) to count(assets.images),
+                            labelOf(R.string.immich_videos_count) to count(assets.videos),
+                            labelOf(R.string.immich_total_count) to count(assets.total)
+                        )
+                    )
                 }
             }
         }
         item {
             ImmichCard(stringResource(R.string.immich_account)) {
                 ImmichPanelContent(data.user) { user ->
-                    Text(user.name, fontWeight = FontWeight.SemiBold)
+                    Text(user.name, style = MaterialTheme.typography.titleSmall)
                     val used = user.quotaUsage
                     val quota = user.quotaSize
                     if (used != null) {
-                        Text(
+                        PanelNote(
                             if (quota != null) stringResource(R.string.immich_quota, bytes(used), bytes(quota))
                             else stringResource(R.string.immich_used, bytes(used))
                         )
+                        if (quota != null && quota > 0) {
+                            CapacityMeter(
+                                fraction = (used.toDouble() / quota).toFloat(),
+                                accent = ServiceType.IMMICH.primaryColor,
+                                modifier = Modifier.padding(top = Spacing.xs)
+                            )
+                        }
                     }
                 }
             }
@@ -196,43 +210,43 @@ private fun ImmichContent(
             item {
                 ImmichCard(stringResource(R.string.immich_server_wide)) {
                     ImmichPanelContent(data.server) { server ->
-                        Text(stringResource(R.string.immich_photos_count, count(server.photos)))
-                        Text(stringResource(R.string.immich_videos_count, count(server.videos)))
-                        Text(stringResource(R.string.immich_used, bytes(server.usage)))
+                        MetricGrid(
+                            listOf(
+                                labelOf(R.string.immich_photos_count) to count(server.photos),
+                                labelOf(R.string.immich_videos_count) to count(server.videos),
+                                labelOf(R.string.immich_used) to bytes(server.usage)
+                            )
+                        )
                     }
                 }
             }
         }
         val users = data.server.dataOrNull()?.users.orEmpty()
         if (users.isNotEmpty()) {
-            item { ImmichSectionTitle(stringResource(R.string.immich_users)) }
-            items(users, key = { "user-${it.id}" }) { user ->
-                ImmichCard(user.name) {
-                    Text(stringResource(R.string.immich_used, bytes(user.usage)))
-                    Text(
-                        stringResource(R.string.immich_photos_count, count(user.photos)) + " · " +
-                            stringResource(R.string.immich_videos_count, count(user.videos)),
-                        style = MaterialTheme.typography.bodySmall
-                    )
+            item {
+                ImmichCard(stringResource(R.string.immich_users)) {
+                    PanelRows(users) { user ->
+                        PanelRow(
+                            title = user.name,
+                            detail = stringResource(R.string.immich_photos_count, count(user.photos)) + " · " +
+                                stringResource(R.string.immich_videos_count, count(user.videos)),
+                            trailing = { Text(bytes(user.usage), style = MaterialTheme.typography.labelLarge) }
+                        )
+                    }
                 }
             }
         }
         val albums = data.albums.dataOrNull()
         item {
-            ImmichSectionTitle(stringResource(R.string.immich_albums, albums?.let { count(it.size.toLong()) } ?: "—"))
-            ImmichPanelContent(data.albums) { list ->
-                Text(
-                    stringResource(if (list.isEmpty()) R.string.immich_no_albums else R.string.immich_top_albums),
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-        }
-        items(albums.orEmpty().take(MAX_ALBUMS), key = { "album-${it.id}" }) { album ->
-            ImmichCard(album.name) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(stringResource(R.string.immich_album_assets, count(album.assetCount)))
-                    if (album.shared) {
-                        Text(stringResource(R.string.immich_shared), color = ServiceType.IMMICH.primaryColor)
+            ImmichCard(stringResource(R.string.immich_albums, albums?.let { count(it.size.toLong()) } ?: "—")) {
+                ImmichPanelContent(data.albums) { list ->
+                    PanelNote(stringResource(if (list.isEmpty()) R.string.immich_no_albums else R.string.immich_top_albums))
+                    PanelRows(list.take(MAX_ALBUMS)) { album ->
+                        PanelRow(
+                            title = album.name,
+                            detail = if (album.shared) stringResource(R.string.immich_shared) else null,
+                            trailing = { Text(count(album.assetCount), style = MaterialTheme.typography.labelLarge) }
+                        )
                     }
                 }
             }
@@ -241,25 +255,15 @@ private fun ImmichContent(
 }
 
 @Composable
-private fun ImmichSectionTitle(text: String) {
-    Text(text, style = MaterialTheme.typography.titleMedium, color = ServiceType.IMMICH.primaryColor)
-}
-
-@Composable
 private fun ImmichCard(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            ImmichSectionTitle(title)
-            content()
-        }
-    }
+    HomelabPanel(title = title, accent = ServiceType.IMMICH.primaryColor, contentSpacing = Spacing.xs, content = content)
 }
 
 @Composable
 private fun <T> ImmichPanelContent(panel: ImmichPanel<T>, content: @Composable (T) -> Unit) {
     when (panel) {
         is ImmichPanel.Available -> content(panel.data)
-        ImmichPanel.Forbidden -> Text(stringResource(R.string.immich_forbidden), style = MaterialTheme.typography.bodySmall)
-        ImmichPanel.Failed -> Text(stringResource(R.string.immich_failed), style = MaterialTheme.typography.bodySmall)
+        ImmichPanel.Forbidden -> PanelNote(stringResource(R.string.immich_forbidden))
+        ImmichPanel.Failed -> PanelNote(stringResource(R.string.immich_failed))
     }
 }

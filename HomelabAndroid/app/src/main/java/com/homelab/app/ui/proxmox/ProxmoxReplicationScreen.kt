@@ -1,6 +1,5 @@
 package com.homelab.app.ui.proxmox
 import com.homelab.app.R
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -24,16 +23,22 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.data.remote.dto.proxmox.ProxmoxReplicationJob
+import com.homelab.app.ui.theme.StatusGray
+import com.homelab.app.ui.theme.StatusGreen
+import com.homelab.app.ui.theme.StatusOrange
+import com.homelab.app.ui.theme.StatusRed
 import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.servicePanelColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import kotlinx.coroutines.launch
 
 private fun replicationCardColor(isDarkTheme: Boolean, accent: Color): Color =
-    accent.copy(alpha = if (isDarkTheme) 0.07f else 0.08f)
+    servicePanelColor(isDarkTheme, accent)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -83,9 +88,7 @@ fun ProxmoxReplicationScreen(
         ) {
             when (val state = replicationState) {
                 is UiState.Idle, is UiState.Loading -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Error -> {
                     ErrorScreen(
@@ -95,7 +98,7 @@ fun ProxmoxReplicationScreen(
                 }
                 is UiState.Offline -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(stringResource(R.string.proxmox_no_internet), color = Color.Gray)
+                        Text(stringResource(R.string.proxmox_no_internet), color = StatusGray)
                     }
                 }
                 is UiState.Success -> {
@@ -103,9 +106,9 @@ fun ProxmoxReplicationScreen(
                     if (jobs.isEmpty()) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(Icons.Default.Sync, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(48.dp))
+                                Icon(Icons.Default.Sync, contentDescription = null, tint = StatusGray, modifier = Modifier.size(48.dp))
                                 Spacer(Modifier.height(16.dp))
-                                Text(stringResource(R.string.proxmox_no_replication), color = Color.Gray, fontSize = 14.sp)
+                                Text(stringResource(R.string.proxmox_no_replication), color = StatusGray, fontSize = 14.sp)
                             }
                         }
                     } else {
@@ -192,7 +195,7 @@ private fun ReplicationJobCard(
                 Text(
                     "Type: ${type.uppercase()}",
                     fontSize = 11.sp,
-                    color = Color.Gray
+                    color = StatusGray
                 )
             }
 
@@ -203,7 +206,7 @@ private fun ReplicationJobCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.proxmox_source), fontSize = 11.sp, color = Color.Gray)
+                    Text(stringResource(R.string.proxmox_source), fontSize = 11.sp, color = StatusGray)
                     Spacer(Modifier.width(4.dp))
                     Text(job.source ?: "-", fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 }
@@ -214,7 +217,7 @@ private fun ReplicationJobCard(
                     modifier = Modifier.size(16.dp)
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.proxmox_target), fontSize = 11.sp, color = Color.Gray)
+                    Text(stringResource(R.string.proxmox_target), fontSize = 11.sp, color = StatusGray)
                     Spacer(Modifier.width(4.dp))
                     Text(job.target ?: "-", fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 }
@@ -227,22 +230,22 @@ private fun ReplicationJobCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Schedule, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(14.dp))
+                    Icon(Icons.Default.Schedule, contentDescription = null, tint = StatusGray, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
                     Text(
                         job.schedule ?: stringResource(R.string.proxmox_no_schedule),
                         fontSize = 11.sp,
-                        color = Color.Gray
+                        color = StatusGray
                     )
                 }
                 if (job.duration != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Timer, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(14.dp))
+                        Icon(Icons.Default.Timer, contentDescription = null, tint = StatusGray, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(4.dp))
                         Text(
                             job.formattedDuration,
                             fontSize = 11.sp,
-                            color = Color.Gray
+                            color = StatusGray
                         )
                     }
                 }
@@ -256,14 +259,14 @@ private fun ReplicationJobCard(
             ) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = if (job.isEnabled) Color.Green.copy(alpha = 0.15f) else Color.Red.copy(alpha = 0.15f),
+                    color = if (job.isEnabled) StatusGreen.copy(alpha = 0.15f) else StatusRed.copy(alpha = 0.15f),
                     modifier = Modifier.padding(end = 8.dp)
                 ) {
                     Text(
                         if (job.isEnabled) stringResource(R.string.proxmox_enabled) else stringResource(R.string.proxmox_disabled),
                         Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                        fontSize = 10.sp,
-                        color = if (job.isEnabled) Color.Green else Color.Red,
+                        fontSize = 11.sp,
+                        color = if (job.isEnabled) StatusGreen else StatusRed,
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -271,13 +274,13 @@ private fun ReplicationJobCard(
                 if ((job.fail_count ?: 0) > 0) {
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = Color.Red.copy(alpha = 0.15f)
+                        color = StatusRed.copy(alpha = 0.15f)
                     ) {
                         Text(
                             "Failures: ${job.fail_count}",
                             Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                            fontSize = 10.sp,
-                            color = Color.Red,
+                            fontSize = 11.sp,
+                            color = StatusRed,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -290,12 +293,12 @@ private fun ReplicationJobCard(
 @Composable
 private fun getJobStatus(job: ProxmoxReplicationJob): Pair<Color, String> {
     return when {
-        !job.isEnabled -> Pair(Color.Gray, stringResource(R.string.proxmox_disabled))
-        (job.fail_count ?: 0) > 0 -> Pair(Color.Red, stringResource(R.string.proxmox_error))
-        job.state?.lowercase() == "running" || job.state?.lowercase() == "active" -> Pair(Color.Green, stringResource(R.string.proxmox_running))
-        job.state?.lowercase() == "idle" -> Pair(Color.Gray, stringResource(R.string.proxmox_idle))
-        job.state?.lowercase() == "error" || job.state?.lowercase() == "failed" -> Pair(Color.Red, stringResource(R.string.proxmox_error))
-        job.state?.lowercase() == "waiting" -> Pair(Color(0xFFFF9800), stringResource(R.string.proxmox_waiting))
-        else -> Pair(Color.Gray, job.state ?: stringResource(R.string.proxmox_unknown_status))
+        !job.isEnabled -> Pair(StatusGray, stringResource(R.string.proxmox_disabled))
+        (job.fail_count ?: 0) > 0 -> Pair(StatusRed, stringResource(R.string.proxmox_error))
+        job.state?.lowercase() == "running" || job.state?.lowercase() == "active" -> Pair(StatusGreen, stringResource(R.string.proxmox_running))
+        job.state?.lowercase() == "idle" -> Pair(StatusGray, stringResource(R.string.proxmox_idle))
+        job.state?.lowercase() == "error" || job.state?.lowercase() == "failed" -> Pair(StatusRed, stringResource(R.string.proxmox_error))
+        job.state?.lowercase() == "waiting" -> Pair(StatusOrange, stringResource(R.string.proxmox_waiting))
+        else -> Pair(StatusGray, job.state ?: stringResource(R.string.proxmox_unknown_status))
     }
 }

@@ -202,7 +202,7 @@ fun AdGuardHomeRewritesScreen(
 private fun RewriteSettingsCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
     AdGuardGlassCard(shape = RoundedCornerShape(16.dp)) {
         Row(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = RoundedCornerShape(10.dp), color = StatusBlue.copy(alpha = 0.15f), modifier = Modifier.size(36.dp)) {
+            Surface(shape = RoundedCornerShape(12.dp), color = StatusBlue.copy(alpha = 0.15f), modifier = Modifier.size(36.dp)) {
                 Icon(Icons.Default.Link, contentDescription = null, tint = StatusBlue, modifier = Modifier.padding(8.dp))
             }
             Spacer(modifier = Modifier.width(12.dp))

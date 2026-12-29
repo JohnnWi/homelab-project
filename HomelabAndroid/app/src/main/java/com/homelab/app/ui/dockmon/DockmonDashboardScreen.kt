@@ -74,12 +74,15 @@ import com.homelab.app.data.repository.DockmonContainer
 import com.homelab.app.data.repository.DockmonDashboardData
 import com.homelab.app.data.repository.DockmonHost
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.ui.components.ServiceIcon
 import com.homelab.app.ui.components.ServiceInstancePicker
 import com.homelab.app.ui.theme.StatusGreen
 import com.homelab.app.ui.theme.StatusOrange
 import com.homelab.app.ui.theme.StatusRed
+import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.servicePageBrush
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import kotlinx.coroutines.flow.collectLatest
@@ -135,7 +138,7 @@ fun DockmonDashboardScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -149,9 +152,7 @@ fun DockmonDashboardScreen(
         ) {
             when (val state = uiState) {
                 UiState.Loading, UiState.Idle -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = accent)
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Error -> {
                     ErrorScreen(
@@ -375,7 +376,7 @@ private fun DockmonContainerCard(
     ) {
         Row(verticalAlignment = Alignment.Top) {
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = (if (container.isRunning) StatusGreen else StatusRed).copy(alpha = 0.1f),
                 modifier = Modifier.size(44.dp)
             ) {
@@ -570,14 +571,7 @@ private fun DetailLine(label: String, value: String) {
 }
 
 @Composable
-private fun dockmonPageBrush(accent: Color): Brush {
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.45f
-    return if (dark) {
-        Brush.verticalGradient(listOf(Color(0xFF071016), Color(0xFF0C1319), accent.copy(alpha = 0.035f), Color(0xFF080C11)))
-    } else {
-        Brush.verticalGradient(listOf(Color(0xFFF7FBFF), Color(0xFFF0F8FF), accent.copy(alpha = 0.025f), Color(0xFFFBFDFF)))
-    }
-}
+private fun dockmonPageBrush(accent: Color): Brush = servicePageBrush(isThemeDark(), accent)
 
 @Composable
 private fun dockmonTerminalColor(): Color {

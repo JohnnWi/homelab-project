@@ -62,13 +62,16 @@ import com.homelab.app.data.repository.UptimeKumaMonitor
 import com.homelab.app.data.repository.UptimeKumaMonitorStatus
 import com.homelab.app.domain.model.ServiceInstance
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.ui.components.ServiceIcon
 import com.homelab.app.ui.components.ServiceInstancePicker
 import com.homelab.app.ui.theme.StatusBlue
 import com.homelab.app.ui.theme.StatusGreen
 import com.homelab.app.ui.theme.StatusOrange
 import com.homelab.app.ui.theme.StatusRed
+import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.servicePageBrush
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import java.text.NumberFormat
@@ -112,7 +115,7 @@ fun UptimeKumaDashboardScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         },
         containerColor = MaterialTheme.colorScheme.background
@@ -125,9 +128,7 @@ fun UptimeKumaDashboardScreen(
         ) {
             when (val state = uiState) {
                 UiState.Loading, UiState.Idle -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = accent)
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Error -> {
                     ErrorScreen(
@@ -280,7 +281,7 @@ private fun UptimeKumaMonitorCard(monitor: UptimeKumaMonitor) {
     UptimeKumaCard(tint = tint) {
         Row(verticalAlignment = Alignment.Top) {
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = tint.copy(alpha = 0.1f),
                 modifier = Modifier.size(44.dp)
             ) {
@@ -353,7 +354,7 @@ private fun UptimeKumaMetric(
 private fun StatusChip(label: String, value: Int, tint: Color, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         color = tint.copy(alpha = if (MaterialTheme.colorScheme.background.luminance() < 0.45f) 0.10f else 0.07f),
         border = BorderStroke(1.dp, tint.copy(alpha = 0.18f))
     ) {
@@ -442,14 +443,7 @@ private fun statusIcon(status: UptimeKumaMonitorStatus): ImageVector {
 }
 
 @Composable
-private fun uptimeKumaPageBrush(accent: Color): Brush {
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.45f
-    return if (dark) {
-        Brush.verticalGradient(listOf(Color(0xFF07110B), Color(0xFF0B1410), accent.copy(alpha = 0.035f), Color(0xFF080D0A)))
-    } else {
-        Brush.verticalGradient(listOf(Color(0xFFF8FFF9), Color(0xFFF1FBF4), accent.copy(alpha = 0.025f), Color(0xFFFCFEFC)))
-    }
-}
+private fun uptimeKumaPageBrush(accent: Color): Brush = servicePageBrush(isThemeDark(), accent)
 
 private fun formatNumber(value: Int): String {
     return NumberFormat.getIntegerInstance().format(value)

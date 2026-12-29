@@ -23,16 +23,21 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.proxmox.ProxmoxStorageContent
+import com.homelab.app.ui.theme.StatusGray
+import com.homelab.app.ui.theme.StatusOrange
+import com.homelab.app.ui.theme.StatusRed
 import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.servicePanelColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 private fun proxmoxCardColor(isDarkTheme: Boolean, accent: Color): Color =
-    accent.copy(alpha = if (isDarkTheme) 0.07f else 0.08f)
+    servicePanelColor(isDarkTheme, accent)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,14 +83,10 @@ fun ProxmoxStorageContentScreen(
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             when (val state = storageContentState) {
                 is UiState.Idle -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Loading -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Error -> {
                     ErrorScreen(
@@ -95,7 +96,7 @@ fun ProxmoxStorageContentScreen(
                 }
                 is UiState.Offline -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(stringResource(R.string.proxmox_no_internet), color = Color.Gray)
+                        Text(stringResource(R.string.proxmox_no_internet), color = StatusGray)
                     }
                 }
                 is UiState.Success -> {
@@ -103,9 +104,9 @@ fun ProxmoxStorageContentScreen(
                     if (content.isEmpty()) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(Icons.Default.FolderOpen, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(48.dp))
+                                Icon(Icons.Default.FolderOpen, contentDescription = null, tint = StatusGray, modifier = Modifier.size(48.dp))
                                 Spacer(Modifier.height(8.dp))
-                                Text(stringResource(R.string.proxmox_empty_storage), color = Color.Gray)
+                                Text(stringResource(R.string.proxmox_empty_storage), color = StatusGray)
                             }
                         }
                     } else {
@@ -162,7 +163,7 @@ fun ProxmoxStorageContentScreen(
                         )
                     }
                 ) {
-                    Text(stringResource(R.string.proxmox_delete), color = Color.Red)
+                    Text(stringResource(R.string.proxmox_delete), color = StatusRed)
                 }
             },
             dismissButton = {
@@ -196,20 +197,20 @@ private fun StorageContentRow(content: ProxmoxStorageContent, color: Color, isDa
                     Text(content.volid, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (content.isProtected) {
                         Spacer(Modifier.width(6.dp))
-                        Icon(Icons.Default.Lock, contentDescription = stringResource(R.string.proxmox_protected), tint = Color(0xFFFF9800), modifier = Modifier.size(12.dp))
+                        Icon(Icons.Default.Lock, contentDescription = stringResource(R.string.proxmox_protected), tint = StatusOrange, modifier = Modifier.size(12.dp))
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(content.content ?: "-", fontSize = 10.sp, color = Color.Gray)
+                    Text(content.content ?: "-", fontSize = 11.sp, color = StatusGray)
                     if (content.vmid != null) {
-                        Text("  VM: ${content.vmid}", fontSize = 10.sp, color = Color.Gray)
+                        Text("  VM: ${content.vmid}", fontSize = 11.sp, color = StatusGray)
                     }
                     if (!content.format.isNullOrBlank()) {
-                        Text("  Format: ${content.format}", fontSize = 10.sp, color = Color.Gray)
+                        Text("  Format: ${content.format}", fontSize = 11.sp, color = StatusGray)
                     }
                 }
                 if (!content.notes.isNullOrBlank()) {
-                    Text(content.notes, fontSize = 9.sp, color = Color.Gray, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(content.notes, fontSize = 11.sp, color = StatusGray, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
             Column(horizontalAlignment = Alignment.End) {
@@ -219,16 +220,16 @@ private fun StorageContentRow(content: ProxmoxStorageContent, color: Color, isDa
                         onClick = { showMenu = true },
                         modifier = Modifier.size(24.dp)
                     ) {
-                        Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.proxmox_actions), tint = Color.Gray, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.proxmox_actions), tint = StatusGray, modifier = Modifier.size(16.dp))
                     }
                     DropdownMenu(
                         expanded = showMenu,
                         onDismissRequest = { showMenu = false }
                     ) {
                         DropdownMenuItem(
-                            text = { Text(stringResource(R.string.proxmox_delete), color = Color.Red) },
+                            text = { Text(stringResource(R.string.proxmox_delete), color = StatusRed) },
                             leadingIcon = {
-                                Icon(Icons.Default.Delete, contentDescription = null, tint = Color.Red, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Default.Delete, contentDescription = null, tint = StatusRed, modifier = Modifier.size(18.dp))
                             },
                             onClick = {
                                 showMenu = false

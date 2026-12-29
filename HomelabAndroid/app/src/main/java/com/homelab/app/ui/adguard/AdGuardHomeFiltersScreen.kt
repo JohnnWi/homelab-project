@@ -278,7 +278,7 @@ private fun FiltersSummary(status: com.homelab.app.data.remote.dto.adguard.AdGua
 private fun SummaryCard(icon: androidx.compose.ui.graphics.vector.ImageVector, color: Color, value: String, label: String) {
     AdGuardGlassCard(shape = RoundedCornerShape(16.dp)) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Surface(shape = RoundedCornerShape(10.dp), color = color.copy(alpha = 0.18f), modifier = Modifier.size(34.dp)) {
+            Surface(shape = RoundedCornerShape(12.dp), color = color.copy(alpha = 0.18f), modifier = Modifier.size(34.dp)) {
                 Icon(icon, contentDescription = label, tint = color, modifier = Modifier.padding(7.dp))
             }
             Text(text = value, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
@@ -394,7 +394,7 @@ private fun AddFilterSheet(
                             .fillMaxWidth()
                             .height(110.dp)
                             .clickable { onAdd(preset.name, preset.url, whitelist) },
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(16.dp)
                     ) {
                         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(preset.name, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)

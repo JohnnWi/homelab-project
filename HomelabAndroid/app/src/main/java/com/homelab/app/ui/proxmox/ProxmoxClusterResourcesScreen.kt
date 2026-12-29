@@ -1,7 +1,6 @@
 package com.homelab.app.ui.proxmox
 import com.homelab.app.R
 import androidx.compose.ui.res.stringResource
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -26,24 +25,32 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.data.remote.dto.proxmox.ProxmoxClusterResource
+import com.homelab.app.ui.theme.StatusBlue
+import com.homelab.app.ui.theme.StatusGray
+import com.homelab.app.ui.theme.StatusGreen
+import com.homelab.app.ui.theme.StatusOrange
+import com.homelab.app.ui.theme.StatusPurple
 import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.servicePanelColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import kotlinx.coroutines.launch
 
 private fun proxmoxCardColor(isDarkTheme: Boolean, accent: Color): Color =
-    accent.copy(alpha = if (isDarkTheme) 0.07f else 0.08f)
+    servicePanelColor(isDarkTheme, accent)
 
+@Composable
 private fun resourceTypeColor(resource: ProxmoxClusterResource): Color {
     return when {
-        resource.isNode -> Color(0xFF2196F3)
-        resource.isQemu -> Color(0xFF9C27B0)
-        resource.isLXC -> Color(0xFF4CAF50)
-        resource.isStorage -> Color(0xFFFF9800)
-        else -> Color.Gray
+        resource.isNode -> StatusBlue
+        resource.isQemu -> StatusPurple
+        resource.isLXC -> StatusGreen
+        resource.isStorage -> StatusOrange
+        else -> StatusGray
     }
 }
 
@@ -117,9 +124,7 @@ fun ProxmoxClusterResourcesScreen(
         ) {
             when (val state = clusterResourcesState) {
                 is UiState.Idle, is UiState.Loading -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Error -> {
                     ErrorScreen(
@@ -132,9 +137,9 @@ fun ProxmoxClusterResourcesScreen(
                     if (resources.isEmpty()) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(Icons.Default.Dns, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(48.dp))
+                                Icon(Icons.Default.Dns, contentDescription = null, tint = StatusGray, modifier = Modifier.size(48.dp))
                                 Spacer(Modifier.height(8.dp))
-                                Text(stringResource(R.string.proxmox_no_cluster_resources), color = Color.Gray, fontSize = 14.sp)
+                                Text(stringResource(R.string.proxmox_no_cluster_resources), color = StatusGray, fontSize = 14.sp)
                             }
                         }
                     } else {
@@ -158,11 +163,11 @@ fun ProxmoxClusterResourcesScreen(
                                     ) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             val typeColor = when (type) {
-                                                "Node" -> Color(0xFF2196F3)
-                                                "VM" -> Color(0xFF9C27B0)
-                                                "Container" -> Color(0xFF4CAF50)
-                                                "Storage" -> Color(0xFFFF9800)
-                                                else -> Color.Gray
+                                                "Node" -> StatusBlue
+                                                "VM" -> StatusPurple
+                                                "Container" -> StatusGreen
+                                                "Storage" -> StatusOrange
+                                                else -> StatusGray
                                             }
                                             Icon(
                                                 imageVector = when (type) {
@@ -195,7 +200,7 @@ fun ProxmoxClusterResourcesScreen(
                                             Text(
                                                 "$runningCount/${items.size} running",
                                                 fontSize = 11.sp,
-                                                color = Color.Green
+                                                color = StatusGreen
                                             )
                                         }
                                     }
@@ -215,9 +220,7 @@ fun ProxmoxClusterResourcesScreen(
                     }
                 }
                 else -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingScreen()
                 }
             }
         }
@@ -251,7 +254,7 @@ private fun ClusterResourceCard(
             Icon(
                 imageVector = resourceIcon(resource),
                 contentDescription = null,
-                tint = if (resource.isRunning) color else Color.Gray,
+                tint = if (resource.isRunning) color else StatusGray,
                 modifier = Modifier.size(22.dp)
             )
             Spacer(Modifier.width(10.dp))
@@ -265,14 +268,14 @@ private fun ClusterResourceCard(
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val typeLabel = resourceTypeLabel(resource)
-                    Text(typeLabel, fontSize = 10.sp, color = Color.Gray)
+                    Text(typeLabel, fontSize = 11.sp, color = StatusGray)
                     if (resource.vmid != null) {
                         Spacer(Modifier.width(6.dp))
-                        Text("#${resource.vmid}", fontSize = 10.sp, color = Color.Gray)
+                        Text("#${resource.vmid}", fontSize = 11.sp, color = StatusGray)
                     }
                     if (resource.node != null && !resource.isNode) {
                         Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.proxmox_on_node, resource.node.toString()), fontSize = 10.sp, color = Color.Gray)
+                        Text(stringResource(R.string.proxmox_on_node, resource.node.toString()), fontSize = 11.sp, color = StatusGray)
                     }
                 }
             }
@@ -281,20 +284,20 @@ private fun ClusterResourceCard(
                     modifier = Modifier
                         .size(8.dp)
                         .clip(CircleShape)
-                        .background(if (resource.isRunning) Color.Green else Color.Gray)
+                        .background(if (resource.isRunning) StatusGreen else StatusGray)
                 )
                 if (resource.cpu != null || resource.mem != null) {
                     Spacer(Modifier.height(4.dp))
                     if (resource.cpu != null) {
-                        Text("${stringResource(R.string.proxmox_cpu)}: ${String.format("%.0f", resource.cpuPercent)}%", fontSize = 9.sp, color = color)
+                        Text("${stringResource(R.string.proxmox_cpu)}: ${String.format("%.0f", resource.cpuPercent)}%", fontSize = 11.sp, color = color)
                     }
                     if (resource.mem != null && resource.maxmem != null && resource.maxmem > 0) {
-                        Text("${stringResource(R.string.proxmox_ram)}: ${String.format("%.0f", resource.memPercent)}%", fontSize = 9.sp, color = Color.Blue)
+                        Text("${stringResource(R.string.proxmox_ram)}: ${String.format("%.0f", resource.memPercent)}%", fontSize = 11.sp, color = StatusBlue)
                     }
                 }
                 if (!resource.hastate.isNullOrBlank()) {
                     Spacer(Modifier.height(2.dp))
-                    Text("HA: ${resource.hastate}", fontSize = 9.sp, color = Color(0xFFFF9800))
+                    Text("HA: ${resource.hastate}", fontSize = 11.sp, color = StatusOrange)
                 }
             }
         }

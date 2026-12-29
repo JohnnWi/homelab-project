@@ -231,7 +231,7 @@ private fun RowPreviewIcon(icon: String, color: String?) {
     val vector = categoryIconForId(icon) ?: return
     val tint = parseHexColor(color)
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         color = tint.copy(alpha = 0.16f),
         border = androidx.compose.foundation.BorderStroke(1.dp, tint.copy(alpha = 0.35f))
     ) {

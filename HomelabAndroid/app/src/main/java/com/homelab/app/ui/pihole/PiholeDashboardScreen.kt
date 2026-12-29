@@ -35,6 +35,8 @@ import com.homelab.app.R
 import com.homelab.app.data.remote.dto.pihole.PiholeTopClient
 import com.homelab.app.data.remote.dto.pihole.PiholeTopItem
 import com.homelab.app.ui.components.ServiceInstancePicker
+import com.homelab.app.ui.theme.panelColor
+import com.homelab.app.ui.theme.panelRaisedColor
 import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.ui.theme.StatusGreen
 import com.homelab.app.ui.theme.StatusRed
@@ -50,25 +52,25 @@ import java.util.*
 @Composable
 private fun piholeCardColor(): Color {
     val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
-    return if (isDarkTheme) Color(0xFF24191A) else Color(0xFFFDEEEF)
+    return panelColor(isDarkTheme)
 }
 
 @Composable
 private fun piholeRaisedCardColor(): Color {
     val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
-    return if (isDarkTheme) Color(0xFF312122) else Color(0xFFFBE7E9)
+    return panelRaisedColor(isDarkTheme)
 }
 
 @Composable
 private fun piholeNeutralCardColor(): Color {
     val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
-    return if (isDarkTheme) Color(0xFF241F1F) else Color(0xFFF4F4F1)
+    return panelColor(isDarkTheme)
 }
 
 @Composable
 private fun piholeNeutralRaisedColor(): Color {
     val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
-    return if (isDarkTheme) Color(0xFF2E2828) else Color(0xFFF9F9F7)
+    return panelRaisedColor(isDarkTheme)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -401,7 +403,7 @@ private fun DomainManagementLink(onClick: () -> Unit) {
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(shape = RoundedCornerShape(10.dp), color = ServiceType.PIHOLE.primaryColor.copy(alpha = 0.1f), modifier = Modifier.size(36.dp)) {
+            Surface(shape = RoundedCornerShape(12.dp), color = ServiceType.PIHOLE.primaryColor.copy(alpha = 0.1f), modifier = Modifier.size(36.dp)) {
                 Icon(Icons.AutoMirrored.Filled.ListAlt, contentDescription = stringResource(R.string.pihole_domain_management), tint = ServiceType.PIHOLE.primaryColor, modifier = Modifier.padding(8.dp))
             }
             Spacer(modifier = Modifier.width(16.dp))
@@ -428,7 +430,7 @@ private fun QueryLogLink(onClick: () -> Unit) {
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(shape = RoundedCornerShape(10.dp), color = StatusBlue.copy(alpha = 0.1f), modifier = Modifier.size(36.dp)) {
+            Surface(shape = RoundedCornerShape(12.dp), color = StatusBlue.copy(alpha = 0.1f), modifier = Modifier.size(36.dp)) {
                 Icon(Icons.AutoMirrored.Filled.ListAlt, contentDescription = stringResource(R.string.pihole_query_log), tint = StatusBlue, modifier = Modifier.padding(8.dp))
             }
             Spacer(modifier = Modifier.width(16.dp))
@@ -519,7 +521,7 @@ private fun PiholeToolsCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = ServiceType.PIHOLE.primaryColor.copy(alpha = 0.1f),
                     modifier = Modifier.size(36.dp)
                 ) {
@@ -554,7 +556,7 @@ private fun PiholeToolsCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = StatusBlue.copy(alpha = 0.1f),
                     modifier = Modifier.size(36.dp)
                 ) {
@@ -589,7 +591,7 @@ private fun StatCard(icon: androidx.compose.ui.graphics.vector.ImageVector, icon
         color = piholeCardColor()
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Surface(shape = RoundedCornerShape(10.dp), color = iconBg.copy(alpha = 0.1f), modifier = Modifier.size(36.dp)) {
+            Surface(shape = RoundedCornerShape(12.dp), color = iconBg.copy(alpha = 0.1f), modifier = Modifier.size(36.dp)) {
                 Icon(icon, contentDescription = label, tint = iconBg, modifier = Modifier.padding(8.dp))
             }
             Text(text = value, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1)
@@ -740,7 +742,7 @@ private fun TopDomainsSection(topDomains: List<PiholeTopItem>) {
                         
                         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                             val pct = item.count.toFloat() / maxCount.toFloat()
-                            Surface(shape = RoundedCornerShape(6.dp), color = StatusGreen.copy(alpha = 0.1f), modifier = Modifier.fillMaxWidth(pct).height(24.dp)) {}
+                            Surface(shape = RoundedCornerShape(8.dp), color = StatusGreen.copy(alpha = 0.1f), modifier = Modifier.fillMaxWidth(pct).height(24.dp)) {}
                             Text(item.domain, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 4.dp))
                         }
                         

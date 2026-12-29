@@ -55,7 +55,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.ui.components.ServiceInstancePicker
+import com.homelab.app.ui.theme.StatusGreen
+import com.homelab.app.ui.theme.StatusOrange
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import java.util.Locale
@@ -120,9 +123,7 @@ fun CalagopusDashboardScreen(
 
             when (val s = state) {
                 is UiState.Loading -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Error -> {
                     ErrorScreen(
@@ -181,8 +182,8 @@ private fun CalagopusServerCard(
 
     val statusColor = when {
         server.isSuspended -> MaterialTheme.colorScheme.error
-        isRunning -> Color(0xFF16A34A)
-        isStarting || isStopping -> Color(0xFFF59E0B)
+        isRunning -> StatusGreen
+        isStarting || isStopping -> StatusOrange
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     val statusLabel = when {

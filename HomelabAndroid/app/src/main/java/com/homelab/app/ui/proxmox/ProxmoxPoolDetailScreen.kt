@@ -28,17 +28,24 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.data.remote.dto.proxmox.ProxmoxPoolDetail
 import com.homelab.app.data.remote.dto.proxmox.ProxmoxPoolMember
+import com.homelab.app.ui.theme.StatusGray
+import com.homelab.app.ui.theme.StatusGreen
+import com.homelab.app.ui.theme.StatusOrange
+import com.homelab.app.ui.theme.StatusPurple
+import com.homelab.app.ui.theme.StatusRed
 import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.servicePanelColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.ui.proxmox.components.ProxmoxEmptyState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import kotlinx.coroutines.launch
 
 private fun proxmoxCardColor(isDarkTheme: Boolean, accent: Color): Color =
-    accent.copy(alpha = if (isDarkTheme) 0.07f else 0.08f)
+    servicePanelColor(isDarkTheme, accent)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -87,9 +94,7 @@ fun ProxmoxPoolDetailScreen(
             Box(modifier = Modifier.fillMaxSize()) {
             when (val state = poolDetailState) {
                 is UiState.Idle, is UiState.Loading -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Error -> {
                     ErrorScreen(
@@ -99,7 +104,7 @@ fun ProxmoxPoolDetailScreen(
                 }
                 is UiState.Offline -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(stringResource(R.string.proxmox_no_internet), color = Color.Gray)
+                        Text(stringResource(R.string.proxmox_no_internet), color = StatusGray)
                     }
                 }
                 is UiState.Success -> {
@@ -123,7 +128,7 @@ fun ProxmoxPoolDetailScreen(
                                         colors = CardDefaults.cardColors(containerColor = proxmoxCardColor(isDark, serviceColor))
                                     ) {
                                         Column(Modifier.padding(16.dp)) {
-                                            Text(stringResource(R.string.proxmox_comment), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color.Gray)
+                                            Text(stringResource(R.string.proxmox_comment), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = StatusGray)
                                             Spacer(Modifier.height(4.dp))
                                             Text(detail.comment, fontSize = 14.sp)
                                         }
@@ -154,7 +159,7 @@ fun ProxmoxPoolDetailScreen(
                                     "lxc" -> PoolMemberCard(
                                         member = member,
                                         icon = Icons.Default.Storage,
-                                        color = Color(0xFF4CAF50),
+                                        color = StatusGreen,
                                         isDark = isDark,
                                         onClick = {
                                             val node = member.node ?: return@PoolMemberCard
@@ -165,7 +170,7 @@ fun ProxmoxPoolDetailScreen(
                                     "storage" -> PoolMemberCard(
                                         member = member,
                                         icon = Icons.Default.SdStorage,
-                                        color = Color(0xFF9C27B0),
+                                        color = StatusPurple,
                                         isDark = isDark,
                                         onClick = {
                                             val node = member.node ?: return@PoolMemberCard
@@ -176,7 +181,7 @@ fun ProxmoxPoolDetailScreen(
                                     else -> PoolMemberCard(
                                         member = member,
                                         icon = Icons.Default.HelpOutline,
-                                        color = Color.Gray,
+                                        color = StatusGray,
                                         isDark = isDark,
                                         onClick = { }
                                     )
@@ -225,20 +230,20 @@ private fun PoolMemberCard(
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (member.vmid != null) {
-                        Text("#${member.vmid}", fontSize = 11.sp, color = Color.Gray)
+                        Text("#${member.vmid}", fontSize = 11.sp, color = StatusGray)
                         Spacer(Modifier.width(6.dp))
                     }
                     if (member.node != null) {
-                        Text("${stringResource(R.string.proxmox_node_label)}: ${member.node}", fontSize = 11.sp, color = Color.Gray)
+                        Text("${stringResource(R.string.proxmox_node_label)}: ${member.node}", fontSize = 11.sp, color = StatusGray)
                     }
                 }
             }
             // Status indicator
             member.status?.let { status ->
                 val statusColor = when (status.lowercase()) {
-                    "running", "online" -> Color.Green
-                    "stopped", "offline" -> Color.Red
-                    else -> Color.Yellow
+                    "running", "online" -> StatusGreen
+                    "stopped", "offline" -> StatusRed
+                    else -> StatusOrange
                 }
                 Box(
                     modifier = Modifier

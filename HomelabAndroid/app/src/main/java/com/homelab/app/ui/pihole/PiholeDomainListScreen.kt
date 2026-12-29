@@ -28,15 +28,15 @@ import com.homelab.app.R
 import com.homelab.app.data.remote.dto.pihole.PiholeDomainListType
 import com.homelab.app.ui.theme.StatusGreen
 import com.homelab.app.ui.theme.StatusRed
-import com.homelab.app.ui.theme.primaryColor
-import com.homelab.app.util.ServiceType
+import com.homelab.app.ui.theme.panelColor
 import com.homelab.app.util.UiState
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
 
 @Composable
 private fun piholeDomainCardColor(): Color {
     val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
-    return if (isDarkTheme) Color(0xFF24191A) else Color(0xFFFDEEEF)
+    return panelColor(isDarkTheme)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -112,9 +112,7 @@ fun PiholeDomainListScreen(
 
             when (val state = domainsState) {
                 is UiState.Loading, is UiState.Idle -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = ServiceType.PIHOLE.primaryColor)
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Error -> {
                     ErrorScreen(

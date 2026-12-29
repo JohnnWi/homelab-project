@@ -39,7 +39,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -80,12 +79,16 @@ import com.homelab.app.data.repository.KomodoStackItem
 import com.homelab.app.data.repository.KomodoStackService
 import com.homelab.app.domain.model.ServiceInstance
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.components.Meter
 import com.homelab.app.ui.components.ServiceIcon
 import com.homelab.app.ui.components.ServiceInstancePicker
 import com.homelab.app.ui.theme.StatusGreen
 import com.homelab.app.ui.theme.StatusOrange
 import com.homelab.app.ui.theme.StatusRed
+import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.servicePageBrush
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import kotlinx.coroutines.launch
@@ -146,7 +149,7 @@ fun KomodoDashboardScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         },
         containerColor = MaterialTheme.colorScheme.background
@@ -159,9 +162,7 @@ fun KomodoDashboardScreen(
         ) {
             when (val state = uiState) {
                 UiState.Loading, UiState.Idle -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = accent)
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Error -> {
                     ErrorScreen(
@@ -295,7 +296,7 @@ private fun KomodoHero(data: KomodoDashboardData) {
     val accent = ServiceType.KOMODO.primaryColor
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         color = accent.copy(alpha = 0.10f).compositeOver(MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, accent.copy(alpha = 0.22f)),
         tonalElevation = 0.dp
@@ -351,7 +352,7 @@ private fun KomodoHero(data: KomodoDashboardData) {
 private fun KomodoMiniStat(label: String, value: String, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier.heightIn(min = 72.dp),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
     ) {
@@ -395,7 +396,7 @@ private fun KomodoMetricCard(spec: MetricSpec, modifier: Modifier = Modifier) {
     }
     Surface(
         modifier = cardModifier,
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
     ) {
@@ -405,7 +406,7 @@ private fun KomodoMetricCard(spec: MetricSpec, modifier: Modifier = Modifier) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = spec.color.copy(alpha = 0.14f)
                 ) {
                     Icon(
@@ -466,7 +467,7 @@ private fun KomodoMetricCard(spec: MetricSpec, modifier: Modifier = Modifier) {
 private fun KomodoContainerStatesCard(summary: KomodoContainerSummary) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
     ) {
@@ -516,12 +517,7 @@ private fun StateBar(label: String, value: Int, total: Int, color: Color) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        LinearProgressIndicator(
-            progress = { progress },
-            modifier = Modifier.fillMaxWidth().height(7.dp),
-            color = color,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-        )
+        Meter(progress, fill = color, height = 6.dp)
     }
 }
 
@@ -654,7 +650,7 @@ private fun KomodoStackRow(stack: KomodoStackItem, onClick: () -> Unit) {
     val statusColor = komodoStatusColor(stack.status)
     Surface(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = statusColor.copy(alpha = 0.08f),
         border = BorderStroke(1.dp, statusColor.copy(alpha = 0.24f))
     ) {
@@ -845,7 +841,7 @@ private fun KomodoServiceRow(service: KomodoStackService) {
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Box(
-                modifier = Modifier.size(10.dp).background(statusColor, RoundedCornerShape(5.dp))
+                modifier = Modifier.size(10.dp).background(statusColor, RoundedCornerShape(8.dp))
             )
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
@@ -925,16 +921,7 @@ private fun statusDetail(summary: KomodoResourceSummary): String {
 }
 
 @Composable
-private fun komodoPageBrush(accent: Color): Brush {
-    val background = MaterialTheme.colorScheme.background
-    return Brush.verticalGradient(
-        colors = listOf(
-            accent.copy(alpha = 0.08f).compositeOver(background),
-            background,
-            background
-        )
-    )
-}
+private fun komodoPageBrush(accent: Color): Brush = servicePageBrush(isThemeDark(), accent)
 
 private data class MetricSpec(
     val label: String,
