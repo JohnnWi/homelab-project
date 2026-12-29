@@ -49,6 +49,8 @@ fun ServiceIcon(
             com.homelab.app.R.drawable.service_home_assistant
         } else if (type == ServiceType.IMMICH) {
             com.homelab.app.R.drawable.service_immich
+        } else if (type == ServiceType.GOTIFY) {
+            com.homelab.app.R.drawable.service_gotify
         } else if (type == ServiceType.AUDIOBOOKSHELF) {
             com.homelab.app.R.drawable.service_audiobookshelf
         } else if (type == ServiceType.PAPERLESS) {

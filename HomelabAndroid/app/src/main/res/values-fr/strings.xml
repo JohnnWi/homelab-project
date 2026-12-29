@@ -2109,4 +2109,23 @@
     <string name="audiobookshelf_empty">Aucun élément</string>
     <string name="audiobookshelf_limit">Les totaux et les ajouts récents concernent les 20 premières bibliothèques.</string>
     <string name="audiobookshelf_summary">Bibliothèques %1$s\nÉléments %2$s</string>
+
+    <string name="service_gotify">Gotify</string>
+    <string name="login_hint_gotify">Créez un jeton client dans la section Clients de l’interface web de Gotify. Les jetons d’application ne permettent pas de lire les messages.</string>
+    <string name="gotify_token">Jeton client</string>
+    <string name="gotify_token_required">Saisissez un jeton client</string>
+    <string name="gotify_instance">Instance Gotify</string>
+    <string name="gotify_server">Serveur</string>
+    <string name="gotify_version">Version</string>
+    <string name="gotify_health">État</string>
+    <string name="gotify_database">Base de données</string>
+    <string name="gotify_user">Utilisateur actuel</string>
+    <string name="gotify_apps">Applications</string>
+    <string name="gotify_clients">Clients</string>
+    <string name="gotify_messages">Messages</string>
+    <string name="gotify_default">Priorité par défaut</string>
+    <string name="gotify_used">Dernière utilisation</string>
+    <string name="gotify_priority">Priorité</string>
+    <string name="gotify_empty">Aucun élément</string>
+    <string name="gotify_summary">Applications %1$s\nMessages %2$s</string>
 </resources>

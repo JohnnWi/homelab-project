@@ -29,6 +29,7 @@ import com.homelab.app.data.repository.TechnitiumRepository
 import com.homelab.app.data.repository.TrueNasRepository
 import com.homelab.app.data.repository.HomeAssistantRepository
 import com.homelab.app.data.repository.ImmichRepository
+import com.homelab.app.data.repository.GotifyRepository
 import com.homelab.app.data.repository.AudiobookshelfRepository
 import com.homelab.app.data.repository.PaperlessRepository
 import com.homelab.app.data.repository.JellyfinRepository
@@ -84,6 +85,7 @@ class ServiceLoginViewModel @Inject constructor(
     private val trueNasRepository: TrueNasRepository,
     private val homeAssistantRepository: HomeAssistantRepository,
     private val immichRepository: ImmichRepository,
+    private val gotifyRepository: GotifyRepository,
     private val audiobookshelfRepository: AudiobookshelfRepository,
     private val paperlessRepository: PaperlessRepository,
     private val jellyfinRepository: JellyfinRepository,
@@ -679,6 +681,24 @@ class ServiceLoginViewModel @Inject constructor(
                         ServiceType.IMMICH -> {
                             require(trimmedApiKey.isNotBlank()) { context.getString(R.string.login_error_api_key_required) }
                             immichRepository.authenticate(
+                                url = cleanUrl,
+                                apiKey = trimmedApiKey,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned
+                            )
+                            ServiceInstance(
+                                id = instanceId,
+                                type = serviceType,
+                                label = normalizedLabel,
+                                url = cleanUrl,
+                                apiKey = trimmedApiKey,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned
+                            )
+                        }
+                        ServiceType.GOTIFY -> {
+                            require(trimmedApiKey.isNotBlank()) { context.getString(R.string.gotify_token_required) }
+                            gotifyRepository.authenticate(
                                 url = cleanUrl,
                                 apiKey = trimmedApiKey,
                                 fallbackUrl = cleanFallbackUrl,

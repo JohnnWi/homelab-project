@@ -91,6 +91,7 @@ private fun dashboardRoute(type: ServiceType, instanceId: String): String {
         ServiceType.TRUENAS -> "truenas/$instanceId/dashboard"
         ServiceType.HOME_ASSISTANT -> "homeassistant/$instanceId/dashboard"
         ServiceType.IMMICH -> "immich/$instanceId/dashboard"
+        ServiceType.GOTIFY -> "gotify/$instanceId/dashboard"
         ServiceType.AUDIOBOOKSHELF -> "audiobookshelf/$instanceId/dashboard"
         ServiceType.PAPERLESS -> "paperless/$instanceId/dashboard"
         ServiceType.JELLYFIN -> "jellyfin/$instanceId/dashboard"
@@ -1056,6 +1057,23 @@ fun AppNavigation() {
                         if (newInstanceId != instanceId) {
                             navController.navigate(dashboardRoute(ServiceType.IMMICH, newInstanceId)) {
                                 popUpTo("immich/$instanceId/dashboard") { inclusive = true }
+                            }
+                        }
+                    }
+                )
+            }
+
+            composable(
+                route = "gotify/{instanceId}/dashboard",
+                arguments = listOf(androidx.navigation.navArgument("instanceId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val instanceId = backStackEntry.arguments?.getString("instanceId") ?: return@composable
+                com.homelab.app.ui.gotify.GotifyDashboardScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToInstance = { newInstanceId ->
+                        if (newInstanceId != instanceId) {
+                            navController.navigate(dashboardRoute(ServiceType.GOTIFY, newInstanceId)) {
+                                popUpTo("gotify/$instanceId/dashboard") { inclusive = true }
                             }
                         }
                     }

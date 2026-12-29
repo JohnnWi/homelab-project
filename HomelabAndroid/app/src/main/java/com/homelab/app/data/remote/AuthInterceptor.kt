@@ -603,6 +603,11 @@ class AuthInterceptor @Inject constructor(
                     builder.addHeader("X-Emby-Token", instance.apiKey)
                 }
             }
+            ServiceType.GOTIFY -> {
+                if (!instance.apiKey.isNullOrBlank()) {
+                    builder.header("X-Gotify-Key", instance.apiKey)
+                }
+            }
             ServiceType.AUDIOBOOKSHELF -> {
                 if (!hasAuthorization && !instance.apiKey.isNullOrBlank()) {
                     builder.addHeader("Authorization", "Bearer ${instance.apiKey}")

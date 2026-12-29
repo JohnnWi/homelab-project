@@ -29,6 +29,7 @@ import com.homelab.app.data.repository.TechnitiumRepository
 import com.homelab.app.data.repository.TrueNasRepository
 import com.homelab.app.data.repository.HomeAssistantRepository
 import com.homelab.app.data.repository.ImmichRepository
+import com.homelab.app.data.repository.GotifyRepository
 import com.homelab.app.data.repository.AudiobookshelfRepository
 import com.homelab.app.data.repository.PaperlessRepository
 import com.homelab.app.data.repository.JellyfinRepository
@@ -81,6 +82,7 @@ class HomeViewModel @Inject constructor(
     @param:dagger.hilt.android.qualifiers.ApplicationContext private val unraidContext: android.content.Context,
     private val homeAssistantRepository: HomeAssistantRepository,
     private val immichRepository: ImmichRepository,
+    private val gotifyRepository: GotifyRepository,
     private val audiobookshelfRepository: AudiobookshelfRepository,
     private val paperlessRepository: PaperlessRepository,
     private val jellyfinRepository: JellyfinRepository,
@@ -391,6 +393,11 @@ class HomeViewModel @Inject constructor(
                 fun count(value: Long?) = value?.let { java.text.NumberFormat.getIntegerInstance().format(it) } ?: "—"
                 val usage = data.serverUsage?.let { ResourceFormatters.formatBytes(it.toDouble(), unraidContext) }
                 InstanceSummary(listOfNotNull(data.version, usage).joinToString(" · "), count(data.assets?.images), count(data.assets?.videos))
+            }
+            ServiceType.GOTIFY -> {
+                val data = gotifyRepository.getSummary(instanceId)
+                val numbers = java.text.NumberFormat.getIntegerInstance()
+                InstanceSummary(data.version, numbers.format(data.applications), numbers.format(data.messages))
             }
             ServiceType.AUDIOBOOKSHELF -> {
                 val data = audiobookshelfRepository.getSummary(instanceId)

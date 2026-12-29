@@ -2106,4 +2106,23 @@
     <string name="audiobookshelf_empty">Keine Einträge</string>
     <string name="audiobookshelf_limit">Anzahl und neue Einträge beziehen sich auf die ersten 20 Bibliotheken.</string>
     <string name="audiobookshelf_summary">Bibliotheken %1$s\nEinträge %2$s</string>
+
+    <string name="service_gotify">Gotify</string>
+    <string name="login_hint_gotify">Erstelle in der Gotify-Weboberfläche unter Clients ein Client-Token. Anwendungstoken können keine Nachrichten lesen.</string>
+    <string name="gotify_token">Client-Token</string>
+    <string name="gotify_token_required">Client-Token eingeben</string>
+    <string name="gotify_instance">Gotify-Instanz</string>
+    <string name="gotify_server">Server</string>
+    <string name="gotify_version">Version</string>
+    <string name="gotify_health">Status</string>
+    <string name="gotify_database">Datenbank</string>
+    <string name="gotify_user">Aktueller Benutzer</string>
+    <string name="gotify_apps">Anwendungen</string>
+    <string name="gotify_clients">Clients</string>
+    <string name="gotify_messages">Nachrichten</string>
+    <string name="gotify_default">Standardpriorität</string>
+    <string name="gotify_used">Zuletzt verwendet</string>
+    <string name="gotify_priority">Priorität</string>
+    <string name="gotify_empty">Keine Einträge</string>
+    <string name="gotify_summary">Anwendungen %1$s\nNachrichten %2$s</string>
 </resources>
