@@ -34,6 +34,7 @@ struct GiteaRepoDetail: View {
     // Loading & Errors
     @State private var isLoadingRepo = true
     @State private var isLoadingContent = false
+    @State private var filesError: String?
     @State private var fetchError: String?
     @State private var showFetchError = false
 
@@ -122,8 +123,8 @@ struct GiteaRepoDetail: View {
                     .lineLimit(1)
             }
 
-            if !repo.description.isEmpty {
-                Text(repo.description)
+            if let description = repo.description, !description.isEmpty {
+                Text(description)
                     .font(.subheadline)
                     .foregroundStyle(AppTheme.textSecondary)
                     .lineLimit(3)
@@ -158,12 +159,12 @@ struct GiteaRepoDetail: View {
                         .font(.caption.weight(.medium))
                         .foregroundStyle(AppTheme.textMuted)
                 }
-                if !repo.language.isEmpty {
+                if let language = repo.language, !language.isEmpty {
                     HStack(spacing: 4) {
                         Circle()
                             .fill(giteaColor)
                             .frame(width: 8, height: 8)
-                        Text(repo.language)
+                        Text(language)
                             .font(.caption.weight(.medium))
                             .foregroundStyle(AppTheme.textMuted)
                     }
@@ -280,6 +281,16 @@ struct GiteaRepoDetail: View {
             ProgressView()
                 .tint(giteaColor)
                 .frame(maxWidth: .infinity, minHeight: 100)
+        } else if let filesError {
+            VStack(spacing: 10) {
+                Text(filesError)
+                    .font(.subheadline)
+                Button(localizer.t.retry) {
+                    Task { await fetchFiles() }
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 40)
         } else if sortedFiles.isEmpty {
             VStack(spacing: 10) {
                 Image(systemName: "doc.text")
@@ -818,6 +829,7 @@ struct GiteaRepoDetail: View {
     }
 
     private func fetchFiles() async {
+        filesError = nil
         isLoadingContent = true
         defer { isLoadingContent = false }
 
@@ -828,7 +840,7 @@ struct GiteaRepoDetail: View {
             files = try await client.getRepoContents(owner: owner, repo: repoName, path: initialPath, ref: effectiveBranch)
         } catch {
             files = []
-            // Only show error if we have no cached data
+            filesError = error.localizedDescription
             if repo == nil {
                 fetchError = error.localizedDescription
                 showFetchError = true

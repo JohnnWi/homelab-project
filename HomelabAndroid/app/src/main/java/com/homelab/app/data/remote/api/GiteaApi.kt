@@ -1,6 +1,7 @@
 package com.homelab.app.data.remote.api
 
 import com.homelab.app.data.remote.dto.gitea.*
+import kotlinx.serialization.json.JsonArray
 import retrofit2.http.*
 
 interface GiteaApi {
@@ -42,7 +43,7 @@ interface GiteaApi {
         @Query("page") page: Int,
         @Query("limit") limit: Int,
         @Query("sort") sort: String = "updated"
-    ): List<GiteaRepo>
+    ): JsonArray
 
     @GET("api/v1/user/orgs")
     suspend fun getOrgs(

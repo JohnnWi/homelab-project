@@ -49,11 +49,11 @@ struct GiteaDashboard: View {
     @State private var hasRestoredCache = false
 
     private struct CacheEntry {
-        let user: GiteaUser?
+        let user: GiteaUser
         let repos: [GiteaRepo]
         let orgs: [GiteaOrg]
         let heatmap: [GiteaHeatmapItem]
-        let totalBranches: Int
+        var totalBranches: Int
         let sortOrder: SortOrder
         let lastFetch: Date
     }
@@ -384,6 +384,7 @@ struct GiteaDashboard: View {
     // MARK: - Fetch
 
     private func loadAndRefreshIfNeeded() async {
+        guard !Task.isCancelled else { return }
         restoreCacheIfNeeded()
 
         let shouldRefresh: Bool = {
@@ -408,19 +409,22 @@ struct GiteaDashboard: View {
         hasRestoredCache = true
     }
 
-    private func updateCache() {
-        Self.cache[selectedInstanceId] = CacheEntry(
+    private func updateCache(instanceId: UUID, user: GiteaUser, fetchedAt: Date) {
+        guard !Task.isCancelled, instanceId == selectedInstanceId else { return }
+        Self.cache[instanceId] = CacheEntry(
             user: user,
             repos: repos,
             orgs: orgs,
             heatmap: heatmap,
             totalBranches: totalBranches,
             sortOrder: sortOrder,
-            lastFetch: Date()
+            lastFetch: fetchedAt
         )
     }
 
     private func fetchAll(force: Bool) async {
+        let instanceId = selectedInstanceId
+        guard !Task.isCancelled else { return }
         if !force, let cached = Self.cache[selectedInstanceId], Date().timeIntervalSince(cached.lastFetch) <= Self.cacheTtl {
             return
         }
@@ -429,7 +433,9 @@ struct GiteaDashboard: View {
             state = .loading
         }
 
-        guard let client = await servicesStore.giteaClient(instanceId: selectedInstanceId) else {
+        let client = await servicesStore.giteaClient(instanceId: instanceId)
+        guard !Task.isCancelled, instanceId == selectedInstanceId else { return }
+        guard let client else {
             state = .error(.notConfigured)
             return
         }
@@ -440,11 +446,33 @@ struct GiteaDashboard: View {
         let fetchedUser = await u
         let fetchedRepos = await r
         let fetchedOrgs = await o
+        guard !Task.isCancelled, instanceId == selectedInstanceId else { return }
 
         if let fetchedUser { user = fetchedUser }
         if let fetchedOrgs { orgs = fetchedOrgs }
         if let fetchedRepos {
             repos = fetchedRepos
+        }
+
+        // Fetch heatmap after we have user
+        if let login = (fetchedUser ?? user)?.login {
+            if let h = try? await client.getUserHeatmap(username: login) {
+                guard !Task.isCancelled, instanceId == selectedInstanceId else { return }
+                heatmap = h
+            }
+        }
+
+        guard !Task.isCancelled, instanceId == selectedInstanceId else { return }
+        if fetchedUser == nil && user == nil {
+            state = .error(.custom(localizer.t.error))
+        } else {
+            state = .loaded(())
+        }
+        let fetchedAt = Date()
+        if let fetchedUser, fetchedRepos != nil, fetchedOrgs != nil {
+            updateCache(instanceId: instanceId, user: fetchedUser, fetchedAt: fetchedAt)
+        }
+        if let fetchedRepos {
             Task {
                 var counts = 0
                 await withTaskGroup(of: Int.self) { group in
@@ -460,24 +488,13 @@ struct GiteaDashboard: View {
                     }
                     for await c in group { counts += c }
                 }
+                guard !Task.isCancelled, instanceId == selectedInstanceId else { return }
                 totalBranches = counts
-                updateCache()
+                if Self.cache[instanceId]?.lastFetch == fetchedAt {
+                    Self.cache[instanceId]?.totalBranches = counts
+                }
             }
         }
-
-        // Fetch heatmap after we have user
-        if let login = (fetchedUser ?? user)?.login {
-            if let h = try? await client.getUserHeatmap(username: login) {
-                heatmap = h
-            }
-        }
-
-        if fetchedUser == nil && user == nil {
-            state = .error(.custom(localizer.t.error))
-        } else {
-            state = .loaded(())
-        }
-        updateCache()
     }
 }
 
@@ -567,8 +584,8 @@ private struct RepoCard: View {
             }
 
             // Description
-            if !repo.description.isEmpty {
-                Text(repo.description)
+            if let description = repo.description, !description.isEmpty {
+                Text(description)
                     .font(.caption)
                     .foregroundStyle(AppTheme.textSecondary)
                     .lineLimit(2)
@@ -577,12 +594,12 @@ private struct RepoCard: View {
 
             // Footer
             HStack(spacing: 12) {
-                if !repo.language.isEmpty {
+                if let language = repo.language, !language.isEmpty {
                     HStack(spacing: 4) {
                         Circle()
-                            .fill(langColors[repo.language] ?? AppTheme.textMuted)
+                            .fill(langColors[language] ?? AppTheme.textMuted)
                             .frame(width: 8, height: 8)
-                        Text(repo.language)
+                        Text(language)
                             .font(.caption2.weight(.medium))
                             .foregroundStyle(AppTheme.textSecondary)
                     }

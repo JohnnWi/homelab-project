@@ -3,13 +3,16 @@ package com.homelab.app.data.repository
 import android.util.Log
 import com.homelab.app.data.remote.api.GiteaApi
 import com.homelab.app.data.remote.dto.gitea.*
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.decodeFromJsonElement
 import okio.ByteString.Companion.encodeUtf8
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class GiteaRepository @Inject constructor(
-    private val api: GiteaApi
+    private val api: GiteaApi,
+    private val json: Json
 ) {
     suspend fun authenticate(url: String, username: String, password: String, allowSelfSigned: Boolean = false): String {
         val baseUrl = url.trimEnd('/')
@@ -76,8 +79,15 @@ class GiteaRepository @Inject constructor(
 
     suspend fun getUserRepos(instanceId: String): List<GiteaRepo> =
         fetchAllPages { page, limit ->
-            api.getUserRepos(instanceId = instanceId, page = page, limit = limit)
-        }
+            val records = api.getUserRepos(instanceId = instanceId, page = page, limit = limit)
+            // Keep null slots until fetchAllPages checks the original page size.
+            val decoded = records.map { record ->
+                runCatching { json.decodeFromJsonElement<GiteaRepo>(record) }.getOrNull()
+            }
+            val dropped = decoded.count { it == null }
+            if (dropped > 0) Log.d("GiteaRepository", "Skipped $dropped malformed repositories on page $page")
+            decoded
+        }.filterNotNull()
 
     suspend fun getOrgs(instanceId: String): List<GiteaOrg> = api.getOrgs(instanceId = instanceId)
 

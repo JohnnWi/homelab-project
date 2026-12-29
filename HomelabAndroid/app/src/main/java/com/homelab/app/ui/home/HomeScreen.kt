@@ -142,19 +142,7 @@ fun HomeScreen(
     val hasUnreachableInstance = visibleTypes
         .flatMap { instancesByType[it].orEmpty() }
         .any { instance ->
-            val r = reachability[instance.id]
-            val s = instanceSummaries[instance.id]
-            val isPinging = pinging[instance.id] == true
-            val isSumLoading = summaryLoadingIds.contains(instance.id)
-            val isRefreshing = refreshingInstanceIds.contains(instance.id)
-            val resolvedReachable = when {
-                s != null -> true
-                r == true -> true
-                r == false -> false
-                isSumLoading || isPinging || isRefreshing -> null
-                else -> null
-            }
-            resolvedReachable == false
+            reachability[instance.id] == false
         }
     val showVpnShortcut = (isTailscaleConnected || hasUnreachableInstance) &&
         !(hasConfiguredPangolin && isTailscaleConnected)
@@ -288,9 +276,8 @@ private fun InstanceCard(
     onRefresh: () -> Unit
 ) {
     val resolvedReachable = when {
-        summary != null -> true
-        isReachable == true -> true
         isReachable == false -> false
+        summary != null || isReachable == true -> true
         isSummaryLoading || isPinging || isRefreshing -> null
         else -> null
     }

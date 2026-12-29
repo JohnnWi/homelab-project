@@ -1,6 +1,22 @@
 import Foundation
 
+private struct GiteaRepoRecord: Decodable {
+    let repo: GiteaRepo?
+
+    init(from decoder: Decoder) throws {
+        repo = try? GiteaRepo(from: decoder)
+    }
+}
+
 actor GiteaAPIClient {
+    private static let queryValueCharacters = CharacterSet(
+        charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
+    )
+
+    private func queryValue(_ value: String) -> String {
+        value.addingPercentEncoding(withAllowedCharacters: Self.queryValueCharacters) ?? ""
+    }
+
     private let instanceId: UUID
     private var engine: BaseNetworkEngine
     private var storedAllowSelfSigned = true
@@ -126,9 +142,16 @@ actor GiteaAPIClient {
     }
 
     func getUserRepos() async throws -> [GiteaRepo] {
-        return try await fetchAllPages { page, limit in
+        let records: [GiteaRepoRecord] = try await fetchAllPages { page, limit in
             "/api/v1/user/repos?page=\(page)&limit=\(limit)&sort=updated"
         }
+        let repos = records.compactMap(\.repo)
+        #if DEBUG
+        if repos.count != records.count {
+            debugPrint("Skipped \(records.count - repos.count) malformed Gitea repositories")
+        }
+        #endif
+        return repos
     }
 
     func getOrgs() async throws -> [GiteaOrg] {
@@ -158,7 +181,7 @@ actor GiteaAPIClient {
 
     func getRepoContents(owner: String, repo: String, path: String = "", ref: String? = nil) async throws -> [GiteaFileContent] {
         let encodedPath = path.isEmpty ? "" : "/\(path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? path)"
-        let refQuery = ref.map { "?ref=\($0.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? $0)" } ?? ""
+        let refQuery = ref.map { "?ref=\(queryValue($0))" } ?? ""
         return try await engine.request(
             baseURL: baseURL, fallbackURL: fallbackURL,
             path: "/api/v1/repos/\(owner)/\(repo)/contents\(encodedPath)\(refQuery)",
@@ -168,7 +191,7 @@ actor GiteaAPIClient {
 
     func getFileContent(owner: String, repo: String, path: String, ref: String? = nil) async throws -> GiteaFileContent {
         let encodedPath = path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? path
-        let refQuery = ref.map { "?ref=\($0.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? $0)" } ?? ""
+        let refQuery = ref.map { "?ref=\(queryValue($0))" } ?? ""
         return try await engine.request(
             baseURL: baseURL, fallbackURL: fallbackURL,
             path: "/api/v1/repos/\(owner)/\(repo)/contents/\(encodedPath)\(refQuery)",
@@ -177,7 +200,7 @@ actor GiteaAPIClient {
     }
 
     func getRepoCommits(owner: String, repo: String, ref: String? = nil) async throws -> [GiteaCommit] {
-        let refQuery = ref.map { "&sha=\($0.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? $0)" } ?? ""
+        let refQuery = ref.map { "&sha=\(queryValue($0))" } ?? ""
         return try await fetchAllPages { page, limit in
             "/api/v1/repos/\(owner)/\(repo)/commits?page=\(page)&limit=\(limit)\(refQuery)"
         }
@@ -185,7 +208,7 @@ actor GiteaAPIClient {
 
     func getRepoIssues(owner: String, repo: String, state: String = "open") async throws -> [GiteaIssue] {
         return try await fetchAllPages { page, limit in
-            "/api/v1/repos/\(owner)/\(repo)/issues?state=\(state)&type=issues&page=\(page)&limit=\(limit)"
+            "/api/v1/repos/\(owner)/\(repo)/issues?state=\(queryValue(state))&type=issues&page=\(page)&limit=\(limit)"
         }
     }
 
@@ -194,7 +217,7 @@ actor GiteaAPIClient {
     }
 
     func getRepoReadme(owner: String, repo: String, ref: String? = nil) async throws -> GiteaFileContent {
-        let refQuery = ref.map { "?ref=\($0.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? $0)" } ?? ""
+        let refQuery = ref.map { "?ref=\(queryValue($0))" } ?? ""
         return try await engine.request(
             baseURL: baseURL, fallbackURL: fallbackURL,
             path: "/api/v1/repos/\(owner)/\(repo)/contents/README.md\(refQuery)",

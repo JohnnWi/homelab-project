@@ -13,7 +13,7 @@ struct GiteaRepo: Codable, Identifiable {
     let id: Int
     let name: String
     let full_name: String
-    let description: String
+    let description: String?
     let owner: GiteaRepoOwner
     let `private`: Bool
     let fork: Bool
@@ -21,12 +21,12 @@ struct GiteaRepo: Codable, Identifiable {
     let forks_count: Int
     let open_issues_count: Int
     let open_pr_counter: Int
-    let language: String
+    let language: String?
     let size: Int
     let updated_at: String
     let created_at: String
     let html_url: String
-    let default_branch: String
+    let default_branch: String?
 
     var isPrivate: Bool { `private` }
 }
