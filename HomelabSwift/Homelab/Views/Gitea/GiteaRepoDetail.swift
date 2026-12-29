@@ -872,9 +872,9 @@ struct GiteaRepoDetail: View {
             case .files:
                 await fetchFiles()
             case .commits:
-                commits = try await client.getRepoCommits(owner: owner, repo: repoName, page: 1, limit: 30, ref: effectiveBranch)
+                commits = try await client.getRepoCommits(owner: owner, repo: repoName, ref: effectiveBranch)
             case .issues:
-                issues = try await client.getRepoIssues(owner: owner, repo: repoName, state: "open", page: 1, limit: 30)
+                issues = try await client.getRepoIssues(owner: owner, repo: repoName, state: "open")
             case .branches:
                 branches = try await client.getRepoBranches(owner: owner, repo: repoName)
             }

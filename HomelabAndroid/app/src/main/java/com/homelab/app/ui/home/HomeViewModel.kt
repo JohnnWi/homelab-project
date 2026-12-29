@@ -275,15 +275,7 @@ class HomeViewModel @Inject constructor(
                 InstanceSummary("$online", "/ ${systems.size}", "systems_online")
             }
             ServiceType.GITEA -> {
-                val pageSize = 100
-                var page = 1
-                var total = 0
-                while (true) {
-                    val repos = giteaRepository.getUserRepos(instanceId, page, pageSize)
-                    total += repos.size
-                    if (repos.size < pageSize) break
-                    page += 1
-                }
+                val total = giteaRepository.getUserRepos(instanceId).size
                 InstanceSummary("$total", null, "repos")
             }
             ServiceType.LINUX_UPDATE -> {

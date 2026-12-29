@@ -63,9 +63,29 @@ class GiteaRepository @Inject constructor(
     }
 
     suspend fun getCurrentUser(instanceId: String): GiteaUser = api.getCurrentUser(instanceId = instanceId)
-    suspend fun getUserRepos(instanceId: String, page: Int = 1, limit: Int = 20): List<GiteaRepo> = api.getUserRepos(instanceId = instanceId, page = page, limit = limit)
+    private suspend fun <T> fetchAllPages(fetch: suspend (Int, Int) -> List<T>): List<T> {
+        val limit = 50
+        val items = mutableListOf<T>()
+        for (page in 1..20) {
+            val batch = fetch(page, limit)
+            items.addAll(batch)
+            if (batch.size < limit) break
+        }
+        return items
+    }
+
+    suspend fun getUserRepos(instanceId: String): List<GiteaRepo> =
+        fetchAllPages { page, limit ->
+            api.getUserRepos(instanceId = instanceId, page = page, limit = limit)
+        }
+
     suspend fun getOrgs(instanceId: String): List<GiteaOrg> = api.getOrgs(instanceId = instanceId)
-    suspend fun getNotifications(instanceId: String, limit: Int = 20): List<GiteaNotification> = api.getNotifications(instanceId = instanceId, limit = limit)
+
+    suspend fun getNotifications(instanceId: String): List<GiteaNotification> =
+        fetchAllPages { page, limit ->
+            api.getNotifications(instanceId = instanceId, page = page, limit = limit)
+        }
+
     suspend fun getUserHeatmap(instanceId: String, username: String): List<GiteaHeatmapItem> = api.getUserHeatmap(instanceId = instanceId, username = username)
     suspend fun getRepo(instanceId: String, owner: String, repo: String): GiteaRepo = api.getRepo(instanceId = instanceId, owner = owner, repo = repo)
     
@@ -82,13 +102,15 @@ class GiteaRepository @Inject constructor(
         return api.getFileContent(instanceId = instanceId, owner = owner, repo = repo, path = path, ref = ref)
     }
 
-    suspend fun getRepoCommits(instanceId: String, owner: String, repo: String, page: Int = 1, limit: Int = 20, ref: String? = null): List<GiteaCommit> {
-        return api.getRepoCommits(instanceId = instanceId, owner = owner, repo = repo, page = page, limit = limit, ref = ref)
-    }
+    suspend fun getRepoCommits(instanceId: String, owner: String, repo: String, ref: String? = null): List<GiteaCommit> =
+        fetchAllPages { page, limit ->
+            api.getRepoCommits(instanceId = instanceId, owner = owner, repo = repo, page = page, limit = limit, ref = ref)
+        }
 
-    suspend fun getRepoIssues(instanceId: String, owner: String, repo: String, state: String = "open", page: Int = 1, limit: Int = 20): List<GiteaIssue> {
-        return api.getRepoIssues(instanceId = instanceId, owner = owner, repo = repo, state = state, page = page, limit = limit)
-    }
+    suspend fun getRepoIssues(instanceId: String, owner: String, repo: String, state: String = "open"): List<GiteaIssue> =
+        fetchAllPages { page, limit ->
+            api.getRepoIssues(instanceId = instanceId, owner = owner, repo = repo, state = state, page = page, limit = limit)
+        }
 
     suspend fun getRepoBranches(instanceId: String, owner: String, repo: String): List<GiteaBranch> = api.getRepoBranches(instanceId = instanceId, owner = owner, repo = repo)
     

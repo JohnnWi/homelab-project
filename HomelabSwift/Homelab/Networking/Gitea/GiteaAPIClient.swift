@@ -111,12 +111,24 @@ actor GiteaAPIClient {
         return try await engine.request(baseURL: baseURL, fallbackURL: fallbackURL, path: "/api/v1/user", headers: authHeaders())
     }
 
-    func getUserRepos(page: Int = 1, limit: Int = 20) async throws -> [GiteaRepo] {
-        return try await engine.request(
-            baseURL: baseURL, fallbackURL: fallbackURL,
-            path: "/api/v1/user/repos?page=\(page)&limit=\(limit)&sort=updated",
-            headers: authHeaders()
-        )
+    private func fetchAllPages<T: Decodable>(path: (Int, Int) -> String) async throws -> [T] {
+        let limit = 50
+        var items: [T] = []
+        for page in 1...20 {
+            let batch: [T] = try await engine.request(
+                baseURL: baseURL, fallbackURL: fallbackURL,
+                path: path(page, limit), headers: authHeaders()
+            )
+            items.append(contentsOf: batch)
+            if batch.count < limit { break }
+        }
+        return items
+    }
+
+    func getUserRepos() async throws -> [GiteaRepo] {
+        return try await fetchAllPages { page, limit in
+            "/api/v1/user/repos?page=\(page)&limit=\(limit)&sort=updated"
+        }
     }
 
     func getOrgs() async throws -> [GiteaOrg] {
@@ -124,7 +136,9 @@ actor GiteaAPIClient {
     }
 
     func getNotifications() async throws -> [GiteaNotification] {
-        return try await engine.request(baseURL: baseURL, fallbackURL: fallbackURL, path: "/api/v1/notifications?limit=20", headers: authHeaders())
+        return try await fetchAllPages { page, limit in
+            "/api/v1/notifications?page=\(page)&limit=\(limit)"
+        }
     }
 
     func getVersion() async throws -> String {
@@ -162,21 +176,17 @@ actor GiteaAPIClient {
         )
     }
 
-    func getRepoCommits(owner: String, repo: String, page: Int = 1, limit: Int = 20, ref: String? = nil) async throws -> [GiteaCommit] {
+    func getRepoCommits(owner: String, repo: String, ref: String? = nil) async throws -> [GiteaCommit] {
         let refQuery = ref.map { "&sha=\($0.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? $0)" } ?? ""
-        return try await engine.request(
-            baseURL: baseURL, fallbackURL: fallbackURL,
-            path: "/api/v1/repos/\(owner)/\(repo)/commits?page=\(page)&limit=\(limit)\(refQuery)",
-            headers: authHeaders()
-        )
+        return try await fetchAllPages { page, limit in
+            "/api/v1/repos/\(owner)/\(repo)/commits?page=\(page)&limit=\(limit)\(refQuery)"
+        }
     }
 
-    func getRepoIssues(owner: String, repo: String, state: String = "open", page: Int = 1, limit: Int = 20) async throws -> [GiteaIssue] {
-        return try await engine.request(
-            baseURL: baseURL, fallbackURL: fallbackURL,
-            path: "/api/v1/repos/\(owner)/\(repo)/issues?state=\(state)&type=issues&page=\(page)&limit=\(limit)",
-            headers: authHeaders()
-        )
+    func getRepoIssues(owner: String, repo: String, state: String = "open") async throws -> [GiteaIssue] {
+        return try await fetchAllPages { page, limit in
+            "/api/v1/repos/\(owner)/\(repo)/issues?state=\(state)&type=issues&page=\(page)&limit=\(limit)"
+        }
     }
 
     func getRepoBranches(owner: String, repo: String) async throws -> [GiteaBranch] {

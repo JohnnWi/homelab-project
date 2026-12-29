@@ -79,7 +79,7 @@ class GiteaViewModel @Inject constructor(
             try {
                 kotlinx.coroutines.supervisorScope {
                     val userDeferred = async { repository.getCurrentUser(instanceId) }
-                    val reposDeferred = async { repository.getUserRepos(instanceId, page = 1, limit = 30) }
+                    val reposDeferred = async { repository.getUserRepos(instanceId) }
                     val orgsDeferred = async { repository.getOrgs(instanceId) }
 
                     val user = runCatching { userDeferred.await() }.onFailure {

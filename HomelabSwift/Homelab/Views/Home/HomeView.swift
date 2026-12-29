@@ -479,14 +479,7 @@ struct HomeView: View {
                 )
             case .gitea:
                 guard let client = await servicesStore.giteaClient(instanceId: instanceId) else { return nil }
-                var allRepos: [GiteaRepo] = []
-                var page = 1
-                while true {
-                    let repos = try await client.getUserRepos(page: page, limit: 100)
-                    allRepos.append(contentsOf: repos)
-                    if repos.count < 100 { break }
-                    page += 1
-                }
+                let allRepos = try await client.getUserRepos()
                 return ServiceSummaryInfo(value: "\(allRepos.count)", label: localizer.t.giteaRepos)
             case .nginxProxyManager:
                 guard let client = await servicesStore.npmClient(instanceId: instanceId) else { return nil }

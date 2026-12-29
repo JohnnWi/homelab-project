@@ -434,7 +434,7 @@ struct GiteaDashboard: View {
             return
         }
         async let u = { try? await client.getCurrentUser() }()
-        async let r = { try? await client.getUserRepos(page: 1, limit: 30) }()
+        async let r = { try? await client.getUserRepos() }()
         async let o = { try? await client.getOrgs() }()
 
         let fetchedUser = await u
