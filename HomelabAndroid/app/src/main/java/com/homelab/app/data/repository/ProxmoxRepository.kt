@@ -368,6 +368,10 @@ class ProxmoxRepository @Inject constructor(
 
     // MARK: - APT Updates
 
+    suspend fun getNodeServices(instanceId: String, node: String): List<ProxmoxNodeService> {
+        return api.getNodeServices(instanceId = instanceId, node = node).data
+    }
+
     suspend fun getAptUpdates(instanceId: String, node: String): List<ProxmoxAptPackage> {
         return api.getAptUpdates(instanceId = instanceId, node = node).data
     }

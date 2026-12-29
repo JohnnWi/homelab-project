@@ -359,6 +359,13 @@ interface ProxmoxApi {
 
     // MARK: - APT Updates
 
+    @GET("api2/json/nodes/{node}/services")
+    suspend fun getNodeServices(
+        @Header("X-Homelab-Service") service: String = "Proxmox",
+        @Header("X-Homelab-Instance-Id") instanceId: String,
+        @Path("node") node: String
+    ): ProxmoxApiResponse<List<ProxmoxNodeService>>
+
     @GET("api2/json/nodes/{node}/apt/update")
     suspend fun getAptUpdates(
         @Header("X-Homelab-Service") service: String = "Proxmox",

@@ -650,3 +650,11 @@ data class ProxmoxJournalLine(
     val n: Int? = null, // line number
     val text: String? = null
 )
+
+@Serializable
+data class ProxmoxNodeService(
+    val service: String,
+    val name: String? = null,
+    val state: String? = null,
+    @SerialName("desc") val description: String? = null
+)
