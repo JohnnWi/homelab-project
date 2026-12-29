@@ -251,6 +251,7 @@ data class BlkioEntry(
 
 @Serializable
 data class PortainerStack(
+    @SerialName("Env") val env: List<PortainerEnvPair>? = null,
     @SerialName("Id") val id: Int = 0,
     @SerialName("Name") val name: String = "",
     @SerialName("Type") val type: Int = 0,
@@ -268,9 +269,12 @@ data class PortainerStackFile(
 )
 
 @Serializable
+data class PortainerEnvPair(val name: String, val value: String)
+
+@Serializable
 data class UpdateStackRequest(
     val stackFileContent: String,
-    val env: List<String> = emptyList(),
+    val env: List<PortainerEnvPair>,
     val prune: Boolean = false
 )
 

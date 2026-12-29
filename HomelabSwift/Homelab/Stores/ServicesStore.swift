@@ -1023,7 +1023,21 @@ final class ServicesStore {
             if let apiKey = instance.apiKey, !apiKey.isEmpty {
                 await client.configureWithApiKey(url: instance.url, apiKey: apiKey, fallbackUrl: instance.fallbackUrl, allowSelfSigned: instance.allowSelfSigned)
             } else {
-                await client.configure(url: instance.url, jwt: instance.token, fallbackUrl: instance.fallbackUrl, allowSelfSigned: instance.allowSelfSigned)
+                let id = instance.id
+                await client.configure(
+                    url: instance.url, jwt: instance.token, fallbackUrl: instance.fallbackUrl,
+                    allowSelfSigned: instance.allowSelfSigned, username: instance.username, password: instance.password
+                ) { [weak self] previous, renewed in
+                    guard let self, var current = self.instancesById[id],
+                          current.type == .portainer, current.apiKey?.isEmpty != false,
+                          current.url == instance.url, current.username == instance.username,
+                          current.password == instance.password, current.token == previous else { return false }
+                    current.token = renewed
+                    self.instancesById[id] = current
+                    self.reachabilityByInstanceId[id] = true
+                    self.persistState()
+                    return true
+                }
             }
 
         case .pihole:

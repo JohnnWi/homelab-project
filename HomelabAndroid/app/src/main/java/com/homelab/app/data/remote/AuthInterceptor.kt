@@ -1,5 +1,6 @@
 package com.homelab.app.data.remote
 
+import com.homelab.app.data.repository.PortainerRepository
 import com.homelab.app.data.repository.BeszelRepository
 import com.homelab.app.data.repository.DockhandRepository
 import com.homelab.app.data.repository.MaltrailRepository
@@ -26,7 +27,8 @@ class AuthInterceptor @Inject constructor(
     private val dockhandRepository: dagger.Lazy<DockhandRepository>,
     private val maltrailRepository: dagger.Lazy<MaltrailRepository>,
     private val nginxProxyManagerRepository: dagger.Lazy<NginxProxyManagerRepository>,
-    private val proxmoxRepository: dagger.Lazy<ProxmoxRepository>
+    private val proxmoxRepository: dagger.Lazy<ProxmoxRepository>,
+    private val portainerRepository: dagger.Lazy<PortainerRepository>
 ) : Interceptor {
     private val beszelRefreshes = ConcurrentHashMap<ServiceInstance, FutureTask<String?>>()
 
@@ -83,6 +85,34 @@ class AuthInterceptor @Inject constructor(
 
         request = requestBuilder.build()
         var response = chain.proceed(request)
+
+        if (response.code == 401 && effectiveInstance?.type == ServiceType.PORTAINER &&
+            effectiveInstance.apiKey.isNullOrBlank() && request.header("X-API-Key") == null &&
+            !effectiveInstance.username.isNullOrBlank() && !effectiveInstance.password.isNullOrBlank()
+        ) {
+            val token = runCatching {
+                runBlocking {
+                    val current = serviceInstancesRepository.getInstance(effectiveInstance.id)
+                        ?: return@runBlocking null
+                    if (current.copy(token = effectiveInstance.token) != effectiveInstance) return@runBlocking null
+                    if (current.token.isNotBlank() && current.token != effectiveInstance.token) {
+                        return@runBlocking current.token
+                    }
+                    val jwt = portainerRepository.get().authenticate(
+                        current.url, current.username.orEmpty(), current.password.orEmpty(), current.allowSelfSigned
+                    )
+                    if (jwt.isBlank() || serviceInstancesRepository.getInstance(current.id) != current) {
+                        return@runBlocking null
+                    }
+                    serviceInstancesRepository.saveInstance(current.copy(token = jwt))
+                    jwt
+                }
+            }.getOrNull()
+            if (token != null) {
+                response.close()
+                response = chain.proceed(request.newBuilder().header("Authorization", "Bearer $token").build())
+            }
+        }
 
         // Serialize Beszel recovery and reuse a token already renewed by another request.
         if (effectiveInstance != null &&

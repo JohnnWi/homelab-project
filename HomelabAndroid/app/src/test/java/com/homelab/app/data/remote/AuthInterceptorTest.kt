@@ -1,5 +1,6 @@
 package com.homelab.app.data.remote
 
+import com.homelab.app.data.repository.PortainerRepository
 import com.homelab.app.data.repository.BeszelRepository
 import com.homelab.app.data.repository.DockhandRepository
 import com.homelab.app.data.repository.MaltrailRepository
@@ -30,7 +31,8 @@ class AuthInterceptorTest {
     private fun createInterceptor(
         eventBus: GlobalEventBus = mockk(relaxed = true),
         instancesRepository: ServiceInstancesRepository = mockk(),
-        beszelRepository: BeszelRepository = mockk()
+        beszelRepository: BeszelRepository = mockk(),
+        portainerRepository: PortainerRepository = mockk()
     ): Triple<AuthInterceptor, GlobalEventBus, ServiceInstancesRepository> {
         val beszelRepo = mockk<dagger.Lazy<BeszelRepository>>()
         every { beszelRepo.get() } returns beszelRepository
@@ -42,7 +44,31 @@ class AuthInterceptorTest {
         every { npmRepo.get() } returns mockk()
         val proxmoxRepo = mockk<dagger.Lazy<ProxmoxRepository>>()
         every { proxmoxRepo.get() } returns mockk()
-        return Triple(AuthInterceptor(eventBus, instancesRepository, beszelRepo, dockhandRepo, maltrailRepo, npmRepo, proxmoxRepo), eventBus, instancesRepository)
+        val portainerRepo = dagger.Lazy { portainerRepository }
+        return Triple(AuthInterceptor(eventBus, instancesRepository, beszelRepo, dockhandRepo, maltrailRepo, npmRepo, proxmoxRepo, portainerRepo), eventBus, instancesRepository)
+    }
+
+    @Test
+    fun `Portainer saves refreshed JWT and retries only once even on another 401`() {
+        val instance = ServiceInstance(
+            id = "sample", type = ServiceType.PORTAINER, label = "Sample",
+            url = "https://sample.invalid", username = "demo", password = "placeholder", token = "expired"
+        )
+        val portainer = mockk<PortainerRepository>()
+        val (interceptor, _, instances) = createInterceptor(portainerRepository = portainer)
+        coEvery { instances.getInstance(instance.id) } returns instance
+        coEvery { instances.saveInstance(any()) } returns Unit
+        coEvery { portainer.authenticate(instance.url, "demo", "placeholder", instance.allowSelfSigned) } returns "renewed"
+        val chain = mockk<Interceptor.Chain>()
+        val requests = mutableListOf<Request>()
+        every { chain.request() } returns Request.Builder().url(instance.url)
+            .header("X-Homelab-Instance-Id", instance.id).build()
+        every { chain.proceed(capture(requests)) } answers { response(requests.last(), 401) }
+
+        interceptor.intercept(chain).use { assertEquals(401, it.code) }
+
+        assertEquals(listOf("Bearer expired", "Bearer renewed"), requests.map { it.header("Authorization") })
+        io.mockk.coVerify(exactly = 1) { instances.saveInstance(instance.copy(token = "renewed")) }
     }
 
     @Test
