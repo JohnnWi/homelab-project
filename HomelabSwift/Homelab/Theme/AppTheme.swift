@@ -224,6 +224,14 @@ extension Color {
         })
     }
 
+    static var immichAccessibleAccent: Color {
+        Color(UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(red: 0.678, green: 0.796, blue: 0.980, alpha: 1.0)
+                : UIColor(red: 0.259, green: 0.314, blue: 0.686, alpha: 1.0)
+        })
+    }
+
     init(hex: String) {
         let hex = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
         var int: UInt64 = 0

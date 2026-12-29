@@ -1004,6 +1004,66 @@ final class ModelDecodingTests: XCTestCase {
         XCTAssertThrowsError(try HomeAssistantAPIClient.endpoint(base: "ftp://ha.invalid", path: ""))
     }
 
+    private func decodeImmich<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
+        try JSONDecoder().decode(type, from: Data(json.utf8))
+    }
+
+    func testImmichVersionSupportsPrereleasesAndRejectsOtherServers() throws {
+        XCTAssertEqual(
+            try decodeImmich(ImmichVersion.self, #"{"major":4,"minor":0,"patch":1,"prerelease":null}"#).displayName,
+            "v4.0.1"
+        )
+        XCTAssertEqual(
+            try decodeImmich(ImmichVersion.self, #"{"major":4,"minor":0,"patch":0,"prerelease":0}"#).displayName,
+            "v4.0.0-rc.0"
+        )
+        XCTAssertThrowsError(try decodeImmich(ImmichVersion.self, #"{"version":"1.0"}"#))
+    }
+
+    func testImmichUserQuotaIsOptional() throws {
+        let user = try decodeImmich(
+            ImmichUser.self,
+            #"{"id":"u1","name":null,"email":"user@example.invalid","quotaSizeInBytes":null,"quotaUsageInBytes":5000000000}"#
+        )
+        XCTAssertEqual(user.name, "user@example.invalid")
+        XCTAssertNil(user.quotaSize)
+        XCTAssertEqual(user.quotaUsage, 5_000_000_000)
+        XCTAssertThrowsError(try decodeImmich(ImmichUser.self, "{}"))
+    }
+
+    func testImmichStatisticsTolerateMissingFieldsAndMalformedRows() throws {
+        let assets = try decodeImmich(ImmichAssetStats.self, #"{"images":10,"videos":"2"}"#)
+        XCTAssertEqual(assets.images, 10)
+        XCTAssertEqual(assets.videos, 2)
+        XCTAssertNil(assets.total)
+
+        let server = try decodeImmich(ImmichServerStats.self, """
+        {"photos":3,"videos":1,"usage":300,"usageByUser":[null,{},
+         {"userId":"a","userName":"A","photos":1,"videos":0,"usage":100},
+         {"userId":"b","userName":"B","photos":2,"videos":1,"usage":200}]}
+        """)
+        XCTAssertEqual(server.usage, 300)
+        XCTAssertEqual(server.users.map(\.name), ["B", "A"])
+        XCTAssertTrue(try decodeImmich(ImmichServerStats.self, "{}").users.isEmpty)
+    }
+
+    func testImmichAlbumsAreSortedDeduplicatedAndMalformedRowsSkipped() throws {
+        let albums = try decodeImmich(ImmichAlbums.self, """
+        [1,{"albumName":"No id"},{"id":"a","albumName":"Small","assetCount":1,"shared":false},
+         {"id":"b","albumName":"Big","assetCount":9,"shared":true},{"id":"b","albumName":"Big","assetCount":9}]
+        """).albums
+        XCTAssertEqual(albums.map(\.name), ["Big", "Small"])
+        XCTAssertEqual(albums.map(\.shared), [true, false])
+    }
+
+    func testImmichEndpointKeepsPrefix() throws {
+        XCTAssertEqual(
+            try ImmichAPIClient.endpoint(base: "https://photos.invalid/prefix/?x=1#y", path: "users/me").absoluteString,
+            "https://photos.invalid/prefix/api/users/me"
+        )
+        XCTAssertThrowsError(try ImmichAPIClient.endpoint(base: "ftp://photos.invalid", path: "albums"))
+    }
+
     func testWakapiSummaryDecodingSupportsNativeSummaryPayload() throws {
         let json = """
         {

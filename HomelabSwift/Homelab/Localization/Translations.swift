@@ -1316,6 +1316,28 @@ struct Translations {
     let haSearch: String
     let haEmpty: String
     let haChanged: String
+    let serviceImmichDesc: String
+    let loginHintImmich: String
+    let immichInstance: String
+    let immichServer: String
+    let immichBuild: String
+    let immichComponents: String
+    let immichLibrary: String
+    let immichPhotosCount: String
+    let immichVideosCount: String
+    let immichTotalCount: String
+    let immichAccount: String
+    let immichUsed: String
+    let immichQuota: String
+    let immichServerWide: String
+    let immichUsers: String
+    let immichAlbums: String
+    let immichTopAlbums: String
+    let immichNoAlbums: String
+    let immichAlbumAssets: String
+    let immichShared: String
+    let immichForbidden: String
+    let immichFailed: String
     let serviceTruenasDesc: String
     let loginHintTruenas: String
     let truenasDashboard: String

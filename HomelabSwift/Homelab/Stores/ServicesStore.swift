@@ -33,6 +33,7 @@ private final class ServiceClientManager {
     private var unraidClients: [UUID: UnraidAPIClient] = [:]
     private var truenasClients: [UUID: TrueNASAPIClient] = [:]
     private var homeAssistantClients: [UUID: HomeAssistantAPIClient] = [:]
+    private var immichClients: [UUID: ImmichAPIClient] = [:]
     private var pterodactylClients: [UUID: PterodactylAPIClient] = [:]
     private var calagopusClients: [UUID: CalagopusAPIClient] = [:]
 
@@ -296,6 +297,15 @@ private final class ServiceClientManager {
         return client
     }
 
+    func immichClient(id: UUID) -> ImmichAPIClient {
+        if let client = immichClients[id] {
+            return client
+        }
+        let client = ImmichAPIClient(instanceId: id)
+        immichClients[id] = client
+        return client
+    }
+
     func pterodactylClient(id: UUID) -> PterodactylAPIClient {
         if let client = pterodactylClients[id] {
             return client
@@ -383,6 +393,8 @@ private final class ServiceClientManager {
             truenasClients.removeValue(forKey: id)
         case .homeAssistant:
             homeAssistantClients.removeValue(forKey: id)
+        case .immich:
+            immichClients.removeValue(forKey: id)
         case .pterodactyl:
             pterodactylClients.removeValue(forKey: id)
         case .calagopus:
@@ -424,6 +436,7 @@ private final class ServiceClientManager {
         unraidClients = unraidClients.filter { knownInstanceIds.contains($0.key) }
         truenasClients = truenasClients.filter { knownInstanceIds.contains($0.key) }
         homeAssistantClients = homeAssistantClients.filter { knownInstanceIds.contains($0.key) }
+        immichClients = immichClients.filter { knownInstanceIds.contains($0.key) }
         pterodactylClients = pterodactylClients.filter { knownInstanceIds.contains($0.key) }
         calagopusClients = calagopusClients.filter { knownInstanceIds.contains($0.key) }
         genericClients = genericClients.filter { knownInstanceIds.contains($0.key) }
@@ -843,6 +856,11 @@ final class ServicesStore {
         return clientManager.homeAssistantClient(id: instance.id)
     }
 
+    func immichClient(instanceId: UUID) async -> ImmichAPIClient? {
+        guard let instance = instancesById[instanceId], instance.type == .immich else { return nil }
+        return clientManager.immichClient(id: instance.id)
+    }
+
     func pterodactylClient(instanceId: UUID) async -> PterodactylAPIClient? {
         guard let instance = instancesById[instanceId], instance.type == .pterodactyl else { return nil }
         return clientManager.pterodactylClient(id: instance.id)
@@ -928,6 +946,8 @@ final class ServicesStore {
             ok = await clientManager.truenasClient(id: instanceId).ping()
         case .homeAssistant:
             ok = await clientManager.homeAssistantClient(id: instanceId).ping()
+        case .immich:
+            ok = await clientManager.immichClient(id: instanceId).ping()
         case .pterodactyl:
             ok = await clientManager.pterodactylClient(id: instanceId).ping()
         case .calagopus:
@@ -1432,6 +1452,15 @@ final class ServicesStore {
             await client.configure(
                 url: instance.url,
                 token: instance.apiKey ?? "",
+                fallbackUrl: instance.fallbackUrl,
+                allowSelfSigned: instance.allowSelfSigned
+            )
+
+        case .immich:
+            let client = clientManager.immichClient(id: instance.id)
+            await client.configure(
+                url: instance.url,
+                apiKey: instance.apiKey ?? "",
                 fallbackUrl: instance.fallbackUrl,
                 allowSelfSigned: instance.allowSelfSigned
             )

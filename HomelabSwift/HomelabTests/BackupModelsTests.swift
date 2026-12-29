@@ -80,4 +80,33 @@ final class BackupModelsTests: XCTestCase {
         XCTAssertEqual(instance.fallbackUrl, "https://fallback.invalid/prefix")
         XCTAssertEqual(instance.allowSelfSigned, true)
     }
+
+    func testImmichBackupRoundTrip() throws {
+        XCTAssertEqual(BackupServiceTypeMapper.backupKey(for: .immich), "immich")
+        XCTAssertEqual(BackupServiceTypeMapper.serviceType(from: "immich"), .immich)
+        XCTAssertEqual(ServiceType.fromStoredRawValue("IMMICH"), .immich)
+
+        let entry = BackupServiceEntry(
+            type: "immich",
+            label: "Immich",
+            url: "https://primary.invalid/prefix",
+            token: nil,
+            username: nil,
+            apiKey: "test-key",
+            piholePassword: nil,
+            piholeAuthMode: nil,
+            proxmoxAuthMode: nil,
+            proxmoxRealm: nil,
+            unifiAuthMode: nil,
+            fallbackUrl: "https://fallback.invalid/prefix",
+            allowSelfSigned: true,
+            password: nil,
+            isPreferred: true
+        )
+        let instance = try XCTUnwrap(entry.toServiceInstance())
+        XCTAssertEqual(instance.type, .immich)
+        XCTAssertEqual(instance.apiKey, "test-key")
+        XCTAssertEqual(instance.fallbackUrl, "https://fallback.invalid/prefix")
+        XCTAssertEqual(instance.allowSelfSigned, true)
+    }
 }

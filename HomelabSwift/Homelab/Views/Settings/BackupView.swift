@@ -484,6 +484,7 @@ struct BackupView: View {
         case .unraid: return ServiceType.unraid.displayName
         case .truenas: return ServiceType.truenas.displayName
         case .homeAssistant: return ServiceType.homeAssistant.displayName
+        case .immich: return ServiceType.immich.displayName
         case .pterodactyl: return ServiceType.pterodactyl.displayName
         case .calagopus: return ServiceType.calagopus.displayName
         }

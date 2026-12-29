@@ -70,6 +70,7 @@ struct ServiceLoginView: View {
             || serviceType == .unraid
             || serviceType == .truenas
             || serviceType == .homeAssistant
+            || serviceType == .immich
             || serviceType == .pterodactyl
             || serviceType == .calagopus
     }
@@ -493,6 +494,7 @@ struct ServiceLoginView: View {
         case .unraid:           return localizer.t.loginHintUnraid
         case .truenas:           return localizer.t.loginHintTruenas
         case .homeAssistant:     return localizer.t.loginHintHomeAssistant
+        case .immich:            return localizer.t.loginHintImmich
         case .pterodactyl:       return localizer.t.loginHintPterodactyl
         case .calagopus:         return localizer.t.loginHintCalagopus
         case .qbittorrent, .radarr, .sonarr, .lidarr, .jellyseerr, .prowlarr, .bazarr:
@@ -763,6 +765,26 @@ struct ServiceLoginView: View {
                 token: "",
                 username: existingInstance?.username,
                 apiKey: token,
+                fallbackUrl: fallbackUrl,
+                allowSelfSigned: allowSelfSigned
+            )
+
+        case .immich:
+            let key = normalizedOptional(apiKey) ?? existingInstance?.apiKey
+            guard let key, !key.isEmpty else {
+                throw APIError.custom(localizer.t.loginErrorCredentials)
+            }
+            let client = ImmichAPIClient(instanceId: existingInstanceId ?? UUID())
+            await client.configure(url: url, apiKey: key, fallbackUrl: fallbackUrl, allowSelfSigned: allowSelfSigned)
+            try await client.authenticate()
+            return ServiceInstance(
+                id: existingInstanceId ?? UUID(),
+                type: .immich,
+                label: label,
+                url: url,
+                token: "",
+                username: existingInstance?.username,
+                apiKey: key,
                 fallbackUrl: fallbackUrl,
                 allowSelfSigned: allowSelfSigned
             )

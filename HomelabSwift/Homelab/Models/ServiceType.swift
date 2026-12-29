@@ -35,6 +35,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
     case unraid
     case truenas
     case homeAssistant = "home-assistant"
+    case immich
     case pterodactyl
     case calagopus
 
@@ -166,6 +167,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .unraid:            return "Unraid"
         case .truenas:            return "TrueNAS"
         case .homeAssistant:      return "Home Assistant"
+        case .immich:             return "Immich"
         case .pterodactyl:        return "Pterodactyl"
         case .calagopus:          return "Calagopus"
         }
@@ -207,6 +209,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .unraid:            return t.loginHintUnraid
         case .truenas:            return t.serviceTruenasDesc
         case .homeAssistant:      return t.serviceHomeAssistantDesc
+        case .immich:             return t.serviceImmichDesc
         case .pterodactyl:        return t.servicePterodactylDesc
         case .calagopus:          return t.serviceCalagopusDesc
         }
@@ -253,6 +256,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .unraid:            return "externaldrive.connected.to.line.below.fill"
         case .truenas:            return "externaldrive.connected.to.line.below.fill"
         case .homeAssistant:      return "house.fill"
+        case .immich:             return "photo.on.rectangle.angled"
         case .pterodactyl:        return "gamecontroller.fill"
         case .calagopus:          return "bird.fill"
         }
@@ -294,6 +298,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .unraid:            return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/unraid.png"
         case .truenas:            return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/truenas-scale.png"
         case .homeAssistant:      return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/home-assistant.png"
+        case .immich:             return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/immich.png"
         case .pterodactyl:        return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/pterodactyl.png"
         case .calagopus:          return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/calagopus.png"
         }
@@ -341,6 +346,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .unraid:            slug = "unraid"
         case .truenas:            slug = "truenas-scale"
         case .homeAssistant:      slug = "home-assistant"
+        case .immich:             slug = "immich"
         case .pterodactyl:        slug = "pterodactyl"
         case .calagopus:          slug = "calagopus"
         }
@@ -396,6 +402,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .unraid:            return "service-unraid"
         case .truenas:            return "service-truenas"
         case .homeAssistant:      return "service-home-assistant"
+        case .immich:             return "service-immich"
         case .pterodactyl:        return "service-pterodactyl"
         case .calagopus:          return "service-calagopus"
         }
@@ -437,6 +444,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .unraid:            return ServiceColorSet(primary: .unraidAccessibleAccent, dark: Color(hex: "#BE390B"), bg: Color(hex: "#FF6500").opacity(0.09))
         case .truenas:            return ServiceColorSet(primary: .truenasAccessibleAccent, dark: Color(hex: "#006EA3"), bg: Color(hex: "#0095D5").opacity(0.09))
         case .homeAssistant:      return ServiceColorSet(primary: .homeAssistantAccessibleAccent, dark: Color(hex: "#00658A"), bg: Color(hex: "#18BCF2").opacity(0.09))
+        case .immich:             return ServiceColorSet(primary: .immichAccessibleAccent, dark: Color(hex: "#36428F"), bg: Color(hex: "#4250AF").opacity(0.09))
         case .pterodactyl:        return ServiceColorSet(primary: Color(hex: "#0E4BEF"), dark: Color(hex: "#0B38C5"), bg: Color(hex: "#0E4BEF").opacity(0.09))
         case .calagopus:          return ServiceColorSet(primary: Color(hex: "#16A34A"), dark: Color(hex: "#15803D"), bg: Color(hex: "#16A34A").opacity(0.09))
         }

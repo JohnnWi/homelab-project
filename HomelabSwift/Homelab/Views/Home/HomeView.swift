@@ -332,6 +332,7 @@ struct HomeView: View {
         case .unraid:           UnraidDashboard(instanceId: route.instanceId)
         case .truenas:           TrueNASDashboard(instanceId: route.instanceId)
         case .homeAssistant:     HomeAssistantDashboard(instanceId: route.instanceId)
+        case .immich:            ImmichDashboard(instanceId: route.instanceId)
         case .pterodactyl:       PterodactylDashboard(instanceId: route.instanceId)
         case .calagopus:         CalagopusDashboard(instanceId: route.instanceId)
         case .jellyseerr, .prowlarr, .bazarr, .gluetun, .flaresolverr:
@@ -554,6 +555,17 @@ struct HomeView: View {
                     value: snapshot.name,
                     subValue: snapshot.version,
                     label: String(format: localizer.t.haCount, "\(snapshot.entities.count)")
+                )
+            case .immich:
+                guard let client = await servicesStore.immichClient(instanceId: instanceId) else { return nil }
+                let summary = try await client.getSummary()
+                let photos = summary.assets?.images.map(Formatters.formatNumber) ?? "—"
+                let videos = summary.assets?.videos.map(Formatters.formatNumber) ?? "—"
+                return ServiceSummaryInfo(
+                    value: summary.version,
+                    subValue: summary.serverUsage.map { Formatters.formatBytes(Double($0)) },
+                    label: String(format: localizer.t.immichPhotosCount, photos) + " · " +
+                        String(format: localizer.t.immichVideosCount, videos)
                 )
             case .pterodactyl:
                 guard let client = await servicesStore.pterodactylClient(instanceId: instanceId) else { return nil }
