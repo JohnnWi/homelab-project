@@ -29,6 +29,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
+import com.homelab.app.data.repository.HomeAssistantEntity
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -75,7 +81,17 @@ fun HomeAssistantDashboardScreen(
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val accent = ServiceType.HOME_ASSISTANT.primaryColor
 
+    val busyEntities by viewModel.busyEntities.collectAsStateWithLifecycle()
+    val actionError by viewModel.actionError.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(actionError) {
+        actionError?.let {
+            snackbar.showSnackbar(it)
+            viewModel.clearActionError()
+        }
+    }
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = {
@@ -125,6 +141,8 @@ fun HomeAssistantDashboardScreen(
                 )
                 is UiState.Success -> HomeAssistantContent(
                     data = state.data,
+                    busyEntities = busyEntities,
+                    onAction = viewModel::performAction,
                     instances = instances,
                     selectedInstanceId = viewModel.instanceId,
                     onInstanceSelected = {
@@ -140,6 +158,8 @@ fun HomeAssistantDashboardScreen(
 @Composable
 private fun HomeAssistantContent(
     data: HomeAssistantDashboardSnapshot,
+    busyEntities: Set<String>,
+    onAction: (HomeAssistantEntity, String) -> Unit,
     instances: List<com.homelab.app.domain.model.ServiceInstance>,
     selectedInstanceId: String,
     onInstanceSelected: (com.homelab.app.domain.model.ServiceInstance) -> Unit
@@ -202,6 +222,26 @@ private fun HomeAssistantContent(
                             textAlign = TextAlign.End,
                             modifier = Modifier.weight(1f)
                         )
+                        val enabled = entity.id !in busyEntities
+                        when (domain) {
+                            "switch", "light", "input_boolean" -> Switch(
+                                checked = entity.state == "on",
+                                enabled = enabled,
+                                onCheckedChange = { onAction(entity, if (it) "turn_on" else "turn_off") }
+                            )
+                            "scene", "automation", "script" -> {
+                                val label = when (domain) {
+                                    "scene" -> R.string.ha_activate
+                                    "automation" -> R.string.ha_trigger
+                                    else -> R.string.ha_run
+                                }
+                                TextButton(
+                                    enabled = enabled,
+                                    onClick = { onAction(entity, if (domain == "automation") "trigger" else "turn_on") }
+                                ) { Text(stringResource(label)) }
+                            }
+                            else -> Unit
+                        }
                     }
                     if (entity.name != entity.id) {
                         Text(entity.id, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

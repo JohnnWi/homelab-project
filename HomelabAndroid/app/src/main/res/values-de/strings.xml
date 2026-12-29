@@ -1983,6 +1983,9 @@
     <string name="ha_count">Entitäten: %1$s</string>
     <string name="ha_units">Einheiten: %1$s</string>
     <string name="ha_components">Geladene Komponenten: %1$s</string>
+    <string name="ha_activate">Aktivieren</string>
+    <string name="ha_trigger">Auslösen</string>
+    <string name="ha_run">Ausführen</string>
     <string name="ha_search">Entitäten suchen</string>
     <string name="ha_empty">Keine Entitäten gefunden</string>
     <string name="ha_changed">Zuletzt geändert: %1$s</string>

@@ -1986,6 +1986,9 @@
     <string name="ha_count">Entità: %1$s</string>
     <string name="ha_units">Unità: %1$s</string>
     <string name="ha_components">Componenti caricati: %1$s</string>
+    <string name="ha_activate">Attiva</string>
+    <string name="ha_trigger">Avvia</string>
+    <string name="ha_run">Esegui</string>
     <string name="ha_search">Cerca entità</string>
     <string name="ha_empty">Nessuna entità trovata</string>
     <string name="ha_changed">Ultima modifica: %1$s</string>

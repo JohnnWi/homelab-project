@@ -1993,6 +1993,9 @@
     <string name="ha_count">Entities: %1$s</string>
     <string name="ha_units">Units: %1$s</string>
     <string name="ha_components">Loaded components: %1$s</string>
+    <string name="ha_activate">Activate</string>
+    <string name="ha_trigger">Trigger</string>
+    <string name="ha_run">Run</string>
     <string name="ha_search">Search entities</string>
     <string name="ha_empty">No entities found</string>
     <string name="ha_changed">Last changed: %1$s</string>

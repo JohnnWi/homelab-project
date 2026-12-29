@@ -10,6 +10,10 @@ import javax.inject.Singleton
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Request
 
 data class HomeAssistantEntity(
@@ -56,7 +60,7 @@ class HomeAssistantRepository @Inject constructor(
     @param:ApplicationContext private val context: Context
 ) {
     suspend fun authenticate(url: String, apiKey: String, fallbackUrl: String?, allowSelfSigned: Boolean) {
-        withServer(url, apiKey, fallbackUrl, allowSelfSigned) { get ->
+        withServer(url, apiKey, fallbackUrl, allowSelfSigned) {
             check((get("") as? JsonObject)?.text("message") == "API running.") {
                 context.getString(R.string.error_parsing)
             }
@@ -66,7 +70,7 @@ class HomeAssistantRepository @Inject constructor(
     suspend fun getDashboard(instanceId: String): HomeAssistantDashboardSnapshot {
         val instance = requireNotNull(instances.getInstance(instanceId))
         require(instance.type == ServiceType.HOME_ASSISTANT)
-        return withServer(instance.url, instance.apiKey.orEmpty(), instance.fallbackUrl, instance.allowSelfSigned) { get ->
+        return withServer(instance.url, instance.apiKey.orEmpty(), instance.fallbackUrl, instance.allowSelfSigned) {
             val config = get("config") as? JsonObject ?: error(context.getString(R.string.error_parsing))
             val states = get("states") as? JsonArray ?: error(context.getString(R.string.error_parsing))
             val unitSystem = config["unit_system"] as? JsonObject
@@ -81,33 +85,69 @@ class HomeAssistantRepository @Inject constructor(
         }
     }
 
+    suspend fun callService(instanceId: String, domain: String, service: String, entityId: String) {
+        val instance = requireNotNull(instances.getInstance(instanceId))
+        require(instance.type == ServiceType.HOME_ASSISTANT)
+        withServer(instance.url, instance.apiKey.orEmpty(), instance.fallbackUrl, instance.allowSelfSigned, write = true) {
+            post("services/$domain/$service", buildJsonObject { put("entity_id", entityId) })
+        }
+    }
+
+    private inner class Server(
+        private val root: HttpUrl,
+        private val token: String,
+        private val client: OkHttpClient
+    ) {
+        private fun request(path: String): Request.Builder {
+            val endpoint = root.newBuilder().query(null).fragment(null)
+                .encodedPath(root.encodedPath.trimEnd('/') + "/api/" + path).build()
+            return Request.Builder().url(endpoint).header("Authorization", "Bearer ${token.trim()}")
+        }
+
+        suspend fun get(path: String): JsonElement {
+            currentCoroutineContext().ensureActive()
+            return client.newCall(request(path).get().build()).execute().use { response ->
+                if (response.code == 401 || response.code == 403) {
+                    error(context.getString(R.string.error_invalid_credentials))
+                }
+                check(response.isSuccessful) { context.getString(R.string.error_network) }
+                json.parseToJsonElement(response.body?.string().orEmpty())
+            }
+        }
+
+        suspend fun post(path: String, jsonBody: JsonObject) {
+            currentCoroutineContext().ensureActive()
+            val body = jsonBody.toString().toRequestBody("application/json".toMediaType())
+            client.newCall(request(path).post(body).build()).execute().use { response ->
+                check(response.isSuccessful) {
+                    val message = runCatching {
+                        (json.parseToJsonElement(response.body?.string().orEmpty()) as? JsonObject)?.text("message")
+                    }.getOrNull() ?: response.message
+                    "HTTP ${response.code} $message".trim()
+                }
+            }
+        }
+    }
+
     private suspend fun <T> withServer(
         url: String, token: String, fallback: String?, allowSelfSigned: Boolean,
-        read: ((String) -> JsonElement) -> T
+        write: Boolean = false,
+        block: suspend Server.() -> T
     ): T = withContext(Dispatchers.IO) {
         require(token.isNotBlank()) { context.getString(R.string.ha_token_required) }
-        val client = tls.forAllowSelfSigned(allowSelfSigned).newBuilder().followRedirects(false).build()
+        val client = tls.forAllowSelfSigned(allowSelfSigned).newBuilder().followRedirects(false)
+            .apply { if (write) retryOnConnectionFailure(false) }
+            .build()
         var failure: Exception? = null
         for (base in listOfNotNull(url, fallback).map { it.trim() }.filter { it.isNotBlank() }.distinct()) {
             try {
                 val root = (if ("://" in base) base else "https://$base").toHttpUrl()
-                return@withContext read { path ->
-                    ensureActive()
-                    val endpoint = root.newBuilder().query(null).fragment(null)
-                        .encodedPath(root.encodedPath.trimEnd('/') + "/api/" + path).build()
-                    val request = Request.Builder().url(endpoint)
-                        .header("Authorization", "Bearer ${token.trim()}").get().build()
-                    client.newCall(request).execute().use { response ->
-                        if (response.code == 401 || response.code == 403) {
-                            error(context.getString(R.string.error_invalid_credentials))
-                        }
-                        check(response.isSuccessful) { context.getString(R.string.error_network) }
-                        json.parseToJsonElement(response.body?.string().orEmpty())
-                    }
-                }
+                return@withContext Server(root, token, client).block()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                // Only retry writes when the connection failed before sending the command.
+                if (write && e !is java.net.ConnectException && e !is java.net.UnknownHostException) throw e
                 failure = e
             }
         }
