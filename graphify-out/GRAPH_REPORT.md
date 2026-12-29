@@ -1,63 +1,64 @@
 # Graph Report - homelab-project  (2026-12-29)
 
 ## Corpus Check
-- 825 files · ~615,923 words
+- 826 files · ~595,112 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 32 file(s) not represented in the graph (top: .xml 20, (none) 3, .properties 3)
 
 ## Summary
-- 15494 nodes · 44505 edges · 845 communities (359 shown, 486 thin omitted)
-- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 2649 edges (avg confidence: 0.85)
+- 15315 nodes · 44520 edges · 857 communities (364 shown, 493 thin omitted)
+- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 2582 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `710cadcb`
+- Built from commit: `fce56d74`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
+- UnifiDashboardScreen.kt
 - Identifiable
-- Double
+- LinuxUpdateSystem
 - View
 - String
 - AppTheme
 - LinuxUpdateAPIClient
-- LoadableState
+- HealthchecksCheckDetail
 - String
 - ProxmoxAPIClient
 - ModelDecodingTests
 - BeszelModels.swift
-- ProxmoxClusterResourcesView
+- ProxmoxClusterResource
 - String
 - .serviceDestination
 - ProxmoxGuestDetailView
 - Composable
-- UiState
+- Row
 - ServiceStateV2
 - GiteaModels.swift
-- KomodoRepository
+- TrueNasDashboardScreen.kt
 - .requestData
-- Row
+- Composable
 - UUID
-- ProxmoxCreateGuestView
+- ProxmoxDashboard
 - BackupView
-- BeszelRecordStats
+- HealthchecksChecksList
 - SwiftUI
 - GenericAPIClient
-- DockhandDashboard
+- DockhandComponents.swift
 - PaperlessRepository.kt
 - JellyfinModels.swift
 - PaperlessDocument
-- Color
-- BeszelSystemDetail
+- TrueNASDashboard
+- BackupViewModel
 - ProxmoxApi
 - NginxProxyManagerAPIClient
-- SonarrDashboard
+- Double
 - LogStore
 - JellyfinRepository.kt
-- HealthchecksScreens.kt
-- MainActivity.kt
-- .getMessage
+- LoadingScreen
+- .success
+- .getInstance
 - SettingsStore
 - MaltrailDashboard
 - PlexRepository.kt
@@ -66,9 +67,9 @@
 - PangolinAPIClient
 - .requestData
 - Codable
-- HomeView
+- Decodable
 - ProxmoxNodeDetailView
-- TlsClientSelector
+- HomeViewModel
 - .formatBytes
 - NetworkModule
 - SonarrSeries
@@ -77,36 +78,36 @@
 - String
 - ServiceType
 - UnifiRepository.kt
-- Composable
-- Language
+- APIError
+- String
 - TechnitiumAPIClient
-- .resolvedMessage
+- GET
 - ContainerDetailView
 - MaltrailAPIClient
 - .getMessage
-- GiteaApi
+- GiteaRepository
 - NginxProxyManagerDto.kt
 - PterodactylRepository.kt
 - PatchmonAPIClient
 - PatchmonHostDetailView
 - DockmonRepository
 - CalagopusViewModel.kt
-- .success
-- NpmDashboardScreen.kt
-- Color
-- request
+- Language
+- MainActivity.kt
+- JellystatRepository
+- BackupManager.kt
 - .proxmoxClient
-- Bookmark
+- GenericMediaDashboard
 - PatchmonRepository.kt
 - BeszelSystemDetailUiModel
-- String
+- KomodoAPIClient
 - .requestVoid
-- assertequals
-- BackupViewModel
+- MainDispatcherRule.kt
+- CodingKeys
 - HomeAssistantEntity
 - .success
 - MediaDashboardView
-- GiteaRepoDetailViewModel
+- GiteaRepoTab
 - NpmDashboard
 - BeszelContainerDetailSheet
 - ServiceInstance
@@ -116,732 +117,743 @@
 - MediaArrAction
 - PlexAPIClient
 - ServiceLoginView
-- ImmichRepository.kt
+- Inject
 - PlexDashboard
-- GenericMediaDashboard
+- String
 - ProxmoxDto.kt
 - .formatBytes
 - DockmonDashboard
 - base
-- MediaArrSearchRequestTarget
+- PterodactylDashboard
 - JellystatAPIClient
 - AdGuardHomeFiltersView
 - WakapiDashboard
-- ProxmoxDashboardScreen
+- JellystatDashboardScreen.kt
 - ci.yml
-- DockmonAPIClient
+- ProxmoxCreateGuestView
 - HealthchecksAPIClient
-- ServiceLoginViewModel.kt
+- DockhandDashboard
 - StackedChartType
-- ProxmoxRepository
-- PterodactylDashboard
+- HomeAssistantAPIClient
+- TrueNASAPIClient
 - NpmFormComponents.kt
 - TrueNasRepository
 - CodingKeys
-- JellystatDashboard
+- Color
 - BaseNetworkEngine
 - QbittorrentAPIClient
 - BeszelAPIClient
 - HealthchecksCheck
-- .content
+- .resolvedMessage
 - PangolinContent
 - ProxmoxViewModel
-- AuthInterceptor
+- GiteaApi
 - UptimeKumaViewModel.kt
 - .request
 - CalagopusDashboard
 - ServiceType
 - DockhandContainerInfo
-- ArrRequestConfiguration
-- NpmDashboardViewModel
-- PatchmonHostDetailScreen
+- DockhandStackActionKind
+- NpmDashboardScreen
+- panelBorder
 - PortainerAPIClient
-- ProxmoxGuestDetailScreen
+- GuestTab
 - LinuxUpdateDto.kt
-- SettingsViewModel
-- HealthchecksChecksList
+- .getMessage
+- .requestInstance
 - ProxmoxFirewallView
 - PiHoleModels.swift
-- AdGuardHomeDashboard
-- SettingsScreen
+- .formatNumber
+- HomeAssistantViewModel.kt
 - PangolinApi.kt
 - MaltrailRepository.kt
-- AdGuardHomeDashboardScreen
+- AdGuardJSONValue
 - PaperlessAPIClient
-- ProxmoxClusterResource
+- UptimeKumaMonitor
 - PaperlessDashboard
-- KomodoModels.swift
+- ProxmoxGuestType
 - BookmarksView
-- UptimeKumaDashboard
+- Color
 - BeszelDto.kt
-- ExtraMetricType
-- KomodoAPIClient
+- DockhandApi
+- KomodoRepository
 - PortainerDto.kt
-- CodingKeys
+- .body
 - DatabaseModule.kt
 - ReplicationTab
-- DockhandComponents.swift
-- BeszelRepository
+- JellyfinDashboard
+- PatchmonDto.kt
 - Equatable
-- ServiceInstance
-- ContainerDetailScreen
+- MediaArrRepository
+- ContainerRowCard
 - NpmProxyHostForm
-- ProxmoxGuestAgentFilesystem
-- BeszelSystemDetailContent
+- BookmarkFormDialog
+- BeszelSystemDetailComponents.kt
 - GiteaDto.kt
 - PiholeDomain
-- TrueNASAPIClient
-- Foundation
-- FlexibleView
+- PangolinResource
+- ContainerAction
+- ProxmoxPoolDetailView
 - ProxmoxConsoleView
-- CodingKeys
-- DockhandRepository.kt
+- PatchmonDashboard
+- ExtraMetricType
 - SmartFallbackInterceptor
 - LinuxUpdateRepository
-- MaltrailDashboardScreen.kt
-- Localizer
+- Composable
+- CraftyAPIClient
 - UptimeKumaAPIClient
 - PangolinModels.kt
 - ImmichAPIClient
-- PatchmonDashboardScreen.kt
+- GiteaRepoDetail
 - WakapiSummary
 - String
 - .serviceType
 - TechnitiumRepository.kt
 - PortainerApi
-- DockhandContainer
+- UniFiClient
 - LinuxUpdateViewModel.kt
-- PatchmonDashboard
-- AdGuardHomeRewritesScreen
-- NginxProxyManagerRepository
+- Logger
+- AppIconOption
+- NginxProxyManagerApi
 - TechnitiumDashboard
 - LocalPreferencesRepository
 - LinuxUpdateApi
-- AppIconOption
-- CodingKeys
+- ProxmoxRoute
+- CodingKey
 - PangolinViewModel.kt
-- UptimeKumaMonitor
+- CodingKeys
 - KeychainBackendDouble
 - BookmarkManager
 - GiteaDashboard
 - Lang
 - StatItem
-- Composable
+- ContainerListViewModel
 - MaltrailCountPoint
 - EditBookmarkView
 - CraftyDashboard
-- HomeScreen.kt
 - steps
 - savedstatehandle
-- CraftyAPIClient
-- TrueNasDashboardScreen.kt
+- ServiceInstance
+- Tag
 - NpmAccessListForm
-- BeszelViewModel.kt
+- AuthInterceptor
 - PterodactylAPIClient
-- CraftyRepository
-- WakapiSummaryResponse
+- CraftyAPIClient.swift
+- LocalPreferencesRepository.kt
 - CodingKeys
 - CalagopusAPIClient.swift
-- CraftyViewModel.kt
-- AdGuardHomeRepository
+- CodingKeys
+- AdGuardHomeViewModel
 - PatchmonDto.kt
-- ProxmoxGuestBackupSheet
+- MediaArrRepository.kt
 - ImmichDashboard
 - UnraidAPIClient
 - PiholeApi
-- JellyfinDashboard
+- BeszelSystemDetailTypes.kt
 - .withAuthRetry
-- NpmTab
+- CodingKeys
 - PangolinDashboardScreen
-- CalagopusAPIClient
+- HomeView
 - RadarrMovie
-- HomeAssistantAPIClient
-- String
+- KomodoModels.swift
+- CodingKeys
 - BazarrDashboard
-- WakapiViewModel.kt
-- GiteaRepoDetail
+- CodingKeys
 - ProxmoxTaskLogView
 - Bookmark
 - PiholeDto.kt
-- ServiceConfigGroup
+- String
 - JellyfinAPIClient
+- ProxmoxProvisionTrackedTask
+- CraftyCommandSheet
 - CodingKeys
-- BackupPreviewResult
-- CodingKeys
-- LoadableState
+- QbittorrentDashboard
 - ShareSheet
-- CodingKeys
-- ImmichViewModel.kt
+- ContainerDetailViewModel.kt
+- ServicesRepository
 - CodingKeys
 - AdGuardHomeQueryLogView
 - CodingKeys
 - NpmRedirectionHostForm
 - CodingKeys
 - AdGuardHomeBlockedServicesView
-- Logger
+- DockmonDashboardScreen
 - CodingKeys
 - CodingKeys
 - CodingKeys
-- ServicesRepository
+- BeszelViewModel.kt
 - CodingKeys
 - TechnitiumDashboardScreen.kt
 - LockScreenView
-- ImmichModels.swift
-- TabType
-- LocalPreferencesRepository.kt
+- Decoder
+- WakapiViewModel.kt
+- String
 - CryptoError
 - BookmarksScreen
 - ProxmoxGuestCloneSheet
-- CodingKey
-- ProxmoxGuestAgentOSInfo
+- BackupCrypto
+- JsonElement
 - Kind
-- PortainerRepository
-- isThemeDark
-- HealthchecksCheckEditor
-- PangolinDashboardScreen.kt
 - CodingKeys
-- ContainerListViewModel
+- CodingKeys
+- CodingKeys
+- SettingsScreen.kt
+- CodingKeys
+- BeszelRepository
 - steps
 - WakapiContent
 - Kind
+- LoadableState
+- DockhandContainer
 - CodingKeys
-- CodingKeys
-- CodingKeys
-- CodingKeys
-- WebViewClient
-- TechnitiumDashboardData
-- AdGuardHomeFiltersScreen
 - PiholeDomainListView
-- .adguardClient
-- DockerDetailSheet
-- UnifiDashboardScreen
-- savedstatehandle
-- PlexDashboardScreen.kt
-- WakapiDailySummariesResponse
-- ContainerAction
-- NpmUserForm
-- GiteaRepoRoute
-- CraftyRepository.kt
-- Dimension
-- FeatureChip
-- ProxmoxGuestConfigEditSheet
-- Identifiable
-- ServiceArtworkView
-- .parse
-- ContainerRowCard
-- PangolinComponents.swift
-- ProxmoxServicesView
-- UnifiDeviceKind
-- MainDispatcherRule.kt
-- MaltrailAPIClient.swift
-- SkeletonLoader
-- .body
-- ProxmoxGuestMigrateSheet
-- ProxmoxPoolDetailView
-- CodingKeys
-- AppIconOption
-- PiholeViewModel.kt
-- PterodactylAPIClient.swift
-- PterodactylDashboard.swift
-- CodingKeys
-- PortainerViewModel.kt
-- CodingKeys
-- BookmarkFormView
-- CodingKeys
-- NpmUserRequest
-- CodingKeys
-- WakapiInterval
-- CraftyServerAction
-- DeleteTargetType
 - WebViewClient
 - CodingKeys
-- ImmichRepositoryTest
-- unifiDeviceAssetCandidates
+- AdGuardUi.kt
+- NpmVersion
+- .adguardClient
+- UnifiDashboardData
+- GenericServiceSnapshot
+- QbittorrentTorrent
 - CodingKeys
-- AuthenticationCallback
+- WakapiDailySummariesResponse
+- PterodactylAPIClient.swift
+- NpmUserForm
+- PterodactylServerRow
+- CraftyViewModel.kt
+- Dimension
+- AdGuardHomeUserRulesView
+- ProxmoxGuestType
+- NpmAccessListRequest
+- NpmDashboardData
+- .parse
+- NetworkModule.kt
+- CodingKeys
+- ImmichModels.swift
+- UnifiDeviceKind
+- ProxmoxAPITokenParts
+- GiteaViewModel.kt
+- ProxmoxServicesView
+- DetailTab
+- CodingKeys
+- ImmichAlbum
+- CodingKeys
+- CategoryColor
+- PiholeViewModel.kt
+- NSObject
+- String
+- CodingKeys
 - CodingKeys
 - NpmStreamForm
-- PiholeAddDomainRequest
+- BookmarkFormView
 - CodingKeys
-- WakapiApi
-- CaseIterable
 - CodingKeys
-- NpmDeadHostForm
-- ContainerAction
-- UnifiDeviceFilter
-- TrueNasRepository.kt
-- Dimension
-- ProxmoxConfigScreen
-- Screen
-- Application
-- BeszelContainer
 - CodingKeys
-- ContainerDetailSheet
-- AdGuardHomeUserRulesView
+- WakapiInterval
+- DockhandDashboardTab
+- DeleteTargetType
+- WebViewClient
+- HealthchecksStatusFilter
+- DockhandScheduleItem
+- asstateflow
+- String
 - CodingKeys
 - AuthenticationCallback
+- GiteaRepoRoute
+- MediaArrScreen
+- PiholeAddDomainRequest
+- unifiDeviceAssetCandidates
+- CraftyAction
+- NpmTab
+- CodingKeys
+- NpmDeadHostForm
+- PatchmonViewModel.kt
+- UnifiDeviceFilter
+- CodingKeys
+- JellyfinSession
+- Screen
+- CraftyDashboardScreen
+- DockhandStack
+- ImmichPanel
+- CodingKeys
+- CodingKeys
+- BeszelSystemDetails
+- LockScreen
 - SetupStep
-- PiholeDashboardScreen
+- CodingKeys
 - ProxmoxRepository
-- LidarrAction
+- .fetchContainerDetails
 - CategoryFormView
-- InMemoryKeychainBackend
+- UnifiViewModel.kt
 - Inject
-- EditCategoryView
+- BookmarkCategory
 - QueryLogStatusFilter
 - CodingKeys
-- SettingsScreen
 - CodingKeys
+- BeszelFormatters.kt
 - Translations
 - Translations
 - Translations
 - Translations
 - Translations
-- authenticate
-- NpmCertificateForm
-- BeszelContainerHealth
+- DockhandRepository.kt
 - CodingKeys
-- Kind
-- ExtraMetricType
-- BeszelSystemDetailTypes.kt
+- SystemAction
 - CodingKeys
-- ImmichPanel
-- CalagopusPowerSignal
-- BeszelSystemDetails
+- CodingKeys
+- AppIconOption
+- BeszelContainersScreen.kt
+- .authenticateWithApiKey
+- NpmAccessListForm
+- CodingKeys
+- CodingKeys
 - UnifiClientFilter
+- KeyedDecodingContainer
+- .chunked
+- CaseIterable
 - CodingKeys
-- Kind
-- DockhandDashboardTab
 - CodingKeys
+- TabType
+- NpmCertificateForm
+- BeszelSystem
 - CodingKeys
-- FilterListKind
-- SortOrder
-- ViewMode
-- CodingKeys
-- AppNavigation.kt
 - UniFiDeviceKind
-- BeszelTemperatureData
+- CodingKeys
+- CodingKeys
+- CodingKeys
+- WakapiSummaryResponseTest.kt
+- CodingKeys
+- .commitsTab
+- BiometricHelper.kt
 - project.yml
 - HomelabUITests
 - Homelab
-- SonarrAction
-- RequestBody
-- CategoryFormDialog
-- SystemAction
-- X509TrustManager
-- PterodactylAPIClient.swift
-- DockhandContainerActionKind
-- DockhandStackActionKind
+- BeszelSmartDevice
+- DockhandContainerFilter
+- CodingKeys
+- CodingKeys
+- NpmAccessListCard
+- BeszelContainerHealth
+- MediaArrSearchRequestTarget
+- ProxmoxGuestAction
+- JellyfinPanel
+- CodingKeys
+- KeyedDecodingContainer
+- CodingKeys
 - HomelabTests
 - Homelab
 - options
-- CraftyDashboardScreen
-- Composable
+- CodingKeys
+- PterodactylPowerSignal
+- JellyseerrBulkAction
+- LinuxUpdateDashboardStats
+- ProwlarrAction
+- asFlexibleInt
+- result
 - KomodoDashboardScreen.kt
-- NpmAccessListForm
 - UptimeKumaDashboardScreen.kt
 - sources
 
 ## God Nodes (most connected - your core abstractions)
-1. `Row` - 377 edges
-2. `ServiceType` - 225 edges
+1. `Row` - 316 edges
+2. `ServiceType` - 237 edges
 3. `AppTheme` - 208 edges
-4. `ServiceInstance` - 204 edges
-5. `UiState` - 154 edges
-6. `ProxmoxAPIClient` - 133 edges
-7. `APIError` - 132 edges
-8. `ErrorScreen()` - 111 edges
-9. `MediaArrRepository` - 109 edges
-10. `ProxmoxViewModel` - 107 edges
+4. `ServiceInstance` - 203 edges
+5. `panelBorder()` - 161 edges
+6. `UiState` - 154 edges
+7. `LoadingScreen()` - 136 edges
+8. `ProxmoxAPIClient` - 133 edges
+9. `APIError` - 132 edges
+10. `PanelCard()` - 122 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `.matchedStack` --references--> `PortainerStack`  [INFERRED]
+  HomelabSwift/Homelab/Views/Portainer/ContainerDetailView.swift → HomelabSwift/Homelab/Models/Portainer/PortainerModels.swift
+- `.groupedServices` --references--> `AdGuardServiceGroup`  [INFERRED]
+  HomelabSwift/Homelab/Views/AdGuardHome/AdGuardHomeBlockedServicesView.swift → HomelabSwift/Homelab/Models/AdGuardHome/AdGuardHomeModels.swift
 - `.osdSection` --references--> `ProxmoxCephOSDNode`  [INFERRED]
   HomelabSwift/Homelab/Views/Proxmox/ProxmoxCephView.swift → HomelabSwift/Homelab/Models/Proxmox/ProxmoxModels.swift
 - `.sortedNetworks` --references--> `ProxmoxNetwork`  [INFERRED]
   HomelabSwift/Homelab/Views/Proxmox/ProxmoxNetworkView.swift → HomelabSwift/Homelab/Models/Proxmox/ProxmoxModels.swift
-- `.sortedMembers` --references--> `ProxmoxPoolMember`  [INFERRED]
-  HomelabSwift/Homelab/Views/Proxmox/ProxmoxPoolDetailView.swift → HomelabSwift/Homelab/Models/Proxmox/ProxmoxModels.swift
-- `.currentSnapshot` --references--> `ProxmoxSnapshot`  [INFERRED]
-  HomelabSwift/Homelab/Views/Proxmox/ProxmoxGuestDetailView.swift → HomelabSwift/Homelab/Models/Proxmox/ProxmoxModels.swift
-- `.visibleSnapshots` --references--> `ProxmoxSnapshot`  [INFERRED]
-  HomelabSwift/Homelab/Views/Proxmox/ProxmoxGuestDetailView.swift → HomelabSwift/Homelab/Models/Proxmox/ProxmoxModels.swift
+- `.cloneTargetNodes` --references--> `ProxmoxNode`  [INFERRED]
+  HomelabSwift/Homelab/Views/Proxmox/ProxmoxGuestCloneSheet.swift → HomelabSwift/Homelab/Models/Proxmox/ProxmoxModels.swift
 
 ## Import Cycles
 - None detected.
 
-## Communities (845 total, 486 thin omitted)
+## Communities (857 total, 493 thin omitted)
+
+### Community 0 - "UnifiDashboardScreen.kt"
+Cohesion: 0.06
+Nodes (4): CategoryColorChoice, DarkPalette, LightPalette, Spacing
 
 ### Community 1 - "Identifiable"
 Cohesion: 0.02
-Nodes (184): EmptyPayload, ProxmoxAPIResponse, ProxmoxAptPackage, .id, ProxmoxAuthTicket, ProxmoxBackupArchiveMetadata, .guestTypeLabel, ProxmoxBackupJob (+176 more)
+Nodes (200): ProxmoxAptPackage, .id, ProxmoxAuthTicket, ProxmoxBackupArchiveMetadata, .guestTypeLabel, ProxmoxBackupJob, .backupAll, .id (+192 more)
 
-### Community 2 - "Double"
-Cohesion: 0.06
-Nodes (33): BeszelContainerRow, .body, BeszelContainersView, .containerCpuPoints, .containerMemoryPoints, .containerNetworkPoints, .filteredRecords, .hasNetworkData (+25 more)
+### Community 2 - "LinuxUpdateSystem"
+Cohesion: 0.09
+Nodes (22): LinuxUpdateActiveOperation, LinuxUpdateDashboardStats, LinuxUpdateDashboardStatsResponse, LinuxUpdateDashboardSystemsResponse, LinuxUpdateDecode, LinuxUpdateHistoryEntry, LinuxUpdateHistoryStep, LinuxUpdateJobResult (+14 more)
 
 ### Community 3 - "View"
 Cohesion: 0.04
-Nodes (31): .body, UniFiDashboard, .autoRefreshInterval, .autoRefreshTaskKey, .body, .currentAuthMode, String, .nilIfEmpty (+23 more)
+Nodes (37): UniFiAuthMode, localNetwork, siteManager, UniFiDashboardData, .primarySite, .body, UniFiDashboard, .autoRefreshInterval (+29 more)
 
 ### Community 4 - "String"
-Cohesion: 0.01
-Nodes (150): KeyedDecodingContainer, PatchmonAgentJob, CodingKeys, attempt, completedAt, createdAt, errorMessage, id (+142 more)
+Cohesion: 0.03
+Nodes (84): KeyedDecodingContainer, PatchmonAgentJob, PatchmonAgentQueueResponse, CodingKeys, hostId, jobHistory, queueStatus, totalJobs (+76 more)
 
 ### Community 5 - "AppTheme"
 Cohesion: 0.03
-Nodes (96): .tailscaleQuickAccess, AppTheme, .background, .created, .danger, .info, LiquidGlass, .meshColors (+88 more)
+Nodes (104): GlassGroup, .body, .tailscaleQuickAccess, AppTheme, .background, .created, .danger, .info (+96 more)
 
 ### Community 6 - "LinuxUpdateAPIClient"
 Cohesion: 0.11
 Nodes (3): LinuxUpdateActionOutcome, LinuxUpdateAPIClient, .isAcceptedWithoutJobId
 
-### Community 7 - "LoadableState"
-Cohesion: 0.07
-Nodes (26): HealthchecksBadgesView, BadgeCard, .body, .entries, .badgesList, .body, HealthchecksChannelsView, .body (+18 more)
+### Community 7 - "HealthchecksCheckDetail"
+Cohesion: 0.05
+Nodes (34): HealthchecksChannel, .accentColor, .iconName, HealthchecksCheckEditor, .body, HealthchecksBadgesView, BadgeCard, .body (+26 more)
 
 ### Community 8 - "String"
 Cohesion: 0.03
-Nodes (101): HealthchecksPing, .id, UniFiAuthMode, localNetwork, siteManager, CalagopusResources, CraftyServer, .id (+93 more)
+Nodes (104): KeyedDecodingContainer, String, .nilIfEmpty, UniFiAPIClient, .authHeaders, UniFiClient, .displayName, .isGuestUnauthorized (+96 more)
 
 ### Community 9 - "ProxmoxAPIClient"
 Cohesion: 0.04
-Nodes (8): ProxmoxTaskReference, ProxmoxAPIClient, .activeURL, .canRefreshWithCurrentTicket, .needsProactiveRefresh, .usesApiToken, ProxmoxConsoleSession, ProxmoxInventory
+Nodes (7): ProxmoxTaskReference, ProxmoxAPIClient, .activeURL, .canRefreshWithCurrentTicket, .needsProactiveRefresh, .usesApiToken, ProxmoxConsoleSession
 
 ### Community 11 - "BeszelModels.swift"
-Cohesion: 0.03
-Nodes (82): BeszelAuthResponse, BeszelContainerHealth, healthy, none, starting, unhealthy, BeszelContainerRecord, .cpuValue (+74 more)
+Cohesion: 0.02
+Nodes (98): BeszelAuthResponse, BeszelContainer, .bandwidthDownBytesPerSec, .bandwidthUpBytesPerSec, .cpuValue, .id, .mValue, .name (+90 more)
 
-### Community 12 - "ProxmoxClusterResourcesView"
-Cohesion: 0.07
-Nodes (21): ProxmoxClusterResourcesView, .body, .clusterHeader, .emptySearchView, .emptyStateView, ResourceFilter, all, .id (+13 more)
+### Community 12 - "ProxmoxClusterResource"
+Cohesion: 0.08
+Nodes (19): ProxmoxClusterResource, .id, .isLXC, .isNode, .isQemu, .isRunning, .isStorage, .isTemplate (+11 more)
 
 ### Community 13 - "String"
-Cohesion: 0.04
-Nodes (74): JSONValue, array, bool, .displayString, null, number, object, string (+66 more)
+Cohesion: 0.03
+Nodes (80): JSONValue, array, bool, .displayString, null, number, object, string (+72 more)
 
 ### Community 14 - ".serviceDestination"
-Cohesion: 0.11
-Nodes (17): BeszelDashboard, .body, .emptyState, .overviewCard, BeszelSystemRoute, formatBeszelSize(), formatNetRate(), formatUptimeHours() (+9 more)
+Cohesion: 0.07
+Nodes (20): BeszelDashboard, .body, .emptyState, BeszelSystemRoute, formatBeszelSize(), formatNetRate(), formatUptimeHours(), InfoChip (+12 more)
 
 ### Community 15 - "ProxmoxGuestDetailView"
 Cohesion: 0.04
-Nodes (57): GuestAction, backup, clone, .color, .icon, .id, .isDestructive, migrate (+49 more)
+Nodes (56): GuestAction, backup, clone, .color, .icon, .id, .isDestructive, migrate (+48 more)
 
 ### Community 16 - "Composable"
-Cohesion: 0.10
-Nodes (53): UnifiClient, UnifiDashboardData, UnifiDevice, UnifiSite, ClientDetailMetric(), ClientDetailSheet(), ClientExperienceCard(), ClientFilters() (+45 more)
+Cohesion: 0.12
+Nodes (38): UnifiClient, UnifiDevice, UnifiRadio, ChartKey(), ClientDetailSheet(), ClientExperienceCard(), ClientRow(), DeviceDetailSheet() (+30 more)
 
-### Community 17 - "UiState"
-Cohesion: 0.08
-Nodes (10): CategoryColorChoice, LoadingScreen(), proxmoxCardColor(), proxmoxCardColor(), createCardColor(), proxmoxCardColor(), promptSystemBiometric(), servicePanelColor() (+2 more)
+### Community 17 - "Row"
+Cohesion: 0.04
+Nodes (80): RewriteEditDialog(), RewriteRow(), RewriteSettingsCard(), Row, DualDiskMetricBar(), InfoChip(), MetricBar(), NetworkLabel() (+72 more)
 
 ### Community 18 - "ServiceStateV2"
 Cohesion: 0.09
 Nodes (8): HomelabApp, .body, .colorScheme, ServiceStateV2, KeychainBackend, KeychainService, SecurityKeychainBackend, .isPinSet
 
 ### Community 19 - "GiteaModels.swift"
-Cohesion: 0.05
-Nodes (44): GiteaBranch, .id, GiteaBranchCommit, GiteaCommit, .id, GiteaCommitAuthorUser, GiteaCommitData, GiteaCommitPersonInfo (+36 more)
+Cohesion: 0.06
+Nodes (45): BeszelFsEntry, .readBytesPerSec, .writeBytesPerSec, GiteaBranch, .id, GiteaBranchCommit, GiteaCommit, .id (+37 more)
 
-### Community 20 - "KomodoRepository"
-Cohesion: 0.07
-Nodes (19): KomodoApi, KomodoContainerSummary, KomodoDashboardData, KomodoRepository, KomodoResourceSummary, KomodoStackAction, DEPLOY, RESTART (+11 more)
+### Community 20 - "TrueNasDashboardScreen.kt"
+Cohesion: 0.03
+Nodes (76): BazarrAction, TrueNasAlert, TrueNasDashboardSnapshot, TrueNasDisk, TrueNasPool, TrueNasServiceStatus, TrueNasShareSummary, TrueNasSystemInfo (+68 more)
 
 ### Community 21 - ".requestData"
 Cohesion: 0.06
-Nodes (21): RadarrAPIClient, RadarrLookupMovie, String, .nilIfEmpty, image, RadarrAction, downloadedScan, healthCheck (+13 more)
+Nodes (20): RadarrAPIClient, RadarrLookupMovie, String, .nilIfEmpty, RadarrAction, downloadedScan, healthCheck, refreshIndex (+12 more)
 
-### Community 22 - "Row"
-Cohesion: 0.08
-Nodes (65): Row, actionCompactLabel(), actionLabel(), actionResultLabel(), BazarrOverviewCard(), bytesLabel(), compactIsoDate(), FlaresolverrOverviewCard() (+57 more)
+### Community 22 - "Composable"
+Cohesion: 0.09
+Nodes (47): actionCompactLabel(), actionLabel(), actionResultLabel(), BazarrOverviewCard(), FlaresolverrOverviewCard(), GluetunOverviewCard(), JellyseerrOverviewCard(), localizedHighlight() (+39 more)
 
 ### Community 23 - "UUID"
 Cohesion: 0.09
 Nodes (5): .body, ServiceClientManager, ServicesStore, .allInstances, .connectedCount
 
-### Community 24 - "ProxmoxCreateGuestView"
-Cohesion: 0.03
-Nodes (101): FirewallScopeValue, cluster, guest, node, .toScope, ProxmoxCreateGuestView, .body, .cloneOptionsSection (+93 more)
+### Community 24 - "ProxmoxDashboard"
+Cohesion: 0.07
+Nodes (21): ProxmoxDashboard, .clusterOverviewSection, .lxcSummarySection, .poolsSection, .quickStatsSection, .runningLXCs, .runningVMs, .searchAndFilterBar (+13 more)
 
 ### Community 25 - "BackupView"
-Cohesion: 0.08
-Nodes (18): BackupView, .availableImportArrTypeSet, .availableImportHomeTypeSet, .availableImportTypes, .availableImportTypeSet, .body, .configuredArrTypeSet, .configuredHomeTypeSet (+10 more)
+Cohesion: 0.06
+Nodes (27): BackupImportResult, failure, success, BackupManager, BackupPreviewResult, .knownCount, .servicesByType, .unknownCount (+19 more)
 
-### Community 26 - "BeszelRecordStats"
+### Community 26 - "HealthchecksChecksList"
 Cohesion: 0.04
-Nodes (50): BeszelRecordStats, .bandwidthDownBytesPerSec, .bandwidthUpBytesPerSec, .batteryLevel, .batteryMinutes, .cpuBreakdownValues, .cpuCoreUsageValues, .cpuValue (+42 more)
+Nodes (41): StatusBadge, .body, .color, .localizedStatus, SystemStatusBadge, .body, FlexibleTagRow, .body (+33 more)
 
 ### Community 27 - "SwiftUI"
 Cohesion: 0.03
-Nodes (35): Charts, OfflineBanner, .body, View, NpmAccessListCard, .body, NpmCertificateCard, .expiryColor (+27 more)
+Nodes (34): Charts, OfflineBanner, .body, View, NpmCertificateCard, .body, .expiryColor, .formattedExpiry (+26 more)
 
 ### Community 28 - "GenericAPIClient"
-Cohesion: 0.09
-Nodes (16): BazarrSnapshot, GenericAPIClient, JellyseerrJobCandidate, GenericLookupResult, GenericServiceSnapshot, bazarr, flaresolverr, gluetun (+8 more)
+Cohesion: 0.11
+Nodes (5): GenericAPIClient, JellyseerrJobCandidate, GenericLookupResult, ProwlarrIndexerSummary, ProwlarrSnapshot
 
-### Community 29 - "DockhandDashboard"
-Cohesion: 0.06
-Nodes (31): DockhandActivityInfo, .body, DockhandMiniPill, .body, .body, DockhandDashboard, .activitySection, .autoRefreshTaskKey (+23 more)
+### Community 29 - "DockhandComponents.swift"
+Cohesion: 0.13
+Nodes (20): DockhandContainerCard, .body, DockhandDetailActionButton, .body, DockhandDetailRow, .body, DockhandMiniPill, .body (+12 more)
 
 ### Community 30 - "PaperlessRepository.kt"
-Cohesion: 0.09
+Cohesion: 0.08
 Nodes (22): long(), PaperlessDashboardSnapshot, PaperlessDocument, PaperlessFileType, PaperlessNames, PaperlessNamesPage, PaperlessPanel, Available (+14 more)
 
 ### Community 31 - "JellyfinModels.swift"
-Cohesion: 0.05
-Nodes (48): JellyfinCounts, CodingKeys, albums, artists, books, episodes, movies, series (+40 more)
+Cohesion: 0.20
+Nodes (8): JellyfinCounts, JellyfinDashboardSnapshot, JellyfinLibraries, JellyfinRows, Row, JellyfinServerInfo, JellyfinSessions, JellyfinSummary
 
 ### Community 32 - "PaperlessDocument"
 Cohesion: 0.06
 Nodes (39): KeyedDecodingContainer, PaperlessDashboardSnapshot, PaperlessDocument, CodingKeys, correspondent, created, documentType, id (+31 more)
 
-### Community 33 - "Color"
-Cohesion: 0.04
-Nodes (42): GlassProgressCard, .body, .progressColor, GlassStatCard, .body, StatusBadge, .body, .color (+34 more)
+### Community 33 - "TrueNASDashboard"
+Cohesion: 0.12
+Nodes (8): GlassProgressCard, .body, .progressColor, GlassStatCard, .body, TrueNASDashboard, .body, .readOnlyNotice
 
-### Community 34 - "BeszelSystemDetail"
-Cohesion: 0.06
-Nodes (24): .body, BeszelFormatters, DockerMetricsSection, .body, .body, .body, .networkContent, SheetHeader (+16 more)
+### Community 34 - "BackupViewModel"
+Cohesion: 0.08
+Nodes (15): BackupManager, PreviewInfo, BackupScreen(), BackupSelectionChip(), backupServiceDisplayName(), BackupUiState, Error, Exporting (+7 more)
 
-### Community 36 - "NginxProxyManagerAPIClient"
-Cohesion: 0.06
-Nodes (9): NpmUserRequest, CodingKeys, email, isDisabled, name, nickname, password, roles (+1 more)
-
-### Community 37 - "SonarrDashboard"
-Cohesion: 0.06
-Nodes (41): ArrStrings, .arr, appendingArtworkAPIKey(), isServiceHostedArtworkURL(), normalizedArtworkURLString(), resolvedServiceArtworkURL(), serviceArtworkHeaders(), String (+33 more)
+### Community 37 - "Double"
+Cohesion: 0.02
+Nodes (140): Localizer, .language, .t, .translations, TranslationCatalog, .snapshot, Translations, BeszelNetworkInterface (+132 more)
 
 ### Community 38 - "LogStore"
 Cohesion: 0.11
-Nodes (14): AppLogger, LogStore, LogEntry, .formattedTime, LogLevel, debug, error, .icon (+6 more)
+Nodes (15): AppLogger, LogStore, LogEntry, .formattedTime, LogLevel, debug, error, .icon (+7 more)
 
 ### Community 39 - "JellyfinRepository.kt"
-Cohesion: 0.09
-Nodes (23): dataOrNull(), JellyfinCounts, JellyfinDashboardSnapshot, JellyfinLibrary, JellyfinNowPlaying, JellyfinPanel, Available, Failed (+15 more)
+Cohesion: 0.11
+Nodes (22): dataOrNull(), JellyfinCounts, JellyfinDashboardSnapshot, JellyfinLibrary, JellyfinNowPlaying, JellyfinPanel, Available, Failed (+14 more)
 
-### Community 40 - "HealthchecksScreens.kt"
-Cohesion: 0.03
-Nodes (95): BeszelSystemDetailScreen(), ExtraMetricsSectionHost(), ErrorScreen(), buildHeatmapGrid(), formatRelativeDate(), giteaBorderTone(), giteaCardColor(), GiteaDashboardScreen() (+87 more)
+### Community 40 - "LoadingScreen"
+Cohesion: 0.02
+Nodes (116): BeszelDashboardScreen(), BeszelSystemDetailScreen(), ErrorScreen(), LoadingScreen(), StateMessage(), SectionHeader(), ServicePage(), StatusDot() (+108 more)
 
-### Community 41 - "MainActivity.kt"
-Cohesion: 0.06
-Nodes (5): MainActivity, LockScreen(), UpdatePopupDialog(), HomelabTheme(), NotificationHelper
-
-### Community 42 - ".getMessage"
-Cohesion: 0.09
-Nodes (12): HtmlResponseException, PatchmonHostDetailViewModel, DetailTab, AGENT, DOCKER, NETWORK, NOTES, OVERVIEW (+4 more)
+### Community 42 - ".getInstance"
+Cohesion: 0.11
+Nodes (9): MediaArrActionResult, MediaArrRequestConfiguration, MediaArrRequestConfigurationRequiredException, MediaArrRequestOption, MediaArrRequestSelection, MediaArrSearchResultItem, MediaServiceDashboardScreen(), MediaServiceDashboardViewModel (+1 more)
 
 ### Community 43 - "SettingsStore"
-Cohesion: 0.07
-Nodes (22): SettingsStore, .appIcon, .appVersion, .availableUpdateChangelog, .availableUpdateURL, .availableUpdateVersion, .backupRememberSelectionEnabled, .backupSelectedServiceTypes (+14 more)
+Cohesion: 0.04
+Nodes (45): AppIconOption, .alternateIconName, clearDark, clearLight, dark, `default`, .previewAssetName, tintedDark (+37 more)
 
 ### Community 44 - "MaltrailDashboard"
-Cohesion: 0.15
-Nodes (7): MaltrailDashboard, .body, .countsCard, .eventsSection, .overviewCard, .recentCountPoints, .selectedApiDate
+Cohesion: 0.07
+Nodes (23): .loadingView, SkeletonLoader, .body, SkeletonRow, .body, SkeletonStatCard, .body, .body (+15 more)
 
 ### Community 45 - "PlexRepository.kt"
-Cohesion: 0.11
-Nodes (18): PlexApi, PlexDashboardData, PlexHistoryItem, PlexLibrary, PlexRecentItem, PlexServerInfo, PlexSession, PlexStats (+10 more)
+Cohesion: 0.14
+Nodes (17): PlexApi, PlexDashboardData, PlexHistoryItem, PlexLibrary, PlexRecentItem, PlexServerInfo, PlexSession, PlexStats (+9 more)
+
+### Community 46 - "LidarrAPIClient"
+Cohesion: 0.04
+Nodes (42): ArrStrings, .arr, appendingArtworkAPIKey(), isServiceHostedArtworkURL(), normalizedArtworkURLString(), resolvedServiceArtworkURL(), serviceArtworkHeaders(), String (+34 more)
+
+### Community 47 - "SonarrAPIClient"
+Cohesion: 0.07
+Nodes (18): SonarrAPIClient, SonarrLookupSeries, SonarrAction, downloadedScan, healthCheck, refreshIndex, rescanFolders, rssSync (+10 more)
 
 ### Community 48 - "PangolinAPIClient"
-Cohesion: 0.04
-Nodes (76): DockmonActionResponse, DockmonContainersResponse, DockmonHostsResponse, LinuxUpdateActiveOperation, LinuxUpdateDashboardStats, LinuxUpdateDashboardStatsResponse, LinuxUpdateDashboardSystemsResponse, LinuxUpdateDecode (+68 more)
+Cohesion: 0.08
+Nodes (39): Array, PangolinAPIClient, .isOrgScoped, PangolinClient, .id, PangolinClientsData, PangolinClientSite, PangolinDomain (+31 more)
 
 ### Community 50 - "Codable"
-Cohesion: 0.06
-Nodes (43): BlkioEntry, BlkioStats, ContainerConfig, ContainerDetail, ContainerDetailHostConfig, ContainerDetailNetworkSettings, ContainerHostConfig, ContainerMount (+35 more)
+Cohesion: 0.03
+Nodes (70): BlkioEntry, BlkioStats, ContainerAction, .displayName, .isDestructive, kill, pause, restart (+62 more)
 
-### Community 51 - "HomeView"
-Cohesion: 0.06
-Nodes (29): Darwin, .isUnreachable, HomeServiceRoute, HomeView, .body, .connectedHomeCount, .footerSection, .gridEntries (+21 more)
+### Community 51 - "Decodable"
+Cohesion: 0.07
+Nodes (41): EmptyPayload, ProxmoxAPIResponse, ProxmoxTfaChallenge, .requiresWebAuthnOnly, .supportsRecovery, .supportsTotp, UnraidScalar, .capacity (+33 more)
 
 ### Community 52 - "ProxmoxNodeDetailView"
 Cohesion: 0.06
-Nodes (36): ProxmoxRRDData, .cpuPercent, .date, .diskRate, .hasData, .memoryPercent, .networkRate, ProxmoxRRDTimeframe (+28 more)
+Nodes (33): ProxmoxRRDData, .cpuPercent, .date, .diskRate, .hasData, .memoryPercent, .networkRate, ProxmoxRRDTimeframe (+25 more)
 
-### Community 53 - "TlsClientSelector"
-Cohesion: 0.11
-Nodes (18): GraphError, UnraidArray, unraidBytes(), UnraidCapacity, Kilobytes, UnraidContainer, UnraidDashboardSnapshot, UnraidDisk (+10 more)
+### Community 53 - "HomeViewModel"
+Cohesion: 0.08
+Nodes (19): GraphError, UnraidArray, unraidBytes(), UnraidCapacity, Kilobytes, UnraidContainer, UnraidDashboardSnapshot, UnraidDisk (+11 more)
 
 ### Community 54 - ".formatBytes"
 Cohesion: 0.07
-Nodes (13): .formattedSize, Formatters, .body, .commitsTab, .body, .cpuPercent, ProxmoxCephView, .body (+5 more)
+Nodes (11): .formattedSize, Formatters, .statsTab, .cpuPercent, ProxmoxCephView, .body, .osdSection, .poolsSection (+3 more)
 
 ### Community 56 - "SonarrSeries"
-Cohesion: 0.04
-Nodes (56): KeyedDecodingContainer, SonarrHistoryRecord, CodingKeys, date, eventType, id, seriesId, sourceTitle (+48 more)
+Cohesion: 0.03
+Nodes (82): KeyedDecodingContainer, SonarrHistoryRecord, CodingKeys, date, eventType, id, seriesId, sourceTitle (+74 more)
 
 ### Community 57 - "LinuxUpdateDashboard"
 Cohesion: 0.07
 Nodes (21): LinuxUpdateActionKind, check, fullUpgrade, reboot, upgradeAll, upgradePackage, LinuxUpdateDashboard, .body (+13 more)
 
 ### Community 58 - "ServiceType"
-Cohesion: 0.04
-Nodes (50): ServiceType, adguardHome, bazarr, beszel, calagopus, craftyController, .description, .displayName (+42 more)
+Cohesion: 0.03
+Nodes (54): ServiceColorSet, ServiceType, adguardHome, bazarr, beszel, calagopus, craftyController, .description (+46 more)
 
 ### Community 59 - "String"
 Cohesion: 0.14
 Nodes (4): DockhandActionOutcome, DockhandAPIClient, DockhandJSON, .headers
 
 ### Community 60 - "ServiceType"
-Cohesion: 0.03
-Nodes (66): ServiceInstanceDao, ServiceInstanceEntity, SettingsManager, Keys, LegacyDecodeException, isKnownUnifiApiPath(), normalizeInstance(), normalizeOptionalUrl() (+58 more)
+Cohesion: 0.02
+Nodes (67): ServiceInstanceDao, ServiceInstanceEntity, SettingsManager, Keys, LegacyDecodeException, isKnownUnifiApiPath(), normalizeInstance(), normalizeOptionalUrl() (+59 more)
 
 ### Community 61 - "UnifiRepository.kt"
+Cohesion: 0.10
+Nodes (11): UnifiApi, array(), double(), isOnlineStatus(), obj(), objectArray(), string(), UnifiIspMetric (+3 more)
+
+### Community 62 - "APIError"
 Cohesion: 0.08
-Nodes (18): UnifiApi, array(), double(), isOnlineStatus(), obj(), objectArray(), string(), UnifiAuthMode (+10 more)
+Nodes (23): APIError, bothURLsFailed, custom, decodingError, .errorDescription, httpError, invalidURL, networkError (+15 more)
 
-### Community 62 - "Composable"
-Cohesion: 0.11
-Nodes (40): activitySubtitle(), activityTitle(), compactDockhandHeadlineValue(), compactDockhandValue(), composeIsEditable(), DockhandActionButton(), DockhandActionButtons(), DockhandActivityCard() (+32 more)
+### Community 63 - "String"
+Cohesion: 0.07
+Nodes (16): CodingKeys, packageName, startedAt, type, CodingKeys, error, status, CodingKeys (+8 more)
 
-### Community 63 - "Language"
-Cohesion: 0.13
-Nodes (14): Language, de, .displayName, en, es, .flagEmoji, fr, it (+6 more)
-
-### Community 65 - ".resolvedMessage"
+### Community 64 - "TechnitiumAPIClient"
 Cohesion: 0.08
-Nodes (4): LogEntryRow(), ProxmoxTaskLogScreen(), TaskStatusHeader(), StorageSelection
+Nodes (19): String, .nonEmpty, TechnitiumActionOutcome, TechnitiumAPIClient, TechnitiumChartSeries, .id, TechnitiumDashboardData, TechnitiumLogFile (+11 more)
 
 ### Community 66 - "ContainerDetailView"
-Cohesion: 0.08
-Nodes (18): ContainerDetailView, .actionsRow, .body, .composeTab, .envTab, .isPaused, .isRunning, .logsTab (+10 more)
+Cohesion: 0.09
+Nodes (17): ContainerDetailView, .actionsRow, .body, .composeTab, .envTab, .isPaused, .isRunning, .logsTab (+9 more)
 
 ### Community 67 - "MaltrailAPIClient"
-Cohesion: 0.06
-Nodes (17): APIError, bothURLsFailed, custom, decodingError, .errorDescription, httpError, invalidURL, networkError (+9 more)
+Cohesion: 0.08
+Nodes (8): CommonCrypto, CryptoKit, Array, MaltrailAPIClient, LoginChallenge, String, .nonEmptyValue, Security
 
 ### Community 68 - ".getMessage"
-Cohesion: 0.07
-Nodes (19): DockhandContainerAction, RESTART, START, STOP, DockhandContainerFilter, ALL, ISSUES, RUNNING (+11 more)
+Cohesion: 0.10
+Nodes (13): DockhandContainer, DockhandContainerDetail, DockhandDashboardData, DockhandEnvironment, DockhandScheduleDetail, DockhandStackAction, RESTART, START (+5 more)
 
 ### Community 70 - "NginxProxyManagerDto.kt"
-Cohesion: 0.10
-Nodes (26): IntBooleanAsIntSerializer, NpmAccessList, NpmAccessListClient, NpmAccessListItem, NpmAccessListRequest, NpmAuditLog, NpmCertificate, NpmCertificateRequest (+18 more)
+Cohesion: 0.20
+Nodes (23): IntBooleanAsIntSerializer, NpmAccessList, NpmAccessListClient, NpmAccessListItem, NpmAuditLog, NpmCertificate, NpmCertificateRequest, NpmCertificateRequestMeta (+15 more)
 
 ### Community 71 - "PterodactylRepository.kt"
-Cohesion: 0.07
-Nodes (25): PterodactylApi, PterodactylLimits, PterodactylPowerRequest, PterodactylResources, PterodactylResourcesResponse, PterodactylResourceUsage, PterodactylServer, PterodactylServerListResponse (+17 more)
+Cohesion: 0.09
+Nodes (18): PterodactylApi, PterodactylLimits, PterodactylPowerRequest, PterodactylResources, PterodactylResourcesResponse, PterodactylResourceUsage, PterodactylServer, PterodactylServerListResponse (+10 more)
 
 ### Community 73 - "PatchmonHostDetailView"
 Cohesion: 0.06
-Nodes (27): PatchmonDetailTab, agent, .id, integrations, network, notes, overview, packages (+19 more)
+Nodes (26): PatchmonDetailTab, agent, .id, integrations, network, notes, overview, packages (+18 more)
 
 ### Community 74 - "DockmonRepository"
-Cohesion: 0.04
-Nodes (9): DockhandApi, DockmonApi, DockmonActionResult, DockmonContainer, DockmonDashboardData, DockmonHost, DockmonRepository, DockmonDashboardScreen() (+1 more)
+Cohesion: 0.09
+Nodes (7): DockmonApi, DockmonActionResult, DockmonContainer, DockmonDashboardData, DockmonHost, DockmonRepository, DockmonViewModel
 
 ### Community 75 - "CalagopusViewModel.kt"
 Cohesion: 0.10
 Nodes (17): CalagopusApi, CalagopusLimits, CalagopusNetwork, CalagopusPowerRequest, CalagopusResources, CalagopusResourcesResponse, CalagopusServer, CalagopusServerListResponse (+9 more)
 
-### Community 77 - "NpmDashboardScreen.kt"
-Cohesion: 0.11
-Nodes (30): AccessListCard(), AccessListsTab(), auditActionColor(), auditActionLabelId(), AuditLogCard(), AuditLogsTab(), CertificateCard(), DashboardHeroCard() (+22 more)
+### Community 76 - "Language"
+Cohesion: 0.14
+Nodes (14): Language, de, .displayName, en, es, .flagEmoji, fr, it (+6 more)
 
-### Community 78 - "Color"
-Cohesion: 0.06
-Nodes (40): JellystatApi, JellystatCountDuration, JellystatLibraryTypeViews, JellystatSeriesPoint, JellystatWatchSummary, asArray(), asDouble(), asInt() (+32 more)
+### Community 77 - "MainActivity.kt"
+Cohesion: 0.07
+Nodes (3): MainActivity, HomelabTheme(), NotificationHelper
 
-### Community 79 - "request"
-Cohesion: 0.21
-Nodes (4): WakapiApiException, WakapiRepository, TimedCache, WakapiSummaryFilter
+### Community 78 - "JellystatRepository"
+Cohesion: 0.10
+Nodes (15): JellystatApi, JellystatCountDuration, JellystatLibraryTypeViews, JellystatSeriesPoint, JellystatWatchSummary, asArray(), asDouble(), asInt() (+7 more)
+
+### Community 79 - "BackupManager.kt"
+Cohesion: 0.16
+Nodes (6): BackupEnvelope, BackupServiceEntry, BackupServiceTypeMapper, toBackupEntry(), toServiceInstance(), BackupModelsTest
 
 ### Community 80 - ".proxmoxClient"
 Cohesion: 0.07
-Nodes (24): ProxmoxGuestType, lxc, qemu, ProxmoxStorageContentView, .body, ContentFilter, all, backups (+16 more)
+Nodes (22): .body, ProxmoxStorageContentView, .body, ContentFilter, all, backups, images, iso (+14 more)
 
-### Community 81 - "Bookmark"
-Cohesion: 0.19
-Nodes (14): BookmarkFormDialog(), buildFaviconCandidates(), extractHost(), extractSelfhstService(), FallbackRemoteIcon(), normalizeRemoteImageUrl(), normalizeWebUrl(), selfhstIconUrl() (+6 more)
+### Community 81 - "GenericMediaDashboard"
+Cohesion: 0.13
+Nodes (7): FlaresolverrSnapshot, GenericMediaDashboard, .arr, .body, .missingInstanceCard, .statusDetailsCard, .currentInstance
 
 ### Community 82 - "PatchmonRepository.kt"
-Cohesion: 0.08
-Nodes (6): PatchmonApi, PatchmonApiException, PatchmonRepository, HostsCacheEntry, PatchmonViewModel, DashboardSummary
+Cohesion: 0.11
+Nodes (4): PatchmonApi, PatchmonApiException, PatchmonRepository, HostsCacheEntry
 
 ### Community 83 - "BeszelSystemDetailUiModel"
-Cohesion: 0.07
-Nodes (26): BeszelRecordsResponse, BeszelSystemRecord, BeszelSystemDetailUiModel, .cpuHistory, .diskHistory, .dockerSummary, .externalFilesystems, .hasBattery (+18 more)
+Cohesion: 0.09
+Nodes (20): BeszelSystemDetailUiModel, .cpuHistory, .diskHistory, .dockerSummary, .externalFilesystems, .hasBattery, .hasCpuBreakdown, .hasDiskIO (+12 more)
 
-### Community 84 - "String"
-Cohesion: 0.10
-Nodes (5): PangolinClientSource, machine, userDevice, PangolinStrings, UniFiDeviceArtCatalog
-
-### Community 86 - "assertequals"
-Cohesion: 0.11
-Nodes (4): WakapiSummaryResponseTest, HomeAssistantRepositoryTest, TrueNasRepositoryTest, ServiceConnectionTest
-
-### Community 87 - "BackupViewModel"
-Cohesion: 0.04
-Nodes (25): BackupManager, PreviewInfo, BackupEnvelope, BackupServiceEntry, BackupServiceTypeMapper, toBackupEntry(), toServiceInstance(), BackupScreen() (+17 more)
+### Community 87 - "CodingKeys"
+Cohesion: 0.06
+Nodes (31): CodingKeys, badgeUrl, channels, desc, failureKw, filterBody, filterDefaultFail, filterHttpBody (+23 more)
 
 ### Community 88 - "HomeAssistantEntity"
 Cohesion: 0.08
 Nodes (28): HomeAssistantConfig, CodingKeys, components, locationName, timeZone, unitSystem, version, HomeAssistantDashboardSnapshot (+20 more)
 
 ### Community 89 - ".success"
-Cohesion: 0.08
+Cohesion: 0.07
 Nodes (21): PinEntryView, .body, .isLockedOut, .keypadCircle, .lockoutMessage, .palette, SecurityBackgroundView, .body (+13 more)
 
 ### Community 90 - "MediaDashboardView"
 Cohesion: 0.08
 Nodes (28): MediaCardContent, .body, .cardGradient, .connectionStatusColor, .connectionStatusText, .isConnected, .statusChip, MediaCardPreviewData (+20 more)
 
-### Community 91 - "GiteaRepoDetailViewModel"
-Cohesion: 0.10
-Nodes (18): GiteaFileContent, BranchesTabContent(), CommitsTabContent(), FileBrowserContent(), FileViewerContent(), GiteaRepoDetailScreen(), IssuesTabContent(), RepoHeader() (+10 more)
+### Community 91 - "GiteaRepoTab"
+Cohesion: 0.40
+Nodes (5): GiteaRepoTab, BRANCHES, COMMITS, FILES, ISSUES
 
 ### Community 92 - "NpmDashboard"
 Cohesion: 0.08
 Nodes (17): NpmDashboard, .accessListsContent, .auditLogsContent, CacheEntry, .deadHostsContent, .menuContent, .menuHero, MenuItem (+9 more)
 
 ### Community 93 - "BeszelContainerDetailSheet"
-Cohesion: 0.05
-Nodes (33): BeszelContainerDetailSheet, .body, ContainerDetailTab, details, info, logs, .cpuChartData, .currentLoadedText (+25 more)
+Cohesion: 0.04
+Nodes (38): BeszelContainerDetailSheet, .body, ContainerDetailTab, details, info, logs, .cpuChartData, .currentLoadedText (+30 more)
 
 ### Community 94 - "ServiceInstance"
 Cohesion: 0.10
-Nodes (12): PiHoleAuthMode, legacy, session, ProxmoxAuthMode, apiToken, credentials, ServiceConnection, .id (+4 more)
+Nodes (11): PiHoleAuthMode, legacy, ProxmoxAuthMode, apiToken, credentials, ServiceConnection, .id, .piHoleStoredSecret (+3 more)
 
 ### Community 95 - "KomodoDashboard"
 Cohesion: 0.09
-Nodes (13): KomodoDashboard, .body, .containerStateCard, .overviewCard, .resourceGrid, KomodoStacksSheet, .body, .loadingView (+5 more)
+Nodes (14): KomodoStackDetail, KomodoDashboard, .body, .containerStateCard, .overviewCard, .resourceGrid, KomodoStacksSheet, .body (+6 more)
 
 ### Community 96 - "PangolinDashboard"
 Cohesion: 0.08
-Nodes (25): PangolinSnapshot, FlexiblePillRow, .body, PangolinClientEntry, PangolinDashboard, .autoRefreshTaskKey, .body, .fetchTaskKey (+17 more)
+Nodes (24): FlexiblePillRow, .body, PangolinClientEntry, PangolinDashboard, .autoRefreshTaskKey, .body, .fetchTaskKey, .orgPicker (+16 more)
 
 ### Community 97 - "DockmonContainer"
-Cohesion: 0.14
-Nodes (13): DockmonContainer, .isRunning, DockmonDashboardData, .allContainers, .autoRestartCount, .runningContainers, .totalContainers, .updateCount (+5 more)
+Cohesion: 0.07
+Nodes (19): DockmonActionResponse, DockmonContainer, .isRunning, DockmonContainersResponse, DockmonDashboardData, .allContainers, .autoRestartCount, .runningContainers (+11 more)
 
 ### Community 98 - "MediaArrAction"
 Cohesion: 0.04
 Nodes (46): MediaArrAction, FLARESOLVERR_CREATE_SESSION, FLARESOLVERR_DESTROY_SESSION, GLUETUN_RESTART_VPN, JELLYSEERR_APPROVE_PENDING, JELLYSEERR_APPROVE_REQUEST, JELLYSEERR_DECLINE_PENDING, JELLYSEERR_DECLINE_REQUEST (+38 more)
 
 ### Community 99 - "PlexAPIClient"
-Cohesion: 0.10
-Nodes (22): PlexAPIClient, PlexDashboardData, PlexHistoryItem, .displayTitle, .id, PlexLibrary, .id, .sfSymbol (+14 more)
+Cohesion: 0.07
+Nodes (35): session, PlexAPIClient, PlexDashboardData, PlexHistoryItem, .displayTitle, .id, PlexLibrary, .id (+27 more)
 
 ### Community 100 - "ServiceLoginView"
-Cohesion: 0.06
-Nodes (23): ProxmoxAPITokenParts, .rawValue, InputField, .body, ServiceLoginView, .apiKeyPlaceholder, .body, .canSubmit (+15 more)
+Cohesion: 0.08
+Nodes (19): InputField, .body, ServiceLoginView, .apiKeyPlaceholder, .canSubmit, .existingInstance, .formSection, .healthchecksApiKeyBanner (+11 more)
 
-### Community 101 - "ImmichRepository.kt"
-Cohesion: 0.14
-Nodes (20): dataOrNull(), ImmichAbout, ImmichAlbum, ImmichAssetStats, ImmichRepository, HttpStatusException, Server, ImmichServerStats (+12 more)
+### Community 101 - "Inject"
+Cohesion: 0.05
+Nodes (27): HtmlResponseException, TlsClientSelector, dataOrNull(), ImmichAbout, ImmichAlbum, ImmichAssetStats, ImmichPanel, Available (+19 more)
 
 ### Community 102 - "PlexDashboard"
-Cohesion: 0.08
-Nodes (12): GlassCard, .body, GlassEffectModifier, GlassGroup, .body, View, .body, PlexDashboard (+4 more)
+Cohesion: 0.12
+Nodes (4): PlexDashboard, .body, .emptyState, .glass
 
-### Community 103 - "GenericMediaDashboard"
-Cohesion: 0.13
-Nodes (8): FlaresolverrSnapshot, GenericMediaDashboard, .arr, .body, .missingInstanceCard, .statusDetailsCard, .statusPill, .currentInstance
+### Community 103 - "String"
+Cohesion: 0.08
+Nodes (25): BazarrPanel, .body, .kind, .route, .t, Tab, blacklist, episodes (+17 more)
 
 ### Community 104 - "ProxmoxDto.kt"
-Cohesion: 0.11
-Nodes (37): ProxmoxAptPackage, ProxmoxAuthTicket, ProxmoxBackupJob, ProxmoxCephCheck, ProxmoxCephFsMap, ProxmoxCephHealth, ProxmoxCephMdsRank, ProxmoxCephMon (+29 more)
+Cohesion: 0.12
+Nodes (36): ProxmoxAptPackage, ProxmoxAuthTicket, ProxmoxBackupJob, ProxmoxCephCheck, ProxmoxCephFsMap, ProxmoxCephHealth, ProxmoxCephMdsRank, ProxmoxCephMon (+28 more)
 
 ### Community 105 - ".formatBytes"
 Cohesion: 0.06
@@ -855,69 +867,57 @@ Nodes (8): DockmonActionButton, .body, DockmonDashboard, .body, .containerList, 
 Cohesion: 0.14
 Nodes (14): ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES, ASSETCATALOG_COMPILER_APPICON_NAME, ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME, BUNDLE_LOADER, CODE_SIGN_ENTITLEMENTS, GENERATE_INFOPLIST_FILE, INFOPLIST_FILE, IPHONEOS_DEPLOYMENT_TARGET (+6 more)
 
-### Community 108 - "MediaArrSearchRequestTarget"
-Cohesion: 0.40
-Nodes (5): MediaArrSearchRequestTarget, JELLYSEERR_MEDIA, LIDARR_ARTIST, RADARR_MOVIE, SONARR_SERIES
-
 ### Community 109 - "JellystatAPIClient"
 Cohesion: 0.09
 Nodes (13): JellystatAPIClient, JellystatCountDuration, JellystatLibraryTypeViews, CodingKeys, audio, movie, other, series (+5 more)
 
 ### Community 110 - "AdGuardHomeFiltersView"
-Cohesion: 0.18
-Nodes (4): AdGuardHomeFiltersView, .addFilterSheet, .body, .editFilterSheet
+Cohesion: 0.14
+Nodes (8): AdGuardHomeFiltersView, .addFilterSheet, .body, .editFilterSheet, FilterListKind, allowlist, blocklist, .id
 
 ### Community 111 - "WakapiDashboard"
 Cohesion: 0.10
-Nodes (11): WakapiActivityCaptionFormatter, WakapiActivityPoint, .id, .totalHours, WakapiActivitySnapshot, WakapiDashboard, .activitySnapshot, .activityTaskKey (+3 more)
+Nodes (13): .colors, .body, WakapiActivityCaptionFormatter, WakapiActivityPoint, .id, .totalHours, WakapiActivitySnapshot, WakapiDashboard (+5 more)
 
-### Community 112 - "ProxmoxDashboardScreen"
-Cohesion: 0.23
-Nodes (7): GuestCard(), launchSnackbar(), ProgressBar(), proxmoxCardColor(), ProxmoxDashboardScreen(), QuickNavCard(), StatCard()
+### Community 112 - "JellystatDashboardScreen.kt"
+Cohesion: 0.08
+Nodes (16): PlaceholderBar(), PlaceholderPanel(), formatDateLabel(), formatHours(), formatInt(), HeroMetric(), JellystatCardsPreview(), JellystatDashboardScreen() (+8 more)
 
 ### Community 113 - "ci.yml"
 Cohesion: 0.06
 Nodes (36): defaults, name, runs-on, steps, timeout-minutes, concurrency, cancel-in-progress, group (+28 more)
 
-### Community 114 - "DockmonAPIClient"
-Cohesion: 0.15
-Nodes (3): DockmonAPIClient, LogsResponse, Entry
+### Community 114 - "ProxmoxCreateGuestView"
+Cohesion: 0.14
+Nodes (24): ProxmoxCreateGuestView, .cloneOptionsSection, .cloneSourceSection, .cloneTargetSection, .currentFormSection, .currentModeDescription, .currentNodeLabel, .currentTypeBadgeValue (+16 more)
 
 ### Community 115 - "HealthchecksAPIClient"
 Cohesion: 0.11
 Nodes (7): HealthchecksAPIClient, HealthchecksPingSignal, exitStatus, fail, log, start, success
 
-### Community 116 - "ServiceLoginViewModel.kt"
-Cohesion: 0.13
-Nodes (7): TlsClientSelector, HomeAssistantDashboardSnapshot, HomeAssistantEntity, HomeAssistantRepository, parseHomeAssistantStates(), text(), HomeAssistantViewModel
+### Community 116 - "DockhandDashboard"
+Cohesion: 0.07
+Nodes (26): DockhandActivityInfo, DockhandScheduleDetailData, DockhandScheduleInfo, DockhandDashboard, .activitySection, .autoRefreshTaskKey, .body, .containerDetailSheet (+18 more)
 
 ### Community 117 - "StackedChartType"
 Cohesion: 0.50
 Nodes (4): StackedChartType, CPU, MEMORY, NETWORK
 
-### Community 118 - "ProxmoxRepository"
-Cohesion: 0.06
-Nodes (5): ProxmoxGuestAction, REBOOT, SHUTDOWN, START, STOP
-
-### Community 119 - "PterodactylDashboard"
-Cohesion: 0.15
-Nodes (10): PterodactylDashboard, .body, PterodactylDashboardData, .runningCount, PterodactylServerRow, .effectiveState, .id, .isRunning (+2 more)
-
 ### Community 120 - "NpmFormComponents.kt"
-Cohesion: 0.10
+Cohesion: 0.09
 Nodes (12): NpmCertificateForm(), NpmDeadHostForm(), AccessListDropdown(), CertificateDropdown(), DomainNamesInput(), FormSwitch(), PortTextField(), SchemeDropdown() (+4 more)
 
 ### Community 121 - "TrueNasRepository"
-Cohesion: 0.14
-Nodes (4): TrueNasRepository, TrueNasShareSummary, TrueNasSystemInfo, TrueNasWorkloadSummary
+Cohesion: 0.09
+Nodes (4): close(), TrueNasRepository, WebSocketSession, WebSocketListener
 
 ### Community 122 - "CodingKeys"
 Cohesion: 0.14
 Nodes (14): CodingKeys, accessListId, blockExploits, certificateId, domainNames, enabled, forwardDomainName, forwardHttpCode (+6 more)
 
-### Community 123 - "JellystatDashboard"
-Cohesion: 0.09
-Nodes (19): InsightChip, .body, JellystatDashboard, .body, .emptyState, .heroCard, .mutedGlassTint, .rangeSelectorRow (+11 more)
+### Community 123 - "Color"
+Cohesion: 0.07
+Nodes (24): GlassCard, .body, GlassEffectModifier, View, InsightChip, .body, JellystatDashboard, .body (+16 more)
 
 ### Community 124 - "BaseNetworkEngine"
 Cohesion: 0.11
@@ -925,67 +925,51 @@ Nodes (9): BaseNetworkEngine, .imageSession, .pingSession, .requestSession, Inse
 
 ### Community 127 - "HealthchecksCheck"
 Cohesion: 0.05
-Nodes (41): HealthchecksBadgeFormats, HealthchecksBadgesResponse, HealthchecksChannelsResponse, HealthchecksCheck, .apiIdentifier, .channelsList, .hasUUID, .id (+33 more)
-
-### Community 128 - ".content"
-Cohesion: 0.08
-Nodes (27): String, .nilIfEmpty, BazarrPanel, .body, .kind, .route, .t, Tab (+19 more)
+Nodes (44): HealthchecksBadgeFormats, HealthchecksBadgesResponse, HealthchecksChannelsResponse, HealthchecksCheck, .apiIdentifier, .channelsList, .hasUUID, .id (+36 more)
 
 ### Community 129 - "PangolinContent"
-Cohesion: 0.10
-Nodes (6): buildClientSupporting(), formatTraffic(), formatTrafficValue(), PangolinContent(), PangolinStrings, PangolinTargetRow()
+Cohesion: 0.09
+Nodes (7): buildClientSupporting(), formatTraffic(), formatTrafficValue(), PangolinContent(), PangolinStrings, PangolinTargetRow(), targetTone()
 
 ### Community 130 - "ProxmoxViewModel"
 Cohesion: 0.05
-Nodes (9): ProxmoxJournalLine, ProxmoxStorageIso, ProxmoxConsoleScreen(), ProxmoxGuestCreateScreen(), ProxmoxDashboardData, ProxmoxGuestDetailData, ProxmoxNodeDetailData, ProxmoxViewModel (+1 more)
-
-### Community 131 - "AuthInterceptor"
-Cohesion: 0.09
-Nodes (3): AuthInterceptor, TlsRoutingCallFactory, AuthInterceptorTest
+Nodes (8): ProxmoxJournalLine, ProxmoxStorageIso, MiaApp, ProxmoxDashboardData, ProxmoxGuestDetailData, ProxmoxNodeDetailData, ProxmoxViewModel, ProxmoxVncTicketData
 
 ### Community 132 - "UptimeKumaViewModel.kt"
 Cohesion: 0.07
-Nodes (17): UptimeKumaApi, cleanOptionalUrl(), cleanUrl(), UptimeKumaDashboardData, UptimeKumaMonitor, UptimeKumaMonitorStatus, DOWN, MAINTENANCE (+9 more)
+Nodes (16): UptimeKumaApi, cleanOptionalUrl(), cleanUrl(), UptimeKumaDashboardData, UptimeKumaMonitor, UptimeKumaMonitorStatus, DOWN, MAINTENANCE (+8 more)
 
 ### Community 134 - "CalagopusDashboard"
-Cohesion: 0.13
-Nodes (11): Array, CalagopusDashboard, .body, CalagopusDashboardData, .runningCount, CalagopusServerRow, .effectiveState, .id (+3 more)
+Cohesion: 0.10
+Nodes (16): CalagopusPowerSignal, kill, restart, start, stop, Array, CalagopusDashboard, .body (+8 more)
 
 ### Community 135 - "ServiceType"
-Cohesion: 0.11
-Nodes (6): .hasServices, .preferredSelectionHash, .isPinging, .configuredMediaServices, .unconfiguredMediaServices, ServicesStoreTests
+Cohesion: 0.13
+Nodes (3): .preferredSelectionHash, .isPinging, ServicesStoreTests
 
 ### Community 136 - "DockhandContainerInfo"
-Cohesion: 0.17
-Nodes (15): DockhandScope, DockhandContainerDetailData, DockhandContainerInfo, .isIssue, .isRunning, DockhandDashboardData, DockhandEnvironmentInfo, DockhandQuickOverview (+7 more)
-
-### Community 137 - "ArrRequestConfiguration"
-Cohesion: 0.12
-Nodes (11): ArrRequestConfiguration, .requiresExplicitSelection, ArrRequestOption, .id, ArrRequestSelection, SonarrLookupSeries, ArrRequestConfigurationSheet, .body (+3 more)
-
-### Community 138 - "NpmDashboardViewModel"
-Cohesion: 0.05
-Nodes (5): NpmActionEvent, Error, Success, NpmDashboardData, NpmDashboardViewModel
-
-### Community 139 - "PatchmonHostDetailScreen"
 Cohesion: 0.11
-Nodes (33): accentColor(), AgentTab(), DockerTab(), EmptySectionCard(), HeroMiniStat(), icon(), InlineErrorCard(), MetricGridCard() (+25 more)
+Nodes (20): DockhandScope, DockhandContainerActionKind, restart, start, stop, DockhandContainerDetailData, DockhandContainerInfo, .isIssue (+12 more)
 
-### Community 141 - "ProxmoxGuestDetailScreen"
-Cohesion: 0.11
-Nodes (14): ActionButton(), GuestConsoleTab(), GuestLogsTab(), GuestOverviewTab(), GuestSnapshotsTab(), GuestTab, CONSOLE, LOGS (+6 more)
+### Community 137 - "DockhandStackActionKind"
+Cohesion: 0.50
+Nodes (4): DockhandStackActionKind, restart, start, stop
+
+### Community 138 - "NpmDashboardScreen"
+Cohesion: 0.06
+Nodes (4): NginxProxyManagerRepository, NpmActionEvent, Error, NpmDashboardViewModel
+
+### Community 139 - "panelBorder"
+Cohesion: 0.04
+Nodes (58): content(), BouncyCard(), panelBorder(), Notice(), BranchesTabContent(), CommitsTabContent(), FileBrowserContent(), FileViewerContent() (+50 more)
+
+### Community 141 - "GuestTab"
+Cohesion: 0.33
+Nodes (5): GuestTab, CONSOLE, LOGS, OVERVIEW, SNAPSHOTS
 
 ### Community 142 - "LinuxUpdateDto.kt"
-Cohesion: 0.13
-Nodes (21): asFlexibleBool(), asFlexibleInt(), asFlexibleNullableInt(), FlexibleBoolSerializer, FlexibleIntSerializer, FlexibleNullableIntSerializer, LinuxUpdateActiveOperation, LinuxUpdateDashboardStats (+13 more)
-
-### Community 143 - "SettingsViewModel"
-Cohesion: 0.08
-Nodes (12): ThemeMode, DARK, LIGHT, SYSTEM, ConfiguredServicesGroup, ARR, HOME, ConfiguredServicesScreen() (+4 more)
-
-### Community 144 - "HealthchecksChecksList"
-Cohesion: 0.08
-Nodes (29): HealthchecksCheckCard, .body, .graceValue, .scheduleLabel, .scheduleValue, HealthchecksCheckRoute, HealthchecksChecksList, .body (+21 more)
+Cohesion: 0.14
+Nodes (17): asFlexibleBool(), asFlexibleInt(), asFlexibleNullableInt(), FlexibleBoolSerializer, FlexibleIntSerializer, FlexibleNullableIntSerializer, LinuxUpdateActiveOperation, LinuxUpdateDashboardSystemsResponse (+9 more)
 
 ### Community 145 - "ProxmoxFirewallView"
 Cohesion: 0.13
@@ -993,139 +977,135 @@ Nodes (12): ProxmoxAddFirewallRuleSheet, .body, ProxmoxFirewallView, .addRuleBut
 
 ### Community 146 - "PiHoleModels.swift"
 Cohesion: 0.09
-Nodes (27): PiholeAuthResponse, Session, PiholeBlockingStatus, .isEnabled, PiholeGravityStats, PiholeHistoryEntry, CodingKeys, blocked (+19 more)
+Nodes (29): PiholeAuthResponse, Session, PiholeBlockingStatus, .isEnabled, PiholeGravityStats, PiholeHistoryEntry, CodingKeys, blocked (+21 more)
 
-### Community 147 - "AdGuardHomeDashboard"
-Cohesion: 0.15
-Nodes (5): AdGuardHomeDashboard, .body, .isProtectionEnabled, .protectionCard, .toolsSection
+### Community 147 - ".formatNumber"
+Cohesion: 0.10
+Nodes (11): PiHoleDashboard, .blockingCard, .body, .isBlocking, PiholeQueryLogView, .body, PiholeQueryStatusFilter, all (+3 more)
+
+### Community 148 - "HomeAssistantViewModel.kt"
+Cohesion: 0.14
+Nodes (7): HomeAssistantDashboardSnapshot, HomeAssistantEntity, HomeAssistantRepository, parseHomeAssistantStates(), text(), HomeAssistantViewModel, HomeAssistantRepositoryTest
 
 ### Community 149 - "PangolinApi.kt"
-Cohesion: 0.08
-Nodes (15): PangolinApi, PangolinClientsResponse, PangolinDomainsResponse, PangolinEnvelope, PangolinOrgsResponse, PangolinResourcesResponse, PangolinSiteResourceClientsResponse, PangolinSiteResourceRolesResponse (+7 more)
+Cohesion: 0.10
+Nodes (13): PangolinApi, PangolinClientsResponse, PangolinDomainsResponse, PangolinOrgsResponse, PangolinResourcesResponse, PangolinSiteResourceClientsResponse, PangolinSiteResourceRolesResponse, PangolinSiteResourcesResponse (+5 more)
 
 ### Community 150 - "MaltrailRepository.kt"
-Cohesion: 0.07
+Cohesion: 0.08
 Nodes (7): MaltrailApi, MaltrailCountPoint, MaltrailDashboardData, MaltrailEvent, MaltrailRepository, MaltrailSummary, MaltrailViewModel
 
-### Community 151 - "AdGuardHomeDashboardScreen"
-Cohesion: 0.22
-Nodes (17): adguardBorderTone(), adguardCardColor(), AdGuardHomeDashboardScreen(), AdGuardQueryChart(), adguardRaisedCardColor(), adguardTrackTone(), formatNum(), InfoCard() (+9 more)
+### Community 151 - "AdGuardJSONValue"
+Cohesion: 0.12
+Nodes (20): AdGuardBlockedService, AdGuardBlockedServicesAll, AdGuardBlockedServicesSchedule, AdGuardFilter, AdGuardFilteringStatus, AdGuardJSONValue, array, bool (+12 more)
 
 ### Community 152 - "PaperlessAPIClient"
 Cohesion: 0.10
 Nodes (3): PaperlessAPIClient, PaperlessRedirectPolicy, PaperlessServer
 
-### Community 153 - "ProxmoxClusterResource"
-Cohesion: 0.08
-Nodes (20): ProxmoxClusterResource, .id, .isLXC, .isNode, .isQemu, .isRunning, .isStorage, .isTemplate (+12 more)
+### Community 153 - "UptimeKumaMonitor"
+Cohesion: 0.13
+Nodes (19): UptimeKumaDashboardData, .averageResponseTimeMs, .down, .expiringCertificates, .healthyPercent, .maintenance, .pending, .total (+11 more)
 
 ### Community 154 - "PaperlessDashboard"
 Cohesion: 0.16
 Nodes (3): PaperlessDashboard, .body, .t
 
-### Community 155 - "KomodoModels.swift"
-Cohesion: 0.16
-Nodes (14): KomodoContainerSummary, KomodoDashboardData, .hasAnyData, KomodoResourceSummary, KomodoStackAction, deploy, restart, start (+6 more)
+### Community 155 - "ProxmoxGuestType"
+Cohesion: 0.10
+Nodes (19): FirewallScopeValue, cluster, guest, node, .toScope, .isSubmitDisabled, .selectedTemplate, .filteredLXCs (+11 more)
 
 ### Community 156 - "BookmarksView"
-Cohesion: 0.08
-Nodes (17): BookmarkRow, .body, .gridLayout, .iconView, .listLayout, .tagsView, BookmarksReorderView, BookmarksView (+9 more)
+Cohesion: 0.10
+Nodes (12): .iconView, BookmarksReorderView, BookmarksView, .bookmarkPageBackground, .emptyStateView, .searchSection, .titleSection, .topBar (+4 more)
 
-### Community 157 - "UptimeKumaDashboard"
-Cohesion: 0.15
-Nodes (5): UptimeKumaDashboard, .body, .monitorsSection, .overviewCard, .statusCard
+### Community 157 - "Color"
+Cohesion: 0.04
+Nodes (26): Color, .homeAssistantAccessibleAccent, .immichAccessibleAccent, .jellyfinAccessibleAccent, .paperlessAccessibleAccent, .truenasAccessibleAccent, .unraidAccessibleAccent, AdGuardHomeDashboard (+18 more)
 
 ### Community 158 - "BeszelDto.kt"
-Cohesion: 0.21
-Nodes (15): BeszelAuthResponse, BeszelContainerRecordsResponse, BeszelContainerStat, BeszelFsEntry, BeszelGpuEntry, BeszelNetworkInterface, BeszelRecordsResponse, BeszelRecordStats (+7 more)
+Cohesion: 0.19
+Nodes (14): BeszelAuthResponse, BeszelContainerRecord, BeszelContainerRecordsResponse, BeszelContainerStat, BeszelContainerStatsRecord, BeszelContainerStatsResponse, BeszelFsEntry, BeszelGpuEntry (+6 more)
 
-### Community 159 - "ExtraMetricType"
-Cohesion: 0.08
-Nodes (24): BandwidthPoint, DockerMetricType, cpu, .id, memory, network, ExtraMetricType, battery (+16 more)
+### Community 160 - "KomodoRepository"
+Cohesion: 0.07
+Nodes (20): KomodoApi, KomodoContainerSummary, KomodoDashboardData, KomodoRepository, KomodoResourceSummary, KomodoStackAction, DEPLOY, RESTART (+12 more)
 
 ### Community 161 - "PortainerDto.kt"
 Cohesion: 0.21
 Nodes (29): BlkioEntry, BlkioStats, ContainerConfig, ContainerDetail, ContainerDetailHostConfig, ContainerDetailNetworkSettings, ContainerHostConfig, ContainerMount (+21 more)
-
-### Community 162 - "CodingKeys"
-Cohesion: 0.08
-Nodes (24): CodingKeys, cover, episodeCount, episodeFileCount, genres, id, images, imageUrl (+16 more)
 
 ### Community 164 - "DatabaseModule.kt"
 Cohesion: 0.09
 Nodes (4): AppDatabase, ServiceStatusEntity, DatabaseModule, DataStoreModule
 
 ### Community 165 - "ReplicationTab"
-Cohesion: 0.14
-Nodes (13): Chip(), HAGroupCard(), HAGroupsTab(), HAResourceCard(), HAResourcesTab(), ProxmoxHAScreen(), ReplicationJobCard(), ReplicationTab() (+5 more)
-
-### Community 166 - "DockhandComponents.swift"
 Cohesion: 0.15
-Nodes (16): DockhandContainerCard, DockhandDetailActionButton, .body, DockhandDetailRow, .body, DockhandPlaceholder, .body, DockhandResourceChip (+8 more)
+Nodes (9): Chip(), HAGroupCard(), HAGroupsTab(), HAResourceCard(), HAResourcesTab(), ProxmoxHAScreen(), ReplicationJobCard(), ReplicationTab() (+1 more)
 
-### Community 167 - "BeszelRepository"
-Cohesion: 0.12
-Nodes (3): BeszelApi, BeszelSystem, BeszelRepository
+### Community 166 - "JellyfinDashboard"
+Cohesion: 0.17
+Nodes (3): JellyfinDashboard, .body, .t
+
+### Community 167 - "PatchmonDto.kt"
+Cohesion: 0.26
+Nodes (18): PatchmonAgentJob, PatchmonAgentQueueResponse, PatchmonDeletedHost, PatchmonDeleteResponse, PatchmonHost, PatchmonHostGroup, PatchmonHostInfo, PatchmonHostsResponse (+10 more)
 
 ### Community 168 - "Equatable"
 Cohesion: 0.24
 Nodes (15): TrueNASAlert, TrueNASDashboardSnapshot, .healthyPoolCount, .storageUsedPercent, .totalStorageBytes, .usedStorageBytes, TrueNASDisk, TrueNASPool (+7 more)
 
-### Community 169 - "ServiceInstance"
-Cohesion: 0.05
-Nodes (22): JellyseerrRequestItem, MediaArrActionResult, MediaArrCardPreview, MediaArrCardPreviewMetric, MediaArrDownloadItem, MediaArrHistoryItem, MediaArrMetric, MediaArrRepository (+14 more)
-
-### Community 170 - "ContainerDetailScreen"
-Cohesion: 0.20
-Nodes (16): ActionSegment, ActionSegmentGroup(), calculateUptimeSeconds(), ComposeTabContent(), ContainerDetailScreen(), ContainerHeaderCard(), EnvTabContent(), InfoRow() (+8 more)
+### Community 170 - "ContainerRowCard"
+Cohesion: 0.21
+Nodes (9): calculateCpuPercent(), calculateMemUsage(), calculateNetworkBytes(), ContainerRowCard(), formatIosBytes(), formatUnixDateTime(), MiniStatChip(), QuickActionIcon() (+1 more)
 
 ### Community 171 - "NpmProxyHostForm"
 Cohesion: 0.11
 Nodes (8): FlowLayout, NpmProxyHostForm, .advancedSection, .body, .domainsSection, .featuresSection, .forwardingSection, .securitySection
 
-### Community 172 - "ProxmoxGuestAgentFilesystem"
-Cohesion: 0.11
-Nodes (20): ProxmoxGuestAgentFilesystem, .capacityBytes, CodingKeys, disk, mountpoint, name, totalBytes, totalBytesPrivileged (+12 more)
+### Community 172 - "BookmarkFormDialog"
+Cohesion: 0.16
+Nodes (15): BookmarkFormDialog(), buildFaviconCandidates(), extractHost(), extractSelfhstService(), FallbackRemoteIcon(), normalizeRemoteImageUrl(), normalizeWebUrl(), selfhstIconUrl() (+7 more)
 
-### Community 173 - "BeszelSystemDetailContent"
-Cohesion: 0.07
-Nodes (39): formatBytes(), formatGB(), formatMB(), formatNetRateBytesPerSec(), formatUptimeShort(), SmoothLineGraph(), BeszelHeaderCard(), CombinedHeaderCard() (+31 more)
+### Community 173 - "BeszelSystemDetailComponents.kt"
+Cohesion: 0.05
+Nodes (47): formatNetRateBytesPerSec(), formatUptimeShort(), BeszelHeaderCard(), CombinedHeaderCard(), ContainersNavigationCard(), ContainersSection(), ContainerStat(), DiskResourceCard() (+39 more)
 
 ### Community 174 - "GiteaDto.kt"
 Cohesion: 0.13
-Nodes (25): GiteaBranch, GiteaBranchCommit, GiteaCommit, GiteaCommitAuthorUser, GiteaCommitData, GiteaCommitPersonInfo, GiteaHeatmapItem, GiteaIssue (+17 more)
+Nodes (23): GiteaBranch, GiteaBranchCommit, GiteaCommit, GiteaCommitAuthorUser, GiteaCommitData, GiteaCommitPersonInfo, GiteaFileContent, GiteaIssue (+15 more)
 
 ### Community 175 - "PiholeDomain"
 Cohesion: 0.07
 Nodes (22): PiholeDomain, CodingKeys, domain, id, kind, list, LegacyKeys, list (+14 more)
 
-### Community 177 - "Foundation"
-Cohesion: 0.05
-Nodes (33): Foundation, UnraidScalar, .capacity, UnraidSnapshot, Disk, Docker, Container, Info (+25 more)
+### Community 176 - "PangolinResource"
+Cohesion: 0.19
+Nodes (4): PangolinEnvelope, PangolinResource, PangolinSiteResource, PangolinSiteResourceBindings
 
-### Community 178 - "FlexibleView"
-Cohesion: 0.14
-Nodes (6): FlexibleTagRow, .body, FlexibleView, .body, HealthchecksFlowLayout, .headerCard
+### Community 177 - "ContainerAction"
+Cohesion: 0.22
+Nodes (7): ContainerAction, kill, pause, restart, start, stop, unpause
+
+### Community 178 - "ProxmoxPoolDetailView"
+Cohesion: 0.16
+Nodes (6): ProxmoxPoolDetailView, .actionsSection, .body, .emptyMembersView, .membersSection, .sortedMembers
 
 ### Community 179 - "ProxmoxConsoleView"
 Cohesion: 0.11
 Nodes (6): ProxmoxConsoleView, .body, ProxmoxWebView, Coordinator, .consoleSheet, WebKit
 
-### Community 180 - "CodingKeys"
-Cohesion: 0.06
-Nodes (31): CodingKeys, badgeUrl, channels, desc, failureKw, filterBody, filterDefaultFail, filterHttpBody (+23 more)
+### Community 180 - "PatchmonDashboard"
+Cohesion: 0.15
+Nodes (8): PatchmonDashboard, .body, .emptyState, .hostCardTint, .hostGroupFilter, .overviewCard, .summaryTint, PatchmonHostRoute
 
-### Community 181 - "DockhandRepository.kt"
-Cohesion: 0.13
-Nodes (43): asObjectMapValues(), authenticateAgainst(), boolean(), buildLoginPayloads(), canAccessDashboard(), compactDetails(), DockhandActionResult, extractComposeText() (+35 more)
+### Community 181 - "ExtraMetricType"
+Cohesion: 0.08
+Nodes (24): BandwidthPoint, DockerMetricType, cpu, .id, memory, network, ExtraMetricType, battery (+16 more)
 
-### Community 184 - "MaltrailDashboardScreen.kt"
-Cohesion: 0.21
-Nodes (16): DashboardCard(), DetailRow(), EmptyMaltrailCard(), formatNumber(), MaltrailContent(), MaltrailCountRow(), MaltrailCountsCard(), MaltrailDashboardScreen() (+8 more)
-
-### Community 185 - "Localizer"
-Cohesion: 0.16
-Nodes (8): Localizer, .language, .t, .translations, TranslationCatalog, .snapshot, Translations, SmartDevicesSection
+### Community 184 - "Composable"
+Cohesion: 0.19
+Nodes (12): DashboardCard(), DetailRow(), EmptyMaltrailCard(), formatNumber(), MaltrailContent(), MaltrailCountRow(), MaltrailCountsCard(), MaltrailEventCard() (+4 more)
 
 ### Community 186 - "UptimeKumaAPIClient"
 Cohesion: 0.15
@@ -1133,79 +1113,79 @@ Nodes (3): UptimeKumaAPIClient, UptimeKumaMetricsParser, UptimeKumaMetricSample
 
 ### Community 187 - "PangolinModels.kt"
 Cohesion: 0.20
-Nodes (27): PangolinClient, PangolinClientsData, PangolinClientSite, PangolinDomain, PangolinDomainsData, PangolinHeader, PangolinOrg, PangolinOrgsData (+19 more)
+Nodes (24): PangolinClient, PangolinClientsData, PangolinClientSite, PangolinDomain, PangolinDomainsData, PangolinHeader, PangolinOrg, PangolinOrgsData (+16 more)
 
-### Community 188 - "ImmichAPIClient"
-Cohesion: 0.12
-Nodes (3): ImmichAPIClient, ImmichRedirectPolicy, ImmichServer
-
-### Community 189 - "PatchmonDashboardScreen.kt"
-Cohesion: 0.20
-Nodes (20): EmptyHostCard(), formatRelativeTime(), GroupFilterRow(), HostMetricBar(), hostStatusLabel(), hostSummary(), patchmonBorderTone(), patchmonCardColor() (+12 more)
+### Community 189 - "GiteaRepoDetail"
+Cohesion: 0.11
+Nodes (10): GiteaRepoDetail, .body, .branchSelectorSheet, .effectiveBranch, .fileBrowser, .filesTab, .tabContent, ViewMode (+2 more)
 
 ### Community 190 - "WakapiSummary"
 Cohesion: 0.13
 Nodes (15): GrandTotal, CodingKeys, digital, hours, minutes, text, totalSeconds, WakapiCumulativeTotal (+7 more)
 
 ### Community 192 - ".serviceType"
-Cohesion: 0.19
+Cohesion: 0.17
 Nodes (5): .knownServiceTypes, BackupEnvelope, BackupServiceEntry, BackupServiceTypeMapper, BackupModelsTests
 
 ### Community 193 - "TechnitiumRepository.kt"
 Cohesion: 0.06
-Nodes (29): TechnitiumApi, array(), asObjectOrEmpty(), content(), doubleOrNull(), obj(), string(), TechnitiumActionResult (+21 more)
+Nodes (29): TechnitiumApi, array(), asObjectOrEmpty(), doubleOrNull(), obj(), string(), TechnitiumActionResult, TechnitiumChartSeries (+21 more)
 
-### Community 195 - "DockhandContainer"
-Cohesion: 0.22
-Nodes (17): DockhandActivityItem, DockhandContainer, DockhandContainerDetail, DockhandDashboardData, DockhandEnvironment, DockhandResourceItem, DockhandStack, DockhandStats (+9 more)
+### Community 195 - "UniFiClient"
+Cohesion: 0.12
+Nodes (16): UniFiClientDetailSheet, .guestAuthCard, .headerCard, .infoCard, UniFiClientsView, .body, ClientFilter, all (+8 more)
 
 ### Community 196 - "LinuxUpdateViewModel.kt"
-Cohesion: 0.12
-Nodes (10): LinuxUpdateDashboardScreen(), LinuxUpdateViewModel, DashboardAction, CHECK_ALL, REFRESH_CACHE, Filter, ALL, ISSUES (+2 more)
+Cohesion: 0.19
+Nodes (11): LinuxUpdateDashboardScreen(), LinuxUpdateViewModel, DashboardAction, CHECK_ALL, REFRESH_CACHE, DashboardContent, Filter, ALL (+3 more)
 
-### Community 197 - "PatchmonDashboard"
-Cohesion: 0.18
-Nodes (8): PatchmonDashboard, .body, .emptyState, .hostCardTint, .hostGroupFilter, .overviewCard, .summaryTint, PatchmonHostRoute
+### Community 197 - "Logger"
+Cohesion: 0.14
+Nodes (4): DebugLoggingInterceptor, HtmlDetectionInterceptor, forLogging(), Logger
 
-### Community 198 - "AdGuardHomeRewritesScreen"
-Cohesion: 0.09
-Nodes (16): AdGuardHomeBlockedServicesScreen(), BlockedServiceRow(), AdGuardHomeQueryLogScreen(), ClientFilterRow(), QueryLogRow(), AdGuardHomeRewritesScreen(), RewriteEditDialog(), RewriteRow() (+8 more)
-
-### Community 200 - "TechnitiumDashboard"
-Cohesion: 0.05
-Nodes (31): TechnitiumTopClient, .id, PiHoleDashboard, .blockingCard, .body, .isBlocking, .topClientsSection, .topDomainsSection (+23 more)
-
-### Community 201 - "LocalPreferencesRepository"
-Cohesion: 0.10
-Nodes (8): LanguageMode, ENGLISH, FRENCH, GERMAN, ITALIAN, SPANISH, LocalPreferencesRepository, StartupPreferences
-
-### Community 203 - "AppIconOption"
+### Community 198 - "AppIconOption"
 Cohesion: 0.14
 Nodes (8): AppIconManager, AppIconOption, CLEAR_DARK, CLEAR_LIGHT, DARK, DEFAULT, TINTED_DARK, TINTED_LIGHT
 
-### Community 204 - "CodingKeys"
-Cohesion: 0.10
-Nodes (21): CodingKeys, agent, balloon, bios, boot, cores, cpu, description (+13 more)
+### Community 200 - "TechnitiumDashboard"
+Cohesion: 0.08
+Nodes (20): TechnitiumTopClient, .id, TechnitiumChartPoint, .id, TechnitiumChartSnapshot, TechnitiumDashboard, .blockingCard, .body (+12 more)
+
+### Community 201 - "LocalPreferencesRepository"
+Cohesion: 0.05
+Nodes (12): LanguageMode, ENGLISH, FRENCH, GERMAN, ITALIAN, SPANISH, LocalPreferencesRepository, StartupPreferences (+4 more)
+
+### Community 202 - "LinuxUpdateApi"
+Cohesion: 0.19
+Nodes (3): LinuxUpdateApi, LinuxUpdateJobStartResponse, LinuxUpdateJobStatusResponse
+
+### Community 203 - "ProxmoxRoute"
+Cohesion: 0.11
+Nodes (19): .clusterActionsSection, .nodesSection, ProxmoxRoute, backupJobs, ceph, clusterResources, createGuest, firewall (+11 more)
+
+### Community 204 - "CodingKey"
+Cohesion: 0.03
+Nodes (75): CodingKeys, collectionId, collectionName, created, host, id, info, name (+67 more)
 
 ### Community 205 - "PangolinViewModel.kt"
-Cohesion: 0.10
-Nodes (13): PangolinClientEntry, PangolinClientSource, MACHINE, USER_DEVICE, PangolinPrivateResourceCreateInput, PangolinPrivateResourceUpdateInput, PangolinPublicResourceCreateInput, PangolinPublicResourceUpdateInput (+5 more)
-
-### Community 206 - "UptimeKumaMonitor"
 Cohesion: 0.13
-Nodes (19): UptimeKumaDashboardData, .averageResponseTimeMs, .down, .expiringCertificates, .healthyPercent, .maintenance, .pending, .total (+11 more)
+Nodes (14): PangolinClientEntry, PangolinClientSource, MACHINE, USER_DEVICE, PangolinDashboardData, PangolinPrivateResourceCreateInput, PangolinPrivateResourceUpdateInput, PangolinPublicResourceCreateInput (+6 more)
+
+### Community 206 - "CodingKeys"
+Cohesion: 0.11
+Nodes (18): CodingKeys, allowSelfSigned, apiKey, fallbackUrl, id, label, password, piholeAuthMode (+10 more)
 
 ### Community 207 - "KeychainBackendDouble"
-Cohesion: 0.13
-Nodes (5): Homelab, KeychainBackendDouble, KeychainServiceTests, HomelabUITests, XCTest
+Cohesion: 0.11
+Nodes (6): Homelab, KeychainBackendDouble, KeychainServiceTests, InMemoryKeychainBackend, HomelabUITests, XCTest
 
 ### Community 208 - "BookmarkManager"
 Cohesion: 0.22
 Nodes (4): BookmarkManager, .body, .body, .body
 
 ### Community 209 - "GiteaDashboard"
-Cohesion: 0.17
-Nodes (6): .colors, GiteaDashboard, .body, CacheEntry, .heatmapSection, .orgsSection
+Cohesion: 0.14
+Nodes (10): GiteaDashboard, .body, CacheEntry, .heatmapSection, .orgsSection, .repoStats, .sortedRepos, SortOrder (+2 more)
 
 ### Community 210 - "Lang"
 Cohesion: 0.14
@@ -1215,9 +1195,9 @@ Nodes (15): SyntaxHighlighter, Lang, cLike, dockerfile, go, java, javascript, py
 Cohesion: 0.11
 Nodes (17): StatItem, CodingKeys, digital, hours, key, minutes, name, percent (+9 more)
 
-### Community 212 - "Composable"
+### Community 212 - "ContainerListViewModel"
 Cohesion: 0.13
-Nodes (20): BadgeNumber(), DetailRow(), LinuxUpdateActionButtons(), linuxUpdateBorderColor(), linuxUpdateCardColor(), LinuxUpdateEmptyState(), LinuxUpdateHistoryCard(), LinuxUpdateOverviewCard() (+12 more)
+Nodes (6): ContainerListScreen(), ContainerFilter, ALL, RUNNING, STOPPED, ContainerListViewModel
 
 ### Community 213 - "MaltrailCountPoint"
 Cohesion: 0.15
@@ -1228,12 +1208,8 @@ Cohesion: 0.15
 Nodes (11): EditBookmarkView, .body, .faviconPreviewCandidates, .faviconPreviewUrl, .iconValueForSelection, .normalizedBookmarkUrl, .selfhstPreviewUrl, .suggestedSelfhstServices (+3 more)
 
 ### Community 215 - "CraftyDashboard"
-Cohesion: 0.10
-Nodes (18): Array, CraftyCommandSheet, .body, .craftyCommandButtonColor, CraftyDashboard, .actionErrorPresented, .body, CraftyDashboardData (+10 more)
-
-### Community 216 - "HomeScreen.kt"
-Cohesion: 0.03
-Nodes (33): PlaceholderBar(), PlaceholderPanel(), StateMessage(), BouncyCard(), M3ExpressiveButtonCard(), ServiceIcon(), ConnectInstanceCard(), HomeScreen() (+25 more)
+Cohesion: 0.19
+Nodes (8): CraftyDashboard, .actionErrorPresented, .body, CraftyDashboardData, .runningServers, .totalPlayers, CraftyServerRow, .id
 
 ### Community 217 - "steps"
 Cohesion: 0.09
@@ -1241,143 +1217,147 @@ Nodes (21): concurrency, cancel-in-progress, group, RELEASE_BODY, RELEASE_TAG, j
 
 ### Community 218 - "savedstatehandle"
 Cohesion: 0.04
-Nodes (15): HealthchecksApi, HealthchecksBadgeFormats, HealthchecksBadgesResponse, HealthchecksChannel, HealthchecksChannelsResponse, HealthchecksCheck, HealthchecksCheckPayload, HealthchecksChecksResponse (+7 more)
+Nodes (16): HealthchecksApi, HealthchecksBadgeFormats, HealthchecksBadgesResponse, HealthchecksChannel, HealthchecksChannelsResponse, HealthchecksCheck, HealthchecksCheckPayload, HealthchecksChecksResponse (+8 more)
 
-### Community 219 - "CraftyAPIClient"
-Cohesion: 0.08
-Nodes (19): CraftyAction, backup, kill, restart, start, stop, updateExecutable, CraftyAPIClient (+11 more)
-
-### Community 220 - "TrueNasDashboardScreen.kt"
-Cohesion: 0.04
-Nodes (69): TrueNasAlert, TrueNasDashboardSnapshot, TrueNasDisk, TrueNasPool, TrueNasServiceStatus, CalagopusDashboardScreen(), CalagopusServerCard(), formatUptime() (+61 more)
+### Community 220 - "Tag"
+Cohesion: 0.03
+Nodes (95): CalagopusDashboardScreen(), CalagopusServerCard(), formatUptime(), ResourceChip(), CodeBlock(), StatusBadge(), StatusMark(), Tag() (+87 more)
 
 ### Community 221 - "NpmAccessListForm"
-Cohesion: 0.19
+Cohesion: 0.18
 Nodes (4): NpmAccessListForm, .body, .clientsSection, .usersSection
 
-### Community 222 - "BeszelViewModel.kt"
-Cohesion: 0.22
-Nodes (5): BeszelContainerRecord, BeszelContainerStatsRecord, BeszelContainerStatsResponse, BeszelViewModel, ContainerChartsVisibility
+### Community 222 - "AuthInterceptor"
+Cohesion: 0.10
+Nodes (3): AuthInterceptor, TlsRoutingCallFactory, GlobalEventBus
 
 ### Community 223 - "PterodactylAPIClient"
 Cohesion: 0.16
 Nodes (8): PterodactylAPIClient, PterodactylResources, CodingKeys, currentState, isSuspended, resources, PterodactylServer, .id
 
-### Community 225 - "WakapiSummaryResponse"
-Cohesion: 0.33
-Nodes (9): floorSeconds(), WakapiCumulativeTotal, WakapiDailyAverage, WakapiDailyRange, WakapiDailySummariesResponse, WakapiDailySummary, WakapiGrandTotal, WakapiStatItem (+1 more)
+### Community 224 - "CraftyAPIClient.swift"
+Cohesion: 0.16
+Nodes (14): CraftyEnvelope, CraftyLoginData, CodingKeys, token, userID, CraftyLoginRequest, CraftyServer, .id (+6 more)
+
+### Community 225 - "LocalPreferencesRepository.kt"
+Cohesion: 0.10
+Nodes (4): ThemeMode, DARK, LIGHT, SYSTEM
 
 ### Community 226 - "CodingKeys"
 Cohesion: 0.11
 Nodes (19): CodingKeys, activeOperation, arch, cacheAge, hostname, id, isReachable, isStale (+11 more)
 
 ### Community 227 - "CalagopusAPIClient.swift"
-Cohesion: 0.12
-Nodes (13): CalagopusLimits, CalagopusNetwork, CodingKeys, rxBytes, txBytes, CalagopusResourcesResponse, CalagopusServerList, CalagopusServerPage (+5 more)
+Cohesion: 0.08
+Nodes (22): CalagopusLimits, CalagopusNetwork, CodingKeys, rxBytes, txBytes, CalagopusResources, CodingKeys, cpuAbsolute (+14 more)
 
-### Community 229 - "AdGuardHomeRepository"
+### Community 228 - "CodingKeys"
+Cohesion: 0.09
+Nodes (22): CodingKeys, alias, aliasAddress, authDaemonMode, authDaemonPort, destination, destinationPort, disableIcmp (+14 more)
+
+### Community 229 - "AdGuardHomeViewModel"
 Cohesion: 0.05
-Nodes (31): AdGuardHomeApi, AdGuardBlockedService, AdGuardBlockedServicesAll, AdGuardBlockedServicesSchedule, AdGuardDnsAnswer, AdGuardDnsQuestion, AdGuardFilter, AdGuardFilterAddRequest (+23 more)
+Nodes (32): AdGuardHomeApi, AdGuardBlockedService, AdGuardBlockedServicesAll, AdGuardBlockedServicesSchedule, AdGuardDnsAnswer, AdGuardDnsQuestion, AdGuardFilter, AdGuardFilterAddRequest (+24 more)
 
 ### Community 230 - "PatchmonDto.kt"
-Cohesion: 0.09
-Nodes (37): asFlexibleDouble(), asFlexibleInt(), asFlexibleString(), asFlexibleStringList(), FlexibleDiskDetailsSerializer, FlexibleDoubleSerializer, FlexibleLoadAverageSerializer, FlexibleNetworkInterfaceListSerializer (+29 more)
+Cohesion: 0.10
+Nodes (17): asFlexibleDouble(), asFlexibleString(), asFlexibleStringList(), FlexibleDiskDetailsSerializer, FlexibleDoubleSerializer, FlexibleLoadAverageSerializer, FlexibleNetworkInterfaceListSerializer, FlexibleNullableIntSerializer (+9 more)
 
-### Community 231 - "ProxmoxGuestBackupSheet"
-Cohesion: 0.18
-Nodes (4): ProxmoxGuestBackupSheet, .backupStorageOptions, .body, .guestKindLabel
+### Community 231 - "MediaArrRepository.kt"
+Cohesion: 0.25
+Nodes (7): JellyseerrRequestItem, MediaArrDownloadItem, MediaArrHistoryItem, MediaArrMetric, MediaArrSnapshot, QbittorrentTorrentItem, metric()
 
 ### Community 232 - "ImmichDashboard"
 Cohesion: 0.24
 Nodes (3): ImmichDashboard, .body, .t
 
 ### Community 233 - "UnraidAPIClient"
+Cohesion: 0.15
+Nodes (9): UnraidAPIClient, Query, array, counts, docker, info, login, storage (+1 more)
+
+### Community 235 - "BeszelSystemDetailTypes.kt"
 Cohesion: 0.10
-Nodes (10): UnraidAPIClient, Query, array, counts, docker, info, login, storage (+2 more)
+Nodes (20): BandwidthPoint, DockerMetricType, CPU, MEMORY, NETWORK, ExtraMetricType, BATTERY, DISK (+12 more)
 
-### Community 235 - "JellyfinDashboard"
-Cohesion: 0.18
-Nodes (3): JellyfinDashboard, .body, .t
-
-### Community 237 - "NpmTab"
+### Community 237 - "CodingKeys"
 Cohesion: 0.14
-Nodes (11): NpmTab, accessLists, auditLogs, deadHosts, .icon, .id, overview, proxyHosts (+3 more)
+Nodes (14): CodingKeys, friendlyName, hostGroups, hostname, id, ip, lastUpdate, needsReboot (+6 more)
 
 ### Community 238 - "PangolinDashboardScreen"
-Cohesion: 0.18
-Nodes (17): OverviewPill(), pangolinCardBorder(), PangolinDashboardScreen(), PangolinDetailChip(), PangolinDropdownField(), PangolinDropdownOption, PangolinPrivateResourceCreateSheet(), PangolinPrivateResourceEditorSheet() (+9 more)
+Cohesion: 0.34
+Nodes (10): PangolinDashboardScreen(), PangolinDropdownField(), PangolinDropdownOption, PangolinPrivateResourceCreateSheet(), PangolinPrivateResourceEditorSheet(), PangolinPublicEditorState, PangolinPublicResourceCreateSheet(), PangolinPublicResourceEditorSheet() (+2 more)
 
-### Community 239 - "CalagopusAPIClient"
-Cohesion: 0.10
-Nodes (14): CalagopusAPIClient, CalagopusServer, CodingKeys, description, isOwner, isSuspended, limits, locationName (+6 more)
+### Community 239 - "HomeView"
+Cohesion: 0.06
+Nodes (29): Darwin, .isUnreachable, HomeServiceRoute, HomeView, .body, .connectedHomeCount, .footerSection, .gridEntries (+21 more)
 
 ### Community 240 - "RadarrMovie"
-Cohesion: 0.14
+Cohesion: 0.13
 Nodes (19): RadarrHistoryRecord, RadarrHistoryResponse, RadarrImage, CodingKeys, coverType, remoteUrl, url, .resolvedURL (+11 more)
 
-### Community 242 - "String"
-Cohesion: 0.16
-Nodes (3): ProtocolMode, ddp, jsonRPC
+### Community 241 - "KomodoModels.swift"
+Cohesion: 0.08
+Nodes (15): Foundation, KomodoContainerSummary, KomodoDashboardData, .hasAnyData, KomodoResourceSummary, KomodoStackAction, deploy, restart (+7 more)
+
+### Community 242 - "CodingKeys"
+Cohesion: 0.14
+Nodes (14): CodingKeys, domainId, enabled, fullDomain, http, name, niceId, protocolName (+6 more)
 
 ### Community 243 - "BazarrDashboard"
-Cohesion: 0.15
-Nodes (17): BazarrAction, BazarrPage, BazarrSection, Blacklist, Episodes, History, Movies, Tasks (+9 more)
+Cohesion: 0.19
+Nodes (13): BazarrPage, BazarrSection, Blacklist, Episodes, History, Movies, Tasks, BazarrTarget (+5 more)
 
-### Community 245 - "GiteaRepoDetail"
-Cohesion: 0.13
-Nodes (7): GiteaRepoDetail, .body, .branchSelectorSheet, .effectiveBranch, .fileBrowser, .filesTab, .tabContent
+### Community 245 - "CodingKeys"
+Cohesion: 0.12
+Nodes (17): CodingKeys, accessListId, advancedConfig, allowWebsocketUpgrade, blockExploits, cachingEnabled, certificateId, domainNames (+9 more)
 
 ### Community 246 - "ProxmoxTaskLogView"
 Cohesion: 0.20
 Nodes (7): ProxmoxTaskLogView, .body, .displayTask, .logOutputCard, .pollingTaskID, .statusBadge, .taskInfoCard
 
 ### Community 247 - "Bookmark"
-Cohesion: 0.14
-Nodes (14): Bookmark, .customImageUrl, .domain, .faviconCandidates, .faviconUrl, .normalizedUrl, .selfhstIconUrl, BookmarkCategory (+6 more)
+Cohesion: 0.15
+Nodes (13): Bookmark, .customImageUrl, .domain, .faviconCandidates, .faviconUrl, .normalizedUrl, .selfhstIconUrl, BookmarkRow (+5 more)
 
 ### Community 248 - "PiholeDto.kt"
 Cohesion: 0.27
 Nodes (14): GravityLastUpdated, GravityRelative, PiholeAuthResponse, Session, PiholeBlockingRequest, PiholeBlockingStatus, PiholeGravityStats, PiholeHistoryEntry (+6 more)
 
-### Community 249 - "ServiceConfigGroup"
-Cohesion: 0.13
-Nodes (16): AuthGatedConfiguredServicesView, .body, ConfiguredServicesView, .body, ServiceConfigGroup, home, .iconName, .id (+8 more)
-
 ### Community 250 - "JellyfinAPIClient"
 Cohesion: 0.12
 Nodes (3): JellyfinAPIClient, JellyfinRedirectPolicy, JellyfinServer
 
-### Community 251 - "CodingKeys"
-Cohesion: 0.13
-Nodes (15): CodingKeys, architecture, cpuCores, cpuModel, diskDetails, id, installedKernelVersion, kernelVersion (+7 more)
+### Community 251 - "ProxmoxProvisionTrackedTask"
+Cohesion: 0.18
+Nodes (8): ProxmoxProvisionTrackedTask, .formattedLastUpdated, .iconName, .id, .isRunning, .navigationTask, .taskNode, .tintColor
 
-### Community 252 - "BackupPreviewResult"
-Cohesion: 0.15
-Nodes (9): BackupImportResult, failure, success, BackupManager, BackupPreviewResult, .knownCount, .servicesByType, .unknownCount (+1 more)
+### Community 252 - "CraftyCommandSheet"
+Cohesion: 0.18
+Nodes (9): CraftyCommandSheet, .body, .craftyCommandButtonColor, CraftyLogsSheet, .body, CraftySheetRoute, command, .id (+1 more)
 
 ### Community 253 - "CodingKeys"
 Cohesion: 0.11
 Nodes (18): CodingKeys, accessListId, allowWebsocketUpgrade, blockExploits, cachingEnabled, certificateId, createdOn, domainNames (+10 more)
 
-### Community 254 - "LoadableState"
-Cohesion: 0.03
-Nodes (38): ServiceDashboardLayout, .stateChangeToken, .suppressTailscaleQuickAccess, LoadableState, error, idle, .isLoading, loaded (+30 more)
+### Community 254 - "QbittorrentDashboard"
+Cohesion: 0.16
+Nodes (10): QbittorrentDashboard, .arr, .body, .filterSection, .torrentsListSection, QbittorrentFilter, all, completed (+2 more)
 
-### Community 256 - "CodingKeys"
-Cohesion: 0.22
-Nodes (9): CodingKeys, command, completedAt, error, label, output, pkgManager, startedAt (+1 more)
+### Community 257 - "ServicesRepository"
+Cohesion: 0.03
+Nodes (13): ImmichDashboardSnapshot, ServicesRepository, ImmichViewModel, JellyfinViewModel, JellystatViewModel, PlexViewModel, PortainerViewModel, SecurityViewModel (+5 more)
 
 ### Community 258 - "CodingKeys"
 Cohesion: 0.17
 Nodes (12): CodingKeys, allowSelfSigned, apiKey, fallbackUrl, piholeAuthMode, piholePassword, proxmoxAuthMode, proxmoxRealm (+4 more)
 
 ### Community 259 - "AdGuardHomeQueryLogView"
-Cohesion: 0.18
-Nodes (7): AdGuardHomeQueryLogView, .body, AdguardQueryStatusFilter, all, allowed, blocked, .id
+Cohesion: 0.14
+Nodes (11): AdGuardQueryLogEntry, .isBlocked, AdGuardHomeQueryLogView, .availableClients, .body, .filteredEntries, AdguardQueryStatusFilter, all (+3 more)
 
 ### Community 260 - "CodingKeys"
-Cohesion: 0.12
-Nodes (17): CodingKeys, active, architecture, cachedAt, createdAt, currentVersion, id, inactiveSince (+9 more)
+Cohesion: 0.10
+Nodes (21): CodingKeys, agent, balloon, bios, boot, cores, cpu, description (+13 more)
 
 ### Community 261 - "NpmRedirectionHostForm"
 Cohesion: 0.15
@@ -1391,9 +1371,9 @@ Nodes (13): CodingKeys, branches, categories, editors, from, grandTotal, labels,
 Cohesion: 0.17
 Nodes (3): AdGuardHomeBlockedServicesView, .body, .groupedServices
 
-### Community 264 - "Logger"
-Cohesion: 0.14
-Nodes (4): DebugLoggingInterceptor, HtmlDetectionInterceptor, forLogging(), Logger
+### Community 264 - "DockmonDashboardScreen"
+Cohesion: 0.20
+Nodes (10): DetailLine(), DockmonCard(), DockmonContainerCard(), DockmonContainerSheet(), DockmonContent(), DockmonDashboardScreen(), DockmonHero(), DockmonHostStrip() (+2 more)
 
 ### Community 265 - "CodingKeys"
 Cohesion: 0.12
@@ -1404,76 +1384,80 @@ Cohesion: 0.17
 Nodes (12): CodingKeys, branches, categories, dependencies, editors, entities, grandTotal, languages (+4 more)
 
 ### Community 267 - "CodingKeys"
-Cohesion: 0.04
-Nodes (44): CodingKeys, content, cpu, disk, hastate, id, maxcpu, maxdisk (+36 more)
+Cohesion: 0.09
+Nodes (22): CodingKeys, content, cpu, disk, hastate, id, maxcpu, maxdisk (+14 more)
 
-### Community 268 - "ServicesRepository"
-Cohesion: 0.06
-Nodes (7): KomodoSummary, ServicesRepository, HomeViewModel, InstanceSummary, MediaArrCardPreviewUiState, MediaArrViewModel, TrueNasViewModel
+### Community 268 - "BeszelViewModel.kt"
+Cohesion: 0.21
+Nodes (9): BeszelContainer, BeszelSystemDetailUiModel, DiskFsUsage, DockerMetricSummary, BeszelViewModel, ContainerChartsVisibility, containerSeries(), sumNullable() (+1 more)
 
 ### Community 269 - "CodingKeys"
 Cohesion: 0.17
 Nodes (12): CodingKeys, certificateId, createdOn, domainNames, enabled, hstsEnabled, hstsSubdomains, http2Support (+4 more)
 
 ### Community 270 - "TechnitiumDashboardScreen.kt"
-Cohesion: 0.09
-Nodes (28): StackedBarChart(), capacityColor(), CapacityFigures(), CapacityMeter(), Meter(), StatusRail(), EmptyPanel(), formatNumber() (+20 more)
+Cohesion: 0.14
+Nodes (17): EmptyPanel(), formatNumber(), LegendPill(), LogCard(), parseColor(), rangeLabel(), RankingCard(), SectionTitle() (+9 more)
 
 ### Community 271 - "LockScreenView"
 Cohesion: 0.19
 Nodes (4): LockScreenView, .body, .lockoutInProgress, .palette
 
-### Community 272 - "ImmichModels.swift"
-Cohesion: 0.04
-Nodes (57): ImmichAbout, CodingKeys, build, exiftool, ffmpeg, libvips, nodejs, ImmichAlbum (+49 more)
+### Community 272 - "Decoder"
+Cohesion: 0.20
+Nodes (3): ImmichRows, Row, uniqueById()
 
-### Community 273 - "TabType"
-Cohesion: 0.21
-Nodes (8): .branchesTab, .issuesTab, .tabBar, TabType, branches, commits, files, issues
+### Community 273 - "WakapiViewModel.kt"
+Cohesion: 0.07
+Nodes (26): WakapiApi, floorSeconds(), WakapiCumulativeTotal, WakapiDailyAverage, WakapiDailyRange, WakapiDailySummariesResponse, WakapiDailySummary, WakapiGrandTotal (+18 more)
+
+### Community 274 - "String"
+Cohesion: 0.23
+Nodes (3): ProtocolMode, ddp, jsonRPC
 
 ### Community 275 - "CryptoError"
 Cohesion: 0.18
 Nodes (7): BackupCrypto, CryptoError, decryptionFailed, .errorDescription, invalidFileFormat, keyDerivationFailed, unsupportedVersion
 
 ### Community 276 - "BookmarksScreen"
-Cohesion: 0.13
-Nodes (9): Bookmark, IconType, FAVICON, SELFHST, SYSTEM_SYMBOL, Category, BookmarksScreen(), BookmarksUiState (+1 more)
+Cohesion: 0.10
+Nodes (13): Bookmark, IconType, FAVICON, SELFHST, SYSTEM_SYMBOL, Category, BookmarksRepository, BookmarksScreen() (+5 more)
 
 ### Community 277 - "ProxmoxGuestCloneSheet"
 Cohesion: 0.16
 Nodes (4): ProxmoxGuestCloneSheet, .body, .cloneTargetNodes, .guestKindLabel
 
-### Community 278 - "CodingKey"
-Cohesion: 0.01
-Nodes (145): CodingKeys, isPaused, CodingKeys, packageName, startedAt, type, CodingKeys, checkIssues (+137 more)
+### Community 278 - "BackupCrypto"
+Cohesion: 0.21
+Nodes (4): BackupCrypto, DecryptionFailedException, InvalidFileFormatException, UnsupportedVersionException
 
-### Community 279 - "ProxmoxGuestAgentOSInfo"
-Cohesion: 0.17
-Nodes (12): ProxmoxGuestAgentOSInfo, CodingKeys, kernelRelease, kernelVersion, machine, name, prettyName, version (+4 more)
+### Community 279 - "JsonElement"
+Cohesion: 0.24
+Nodes (13): DockhandActionResult, DockhandContainerAction, RESTART, START, STOP, normalizeEnvironmentId(), parseSingleContainer(), pollJob() (+5 more)
 
 ### Community 280 - "Kind"
 Cohesion: 0.29
 Nodes (7): Kind, backup, clone, lifecycle, migrate, snapshot, template
 
-### Community 283 - "isThemeDark"
-Cohesion: 0.03
-Nodes (56): beszelBorderColor(), beszelCardColor(), BeszelDashboardScreen(), beszelNeutralBorderColor(), beszelNeutralCardColor(), beszelNeutralRaisedColor(), beszelPageBackground(), beszelRaisedColor() (+48 more)
+### Community 282 - "CodingKeys"
+Cohesion: 0.10
+Nodes (14): CalagopusAPIClient, CalagopusServer, CodingKeys, description, isOwner, isSuspended, limits, locationName (+6 more)
 
-### Community 284 - "HealthchecksCheckEditor"
-Cohesion: 0.11
-Nodes (10): HealthchecksChannel, .accentColor, .iconName, HealthchecksCheckEditor, .body, HealthchecksCheckType, cron, simple (+2 more)
+### Community 283 - "CodingKeys"
+Cohesion: 0.18
+Nodes (11): CodingKeys, createdOn, enabled, forwardingHost, forwardingPort, id, incomingPort, meta (+3 more)
 
-### Community 285 - "PangolinDashboardScreen.kt"
-Cohesion: 0.06
-Nodes (3): CategoryIconChoice, brandColor(), readableOnPanel()
+### Community 284 - "CodingKeys"
+Cohesion: 0.18
+Nodes (11): CodingKeys, arch, change_log_url, description, old_version, origin, package, priority (+3 more)
+
+### Community 285 - "SettingsScreen.kt"
+Cohesion: 0.02
+Nodes (39): ServiceIcon(), ConnectInstanceCard(), HomeScreen(), InstanceCard(), InstanceSummaryText(), isInstanceOnline(), OverviewPanel(), RefreshButton() (+31 more)
 
 ### Community 286 - "CodingKeys"
 Cohesion: 0.13
 Nodes (15): CodingKeys, action, command, completedAt, error, id, output, packageCount (+7 more)
-
-### Community 287 - "ContainerListViewModel"
-Cohesion: 0.15
-Nodes (5): ContainerFilter, ALL, RUNNING, STOPPED, ContainerListViewModel
 
 ### Community 288 - "steps"
 Cohesion: 0.11
@@ -1487,145 +1471,145 @@ Nodes (20): ActiveFilterCard(), buildWakapiActivitySnapshot(), buildWakapiHeatma
 Cohesion: 0.15
 Nodes (13): Kind, ACCESS_DENIED, BAD_REQUEST, CONNECTION_ERROR, DELETE_CONSTRAINT, FORBIDDEN, HOST_NOT_FOUND, INVALID_CREDENTIALS (+5 more)
 
-### Community 291 - "CodingKeys"
-Cohesion: 0.15
-Nodes (13): CodingKeys, firmwareVersion, id, ipAddress, macAddress, model, name, siteId (+5 more)
+### Community 291 - "LoadableState"
+Cohesion: 0.03
+Nodes (44): ServiceDashboardLayout, .stateChangeToken, .suppressTailscaleQuickAccess, LoadableState, error, idle, .isLoading, loaded (+36 more)
 
-### Community 292 - "CodingKeys"
-Cohesion: 0.18
-Nodes (11): CodingKeys, arch, change_log_url, description, old_version, origin, package, priority (+3 more)
+### Community 292 - "DockhandContainer"
+Cohesion: 0.20
+Nodes (14): authenticate(), cleanOptionalUrl(), cleanUrl(), DockhandResourceItem, DockhandStats, getDashboard(), loadDashboard(), loadResources() (+6 more)
 
 ### Community 293 - "CodingKeys"
 Cohesion: 0.11
 Nodes (18): CodingKeys, accessListId, blockExploits, certificateId, createdOn, domainNames, enabled, forwardDomainName (+10 more)
 
-### Community 294 - "CodingKeys"
-Cohesion: 0.11
-Nodes (18): CodingKeys, allowSelfSigned, apiKey, fallbackUrl, id, label, password, piholeAuthMode (+10 more)
-
-### Community 297 - "TechnitiumDashboardData"
-Cohesion: 0.17
-Nodes (17): String, .nonEmpty, TechnitiumChartSeries, .id, TechnitiumDashboardData, TechnitiumLogFile, .id, TechnitiumOverview (+9 more)
-
-### Community 298 - "AdGuardHomeFiltersScreen"
-Cohesion: 0.18
-Nodes (7): AddFilterSheet(), AdGuardHomeFiltersScreen(), EditFilterDialog(), FilterPreset, FilterRow(), FiltersSummary(), SummaryCard()
-
-### Community 299 - "PiholeDomainListView"
+### Community 294 - "PiholeDomainListView"
 Cohesion: 0.29
 Nodes (3): PiholeDomainListView, .body, .filteredDomains
 
+### Community 297 - "CodingKeys"
+Cohesion: 0.12
+Nodes (17): CodingKeys, active, architecture, cachedAt, createdAt, currentVersion, id, inactiveSince (+9 more)
+
+### Community 298 - "AdGuardUi.kt"
+Cohesion: 0.07
+Nodes (30): AdGuardHomeBlockedServicesScreen(), BlockedServiceRow(), AdGuardHomeDashboardScreen(), AdGuardQueryChart(), formatNum(), LegendDot(), ProtectionCard(), QueryChartSection() (+22 more)
+
+### Community 299 - "NpmVersion"
+Cohesion: 0.29
+Nodes (3): NpmHealthResponse, NpmVersion, NpmVersionSerializer
+
 ### Community 300 - ".adguardClient"
-Cohesion: 0.24
+Cohesion: 0.23
 Nodes (3): AdGuardHomeRewritesView, .body, .rewriteEditorSheet
 
-### Community 301 - "DockerDetailSheet"
-Cohesion: 0.27
-Nodes (7): DockerDetailSheet, .cpuSeries, .downloadSeries, .hasNetworkSeries, .memorySeries, .sheetTitle, .uploadSeries
+### Community 301 - "UnifiDashboardData"
+Cohesion: 0.13
+Nodes (12): UnifiAuthMode, LOCAL_NETWORK, SITE_MANAGER, UnifiDashboardData, UnifiHost, UnifiNetwork, UnifiPort, UnifiSite (+4 more)
 
-### Community 304 - "PlexDashboardScreen.kt"
-Cohesion: 0.06
-Nodes (44): adguardPageBackground(), dockhandBorderColor(), dockhandCardColor(), DockhandDashboardScreen(), dockhandPageBackground(), dockhandRaisedCardColor(), dockhandSelectedCardColor(), DockhandSettingsSheet() (+36 more)
+### Community 302 - "GenericServiceSnapshot"
+Cohesion: 0.17
+Nodes (13): BazarrSnapshot, GenericServiceSnapshot, bazarr, flaresolverr, gluetun, jellyseerr, prowlarr, GenericStatusDetail (+5 more)
+
+### Community 303 - "QbittorrentTorrent"
+Cohesion: 0.15
+Nodes (10): QbittorrentTorrent, .id, .isChecking, .isDownloading, .isError, .isPaused, .isUploading, .normalizedState (+2 more)
+
+### Community 304 - "CodingKeys"
+Cohesion: 0.12
+Nodes (17): CodingKeys, access, accessPointName, clientId, id, ipAddress, macAddress, name (+9 more)
 
 ### Community 305 - "WakapiDailySummariesResponse"
 Cohesion: 0.20
 Nodes (7): WakapiDailySummariesResponse, CodingKeys, cumulativeTotal, dailyAverage, data, end, start
 
-### Community 306 - "ContainerAction"
-Cohesion: 0.20
-Nodes (10): ContainerAction, .displayName, .isDestructive, kill, pause, restart, start, stop (+2 more)
+### Community 306 - "PterodactylAPIClient.swift"
+Cohesion: 0.16
+Nodes (9): PterodactylLimits, CodingKeys, cpu, disk, memory, PterodactylResourcesResponse, PterodactylResourceUsage, PterodactylServerEntry (+1 more)
 
 ### Community 307 - "NpmUserForm"
 Cohesion: 0.22
 Nodes (4): NpmUserForm, .body, .canSave, .passwordFooter
 
-### Community 308 - "GiteaRepoRoute"
-Cohesion: 0.27
-Nodes (7): formatRelativeDate(), .reposSection, GiteaRepoRoute, MiniStatInline, .body, RepoCard, .body
+### Community 308 - "PterodactylServerRow"
+Cohesion: 0.17
+Nodes (9): Array, PterodactylDashboardData, .runningCount, PterodactylServerRow, .effectiveState, .id, .isRunning, .isStarting (+1 more)
 
-### Community 309 - "CraftyRepository.kt"
-Cohesion: 0.26
-Nodes (8): CraftyApi, CraftyActionResponse, CraftyLoginData, CraftyLoginRequest, CraftyResponse, CraftyServer, CraftyServerStats, CraftyServerWithStats
+### Community 309 - "CraftyViewModel.kt"
+Cohesion: 0.06
+Nodes (25): CraftyApi, CraftyActionResponse, CraftyLoginData, CraftyLoginRequest, CraftyResponse, CraftyServer, CraftyServerStats, RequestBody (+17 more)
 
 ### Community 310 - "Dimension"
 Cohesion: 0.20
 Nodes (10): WakapiSummaryFilter, .cacheKey, Dimension, editor, label, language, machine, operatingSystem (+2 more)
 
-### Community 311 - "FeatureChip"
-Cohesion: 0.29
-Nodes (7): FeatureChip(), featureChipColor(), npmBorderColor(), npmBorderTone(), npmCardColor(), npmRaisedCardColor(), ProxyHostCard()
+### Community 312 - "ProxmoxGuestType"
+Cohesion: 0.06
+Nodes (16): ProxmoxGuestType, lxc, qemu, ProxmoxGuestBackupSheet, .backupStorageOptions, .body, .guestKindLabel, ProxmoxGuestConfigEditSheet (+8 more)
 
-### Community 312 - "ProxmoxGuestConfigEditSheet"
-Cohesion: 0.21
-Nodes (5): ProxmoxGuestConfigEditSheet, .body, .guestKindLabel, .isQemu, .minimumMemory
+### Community 318 - "CodingKeys"
+Cohesion: 0.13
+Nodes (15): CodingKeys, architecture, cpuCores, cpuModel, diskDetails, id, installedKernelVersion, kernelVersion (+7 more)
 
-### Community 313 - "Identifiable"
-Cohesion: 0.07
-Nodes (39): AdGuardBlockedService, AdGuardBlockedServicesAll, AdGuardBlockedServicesSchedule, AdGuardFilter, AdGuardFilteringStatus, AdGuardJSONValue, array, bool (+31 more)
-
-### Community 315 - "ServiceArtworkView"
-Cohesion: 0.22
-Nodes (6): .artwork, .mediaArtwork, ServiceArtworkLoader, ServiceArtworkView, .body, .cacheIdentifier
-
-### Community 317 - "ContainerRowCard"
-Cohesion: 0.19
-Nodes (13): calculateCpuPercent(), calculateMemUsage(), calculateNetworkBytes(), ContainerListScreen(), ContainerRowCard(), formatIosBytes(), formatUnixDateTime(), MiniStatChip() (+5 more)
-
-### Community 318 - "PangolinComponents.swift"
-Cohesion: 0.24
-Nodes (8): HeroBadge, .body, InfoPill, .body, PangolinSectionHeader, .body, PlaceholderCard, .body
-
-### Community 319 - "ProxmoxServicesView"
-Cohesion: 0.22
-Nodes (5): ProxmoxServicesView, .aptSection, .body, .servicesSection, .sortedServices
+### Community 319 - "ImmichModels.swift"
+Cohesion: 0.50
+Nodes (7): ImmichAlbums, ImmichAssetStats, ImmichDashboardSnapshot, ImmichServerStats, ImmichSummary, ImmichUser, ImmichUserUsage
 
 ### Community 320 - "UnifiDeviceKind"
 Cohesion: 0.20
 Nodes (10): UnifiDeviceKind, ACCESS, ACCESS_POINT, BRIDGE, CAMERA, GATEWAY, OTHER, PHONE (+2 more)
 
-### Community 322 - "MaltrailAPIClient.swift"
+### Community 321 - "ProxmoxAPITokenParts"
+Cohesion: 0.25
+Nodes (3): ProxmoxAPITokenParts, .rawValue, .body
+
+### Community 322 - "GiteaViewModel.kt"
+Cohesion: 0.24
+Nodes (7): GiteaHeatmapItem, GiteaOrg, GiteaUser, GiteaViewModel, RepoSortOrder, ALPHA, RECENT
+
+### Community 323 - "ProxmoxServicesView"
 Cohesion: 0.22
-Nodes (6): CommonCrypto, CryptoKit, Array, String, .nonEmptyValue, Security
+Nodes (5): ProxmoxServicesView, .aptSection, .body, .servicesSection, .sortedServices
 
-### Community 323 - "SkeletonLoader"
-Cohesion: 0.27
-Nodes (8): .loadingView, SkeletonLoader, .body, SkeletonRow, .body, SkeletonStatCard, .body, .body
-
-### Community 324 - ".body"
+### Community 324 - "DetailTab"
 Cohesion: 0.22
-Nodes (5): ContentView, .body, .colorScheme, UpdatePopupView, .body
+Nodes (9): DetailTab, AGENT, DOCKER, NETWORK, NOTES, OVERVIEW, PACKAGES, REPORTS (+1 more)
 
-### Community 325 - "ProxmoxGuestMigrateSheet"
-Cohesion: 0.20
-Nodes (4): ProxmoxGuestMigrateSheet, .body, .guestKindLabel, .migrationTargets
+### Community 325 - "CodingKeys"
+Cohesion: 0.25
+Nodes (7): ImmichAbout, CodingKeys, build, exiftool, ffmpeg, libvips, nodejs
 
-### Community 326 - "ProxmoxPoolDetailView"
-Cohesion: 0.16
-Nodes (6): ProxmoxPoolDetailView, .actionsSection, .body, .emptyMembersView, .membersSection, .sortedMembers
+### Community 326 - "ImmichAlbum"
+Cohesion: 0.25
+Nodes (6): ImmichAlbum, CodingKeys, assetCount, id, name, shared
 
 ### Community 327 - "CodingKeys"
 Cohesion: 0.25
 Nodes (8): CodingKeys, daysIncludingHolidays, daysMinusHolidays, holidays, seconds, secondsIncludingOtherLanguage, text, textIncludingOtherLanguage
 
-### Community 328 - "AppIconOption"
-Cohesion: 0.20
-Nodes (8): AppIconOption, .alternateIconName, clearDark, clearLight, dark, `default`, tintedDark, tintedLight
+### Community 328 - "CategoryColor"
+Cohesion: 0.15
+Nodes (13): CategoryColor, blue, .color, .defaultColor, gray, green, indigo, orange (+5 more)
 
 ### Community 329 - "PiholeViewModel.kt"
-Cohesion: 0.15
-Nodes (6): PiholeQueryLogEntry, PiholeTopClient, PiholeTopItem, piholeDomainCardColor(), PiholeDomainListScreen(), PiholeViewModel
+Cohesion: 0.30
+Nodes (4): PiholeQueryLogEntry, PiholeTopClient, PiholeTopItem, PiholeViewModel
 
-### Community 330 - "PterodactylAPIClient.swift"
-Cohesion: 0.28
-Nodes (5): PterodactylLimits, CodingKeys, cpu, disk, memory
+### Community 330 - "NSObject"
+Cohesion: 0.12
+Nodes (3): HomeAssistantRedirectPolicy, ImmichRedirectPolicy, UnraidRedirectPolicy
+
+### Community 331 - "String"
+Cohesion: 0.18
+Nodes (11): CodingKeys, items, JellyfinLibrary, CodingKeys, collectionType, id, name, JellyfinNowPlaying (+3 more)
 
 ### Community 332 - "CodingKeys"
 Cohesion: 0.15
 Nodes (13): CodingKeys, cpu, crashed, downloading, max, mem, memPercent, online (+5 more)
 
-### Community 334 - "CodingKeys"
-Cohesion: 0.12
-Nodes (17): CodingKeys, accessListId, advancedConfig, allowWebsocketUpgrade, blockExploits, cachingEnabled, certificateId, domainNames (+9 more)
+### Community 333 - "CodingKeys"
+Cohesion: 0.15
+Nodes (13): CodingKeys, comment, disable, duration, error, guest, jobId, rate (+5 more)
 
 ### Community 335 - "BookmarkFormView"
 Cohesion: 0.25
@@ -1635,6 +1619,10 @@ Nodes (3): BookmarkFormView, .body, .isEditing
 Cohesion: 0.22
 Nodes (9): CodingKeys, CreationDate, EndpointId, env, Id, Name, stackType, Status (+1 more)
 
+### Community 337 - "CodingKeys"
+Cohesion: 0.15
+Nodes (13): CodingKeys, firmwareVersion, id, ipAddress, macAddress, model, name, siteId (+5 more)
+
 ### Community 338 - "CodingKeys"
 Cohesion: 0.14
 Nodes (14): CodingKeys, arch, cores, cpu, hostname, id, kernel, memory (+6 more)
@@ -1643,97 +1631,117 @@ Nodes (14): CodingKeys, arch, cores, cpu, hostname, id, kernel, memory (+6 more)
 Cohesion: 0.22
 Nodes (9): WakapiInterval, allTime, .id, last30Days, last6Months, last7Days, lastYear, today (+1 more)
 
-### Community 341 - "CraftyServerAction"
-Cohesion: 0.25
-Nodes (7): CraftyServerAction, BACKUP, KILL, RESTART, START, STOP, UPDATE
+### Community 341 - "DockhandDashboardTab"
+Cohesion: 0.15
+Nodes (12): DockhandContainerFilter, all, issues, running, stopped, DockhandDashboardTab, activity, containers (+4 more)
 
 ### Community 342 - "DeleteTargetType"
-Cohesion: 0.22
-Nodes (9): DeleteConfirmation, DeleteTargetType, ACCESS_LIST, CERTIFICATE, DEAD_HOST, PROXY_HOST, REDIRECTION_HOST, STREAM (+1 more)
+Cohesion: 0.25
+Nodes (8): DeleteTargetType, ACCESS_LIST, CERTIFICATE, DEAD_HOST, PROXY_HOST, REDIRECTION_HOST, STREAM, USER
 
-### Community 344 - "CodingKeys"
+### Community 344 - "HealthchecksStatusFilter"
 Cohesion: 0.29
-Nodes (7): CodingKeys, cpuAbsolute, diskBytes, memoryBytes, networkRxBytes, networkTxBytes, uptime
+Nodes (7): HealthchecksStatusFilter, ALL, DOWN, GRACE, NEW, PAUSED, UP
 
-### Community 346 - "unifiDeviceAssetCandidates"
+### Community 345 - "DockhandScheduleItem"
+Cohesion: 0.38
+Nodes (7): compactDetails(), DockhandScheduleItem, getScheduleDetail(), loadSchedules(), parseScheduleObject(), parseSchedules(), toReadableText()
+
+### Community 346 - "asstateflow"
+Cohesion: 0.23
+Nodes (7): LogEntry, LogLevel, DEBUG, INFO, NET, WARN, LogStore
+
+### Community 347 - "String"
+Cohesion: 0.33
+Nodes (6): ImmichVersion, CodingKeys, major, minor, patch, prerelease
+
+### Community 348 - "CodingKeys"
+Cohesion: 0.17
+Nodes (12): ProxmoxGuestAgentOSInfo, CodingKeys, kernelRelease, kernelVersion, machine, name, prettyName, version (+4 more)
+
+### Community 350 - "GiteaRepoRoute"
+Cohesion: 0.22
+Nodes (7): formatRelativeDate(), .reposSection, GiteaRepoRoute, MiniStatInline, .body, RepoCard, .body
+
+### Community 351 - "MediaArrScreen"
+Cohesion: 0.32
+Nodes (3): MediaArrScreen(), MediaArrCardPreviewUiState, MediaArrViewModel
+
+### Community 353 - "unifiDeviceAssetCandidates"
 Cohesion: 0.38
 Nodes (5): modelAliases(), resourceSlug(), translatedWebSlugs(), unifiDeviceAssetCandidates(), unifiDeviceAssetResId()
 
-### Community 347 - "CodingKeys"
-Cohesion: 0.22
-Nodes (9): CodingKeys, avgLatency, downloadKbps, downtime, ispName, maxLatency, packetLoss, uploadKbps (+1 more)
-
-### Community 350 - "CodingKeys"
-Cohesion: 0.25
-Nodes (8): CodingKeys, certificateId, domainNames, enabled, hstsEnabled, hstsSubdomains, http2Support, sslForced
-
-### Community 353 - "CodingKeys"
+### Community 354 - "CraftyAction"
 Cohesion: 0.29
-Nodes (7): CodingKeys, Destination, Mode, mountType, Name, RW, Source
+Nodes (7): CraftyAction, backup, kill, restart, start, stop, updateExecutable
 
-### Community 355 - "CaseIterable"
-Cohesion: 0.06
-Nodes (32): CategoryColor, blue, .color, .defaultColor, gray, green, indigo, orange (+24 more)
+### Community 355 - "NpmTab"
+Cohesion: 0.14
+Nodes (11): NpmTab, accessLists, auditLogs, deadHosts, .icon, .id, overview, proxyHosts (+3 more)
 
 ### Community 356 - "CodingKeys"
 Cohesion: 0.15
 Nodes (13): CodingKeys, attributes, capacity, cycles, hours, id, model, name (+5 more)
 
-### Community 358 - "ContainerAction"
-Cohesion: 0.29
-Nodes (7): ContainerAction, kill, pause, restart, start, stop, unpause
-
 ### Community 359 - "UnifiDeviceFilter"
-Cohesion: 0.22
-Nodes (8): UnifiDeviceFilter, ALL, APS, CAMERAS, GATEWAYS, OFFLINE, ONLINE, SWITCHES
+Cohesion: 0.20
+Nodes (9): DeviceFilters(), UnifiDeviceFilter, ALL, APS, CAMERAS, GATEWAYS, OFFLINE, ONLINE (+1 more)
 
-### Community 360 - "TrueNasRepository.kt"
-Cohesion: 0.13
-Nodes (3): close(), WebSocketSession, WebSocketListener
-
-### Community 361 - "Dimension"
+### Community 360 - "CodingKeys"
 Cohesion: 0.29
-Nodes (7): Dimension, EDITOR, LABEL, LANGUAGE, MACHINE, OPERATING_SYSTEM, PROJECT
+Nodes (7): CodingKeys, cpuAbsolute, diskBytes, memoryBytes, networkRxBytes, networkTxBytes, uptime
+
+### Community 361 - "JellyfinSession"
+Cohesion: 0.18
+Nodes (10): JellyfinSession, CodingKeys, client, deviceName, id, lastActivity, nowPlaying, playState (+2 more)
 
 ### Community 363 - "Screen"
 Cohesion: 0.33
 Nodes (5): Screen, Bookmarks, Home, Media, Settings
 
-### Community 365 - "BeszelContainer"
-Cohesion: 0.29
-Nodes (7): BeszelContainer, .bandwidthDownBytesPerSec, .bandwidthUpBytesPerSec, .cpuValue, .id, .mValue, .name
+### Community 364 - "CraftyDashboardScreen"
+Cohesion: 0.31
+Nodes (6): CraftyCommandSheet(), CraftyContent(), CraftyDashboardScreen(), CraftyLogsSheet(), CraftyOverviewCard(), statusLabel()
 
-### Community 366 - "CodingKeys"
-Cohesion: 0.17
-Nodes (12): CodingKeys, idx, isUplink, media, name, poeEnabled, poeMode, poePowerWatts (+4 more)
+### Community 365 - "DockhandStack"
+Cohesion: 0.60
+Nodes (6): DockhandStack, DockhandStackDetail, getStackDetail(), loadStacks(), parseStackObject(), parseStacks()
 
-### Community 367 - "ContainerDetailSheet"
-Cohesion: 0.08
-Nodes (36): axisTicksForHeight(), BeszelContainersScreen(), buildContainerSeries(), buildFromContainerStats(), buildFromSystemRecords(), buildStackedPoints(), ContainerDetailSheet(), ContainerHealthFilter (+28 more)
+### Community 366 - "ImmichPanel"
+Cohesion: 0.33
+Nodes (6): ImmichPanel, available, failed, forbidden, .isForbidden, .value
 
-### Community 369 - "CodingKeys"
-Cohesion: 0.29
-Nodes (7): CodingKeys, enabled, forwardingHost, forwardingPort, incomingPort, tcpForwarding, udpForwarding
+### Community 367 - "CodingKeys"
+Cohesion: 0.33
+Nodes (6): CodingKeys, email, id, name, quotaSize, quotaUsage
+
+### Community 368 - "CodingKeys"
+Cohesion: 0.33
+Nodes (6): CodingKeys, id, name, photos, usage, videos
+
+### Community 370 - "LockScreen"
+Cohesion: 0.12
+Nodes (11): LockScreen(), NumberButton(), PadButton(), PinEntryScreen(), rememberSecurityScreenPalette(), SecurityScreenPalette, AskSetupScreen(), PinSetupScreen() (+3 more)
 
 ### Community 371 - "SetupStep"
 Cohesion: 0.40
 Nodes (5): SetupStep, ASK, CONFIRM, CREATE, WELCOME
 
-### Community 372 - "PiholeDashboardScreen"
-Cohesion: 0.21
-Nodes (17): ActivityBar(), BlockingCard(), DomainManagementLink(), formatNum(), GravitySection(), piholeCardColor(), PiholeDashboardScreen(), piholeNeutralCardColor() (+9 more)
+### Community 372 - "CodingKeys"
+Cohesion: 0.18
+Nodes (11): CodingKeys, description, identifier, isInstalling, isNodeUnderMaintenance, isSuspended, limits, name (+3 more)
 
 ### Community 373 - "ProxmoxRepository"
-Cohesion: 0.05
+Cohesion: 0.08
 Nodes (7): ProxmoxRepository, Inventory, Coverage, COMPLETE, EMPTY, PARTIAL, ParsedTfaChallenge
 
-### Community 374 - "LidarrAction"
-Cohesion: 0.29
-Nodes (7): LidarrAction, downloadedScan, healthCheck, refreshIndex, rescanFolders, rssSync, searchMissing
-
 ### Community 377 - "Inject"
-Cohesion: 0.27
+Cohesion: 0.23
 Nodes (5): PiholeDomainDto, PiholeDomainListResponse, PiholeDomainListType, ALLOW, DENY
+
+### Community 378 - "BookmarkCategory"
+Cohesion: 0.17
+Nodes (8): BookmarkCategory, .categoryColor, BookmarkIconType, favicon, selfhst, systemSymbol, EditCategoryView, .body
 
 ### Community 379 - "QueryLogStatusFilter"
 Cohesion: 0.50
@@ -1741,103 +1749,99 @@ Nodes (4): QueryLogStatusFilter, ALL, ALLOWED, BLOCKED
 
 ### Community 380 - "CodingKeys"
 Cohesion: 0.20
-Nodes (10): CodingKeys, endpointType, GroupId, Id, Name, PublicURL, Snapshots, Status (+2 more)
+Nodes (10): CodingKeys, attempt, completedAt, createdAt, errorMessage, id, jobId, jobName (+2 more)
 
-### Community 381 - "SettingsScreen"
-Cohesion: 0.14
-Nodes (12): NumberButton(), PadButton(), PinEntryScreen(), rememberSecurityScreenPalette(), SecurityScreenPalette, AskSetupScreen(), PinSetupScreen(), WelcomeScreen() (+4 more)
+### Community 381 - "CodingKeys"
+Cohesion: 0.20
+Nodes (10): CodingKeys, agentVersion, friendlyName, hostGroups, hostname, id, ip, machineId (+2 more)
 
-### Community 382 - "CodingKeys"
-Cohesion: 0.18
-Nodes (11): CodingKeys, collectionId, collectionName, created, host, id, info, name (+3 more)
+### Community 382 - "BeszelFormatters.kt"
+Cohesion: 0.60
+Nodes (3): formatBytes(), formatGB(), formatMB()
 
-### Community 389 - "authenticate"
+### Community 389 - "DockhandRepository.kt"
+Cohesion: 0.16
+Nodes (29): asObjectMapValues(), authenticateAgainst(), boolean(), buildLoginPayloads(), canAccessDashboard(), DockhandActivityItem, extractComposeText(), extractCookieHeader() (+21 more)
+
+### Community 390 - "CodingKeys"
 Cohesion: 0.40
-Nodes (6): authenticate(), cleanOptionalUrl(), cleanUrl(), getDashboard(), refreshStoredSessionCookie(), shouldRetryAfterDockhandAuthFailure()
+Nodes (5): CodingKeys, photos, usage, usageByUser, videos
 
-### Community 391 - "BeszelContainerHealth"
+### Community 391 - "SystemAction"
 Cohesion: 0.40
-Nodes (5): BeszelContainerHealth, HEALTHY, NONE, STARTING, UNHEALTHY
+Nodes (5): SystemAction, CHECK, FULL_UPGRADE, REBOOT, UPGRADE_ALL
 
 ### Community 392 - "CodingKeys"
-Cohesion: 0.18
-Nodes (11): CodingKeys, createdOn, enabled, forwardingHost, forwardingPort, id, incomingPort, meta (+3 more)
+Cohesion: 0.20
+Nodes (10): CodingKeys, availableVersion, category, currentVersion, description, id, isSecurityUpdate, lastChecked (+2 more)
 
-### Community 396 - "Kind"
-Cohesion: 0.40
-Nodes (5): Kind, CONNECTION_ERROR, FORBIDDEN, INVALID_CREDENTIALS, SERVER_ERROR
+### Community 396 - "CodingKeys"
+Cohesion: 0.20
+Nodes (10): CodingKeys, date, errorMessage, executionTimeSeconds, id, outdatedPackages, payloadKB, securityUpdates (+2 more)
 
-### Community 398 - "ExtraMetricType"
-Cohesion: 0.29
-Nodes (7): ExtraMetricType, BATTERY, DISK, LOAD, NETWORK, SWAP, TEMPERATURE
+### Community 398 - "AppIconOption"
+Cohesion: 0.20
+Nodes (8): AppIconOption, .alternateIconName, clearDark, clearLight, dark, `default`, tintedDark, tintedLight
 
-### Community 399 - "BeszelSystemDetailTypes.kt"
-Cohesion: 0.13
-Nodes (20): BeszelContainer, BandwidthPoint, BeszelSystemDetailUiModel, DiskFsUsage, DockerMetricSummary, DockerMetricType, CPU, MEMORY (+12 more)
+### Community 399 - "BeszelContainersScreen.kt"
+Cohesion: 0.04
+Nodes (39): axisTicksForHeight(), BeszelContainersScreen(), buildContainerSeries(), buildFromContainerStats(), buildFromSystemRecords(), buildStackedPoints(), ContainerDetailSheet(), ContainerHealthFilter (+31 more)
 
-### Community 400 - "CodingKeys"
-Cohesion: 0.18
-Nodes (11): CodingKeys, description, identifier, isInstalling, isNodeUnderMaintenance, isSuspended, limits, name (+3 more)
+### Community 402 - "CodingKeys"
+Cohesion: 0.22
+Nodes (9): CodingKeys, command, completedAt, error, label, output, pkgManager, startedAt (+1 more)
 
-### Community 401 - "ImmichPanel"
+### Community 403 - "CodingKeys"
 Cohesion: 0.50
-Nodes (4): ImmichPanel, Available, Failed, Forbidden
-
-### Community 402 - "CalagopusPowerSignal"
-Cohesion: 0.40
-Nodes (5): CalagopusPowerSignal, kill, restart, start, stop
+Nodes (4): CodingKeys, images, total, videos
 
 ### Community 404 - "UnifiClientFilter"
-Cohesion: 0.33
-Nodes (5): UnifiClientFilter, ALL, GUEST, WIFI, WIRED
-
-### Community 405 - "CodingKeys"
 Cohesion: 0.29
-Nodes (7): CodingKeys, clients, createdOn, id, items, modifiedOn, name
+Nodes (6): ClientFilters(), UnifiClientFilter, ALL, GUEST, WIFI, WIRED
 
-### Community 406 - "Kind"
-Cohesion: 0.50
-Nodes (4): Kind, CONNECTION_ERROR, INVALID_CREDENTIALS, SERVER_ERROR
-
-### Community 411 - "DockhandDashboardTab"
-Cohesion: 0.09
-Nodes (20): DockhandContainerFilter, all, issues, running, stopped, DockhandDashboardTab, activity, containers (+12 more)
-
-### Community 412 - "CodingKeys"
-Cohesion: 0.25
-Nodes (8): CodingKeys, createdOn, domainNames, expiresOn, id, modifiedOn, niceName, provider
+### Community 411 - "CaseIterable"
+Cohesion: 0.10
+Nodes (20): HealthchecksCheckType, cron, simple, ProxmoxProvisioningMode, .id, lxc, templateClone, vm (+12 more)
 
 ### Community 413 - "CodingKeys"
-Cohesion: 0.20
-Nodes (10): CodingKeys, action, createdOn, id, meta, modifiedOn, objectId, objectType (+2 more)
+Cohesion: 0.22
+Nodes (9): CodingKeys, hostId, id, isOwner, meta, name, permission, siteId (+1 more)
 
-### Community 415 - "FilterListKind"
-Cohesion: 0.50
-Nodes (4): FilterListKind, allowlist, blocklist, .id
+### Community 415 - "CodingKeys"
+Cohesion: 0.22
+Nodes (9): CodingKeys, avgLatency, downloadKbps, downtime, ispName, maxLatency, packetLoss, uploadKbps (+1 more)
 
-### Community 416 - "SortOrder"
-Cohesion: 0.67
-Nodes (3): SortOrder, alpha, recent
+### Community 416 - "TabType"
+Cohesion: 0.31
+Nodes (6): .tabBar, TabType, branches, commits, files, issues
 
-### Community 417 - "ViewMode"
-Cohesion: 0.67
-Nodes (3): ViewMode, code, preview
-
-### Community 419 - "CodingKeys"
-Cohesion: 0.20
-Nodes (10): CodingKeys, avatar, createdOn, email, id, isDisabled, modifiedOn, name (+2 more)
-
-### Community 420 - "AppNavigation.kt"
-Cohesion: 0.07
-Nodes (6): dashboardRoute(), loginRoute(), DebugLogsScreen(), levelColor(), LogRow(), rememberTimeFormatter()
+### Community 420 - "CodingKeys"
+Cohesion: 0.25
+Nodes (8): CodingKeys, albums, artists, books, episodes, movies, series, songs
 
 ### Community 421 - "UniFiDeviceKind"
 Cohesion: 0.20
 Nodes (10): UniFiDeviceKind, access, accessPoint, bridge, camera, gateway, other, phone (+2 more)
 
-### Community 428 - "BeszelTemperatureData"
-Cohesion: 0.17
-Nodes (10): BeszelNetworkInterface, .networkInterfaces, BeszelTemperatureData, array, .maxCelsius, .sensorMap, sensors, single (+2 more)
+### Community 422 - "CodingKeys"
+Cohesion: 0.25
+Nodes (8): CodingKeys, checkIssues, needsReboot, needsUpdates, total, totalUpdates, unreachable, upToDate
+
+### Community 423 - "CodingKeys"
+Cohesion: 0.25
+Nodes (8): CodingKeys, error, id, job, jobAlias, jobId, message, status
+
+### Community 424 - "CodingKeys"
+Cohesion: 0.25
+Nodes (8): CodingKeys, disk, mountpoint, name, totalBytes, totalBytesPrivileged, type, usedBytes
+
+### Community 426 - "CodingKeys"
+Cohesion: 0.29
+Nodes (7): CodingKeys, crush_weight, name, osdId, reweight, status, type
+
+### Community 427 - ".commitsTab"
+Cohesion: 0.33
+Nodes (3): .branchesTab, .commitsTab, .issuesTab
 
 ### Community 429 - "project.yml"
 Cohesion: 0.29
@@ -1851,29 +1855,45 @@ Nodes (7): targets, build, platform, settings, sources, type, HomelabUITests
 Cohesion: 0.29
 Nodes (7): Debug, Release, configFiles, platform, settings, type, Homelab
 
-### Community 541 - "SonarrAction"
-Cohesion: 0.25
-Nodes (7): SonarrAction, downloadedScan, healthCheck, refreshIndex, rescanFolders, rssSync, searchMissing
-
-### Community 544 - "CategoryFormDialog"
+### Community 541 - "BeszelSmartDevice"
 Cohesion: 0.47
-Nodes (3): CategoryFormDialog(), parseHexColor(), RowPreviewIcon()
+Nodes (3): BeszelSmartAttribute, BeszelSmartDevice, BeszelSmartDevicesResponse
 
-### Community 545 - "SystemAction"
+### Community 542 - "DockhandContainerFilter"
+Cohesion: 0.33
+Nodes (5): DockhandContainerFilter, ALL, ISSUES, RUNNING, STOPPED
+
+### Community 543 - "CodingKeys"
+Cohesion: 0.33
+Nodes (6): CodingKeys, error, message, output, packageName, status
+
+### Community 544 - "CodingKeys"
+Cohesion: 0.33
+Nodes (6): CodingKeys, serverID, serverName, serverPort, serverUUID, type
+
+### Community 552 - "BeszelContainerHealth"
 Cohesion: 0.40
-Nodes (5): SystemAction, CHECK, FULL_UPGRADE, REBOOT, UPGRADE_ALL
+Nodes (5): BeszelContainerHealth, HEALTHY, NONE, STARTING, UNHEALTHY
 
-### Community 552 - "PterodactylAPIClient.swift"
-Cohesion: 0.20
-Nodes (8): PterodactylPowerSignal, kill, restart, start, stop, PterodactylResourcesResponse, PterodactylServerEntry, PterodactylServerList
+### Community 553 - "MediaArrSearchRequestTarget"
+Cohesion: 0.40
+Nodes (5): MediaArrSearchRequestTarget, JELLYSEERR_MEDIA, LIDARR_ARTIST, RADARR_MOVIE, SONARR_SERIES
 
-### Community 562 - "DockhandContainerActionKind"
-Cohesion: 0.50
-Nodes (4): DockhandContainerActionKind, restart, start, stop
+### Community 554 - "ProxmoxGuestAction"
+Cohesion: 0.40
+Nodes (5): ProxmoxGuestAction, REBOOT, SHUTDOWN, START, STOP
 
-### Community 563 - "DockhandStackActionKind"
-Cohesion: 0.50
-Nodes (4): DockhandStackActionKind, restart, start, stop
+### Community 561 - "JellyfinPanel"
+Cohesion: 0.40
+Nodes (5): JellyfinPanel, available, failed, forbidden, .value
+
+### Community 562 - "CodingKeys"
+Cohesion: 0.40
+Nodes (5): CodingKeys, id, name, operatingSystem, version
+
+### Community 564 - "CodingKeys"
+Cohesion: 0.40
+Nodes (5): CodingKeys, completedAt, error, startedAt, status
 
 ### Community 583 - "HomelabTests"
 Cohesion: 0.29
@@ -1887,45 +1907,57 @@ Nodes (7): run, test, config, schemes, Homelab, config, targets
 Cohesion: 0.33
 Nodes (6): iOS, options, bundleIdPrefix, deploymentTarget, generateEmptyDirectories, xcodeVersion
 
-### Community 685 - "CraftyDashboardScreen"
-Cohesion: 0.19
-Nodes (11): ActionButtonContent(), CraftyActionButton(), CraftyCommandSheet(), CraftyContent(), CraftyDashboardScreen(), CraftyLogsSheet(), CraftyOverviewCard(), CraftyServerCard() (+3 more)
+### Community 622 - "CodingKeys"
+Cohesion: 0.40
+Nodes (5): CodingKeys, hiddenUpdates, history, system, updates
 
-### Community 694 - "Composable"
-Cohesion: 0.23
-Nodes (11): DetailLine(), DockmonCard(), DockmonContainerCard(), DockmonContainerSheet(), DockmonContent(), DockmonHero(), DockmonHostStrip(), DockmonMetric() (+3 more)
+### Community 623 - "PterodactylPowerSignal"
+Cohesion: 0.40
+Nodes (5): PterodactylPowerSignal, kill, restart, start, stop
+
+### Community 624 - "JellyseerrBulkAction"
+Cohesion: 0.40
+Nodes (5): JellyseerrBulkAction, approveOldestPending, declineOldestPending, runFullScan, runRecentScan
+
+### Community 640 - "ProwlarrAction"
+Cohesion: 0.50
+Nodes (4): ProwlarrAction, healthCheck, syncApps, testIndexers
+
+### Community 642 - "result"
+Cohesion: 0.67
+Nodes (3): .sensorMap, result, .groupedResources
 
 ### Community 725 - "KomodoDashboardScreen.kt"
-Cohesion: 0.15
-Nodes (21): KomodoActionButton(), KomodoContainerStatesCard(), KomodoContent(), KomodoHero(), KomodoMetricCard(), KomodoMetricRow(), KomodoMiniStat(), komodoPageBrush() (+13 more)
+Cohesion: 0.12
+Nodes (20): KomodoActionButton(), KomodoContainerStatesCard(), KomodoContent(), KomodoHero(), KomodoMetricCard(), KomodoMetricRow(), komodoPageBrush(), KomodoServiceRow() (+12 more)
 
 ### Community 871 - "UptimeKumaDashboardScreen.kt"
-Cohesion: 0.20
-Nodes (16): DetailValue(), EmptyUptimeKumaCard(), formatNumber(), StatusChip(), statusColor(), statusIcon(), statusLabel(), UptimeKumaCard() (+8 more)
+Cohesion: 0.23
+Nodes (11): DetailValue(), EmptyUptimeKumaCard(), formatNumber(), statusLabel(), statusTone(), UptimeKumaCard(), UptimeKumaContent(), UptimeKumaDashboardScreen() (+3 more)
 
 ### Community 913 - "sources"
 Cohesion: 0.67
 Nodes (4): sources, sources, excludes, path
 
 ## Knowledge Gaps
-- **2686 isolated node(s):** `Ok`, `Warning`, `Error`, `Info`, `Unknown` (+2681 more)
-  These have ≤1 connection - possible missing edges. (Counts symbols only; 4596 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **486 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **2686 isolated node(s):** `.id`, `.isOnline`, `Id`, `Name`, `URL` (+2681 more)
+  These have ≤1 connection - possible missing edges. (Counts symbols only; 4602 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **493 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Double` connect `String` to `Identifiable`, `Double`, `View`, `String`, `AppTheme`, `BeszelModels.swift`, `ProxmoxClusterResourcesView`, `String`, `.serviceDestination`, `ProxmoxGuestDetailView`, `PiHoleModels.swift`, `ProxmoxCreateGuestView`, `ProxmoxClusterResource`, `BeszelRecordStats`, `UptimeKumaDashboard`, `ExtraMetricType`, `Color`, `BeszelSystemDetail`, `Equatable`, `TechnitiumDashboardData`, `BeszelTemperatureData`, `ProxmoxGuestAgentFilesystem`, `DockerDetailSheet`, `PangolinAPIClient`, `Foundation`, `.requestData`, `TrueNASAPIClient`, `ProxmoxNodeDetailView`, `HomeView`, `.formatBytes`, `SonarrSeries`, `Identifiable`, `UptimeKumaAPIClient`, `WakapiSummary`, `TechnitiumAPIClient`, `ContainerDetailView`, `TechnitiumDashboard`, `UptimeKumaMonitor`, `StatItem`, `BeszelSystemDetailUiModel`, `.requestVoid`, `BeszelContainerDetailSheet`, `PangolinDashboard`, `PlexAPIClient`, `.formatBytes`, `BeszelContainer`, `JellystatAPIClient`, `WakapiDashboard`, `RadarrMovie`, `JellystatDashboard`?**
-  _High betweenness centrality (0.296) - this node is a cross-community bridge._
-- **Are the 367 inferred relationships involving `Row` (e.g. with `BlockedServiceRow()` and `LegendDot()`) actually correct?**
-  _`Row` has 367 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `Ok`, `Warning`, `Error` to the rest of the system?**
+- **Why does `Double` connect `Double` to `Identifiable`, `View`, `String`, `AppTheme`, `String`, `BeszelModels.swift`, `ProxmoxClusterResource`, `String`, `.serviceDestination`, `ProxmoxGuestDetailView`, `PiHoleModels.swift`, `GiteaModels.swift`, `AdGuardJSONValue`, `ProxmoxDashboard`, `UptimeKumaMonitor`, `Color`, `TrueNASDashboard`, `LoadableState`, `Equatable`, `QbittorrentTorrent`, `PangolinAPIClient`, `.requestData`, `PterodactylAPIClient.swift`, `Decodable`, `ProxmoxNodeDetailView`, `ExtraMetricType`, `.formatBytes`, `SonarrSeries`, `UptimeKumaAPIClient`, `WakapiSummary`, `TechnitiumAPIClient`, `UniFiClient`, `TechnitiumDashboard`, `StatItem`, `BeszelSystemDetailUiModel`, `.requestVoid`, `BeszelContainerDetailSheet`, `CraftyAPIClient.swift`, `PangolinDashboard`, `CalagopusAPIClient.swift`, `PlexAPIClient`, `.formatBytes`, `JellystatAPIClient`, `HomeView`, `RadarrMovie`, `WakapiDashboard`, `TrueNASAPIClient`, `Color`, `HealthchecksCheck`?**
+  _High betweenness centrality (0.265) - this node is a cross-community bridge._
+- **Are the 306 inferred relationships involving `Row` (e.g. with `BlockedServiceRow()` and `LegendDot()`) actually correct?**
+  _`Row` has 306 INFERRED edges - model-reasoned connections that need verification._
+- **What connects `.id`, `.isOnline`, `Id` to the rest of the system?**
   _2686 weakly-connected nodes found - possible missing edges._
-- **Should `MediaArrScreen.kt` be split into smaller, more focused modules?**
-  _Cohesion score 0.04493207941483804 - nodes in this community are weakly interconnected._
-- **Why does `ServiceType` connect `ServiceType` to `MediaArrScreen.kt`, `ImmichViewModel.kt`, `AuthInterceptor`, `UptimeKumaViewModel.kt`, `Logger`, `NpmDashboardViewModel`, `PatchmonHostDetailScreen`, `ServicesRepository`, `TechnitiumDashboardScreen.kt`, `SettingsViewModel`, `UiState`, `LocalPreferencesRepository.kt`, `KomodoRepository`, `MaltrailRepository.kt`, `PangolinDashboardScreen.kt`, `PaperlessRepository.kt`, `AppNavigation.kt`, `JellyfinRepository.kt`, `HealthchecksScreens.kt`, `ServiceInstance`, `.getMessage`, `PlexRepository.kt`, `GiteaDto.kt`, `UnifiDashboardScreen`, `PlexDashboardScreen.kt`, `CraftyRepository.kt`, `DockhandRepository.kt`, `TlsClientSelector`, `MaltrailDashboardScreen.kt`, `PatchmonDashboardScreen.kt`, `TechnitiumRepository.kt`, `.getMessage`, `LinuxUpdateViewModel.kt`, `PterodactylRepository.kt`, `LocalPreferencesRepository`, `DockmonRepository`, `CalagopusViewModel.kt`, `PiholeViewModel.kt`, `PangolinViewModel.kt`, `Color`, `PortainerViewModel.kt`, `PatchmonRepository.kt`, `KomodoDashboardScreen.kt`, `assertequals`, `BackupViewModel`, `HomeScreen.kt`, `savedstatehandle`, `TrueNasDashboardScreen.kt`, `BeszelViewModel.kt`, `CraftyViewModel.kt`, `ImmichRepository.kt`, `AdGuardHomeRepository`, `UptimeKumaDashboardScreen.kt`, `TrueNasRepository.kt`, `ServiceLoginViewModel.kt`, `WakapiViewModel.kt`?**
-  _High betweenness centrality (0.119) - this node is a cross-community bridge._
+- **Should `UnifiDashboardScreen.kt` be split into smaller, more focused modules?**
+  _Cohesion score 0.06121813824655317 - nodes in this community are weakly interconnected._
+- **Why does `SmoothLineGraph` connect `Double` to `View`, `BeszelContainerDetailSheet`, `Color`, `WakapiDashboard`?**
+  _High betweenness centrality (0.096) - this node is a cross-community bridge._
 - **Should `Identifiable` be split into smaller, more focused modules?**
-  _Cohesion score 0.017002131186360406 - nodes in this community are weakly interconnected._
-- **Why does `SmoothLineGraph` connect `BeszelRecordStats` to `Color`, `BeszelSystemDetail`, `View`, `String`, `BeszelContainerDetailSheet`?**
-  _High betweenness centrality (0.087) - this node is a cross-community bridge._
+  _Cohesion score 0.01801729660474055 - nodes in this community are weakly interconnected._
+- **Why does `ServiceType` connect `ServiceType` to `UnifiDashboardScreen.kt`, `ServicesRepository`, `UptimeKumaViewModel.kt`, `DockhandRepository.kt`, `NpmDashboardScreen`, `panelBorder`, `BeszelViewModel.kt`, `BeszelContainersScreen.kt`, `.requestInstance`, `.authenticateWithApiKey`, `Row`, `.getMessage`, `HomeAssistantViewModel.kt`, `TrueNasDashboardScreen.kt`, `MaltrailRepository.kt`, `WakapiViewModel.kt`, `SettingsScreen.kt`, `PaperlessRepository.kt`, `KomodoRepository`, `BackupViewModel`, `JellyfinRepository.kt`, `LoadingScreen`, `.getInstance`, `BeszelSystemDetailComponents.kt`, `CraftyViewModel.kt`, `HomeViewModel`, `GiteaViewModel.kt`, `.getMessage`, `Logger`, `PterodactylRepository.kt`, `LocalPreferencesRepository`, `DockmonRepository`, `CalagopusViewModel.kt`, `PiholeViewModel.kt`, `PangolinViewModel.kt`, `BackupManager.kt`, `savedstatehandle`, `ServiceInstance`, `Tag`, `AuthInterceptor`, `MediaArrScreen`, `LocalPreferencesRepository.kt`, `Inject`, `AdGuardHomeViewModel`, `MediaArrRepository.kt`, `PatchmonViewModel.kt`, `JellystatDashboardScreen.kt`, `UnifiViewModel.kt`?**
+  _High betweenness centrality (0.082) - this node is a cross-community bridge._
