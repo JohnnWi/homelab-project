@@ -242,13 +242,13 @@ fun PortainerDashboardScreen(
 
                                 if (snapshot.healthyContainerCount > 0 || snapshot.unhealthyContainerCount > 0) {
                                     item(span = { GridItemSpan(maxLineSpan) }) {
-                                        SectionHeader(stringResource(R.string.portainer_health))
+                                        SectionHeader(stringResource(R.string.portainer_health).lowercase().replaceFirstChar { it.uppercase() })
                                     }
                                     if (snapshot.healthyContainerCount > 0) {
-                                        item(span = { GridItemSpan(maxLineSpan) }) { MiniStatCard(label = stringResource(R.string.portainer_healthy), value = snapshot.healthyContainerCount, color = StatusGreen) }
+                                        item { MiniStatCard(label = stringResource(R.string.portainer_healthy), value = snapshot.healthyContainerCount, color = StatusGreen) }
                                     }
                                     if (snapshot.unhealthyContainerCount > 0) {
-                                        item(span = { GridItemSpan(maxLineSpan) }) { MiniStatCard(label = stringResource(R.string.portainer_unhealthy), value = snapshot.unhealthyContainerCount, color = StatusRed) }
+                                        item { MiniStatCard(label = stringResource(R.string.portainer_unhealthy), value = snapshot.unhealthyContainerCount, color = StatusRed) }
                                     }
                                 }
                             }

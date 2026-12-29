@@ -34,11 +34,6 @@ import com.homelab.app.ui.theme.StatusTone
 import com.homelab.app.ui.theme.TileShape
 import com.homelab.app.ui.theme.color
 import com.homelab.app.ui.theme.containerColor
-import com.homelab.app.ui.components.Notice
-import com.homelab.app.ui.components.StatusBadge
-import com.homelab.app.ui.components.StatusDot
-import com.homelab.app.ui.components.StatusMark
-import com.homelab.app.ui.components.Tag
 
 /** Each tone has its own glyph: the meaning survives without colour vision. */
 val StatusTone.icon: ImageVector

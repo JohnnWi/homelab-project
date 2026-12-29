@@ -11,7 +11,6 @@ import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.ui.theme.servicePageBrush
-import com.homelab.app.ui.components.ServicePage
 import com.homelab.app.util.ServiceType
 
 /** Scaffold of a service screen: the wash of the service accent runs behind a transparent top bar. */

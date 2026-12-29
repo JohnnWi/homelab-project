@@ -27,11 +27,6 @@ import com.homelab.app.ui.theme.StatusTone
 import com.homelab.app.ui.theme.color
 import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.trackColor
-import com.homelab.app.ui.components.CapacityMeter
-import com.homelab.app.ui.components.Meter
-import com.homelab.app.ui.components.MeterRow
-import com.homelab.app.ui.components.capacityColor
-import com.homelab.app.ui.components.loadColor
 import java.util.Locale
 import androidx.compose.ui.text.style.TextOverflow
 

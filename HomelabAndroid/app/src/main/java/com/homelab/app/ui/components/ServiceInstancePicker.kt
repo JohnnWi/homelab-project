@@ -31,9 +31,6 @@ import androidx.compose.material.icons.filled.Lan
 import com.homelab.app.R
 import com.homelab.app.domain.model.ServiceInstance
 import com.homelab.app.ui.theme.FieldShape
-import com.homelab.app.ui.theme.PanelShape
-import com.homelab.app.ui.theme.Spacing
-import com.homelab.app.ui.theme.TileShape
 import com.homelab.app.ui.theme.color
 
 @OptIn(ExperimentalMaterial3Api::class)

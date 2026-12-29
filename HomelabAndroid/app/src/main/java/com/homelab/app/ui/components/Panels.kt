@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -40,20 +42,6 @@ import com.homelab.app.ui.theme.PanelShape
 import com.homelab.app.ui.theme.Spacing
 import com.homelab.app.ui.theme.TileShape
 import com.homelab.app.ui.theme.color
-import com.homelab.app.ui.components.ActionTile
-import com.homelab.app.ui.components.CodeBlock
-import com.homelab.app.ui.components.HomelabPanel
-import com.homelab.app.ui.components.IconTile
-import com.homelab.app.ui.components.KeyValueRow
-import com.homelab.app.ui.components.MetricGrid
-import com.homelab.app.ui.components.MetricTile
-import com.homelab.app.ui.components.PanelCard
-import com.homelab.app.ui.components.PanelNote
-import com.homelab.app.ui.components.PanelRow
-import com.homelab.app.ui.components.PanelRows
-import com.homelab.app.ui.components.SectionHeader
-import com.homelab.app.ui.components.TileCard
-import com.homelab.app.ui.components.panelBorder
 import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.lazy.items
 
@@ -178,8 +166,8 @@ fun MetricTile(
 fun MetricGrid(metrics: List<Pair<String, String>>, columns: Int = 3, modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         metrics.chunked(columns).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                row.forEach { (label, value) -> MetricTile(label, value, Modifier.weight(1f)) }
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                row.forEach { (label, value) -> MetricTile(label, value, Modifier.weight(1f).fillMaxHeight()) }
                 repeat(columns - row.size) { Box(Modifier.weight(1f)) }
             }
         }
