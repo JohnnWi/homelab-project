@@ -35,7 +35,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.homelab.app.R
 import com.homelab.app.domain.model.BackupServiceTypeMapper
 import com.homelab.app.util.ServiceType
-import java.io.InputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -77,11 +76,15 @@ fun BackupScreen(
         uri?.let {
             val data = exportData
             if (data != null) {
-                context.contentResolver.openOutputStream(it)?.use { out ->
-                    out.write(data)
+                try {
+                    checkNotNull(context.contentResolver.openOutputStream(it)).use { out ->
+                        out.write(data)
+                    }
+                } catch (e: Exception) {
+                    viewModel.onDocumentError(R.string.backupWriteError)
+                } finally {
+                    viewModel.onExportDataConsumed()
                 }
-                viewModel.onExportDataConsumed()
-                // Show success toast or scaffold snackbar ideally
             }
         } ?: viewModel.onExportDataConsumed()
     }
@@ -98,14 +101,12 @@ fun BackupScreen(
     ) { uri: Uri? ->
         uri?.let {
             try {
-                val input: InputStream? = context.contentResolver.openInputStream(it)
-                val bytes = input?.readBytes()
-                input?.close()
-                if (bytes != null) {
-                    viewModel.onFileSelectedForImport(bytes)
+                val bytes = checkNotNull(context.contentResolver.openInputStream(it)).use { input ->
+                    input.readBytes()
                 }
+                viewModel.onFileSelectedForImport(bytes)
             } catch (e: Exception) {
-                // handle
+                viewModel.onDocumentError(R.string.backupReadError)
             }
         }
     }

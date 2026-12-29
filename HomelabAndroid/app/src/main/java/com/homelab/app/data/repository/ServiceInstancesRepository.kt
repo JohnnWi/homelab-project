@@ -6,6 +6,8 @@ import com.homelab.app.data.local.entity.ServiceInstanceEntity
 import com.homelab.app.domain.model.PiHoleAuthMode
 import com.homelab.app.domain.model.ServiceInstance
 import com.homelab.app.util.ServiceType
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -81,6 +83,29 @@ class ServiceInstancesRepository @Inject constructor(
         }
     }
 
+    suspend fun replaceFromBackup(entries: Map<ServiceType, List<Pair<ServiceInstance, Boolean>>>): Int {
+        val replacements = entries.values.flatten().map { normalizeInstance(it.first).toEntity() }
+        val preferred = entries.mapValues { (_, items) ->
+            (items.lastOrNull { it.second } ?: items.first()).first.id
+        }
+        val snapshot = dao.getAll().filter { ServiceType.fromStoredName(it.type) in entries }
+        // Room rolls back failed row changes. DataStore commits all preferences in one edit.
+        try {
+            dao.replaceInstances(snapshot.map { it.id }, replacements)
+            settingsManager.setPreferredInstanceIds(preferred)
+        } catch (failure: Throwable) {
+            withContext(NonCancellable) {
+                try {
+                    dao.replaceInstances(replacements.map { it.id }, snapshot)
+                } catch (rollback: Throwable) {
+                    failure.addSuppressed(rollback)
+                }
+            }
+            throw failure
+        }
+        return replacements.size
+    }
+
     suspend fun deleteInstance(id: String) {
         val instance = getInstance(id) ?: return
         dao.deleteById(id)
@@ -104,11 +129,17 @@ class ServiceInstancesRepository @Inject constructor(
             return
         }
 
+        var retryNeeded = false
         ServiceType.entries
             .filter { it != ServiceType.UNKNOWN }
             .forEach { type ->
                 val existing = getInstances(type)
-                val legacy = settingsManager.getLegacyConnection(type)
+                val legacy = try {
+                    settingsManager.getLegacyConnection(type)
+                } catch (_: SettingsManager.LegacyDecodeException) {
+                    retryNeeded = true
+                    return@forEach
+                }
 
                 if (legacy != null && existing.isEmpty()) {
                     val migrated = normalizeInstance(legacy.migratedInstance(UUID.randomUUID().toString()))
@@ -121,10 +152,12 @@ class ServiceInstancesRepository @Inject constructor(
                     }
                 }
 
-                settingsManager.removeLegacyConnection(type)
+                if (legacy == null || existing.isEmpty()) {
+                    settingsManager.removeLegacyConnection(type)
+                }
             }
 
-        settingsManager.setServiceInstancesMigrated(true)
+        if (!retryNeeded) settingsManager.setServiceInstancesMigrated(true)
     }
 
     private suspend fun normalizeStoredInstancesIfNeeded() {

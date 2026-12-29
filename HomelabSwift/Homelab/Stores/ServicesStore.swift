@@ -410,6 +410,7 @@ final class ServicesStore {
 
     private(set) var instancesById: [UUID: ServiceInstance] = [:]
     private(set) var preferredInstanceIdByType: [ServiceType: UUID] = [:]
+    private(set) var loadError: Error?
     private(set) var isReady: Bool = false
     private(set) var reachabilityByInstanceId: [UUID: Bool?] = [:]
     private(set) var pingingByInstanceId: [UUID: Bool] = [:]
@@ -446,7 +447,16 @@ final class ServicesStore {
     }
 
     func initialize() async {
-        let state = KeychainService.loadServiceState()
+        let state: ServiceStateV2
+        do {
+            state = try KeychainService.loadServiceState()
+            loadError = nil
+        } catch {
+            loadError = error
+            isReady = true
+            NSLog("Cannot decode saved service state. Service changes are blocked.")
+            return
+        }
         var didNormalize = false
         let normalizedInstances = state.instances.map { instance in
             let normalized = normalizedInstance(instance)
@@ -543,6 +553,46 @@ final class ServicesStore {
         guard instancesById[instanceId] != nil else { return }
         pingingByInstanceId[instanceId] = false
         reachabilityByInstanceId[instanceId] = true
+    }
+
+    func replaceFromBackup(
+        _ items: [(type: ServiceType, instance: ServiceInstance, isPreferred: Bool)]
+    ) async -> Result<Void, Error> {
+        let types = Set(items.map { $0.type })
+        let previousInstances = instancesById
+        let previousPreferences = preferredInstanceIdByType
+        let removed = previousInstances.values.filter { types.contains($0.type) }
+        let replacements = items.map { normalizedInstance($0.instance) }
+
+        // Commit one aggregate before changing clients or yielding the main actor.
+        for instance in removed {
+            instancesById[instance.id] = nil
+        }
+        for type in types {
+            preferredInstanceIdByType[type] = nil
+        }
+        for (item, instance) in zip(items, replacements) {
+            instancesById[instance.id] = instance
+            if item.isPreferred || preferredInstanceIdByType[item.type] == nil {
+                preferredInstanceIdByType[item.type] = instance.id
+            }
+        }
+        let result = persistState()
+        if case .failure = result {
+            instancesById = previousInstances
+            preferredInstanceIdByType = previousPreferences
+            return result
+        }
+
+        for instance in removed {
+            reachabilityByInstanceId.removeValue(forKey: instance.id)
+            pingingByInstanceId.removeValue(forKey: instance.id)
+            clientManager.removeClient(id: instance.id, type: instance.type)
+        }
+        for instance in replacements {
+            await configureClient(for: instance, refreshPiHoleAuth: false)
+        }
+        return result
     }
 
     @discardableResult
@@ -934,6 +984,10 @@ final class ServicesStore {
 
     @discardableResult
     private func persistState() -> Result<Void, Error> {
+        if let loadError {
+            NSLog("Refusing to overwrite unreadable service state.")
+            return .failure(loadError)
+        }
         let state = ServiceStateV2(
             instances: allInstances,
             preferredInstanceIdByType: preferredInstanceIdByType

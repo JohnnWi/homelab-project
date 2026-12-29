@@ -13,10 +13,9 @@ enum KeychainService {
         try backend.save(data: data, service: service, account: serviceStateV2Account)
     }
 
-    static func loadServiceState() -> ServiceStateV2 {
-        if let data = backend.load(service: service, account: serviceStateV2Account),
-           let state = try? JSONDecoder().decode(ServiceStateV2.self, from: data) {
-            return state
+    static func loadServiceState() throws -> ServiceStateV2 {
+        if let data = backend.load(service: service, account: serviceStateV2Account) {
+            return try JSONDecoder().decode(ServiceStateV2.self, from: data)
         }
 
         let legacyConnections = loadLegacyConnections()

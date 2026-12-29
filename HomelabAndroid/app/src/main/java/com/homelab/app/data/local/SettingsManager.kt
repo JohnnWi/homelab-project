@@ -44,13 +44,13 @@ class SettingsManager @Inject constructor(
 
     fun legacyConnection(type: ServiceType): Flow<ServiceConnection?> = dataStore.data.map { prefs ->
         prefs[Keys.connectionKey(type)]
-            ?.let { decodeLegacyConnection(type, it) }
+            ?.let { decodeLegacyConnection(type, it).getOrNull() }
     }
 
     suspend fun getLegacyConnection(type: ServiceType): ServiceConnection? {
         val prefs = dataStore.data.first()
         return prefs[Keys.connectionKey(type)]
-            ?.let { decodeLegacyConnection(type, it) }
+            ?.let { decodeLegacyConnection(type, it).getOrElse { throw LegacyDecodeException() } }
     }
 
     suspend fun removeLegacyConnection(type: ServiceType) {
@@ -67,6 +67,12 @@ class SettingsManager @Inject constructor(
             } else {
                 prefs[key] = instanceId
             }
+        }
+    }
+
+    suspend fun setPreferredInstanceIds(ids: Map<ServiceType, String>) {
+        dataStore.edit { prefs ->
+            ids.forEach { (type, id) -> prefs[Keys.preferredInstanceKey(type)] = id }
         }
     }
 
@@ -88,12 +94,14 @@ class SettingsManager @Inject constructor(
         }
     }
 
-    private fun decodeLegacyConnection(type: ServiceType, jsonString: String): ServiceConnection? {
+    class LegacyDecodeException : Exception()
+
+    private fun decodeLegacyConnection(type: ServiceType, jsonString: String): Result<ServiceConnection> {
         return try {
-            json.decodeFromString<ServiceConnection>(jsonString)
+            Result.success(json.decodeFromString<ServiceConnection>(jsonString))
         } catch (error: Exception) {
-            android.util.Log.e("SettingsManager", "Error decoding legacy connection for $type: ${error.message}")
-            null
+            android.util.Log.w("SettingsManager", "Cannot decode legacy connection for $type. Keeping record for retry.")
+            Result.failure(error)
         }
     }
 }

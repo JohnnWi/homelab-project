@@ -1001,6 +1001,8 @@
     <string name="backupInfoDesc">Exportez et importez la configuration de l\'application en toute sécurité. Les sauvegardes sont chiffrées avec un mot de passe.</string>
     <string name="backupExportAction">Exporter la Sauvegarde</string>
     <string name="backupExportTitle">Exporter la Sauvegarde</string>
+    <string name="backupReadError">Impossible de lire le fichier de sauvegarde.</string>
+    <string name="backupWriteError">Impossible d’écrire le fichier de sauvegarde.</string>
     <string name="backupExportError">Erreur lors de l\'exportation de la sauvegarde : %s</string>
     <string name="backupExporting">Exportation en cours...</string>
     <string name="backupImportAction">Importer la Sauvegarde</string>

@@ -1022,6 +1022,8 @@
     <string name="backupInfoDesc">Esporta e importa la configurazione dell\'app in modo sicuro. I backup sono cifrati con una password.</string>
     <string name="backupExportAction">Esporta Backup</string>
     <string name="backupExportTitle">Esporta Backup</string>
+    <string name="backupReadError">Impossibile leggere il file di backup.</string>
+    <string name="backupWriteError">Impossibile scrivere il file di backup.</string>
     <string name="backupExportError">Errore durante l\'esportazione del backup: %s</string>
     <string name="backupExporting">Esportazione in corso...</string>
     <string name="backupImportAction">Importa Backup</string>

@@ -110,7 +110,9 @@ final class BackupManager {
             }
 
         let typesToReplace = Set(entriesByType.keys)
-        guard !typesToReplace.isEmpty else { return .success(count: 0) }
+        guard typesToReplace == includedTypes else {
+            return .failure(message: "Selected services missing from backup")
+        }
 
         // MARK: - Phase 1: Validate all entries before touching the store
         var instancesToImport: [(type: ServiceType, instance: ServiceInstance, isPreferred: Bool)] = []
@@ -131,43 +133,12 @@ final class BackupManager {
             return .failure(message: "Cannot import: \(validationErrors.joined(separator: "; "))")
         }
 
-        guard !instancesToImport.isEmpty else { return .success(count: 0) }
-
-        // MARK: - Phase 2: Save previous state for potential rollback
-        let previousInstances = servicesStore.allInstances
-            .filter { typesToReplace.contains($0.type) }
-            .map { ($0.id, $0.type) }
-
-        // MARK: - Phase 3: Delete old instances
-        for (id, _) in previousInstances {
-            if case let .failure(error) = servicesStore.deleteInstance(id: id) {
-                return .failure(message: error.localizedDescription)
-            }
-        }
-
-        // MARK: - Phase 4: Import new instances
-        var importedCount = 0
-        var preferredIdsByType: [ServiceType: UUID] = [:]
-
-        for item in instancesToImport {
-            if case let .failure(error) = await servicesStore.saveInstance(item.instance, triggerReachabilityCheck: false) {
-                return .failure(message: error.localizedDescription)
-            }
-            importedCount += 1
-            if item.isPreferred {
-                preferredIdsByType[item.type] = item.instance.id
-            }
-        }
-
-        // Apply preferred instance IDs
-        for (type, id) in preferredIdsByType {
-            if case let .failure(error) = servicesStore.setPreferredInstance(id: id, for: type) {
-                return .failure(message: error.localizedDescription)
-            }
+        if case let .failure(error) = await servicesStore.replaceFromBackup(instancesToImport) {
+            return .failure(message: error.localizedDescription)
         }
 
         await servicesStore.checkAllReachability(force: true)
-        return .success(count: importedCount)
+        return .success(count: instancesToImport.count)
     }
 
     // MARK: - Private

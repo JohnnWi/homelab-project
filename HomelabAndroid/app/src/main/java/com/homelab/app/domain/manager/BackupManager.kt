@@ -93,37 +93,7 @@ class BackupManager @Inject constructor(
             }
             .groupBy(keySelector = { it.first.type }, valueTransform = { it })
 
-        val typesToReplace = entriesByType.keys
-        if (typesToReplace.isEmpty()) return 0
-
-        // Only replace the selected service types that are present in this backup.
-        val existing = repository.getAllInstances()
-        for (instance in existing) {
-            if (typesToReplace.contains(instance.type)) {
-                repository.deleteInstance(instance.id)
-            }
-        }
-
-        var importedCount = 0
-        for (type in typesToReplace) {
-            val entriesForType = entriesByType[type].orEmpty()
-            var preferredId: String? = null
-
-            for ((instance, isPreferred) in entriesForType) {
-                repository.saveInstance(instance)
-                importedCount += 1
-                if (isPreferred) {
-                    preferredId = instance.id
-                }
-            }
-
-            when {
-                preferredId != null -> repository.setPreferredInstance(type, preferredId)
-                entriesForType.isNotEmpty() -> repository.setPreferredInstance(type, entriesForType.first().first.id)
-                else -> repository.setPreferredInstance(type, null)
-            }
-        }
-
-        return importedCount
+        require(entriesByType.keys == selectedTypes) { "Selected services missing from backup" }
+        return repository.replaceFromBackup(entriesByType)
     }
 }

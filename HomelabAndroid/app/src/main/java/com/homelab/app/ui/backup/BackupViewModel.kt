@@ -110,6 +110,10 @@ class BackupViewModel @Inject constructor(
         _exportDataEvent.value = null
     }
 
+    fun onDocumentError(messageId: Int) {
+        _uiState.value = BackupUiState.Error(context.getString(messageId))
+    }
+
     fun dismissError() {
         _uiState.value = BackupUiState.Main
     }

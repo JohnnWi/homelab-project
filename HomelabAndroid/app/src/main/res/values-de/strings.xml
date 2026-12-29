@@ -999,6 +999,8 @@
     <string name="backupInfoDesc">Exportiere und importiere die App-Konfiguration sicher. Backups werden mit einem Passwort verschlüsselt.</string>
     <string name="backupExportAction">Backup Exportieren</string>
     <string name="backupExportTitle">Backup Exportieren</string>
+    <string name="backupReadError">Die Sicherungsdatei konnte nicht gelesen werden.</string>
+    <string name="backupWriteError">Die Sicherungsdatei konnte nicht geschrieben werden.</string>
     <string name="backupExportError">Fehler beim Exportieren des Backups: %s</string>
     <string name="backupExporting">Exportiere...</string>
     <string name="backupImportAction">Backup Importieren</string>

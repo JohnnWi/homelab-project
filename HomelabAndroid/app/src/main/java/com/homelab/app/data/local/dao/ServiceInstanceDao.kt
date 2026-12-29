@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import com.homelab.app.data.local.entity.ServiceInstanceEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -29,6 +30,12 @@ interface ServiceInstanceDao {
 
     @Query("DELETE FROM service_instances WHERE id = :id")
     suspend fun deleteById(id: String)
+
+    @Transaction
+    suspend fun replaceInstances(removeIds: List<String>, replacements: List<ServiceInstanceEntity>) {
+        for (id in removeIds) deleteById(id)
+        upsertAll(replacements)
+    }
 
     @Query("DELETE FROM service_instances")
     suspend fun deleteAll()

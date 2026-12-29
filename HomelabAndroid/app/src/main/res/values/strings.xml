@@ -1273,6 +1273,8 @@
     <string name="backupExporting">Encrypting backup…</string>
     <string name="backupDecrypting">Decrypting…</string>
     <string name="backupApplying">Restoring…</string>
+    <string name="backupReadError">Could not read the backup file.</string>
+    <string name="backupWriteError">Could not write the backup file.</string>
     <string name="backupExportError">Export failed: %s</string>
     <string name="backupUnsupportedVersion">Unsupported backup version.</string>
     <string name="backupDecryptError">Decryption failed. Wrong password or corrupted file.</string>

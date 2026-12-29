@@ -1001,6 +1001,8 @@
     <string name="backupInfoDesc">Exporta e importa la configuración de la aplicación de forma segura. Las copias de seguridad están cifradas con una contraseña.</string>
     <string name="backupExportAction">Exportar Copia de Seguridad</string>
     <string name="backupExportTitle">Exportar Copia de Seguridad</string>
+    <string name="backupReadError">No se pudo leer el archivo de copia de seguridad.</string>
+    <string name="backupWriteError">No se pudo escribir el archivo de copia de seguridad.</string>
     <string name="backupExportError">Error al exportar la copia de seguridad: %s</string>
     <string name="backupExporting">Exportando...</string>
     <string name="backupImportAction">Importar Copia de Seguridad</string>

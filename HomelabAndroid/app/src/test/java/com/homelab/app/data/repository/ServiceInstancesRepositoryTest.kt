@@ -80,6 +80,37 @@ class ServiceInstancesRepositoryTest {
         assertNull(repository.getInstance(second.id))
     }
 
+    @Test
+    fun `failed preference write restores previous rows`() = runTest {
+        val dao = FakeServiceInstanceDao()
+        val settings = settingsManager(SettingsState())
+        val repository = ServiceInstancesRepository(dao, settings)
+        val original = ServiceInstance(
+            id = "old", type = ServiceType.GITEA, label = "Test",
+            url = "https://example.invalid", token = "test"
+        )
+        repository.saveInstance(original)
+        coEvery { settings.setPreferredInstanceIds(any()) } throws IllegalStateException()
+        val result = runCatching {
+            repository.replaceFromBackup(mapOf(original.type to listOf(original.copy(id = "new") to true)))
+        }
+        assertTrue(result.isFailure)
+        assertEquals(listOf(original), repository.getAllInstances())
+    }
+
+    @Test
+    fun `failed legacy decoding keeps record and migration pending`() = runTest {
+        val type = ServiceType.PIHOLE
+        val state = SettingsState()
+        val settings = settingsManager(state)
+        val dao = FakeServiceInstanceDao()
+        coEvery { settings.getLegacyConnection(type) } throws SettingsManager.LegacyDecodeException()
+        ServiceInstancesRepository(dao, settings).migrateLegacyDataIfNeeded()
+        io.mockk.coVerify(exactly = 0) { settings.removeLegacyConnection(type) }
+        assertTrue(dao.getAll().isEmpty())
+        assertTrue(!state.migrated.value)
+    }
+
     private fun settingsManager(state: SettingsState): SettingsManager {
         return mockk(relaxed = true) {
             every { serviceInstancesMigrated } returns state.migrated
