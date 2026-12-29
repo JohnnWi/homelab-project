@@ -3664,8 +3664,9 @@ private fun qbFilterAndSort(
         .filter { item ->
             when (filter) {
                 QbTorrentFilter.ALL -> true
-                QbTorrentFilter.ACTIVE -> item.isDownloading || item.isUploading
-                QbTorrentFilter.DONE -> item.progress >= 0.999 && !item.isDownloading
+                QbTorrentFilter.ACTIVE -> item.isDownloading || item.isUploading || item.isChecking
+                QbTorrentFilter.DONE -> item.isUploading || item.state.equals("pausedUP", ignoreCase = true) ||
+                    (item.progress >= 1.0 && !item.isError && !item.isChecking)
                 QbTorrentFilter.PAUSED -> item.isPaused
             }
         }
@@ -3950,20 +3951,24 @@ private val QbittorrentTorrentItem.stateRank: Int
         isError -> 0
         isDownloading -> 1
         isUploading -> 2
-        isPaused -> 3
-        else -> 4
+        isChecking -> 3
+        isPaused -> 4
+        else -> 5
     }
+
+private val QbittorrentTorrentItem.isChecking: Boolean
+    get() = state.contains("checking", ignoreCase = true) || state.equals("allocating", ignoreCase = true)
 
 private val QbittorrentTorrentItem.isDownloading: Boolean
     get() {
         val normalized = state.lowercase(Locale.ROOT)
-        return normalized.contains("downloading") || normalized in setOf("forceddl", "metadl", "stalleddl", "queueddl")
+        return normalized in setOf("downloading", "forceddl", "metadl", "stalleddl", "queueddl")
     }
 
 private val QbittorrentTorrentItem.isUploading: Boolean
     get() {
         val normalized = state.lowercase(Locale.ROOT)
-        return normalized.contains("upload") || normalized in setOf("forcedup", "stalledup", "queuedup")
+        return normalized in setOf("uploading", "forcedup", "stalledup", "queuedup")
     }
 
 private val QbittorrentTorrentItem.isPaused: Boolean
@@ -3975,7 +3980,7 @@ private val QbittorrentTorrentItem.isPaused: Boolean
 private val QbittorrentTorrentItem.isError: Boolean
     get() {
         val normalized = state.lowercase(Locale.ROOT)
-        return normalized.contains("error") || normalized.contains("missingfiles")
+        return normalized.contains("error") || normalized == "missingfiles"
     }
 
 @Composable

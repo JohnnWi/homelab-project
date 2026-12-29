@@ -215,8 +215,7 @@ private struct SystemCard: View {
             .padding(.bottom, 14)
 
             if isUp {
-                let externalMax = info.efs?.compactMap { $0.value ?? nil }.max() ?? 0
-                let diskPercent = max(info.dpValue, externalMax)
+                let externalMax = info.efs?.compactMap { $0.value ?? nil }.max()
 
                 // Metrics: CPU, Memory, Disk
                 VStack(spacing: 12) {
@@ -238,9 +237,18 @@ private struct SystemCard: View {
                         icon: "internaldrive",
                         iconColor: AppTheme.warning,
                         label: t.beszelDisk,
-                        value: diskPercent,
+                        value: info.dpValue,
                         barColor: AppTheme.warning
                     )
+                    if let externalMax, externalMax > 0 {
+                        MetricBar(
+                            icon: "externaldrive",
+                            iconColor: AppTheme.warning,
+                            label: t.beszelExternalFilesystems,
+                            value: externalMax,
+                            barColor: AppTheme.warning.opacity(0.85)
+                        )
+                    }
                 }
                 .padding(.bottom, 14)
 

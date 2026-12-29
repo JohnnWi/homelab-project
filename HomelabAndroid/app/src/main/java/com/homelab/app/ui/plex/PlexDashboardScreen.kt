@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocalMovies
 import androidx.compose.material.icons.filled.MusicNote
@@ -70,6 +71,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.plex.PlexDashboardData
 import com.homelab.app.data.remote.dto.plex.PlexLibrary
+import com.homelab.app.data.remote.dto.plex.PlexHistoryItem
 import com.homelab.app.data.remote.dto.plex.PlexRecentItem
 import com.homelab.app.data.remote.dto.plex.PlexSession
 import com.homelab.app.ui.common.ErrorScreen
@@ -249,9 +251,14 @@ fun PlexDashboardScreen(
                             item {
                                 RecentlyAddedSection(
                                     items = data.recentlyAdded,
-                                    accent = accent,
                                     isDarkTheme = isDarkTheme
                                 )
+                            }
+                        }
+
+                        if (data.watchHistory.isNotEmpty()) {
+                            item {
+                                WatchHistorySection(data.watchHistory, isDarkTheme)
                             }
                         }
                     }
@@ -859,12 +866,14 @@ private fun ActiveSessionsSection(
 }
 
 @Composable
-private fun RecentlyAddedSection(
-    items: List<PlexRecentItem>,
-    accent: Color,
-    isDarkTheme: Boolean
+private fun PlexListCard(
+    title: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    count: Int,
+    tone: Color,
+    isDarkTheme: Boolean,
+    content: @Composable () -> Unit
 ) {
-    val recentTone = Color(0xFFA855F7)
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -873,71 +882,126 @@ private fun RecentlyAddedSection(
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Storage, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
+                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = stringResource(R.string.plex_recently_added),
+                    text = title,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(modifier = Modifier.weight(1f))
                 Surface(
-                    color = recentTone.copy(alpha = 0.15f),
+                    color = tone.copy(alpha = 0.15f),
                     shape = RoundedCornerShape(percent = 50)
                 ) {
                     Text(
-                        text = "${items.size}",
+                        text = "${count}",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = recentTone,
+                        color = tone,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
             }
-            
-            items.filter { it.displayTitle.isNotBlank() }.take(10).forEach { item ->
-                val tint = colorForLibType(item.type)
-                val icon = when (item.type) {
-                    "movie" -> Icons.Default.LocalMovies
-                    "show", "episode" -> Icons.Default.Tv
-                    "artist", "album", "track" -> Icons.Default.MusicNote
-                    else -> Icons.Default.Storage
-                }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Surface(
-                        color = tint.copy(alpha = 0.14f),
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.size(26.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
-                        }
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun WatchHistorySection(items: List<PlexHistoryItem>, isDarkTheme: Boolean) {
+    PlexListCard(
+        title = stringResource(R.string.plex_watch_history),
+        icon = Icons.Default.History,
+        count = items.size,
+        tone = Color(0xFF14B8A6),
+        isDarkTheme = isDarkTheme
+    ) {
+        items.take(10).forEach { item ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Surface(color = colorForLibType(item.type), shape = CircleShape, modifier = Modifier.size(8.dp)) {}
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = item.displayTitle,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (item.displayTitle != item.title) {
                         Text(
-                            text = item.displayTitle,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
+                            text = item.title,
+                            fontSize = 10.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        if (item.year != null) {
-                            Text(
-                                text = "${item.year}",
-                                fontSize = 10.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
                     }
-                    val dateStr = if (item.addedAt > 0) {
-                        android.text.format.DateUtils.getRelativeTimeSpanString(item.addedAt).toString()
-                    } else ""
+                }
+                if (item.viewedAt > 0) {
                     Text(
-                        text = dateStr,
+                        text = android.text.format.DateUtils.getRelativeTimeSpanString(item.viewedAt).toString(),
                         fontSize = 10.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecentlyAddedSection(items: List<PlexRecentItem>, isDarkTheme: Boolean) {
+    PlexListCard(
+        title = stringResource(R.string.plex_recently_added),
+        icon = Icons.Default.Storage,
+        count = items.size,
+        tone = Color(0xFFA855F7),
+        isDarkTheme = isDarkTheme
+    ) {
+        items.filter { it.displayTitle.isNotBlank() }.take(10).forEach { item ->
+            val tint = colorForLibType(item.type)
+            val icon = when (item.type) {
+                "movie" -> Icons.Default.LocalMovies
+                "show", "episode" -> Icons.Default.Tv
+                "artist", "album", "track" -> Icons.Default.MusicNote
+                else -> Icons.Default.Storage
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Surface(
+                    color = tint.copy(alpha = 0.14f),
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.size(26.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
+                    }
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = item.displayTitle,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (item.year != null) {
+                        Text(
+                            text = "${item.year}",
+                            fontSize = 10.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                val dateStr = if (item.addedAt > 0) {
+                    android.text.format.DateUtils.getRelativeTimeSpanString(item.addedAt).toString()
+                } else ""
+                Text(
+                    text = dateStr,
+                    fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
