@@ -1,0 +1,19 @@
+Categories:
+  - Internet
+  - System
+License: Apache-2.0
+AuthorName: JohnnWi
+SourceCode: https://github.com/JohnnWi/homelab-project
+IssueTracker: https://github.com/JohnnWi/homelab-project/issues
+WebSite: https://github.com/JohnnWi/homelab-project
+Summary: Monitor and control 44 self-hosted services
+Description: |-
+  Homelab Dashboard monitors and controls 44 self-hosted services from
+  your phone: Proxmox, Portainer, Home Assistant, Unraid, Jellyfin,
+  Immich, Paperless-ngx, the *arr suite, Pi-hole, AdGuard Home and many
+  more.
+
+  Native app with a shared design system on Android and iOS. This
+  F-Droid repository is the project's personal, self-hosted repo: it is
+  updated automatically at every GitHub release and carries the same
+  signed APK published on the release page.

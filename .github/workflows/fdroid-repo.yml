@@ -1,0 +1,146 @@
+# Archivio F-Droid personale (self-hosted) di Homelab Dashboard.
+#
+# Decisione di Andrea (2026-12-29): niente F-Droid ufficiale; un archivio
+# personale automatizzato, aggiornato a ogni release senza interventi
+# manuali. Due canali, speculari a quelli AltStore:
+#   - stabile -> docs/fdroid/repo      (solo release stabili)
+#   - beta    -> docs/fdroid-beta/repo (solo pre-release)
+# Gli archivi sono serviti da GitHub Pages (sorgente: main + /docs):
+#   https://johnnwi.github.io/homelab-project/fdroid/repo
+#   https://johnnwi.github.io/homelab-project/fdroid-beta/repo
+#
+# Secrets richiesti (Settings -> Secrets and variables -> Actions):
+#   FDROID_KEYSTORE_BASE64    keystore dedicato alla firma dell'indice
+#   FDROID_KEYSTORE_PASSWORD  password del keystore
+#   FDROID_KEY_ALIAS          alias della chiave (fdroid)
+#   FDROID_KEY_PASSWORD       password della chiave
+# La chiave dell'indice e' DIVERSA dalla chiave di firma dell'app:
+# serve solo a firmare l'indice del repo F-Droid.
+#
+# Metadati dell'app: fdroid/metadata/com.homelab.app.yml nel repository.
+# Dettagli e limiti noti: ~/reborn/flusso-canali/FLUSSO-FDROID.md
+
+name: F-Droid repo
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to (re)publish into the F-Droid repo (e.g. v1.7.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fdroid-repo
+  cancel-in-progress: false
+
+jobs:
+  update-repo:
+    name: Update personal F-Droid repo
+    runs-on: ubuntu-latest
+    steps:
+      - name: Determine release and channel
+        id: rel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+          EVENT_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          TAG="${INPUT_TAG:-$EVENT_TAG}"
+          if [ -z "$TAG" ]; then
+            echo "::error::No release tag given."
+            exit 1
+          fi
+          PRERELEASE="$(gh api "repos/${{ github.repository }}/releases/tags/$TAG" --jq .prerelease)"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          if [ "$PRERELEASE" = "true" ]; then
+            echo "channel=fdroid-beta" >> "$GITHUB_OUTPUT"
+          else
+            echo "channel=fdroid" >> "$GITHUB_OUTPUT"
+          fi
+          echo "Release $TAG -> channel $([ "$PRERELEASE" = "true" ] && echo fdroid-beta || echo fdroid)"
+
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Download release APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/fdroid-work/repo"
+          gh release download "${{ steps.rel.outputs.tag }}" \
+            --pattern "Homelab.apk" \
+            --dir "$RUNNER_TEMP/fdroid-work/repo"
+          ls -la "$RUNNER_TEMP/fdroid-work/repo"
+
+      - name: Install fdroidserver
+        run: |
+          python3 -m venv "$RUNNER_TEMP/fdroid-venv"
+          "$RUNNER_TEMP/fdroid-venv/bin/pip" install --quiet fdroidserver
+          echo "$RUNNER_TEMP/fdroid-venv/bin" >> "$GITHUB_PATH"
+          # aapt arriva dall'Android SDK preinstallato nel runner
+          AAPT_DIR="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)"
+          echo "${AAPT_DIR%/}" >> "$GITHUB_PATH"
+          fdroid --version
+
+      - name: Decode repo keystore
+        env:
+          KS_B64: ${{ secrets.FDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KS_B64" ]; then
+            echo "::error::Secret FDROID_KEYSTORE_BASE64 is not configured. Create the F-Droid repo keystore and the FDROID_* secrets first (see FLUSSO-FDROID.md)."
+            exit 1
+          fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/fdroid.keystore"
+          echo "Repo keystore decoded ($(stat -c%s "$RUNNER_TEMP/fdroid.keystore") bytes)"
+
+      - name: Build F-Droid repo
+        env:
+          FDROID_KS_PASS: ${{ secrets.FDROID_KEYSTORE_PASSWORD }}
+          FDROID_KEY_PASS: ${{ secrets.FDROID_KEY_PASSWORD }}
+          FDROID_ALIAS: ${{ secrets.FDROID_KEY_ALIAS }}
+          CHANNEL: ${{ steps.rel.outputs.channel }}
+        run: |
+          WORK="$RUNNER_TEMP/fdroid-work"
+          cp -r fdroid/metadata "$WORK/metadata"
+          # Semina con l'archivio gia' pubblicato: le versioni precedenti
+          # restano nell'indice (fdroid update le mantiene).
+          if [ -d "docs/$CHANNEL/repo" ]; then
+            cp -r "docs/$CHANNEL/repo/." "$WORK/repo/"
+          fi
+          {
+            printf 'repo_url: https://johnnwi.github.io/homelab-project/%s/repo\n' "$CHANNEL"
+            printf 'repo_name: Homelab Dashboard (%s)\n' "$CHANNEL"
+            printf 'repo_description: Personal F-Droid repo for Homelab Dashboard, updated automatically at every GitHub release.\n'
+            printf 'keystore: %s/fdroid.keystore\n' "$RUNNER_TEMP"
+            printf 'keystorepass: "%s"\n' "$FDROID_KS_PASS"
+            printf 'keypass: "%s"\n' "$FDROID_KEY_PASS"
+            printf 'keyalias: %s\n' "${FDROID_ALIAS:-fdroid}"
+          } > "$WORK/config.yml"
+          cd "$WORK"
+          fdroid update --pretty
+          mkdir -p "$GITHUB_WORKSPACE/docs/$CHANNEL"
+          rm -rf "$GITHUB_WORKSPACE/docs/$CHANNEL/repo"
+          cp -r "$WORK/repo" "$GITHUB_WORKSPACE/docs/$CHANNEL/repo"
+
+      - name: Commit updated repo to main
+        env:
+          CHANNEL: ${{ steps.rel.outputs.channel }}
+          TAG: ${{ steps.rel.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "docs/$CHANNEL/repo"
+          if git diff --cached --quiet; then
+            echo "No repo changes to commit."
+            exit 0
+          fi
+          git commit -m "fdroid: update $CHANNEL repo for $TAG"
+          git push origin main
