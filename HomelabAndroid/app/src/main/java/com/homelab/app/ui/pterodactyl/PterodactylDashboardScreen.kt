@@ -68,6 +68,8 @@ import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import java.util.Locale
+import androidx.compose.ui.platform.LocalContext
+import com.homelab.app.util.ResourceFormatters
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -235,17 +237,15 @@ private fun PterodactylServerCard(
                         label = stringResource(R.string.pterodactyl_cpu),
                         value = String.format(Locale.getDefault(), "%.1f%%", res.resources.cpuAbsolute)
                     )
-                    val memMb = res.resources.memoryBytes / 1_048_576.0
                     ResourceChip(
                         icon = Icons.Default.Memory,
                         label = stringResource(R.string.pterodactyl_ram),
-                        value = String.format(Locale.getDefault(), "%.0f MB", memMb)
+                        value = ResourceFormatters.formatBytes(res.resources.memoryBytes.toDouble(), LocalContext.current)
                     )
-                    val diskMb = res.resources.diskBytes / 1_048_576.0
                     ResourceChip(
                         icon = Icons.Default.Storage,
                         label = stringResource(R.string.pterodactyl_disk),
-                        value = String.format(Locale.getDefault(), "%.0f MB", diskMb)
+                        value = ResourceFormatters.formatBytes(res.resources.diskBytes.toDouble(), LocalContext.current)
                     )
                     val uptimeSecs = res.resources.uptime / 1000L
                     if (uptimeSecs > 0) {

@@ -66,6 +66,8 @@ import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import java.util.Locale
+import androidx.compose.ui.platform.LocalContext
+import com.homelab.app.util.ResourceFormatters
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -231,17 +233,15 @@ private fun CalagopusServerCard(
                         label = stringResource(R.string.calagopus_cpu),
                         value = String.format(Locale.getDefault(), "%.1f%%", res.cpuAbsolute)
                     )
-                    val memMb = res.memoryBytes / 1_048_576.0
                     ResourceChip(
                         icon = Icons.Default.Memory,
                         label = stringResource(R.string.calagopus_ram),
-                        value = String.format(Locale.getDefault(), "%.0f MB", memMb)
+                        value = ResourceFormatters.formatBytes(res.memoryBytes.toDouble(), LocalContext.current)
                     )
-                    val diskMb = res.diskBytes / 1_048_576.0
                     ResourceChip(
                         icon = Icons.Default.Storage,
                         label = stringResource(R.string.calagopus_disk),
-                        value = String.format(Locale.getDefault(), "%.0f MB", diskMb)
+                        value = ResourceFormatters.formatBytes(res.diskBytes.toDouble(), LocalContext.current)
                     )
                     if (res.uptime > 0) {
                         ResourceChip(
