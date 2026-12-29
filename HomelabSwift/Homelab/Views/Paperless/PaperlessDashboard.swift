@@ -53,99 +53,97 @@ struct PaperlessDashboard: View {
     // MARK: - Panels
 
     private func statisticsCard(_ statistics: PaperlessStatistics) -> some View {
-        card(t.paperlessStatistics) {
-            Text(String(format: t.paperlessTotalCount, count(statistics.total))).font(.title3.weight(.semibold).monospacedDigit())
-            Text(String(format: t.paperlessInboxCount, count(statistics.inbox)))
-            Text(String(format: t.paperlessCharactersCount, count(statistics.characters)))
+        card(t.paperlessStatistics, icon: "doc.text") {
+            KeyValueRow(format: t.paperlessTotalCount, value: count(statistics.total))
+            KeyValueRow(format: t.paperlessInboxCount, value: count(statistics.inbox))
+            KeyValueRow(format: t.paperlessCharactersCount, value: count(statistics.characters))
         }
     }
 
     @ViewBuilder
     private func fileTypesCard(_ statistics: PaperlessStatistics) -> some View {
         if !statistics.fileTypes.isEmpty {
-            card(t.paperlessFileTypes) {
-                ForEach(Array(statistics.fileTypes.prefix(maxFileTypes))) { type in
-                    valueRow(type.mimeType, count(type.count))
+            let types = Array(statistics.fileTypes.prefix(maxFileTypes))
+            let maxCount = max(types.map(\.count).max() ?? 1, 1)
+            card(t.paperlessFileTypes, icon: "doc.on.doc") {
+                ForEach(types) { type in
+                    ShareRow(
+                        label: type.mimeType,
+                        value: count(type.count),
+                        percent: Double(type.count) / Double(maxCount) * 100,
+                        tint: ServiceType.paperless.colors.primary
+                    )
                 }
             }
         }
     }
 
     private func organizationCard(_ snapshot: PaperlessDashboardSnapshot) -> some View {
-        card(t.paperlessOrganization) {
+        card(t.paperlessOrganization, icon: "tag") {
             countRow(t.paperlessTags, snapshot.tags)
             countRow(t.paperlessCorrespondents, snapshot.correspondents)
             countRow(t.paperlessDocumentTypes, snapshot.documentTypes)
         }
     }
 
-    @ViewBuilder
     private func documentsSection(_ snapshot: PaperlessDashboardSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            sectionTitle(t.paperlessRecent)
+        card(t.paperlessRecent, icon: "clock") {
             panelContent(snapshot.documents) { documents in
                 if documents.isEmpty {
                     unavailable(t.paperlessNoDocuments)
                 }
             }
-        }
-        .padding(.top, 8)
-        ForEach(snapshot.documents.value ?? []) { document in
-            documentCard(document, snapshot)
+            PanelRows(snapshot.documents.value ?? []) { document in
+                documentRow(document, snapshot)
+            }
         }
     }
 
     /// Ids without a readable name (missing permission or very long lists) are left out.
-    private func documentCard(_ document: PaperlessDocument, _ snapshot: PaperlessDashboardSnapshot) -> some View {
+    /// Ids without a readable name (missing permission or very long lists) are left out.
+    private func documentRow(_ document: PaperlessDocument, _ snapshot: PaperlessDashboardSnapshot) -> some View {
         let correspondent = document.correspondentId.flatMap { snapshot.correspondents.value?.names[$0] }
         let documentType = document.documentTypeId.flatMap { snapshot.documentTypes.value?.names[$0] }
         let tags = document.tagIds.compactMap { snapshot.tags.value?.names[$0] }
-        return card(document.title) {
-            if let created = document.created {
-                Text(day(created))
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textMuted)
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: AppTheme.tileSpacing) {
+                Text(document.title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.text)
+                Spacer(minLength: 0)
+                if let created = document.created {
+                    Text(day(created))
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(AppTheme.textMuted)
+                }
             }
-            if let correspondent {
-                Text(String(format: t.paperlessCorrespondent, correspondent))
+            Group {
+                if let correspondent {
+                    Text(String(format: t.paperlessCorrespondent, correspondent))
+                }
+                if let documentType {
+                    Text(String(format: t.paperlessDocumentType, documentType))
+                }
+                if !tags.isEmpty {
+                    Text(String(format: t.paperlessDocumentTags, tags.joined(separator: " · ")))
+                }
             }
-            if let documentType {
-                Text(String(format: t.paperlessDocumentType, documentType))
-            }
-            if !tags.isEmpty {
-                Text(String(format: t.paperlessDocumentTags, tags.joined(separator: " · ")))
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textMuted)
-            }
+            .font(.caption)
+            .foregroundStyle(AppTheme.textMuted)
         }
+        .padding(.vertical, AppTheme.tileSpacing)
     }
 
     // MARK: - Building blocks
 
-    private func sectionTitle(_ text: String) -> some View {
-        Text(text)
-            .font(.headline)
-            .foregroundStyle(accent)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func card<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            sectionTitle(title)
-            content()
-        }
-        .font(.subheadline)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(AppTheme.padding)
-        .panelSurface()
+    private func card<Content: View>(_ title: String, icon: String? = nil, @ViewBuilder content: @escaping () -> Content) -> some View {
+        HomelabPanel(title: title, icon: icon, accent: ServiceType.paperless.colors.primary, content: content)
+            .font(.subheadline.monospacedDigit())
+            .foregroundStyle(AppTheme.text)
     }
 
     private func valueRow(_ label: String, _ value: String) -> some View {
-        HStack(spacing: 12) {
-            Text(label).lineLimit(1)
-            Spacer()
-            Text(value).fontWeight(.semibold)
-        }
+        KeyValueRow(label: label, value: value)
     }
 
     @ViewBuilder
@@ -170,9 +168,7 @@ struct PaperlessDashboard: View {
     }
 
     private func unavailable(_ message: String) -> some View {
-        Text(message)
-            .font(.caption)
-            .foregroundStyle(AppTheme.textMuted)
+        PanelNote(message)
     }
 
     private func selectInstance(_ id: UUID) {

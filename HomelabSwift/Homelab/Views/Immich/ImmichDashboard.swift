@@ -47,11 +47,12 @@ struct ImmichDashboard: View {
     // MARK: - Panels
 
     private func serverCard(_ snapshot: ImmichDashboardSnapshot) -> some View {
-        card(t.immichServer) {
-            Text(snapshot.version).font(.title3.weight(.semibold).monospacedDigit())
+        card(t.immichServer, icon: "server.rack") {
+            Text(snapshot.version)
+                .font(.title2.weight(.semibold).monospacedDigit())
             panelContent(snapshot.about) { about in
                 if let build = about.build {
-                    Text(String(format: t.immichBuild, build))
+                    KeyValueRow(format: t.immichBuild, value: build)
                 }
                 if !about.components.isEmpty {
                     Text(String(format: t.immichComponents, about.components.joined(separator: " · ")))
@@ -63,24 +64,30 @@ struct ImmichDashboard: View {
     }
 
     private func libraryCard(_ snapshot: ImmichDashboardSnapshot) -> some View {
-        card(t.immichLibrary) {
+        card(t.immichLibrary, icon: "photo.on.rectangle") {
             panelContent(snapshot.assets) { assets in
-                Text(String(format: t.immichPhotosCount, count(assets.images)))
-                Text(String(format: t.immichVideosCount, count(assets.videos)))
-                Text(String(format: t.immichTotalCount, count(assets.total)))
+                KeyValueRow(format: t.immichPhotosCount, value: count(assets.images))
+                KeyValueRow(format: t.immichVideosCount, value: count(assets.videos))
+                KeyValueRow(format: t.immichTotalCount, value: count(assets.total))
             }
         }
     }
 
     private func accountCard(_ snapshot: ImmichDashboardSnapshot) -> some View {
-        card(t.immichAccount) {
+        card(t.immichAccount, icon: "person") {
             panelContent(snapshot.user) { user in
-                Text(user.name).fontWeight(.semibold)
+                Text(user.name)
+                    .font(.headline)
                 if let used = user.quotaUsage {
                     if let quota = user.quotaSize {
-                        Text(String(format: t.immichQuota, bytes(used), bytes(quota)))
+                        CapacityFigures(
+                            used: bytes(used),
+                            total: bytes(quota),
+                            percent: quota > 0 ? Double(used) / Double(quota) * 100 : nil,
+                            accent: accent
+                        )
                     } else {
-                        Text(String(format: t.immichUsed, bytes(used)))
+                        KeyValueRow(format: t.immichUsed, value: bytes(used))
                     }
                 }
             }
@@ -88,53 +95,47 @@ struct ImmichDashboard: View {
     }
 
     /// Server-wide statistics need an administrator key: without one the panel is simply omitted.
+    /// Server-wide statistics need an administrator key: without one the panel is simply omitted.
     @ViewBuilder
     private func serverWideSection(_ snapshot: ImmichDashboardSnapshot) -> some View {
         if !snapshot.server.isForbidden {
-            card(t.immichServerWide) {
+            card(t.immichServerWide, icon: "chart.bar") {
                 panelContent(snapshot.server) { server in
-                    Text(String(format: t.immichPhotosCount, count(server.photos)))
-                    Text(String(format: t.immichVideosCount, count(server.videos)))
-                    Text(String(format: t.immichUsed, bytes(server.usage)))
+                    KeyValueRow(format: t.immichPhotosCount, value: count(server.photos))
+                    KeyValueRow(format: t.immichVideosCount, value: count(server.videos))
+                    KeyValueRow(format: t.immichUsed, value: bytes(server.usage))
                 }
             }
         }
         if let users = snapshot.server.value?.users, !users.isEmpty {
-            sectionTitle(t.immichUsers)
-                .padding(.top, 8)
-            ForEach(users) { user in
-                card(user.name) {
-                    Text(String(format: t.immichUsed, bytes(user.usage)))
-                    Text(
-                        String(format: t.immichPhotosCount, count(user.photos)) + " · " +
+            HomelabPanel(title: t.immichUsers, icon: "person.2", accent: accent) {
+                HeaderCount(value: users.count)
+            } content: {
+                PanelRows(users) { user in
+                    PanelRow(
+                        title: user.name,
+                        detail: String(format: t.immichPhotosCount, count(user.photos)) + " · " +
                             String(format: t.immichVideosCount, count(user.videos))
-                    )
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textMuted)
+                    ) {
+                        Text(bytes(user.usage))
+                            .font(.subheadline.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(AppTheme.text)
+                    }
                 }
             }
         }
     }
 
-    @ViewBuilder
     private func albumsSection(_ snapshot: ImmichDashboardSnapshot) -> some View {
         let albums = snapshot.albums.value?.albums
-        VStack(alignment: .leading, spacing: 4) {
-            sectionTitle(String(format: t.immichAlbums, count(albums?.count)))
+        return HomelabPanel(title: String(format: t.immichAlbums, count(albums?.count)), icon: "rectangle.stack", accent: accent) {
             panelContent(snapshot.albums) { list in
-                Text(list.albums.isEmpty ? t.immichNoAlbums : t.immichTopAlbums)
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textMuted)
+                PanelNote(list.albums.isEmpty ? t.immichNoAlbums : t.immichTopAlbums)
             }
-        }
-        .padding(.top, 8)
-        ForEach(Array((albums ?? []).prefix(maxAlbums))) { album in
-            card(album.name) {
-                HStack {
-                    Text(String(format: t.immichAlbumAssets, count(album.assetCount)))
-                    Spacer()
+            PanelRows(Array((albums ?? []).prefix(maxAlbums))) { album in
+                PanelRow(title: album.name, detail: String(format: t.immichAlbumAssets, count(album.assetCount))) {
                     if album.shared {
-                        Text(t.immichShared).foregroundStyle(accent)
+                        Tag(t.immichShared, color: accent)
                     }
                 }
             }
@@ -143,22 +144,10 @@ struct ImmichDashboard: View {
 
     // MARK: - Building blocks
 
-    private func sectionTitle(_ text: String) -> some View {
-        Text(text)
-            .font(.headline)
-            .foregroundStyle(accent)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func card<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            sectionTitle(title)
-            content()
-        }
-        .font(.subheadline)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(AppTheme.padding)
-        .panelSurface()
+    private func card<Content: View>(_ title: String, icon: String, @ViewBuilder content: @escaping () -> Content) -> some View {
+        HomelabPanel(title: title, icon: icon, accent: ServiceType.immich.colors.primary, content: content)
+            .font(.subheadline.monospacedDigit())
+            .foregroundStyle(AppTheme.text)
     }
 
     @ViewBuilder
@@ -177,9 +166,7 @@ struct ImmichDashboard: View {
     }
 
     private func unavailable(_ message: String) -> some View {
-        Text(message)
-            .font(.caption)
-            .foregroundStyle(AppTheme.textMuted)
+        PanelNote(message)
     }
 
     private func selectInstance(_ id: UUID) {

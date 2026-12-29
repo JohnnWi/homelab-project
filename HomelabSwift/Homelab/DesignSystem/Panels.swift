@@ -644,6 +644,33 @@ struct NavigationRow: View {
     }
 }
 
+/// Copies an address or an identifier. The symbol confirms it for a moment.
+struct CopyButton: View {
+    @Environment(Localizer.self) private var localizer
+    let text: String
+    @State private var isCopied = false
+
+    var body: some View {
+        Button {
+            UIPasteboard.general.string = text
+            isCopied = true
+        } label: {
+            Image(systemName: isCopied ? "checkmark" : "doc.on.doc")
+                .font(.subheadline)
+                .foregroundStyle(AppTheme.textMuted)
+                .frame(width: AppTheme.minTarget, height: AppTheme.minTarget)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(localizer.t.copy)
+        .task(id: isCopied) {
+            guard isCopied else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            isCopied = false
+        }
+    }
+}
+
 /// Protection of a DNS filter, as a switch: the whole panel is the target.
 struct BlockingCard: View {
     let title: String

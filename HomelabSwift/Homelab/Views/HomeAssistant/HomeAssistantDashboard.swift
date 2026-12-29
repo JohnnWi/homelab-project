@@ -31,17 +31,18 @@ struct HomeAssistantDashboard: View {
                 infoCard(snapshot)
                 searchField
                 if groups.isEmpty {
-                    Text(t.haEmpty)
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.textMuted)
-                        .padding(.vertical, 24)
+                    StateMessage(icon: "magnifyingglass", title: t.haEmpty)
                 }
                 ForEach(groups) { group in
-                    Text("\(group.domain) · \(group.entities.count)")
-                        .font(.headline)
-                        .foregroundStyle(accent)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.top, 8)
+                    HStack {
+                        Text(group.domain)
+                            .sectionLabel()
+                        Spacer()
+                        HeaderCount(value: group.entities.count)
+                    }
+                    .padding(.top, 4)
+
+                    // Every row is its own lazy cell: a domain can hold hundreds of entities.
                     ForEach(group.entities) { entity in
                         entityRow(entity)
                     }
@@ -55,9 +56,10 @@ struct HomeAssistantDashboard: View {
     private var t: TranslationCatalog { localizer.t }
 
     private func infoCard(_ snapshot: HomeAssistantDashboardSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(snapshot.name).font(.title3.weight(.semibold).monospacedDigit())
-            Text("\(snapshot.version) · \(snapshot.config.timeZone ?? "—")")
+        HomelabPanel(title: snapshot.name, icon: "house", accent: ServiceType.homeAssistant.colors.primary) {
+            Tag(snapshot.version)
+        } content: {
+            Text(snapshot.config.timeZone ?? "—")
             if !snapshot.config.units.isEmpty {
                 Text(String(format: t.haUnits, snapshot.config.units.joined(separator: " · ")))
             }
@@ -66,51 +68,36 @@ struct HomeAssistantDashboard: View {
             }
             Text(String(format: t.haCount, "\(snapshot.entities.count)"))
         }
-        .font(.subheadline)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(AppTheme.padding)
-        .panelSurface()
+        .font(.subheadline.monospacedDigit())
+        .foregroundStyle(AppTheme.textMuted)
     }
 
     private var searchField: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass")
-                .foregroundStyle(AppTheme.textMuted)
-            TextField(t.haSearch, text: $searchQuery)
-                .font(.subheadline)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
-            if !searchQuery.isEmpty {
-                Button {
-                    searchQuery = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(AppTheme.textMuted)
-                }
-            }
-        }
-        .padding(AppTheme.innerPadding)
-        .panelSurface()
+        SearchField(prompt: t.haSearch, text: $searchQuery)
     }
 
     private func entityRow(_ entity: HomeAssistantEntity) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(entity.name).font(.subheadline.weight(.semibold))
-            if entity.name != entity.id {
-                Text(entity.id)
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textMuted)
+        let changed = entity.lastChanged.map { String(format: t.haChanged, Formatters.formatDate($0)) }
+        return HStack(alignment: .firstTextBaseline, spacing: AppTheme.innerPadding) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(entity.name)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.text)
+                ForEach([entity.name == entity.id ? nil : entity.id, changed].compactMap { $0 }, id: \.self) { line in
+                    Text(line)
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textMuted)
+                }
             }
-            Text(entity.displayState).font(.headline)
-            if let changed = entity.lastChanged {
-                Text(String(format: t.haChanged, Formatters.formatDate(changed)))
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textMuted)
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(entity.displayState)
+                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .foregroundStyle(AppTheme.text)
+                .multilineTextAlignment(.trailing)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(AppTheme.padding)
-        .panelSurface()
+        .padding(AppTheme.innerPadding)
+        .panelSurface(cornerRadius: AppTheme.smallRadius)
+        .accessibilityElement(children: .combine)
     }
 
     private func selectInstance(_ id: UUID) {

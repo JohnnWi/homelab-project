@@ -28,16 +28,15 @@ struct UnraidDashboard: View {
             if let snapshot {
                 let storage = snapshot.array
                 let free = storage?.capacity?.kilobytes?.free?.capacity ?? "—"
-                panel(t.unraidArray, storage.map { [($0.state ?? "—") + " · " + snapshot.usage,
-                                                    t.truenasAvailable + " · " + free] })
-                panel(t.unraidParity, storage?.parities?.map(diskRow))
-                panel(t.unraidData, storage?.disks?.map(diskRow))
-                panel(t.unraidCache, storage?.caches?.map(diskRow))
-                panel(t.unraidDocker, snapshot.docker?.containers?.map(containerRow))
-                panel(t.truenasVirtualMachines, snapshot.vms?.domains?.map {
-                    ($0.name ?? "—") + " · " + ($0.state ?? "—")
+                arrayPanel(storage, usage: snapshot.usage, free: free)
+                panel(t.unraidParity, icon: "checkmark.shield", storage?.parities?.map(diskRow))
+                panel(t.unraidData, icon: "internaldrive", storage?.disks?.map(diskRow))
+                panel(t.unraidCache, icon: "bolt", storage?.caches?.map(diskRow))
+                panel(t.unraidDocker, icon: "shippingbox", snapshot.docker?.containers?.map(containerRow))
+                panel(t.truenasVirtualMachines, icon: "desktopcomputer", snapshot.vms?.domains?.map {
+                    Row(title: $0.name ?? "—", detail: nil, state: $0.state)
                 })
-                panel(t.truenasSystem, snapshot.info.map(systemRows))
+                systemPanel(snapshot.info)
             }
         }
         .navigationTitle(ServiceType.unraid.displayName)
@@ -46,47 +45,103 @@ struct UnraidDashboard: View {
 
     private var t: TranslationCatalog { localizer.t }
 
-    private func panel(_ title: String, _ rows: [String]?) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(.headline).foregroundStyle(accent)
-            if let rows {
-                if rows.isEmpty {
-                    Text(t.unraidEmpty).foregroundStyle(AppTheme.textMuted)
-                }
-                ForEach(rows.indices, id: \.self) { index in
-                    if index > 0 { Divider() }
-                    Text(rows[index]).font(.subheadline)
-                }
+    /// One disk, container or VM. The state is shown as the server names it.
+    private struct Row {
+        let title: String
+        let detail: String?
+        let state: String?
+    }
+
+    private func arrayPanel(_ storage: UnraidSnapshot.Storage?, usage: String, free: String) -> some View {
+        HomelabPanel(title: t.unraidArray, icon: "externaldrive.connected.to.line.below", accent: accent, spacing: 0) {
+            if let state = storage?.state {
+                ToneBadge(tone: tone(for: state), label: state.capitalized)
+            }
+        } content: {
+            if storage == nil {
+                PanelNote(t.unraidUnavailable)
             } else {
-                Text(t.unraidUnavailable).foregroundStyle(AppTheme.textMuted)
+                KeyValueRow(label: t.truenasUsed, value: usage)
+                KeyValueRow(label: t.truenasAvailable, value: free)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(AppTheme.padding)
-        .panelSurface()
     }
 
-    private func diskRow(_ disk: UnraidSnapshot.Disk) -> String {
+    private func panel(_ title: String, icon: String, _ rows: [Row]?) -> some View {
+        HomelabPanel(title: title, icon: icon, accent: accent) {
+            if let rows, !rows.isEmpty {
+                HeaderCount(value: rows.count)
+            }
+        } content: {
+            if let rows, !rows.isEmpty {
+                PanelRows(rows) { row in
+                    PanelRow(title: row.title, detail: row.detail) {
+                        if let state = row.state {
+                            StatusMark(
+                                tone: tone(for: state),
+                                label: state.replacingOccurrences(of: "_", with: " ").capitalized
+                            )
+                        }
+                    }
+                }
+            } else {
+                PanelNote(rows == nil ? t.unraidUnavailable : t.unraidEmpty)
+            }
+        }
+    }
+
+    private func tone(for state: String) -> StatusTone {
+        switch state.uppercased() {
+        case "STARTED", "RUNNING", "DISK_OK", "IDLE":                 return .ok
+        case "PAUSED", "PMSUSPENDED":                                 return .info
+        case "STOPPED", "EXITED", "SHUTOFF", "SHUTDOWN", "NOSTATE",
+             "DISK_NP", "NO_DEVICE", "DISK_NP_DSBL":                  return .unknown
+        case let state where state.hasPrefix("DISK_"):                return .error
+        case "CRASHED":                                               return .error
+        default:                                                      return .warning
+        }
+    }
+
+    private func diskRow(_ disk: UnraidSnapshot.Disk) -> Row {
         let identity = [disk.name, disk.device].compactMap { $0 }.joined(separator: " · ")
-        let name = identity.isEmpty ? (disk.type ?? "—") : identity
         let temperature = disk.temp.map { "\($0) °C" } ?? "—"
         let errors = t.unraidErrors + ": " + (disk.numErrors?.text ?? "—")
-        return "\(name) · \(disk.status ?? "—")\n\(disk.size?.capacity ?? "—") · \(temperature) · \(errors)"
+        return Row(
+            title: identity.isEmpty ? (disk.type ?? "—") : identity,
+            detail: "\(disk.size?.capacity ?? "—") · \(temperature) · \(errors)",
+            state: disk.status
+        )
     }
 
-    private func containerRow(_ container: UnraidSnapshot.Docker.Container) -> String {
+    private func containerRow(_ container: UnraidSnapshot.Docker.Container) -> Row {
         let name = String((container.names?.first ?? "").drop(while: { $0 == "/" }))
-        let title = name.isEmpty ? (container.image ?? "—") : name
-        return "\(title)\n\(container.state ?? "—") · \(container.status ?? "—")"
+        return Row(
+            title: name.isEmpty ? (container.image ?? "—") : name,
+            detail: container.status,
+            state: container.state
+        )
     }
 
-    private func systemRows(_ info: UnraidSnapshot.Info) -> [String] {
-        let os = info.os
-        let version = [os?.platform, os?.distro, os?.release].compactMap { $0 }.joined(separator: " · ")
-        let cores = info.cpu?.cores.map { String(format: t.unraidCores, $0) }
-        let cpu = [info.cpu?.brand, cores].compactMap { $0 }.joined(separator: " · ")
-        return [os?.hostname ?? "—", version.isEmpty ? "—" : version, cpu.isEmpty ? "—" : cpu,
-                t.unraidMemory + " · " + (info.memory?.formatted ?? "—")]
+    private func systemPanel(_ info: UnraidSnapshot.Info?) -> some View {
+        HomelabPanel(title: t.truenasSystem, icon: "server.rack", accent: accent) {
+            if let info {
+                let version = [info.os?.platform, info.os?.distro, info.os?.release].compactMap { $0 }.joined(separator: " · ")
+                let cores = info.cpu?.cores.map { String(format: t.unraidCores, $0) }
+                let cpu = [info.cpu?.brand, cores].compactMap { $0 }.joined(separator: " · ")
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(info.os?.hostname ?? "—")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppTheme.text)
+                    Text(version.isEmpty ? "—" : version)
+                    Text(cpu.isEmpty ? "—" : cpu)
+                }
+                .font(.subheadline)
+                .foregroundStyle(AppTheme.textMuted)
+                KeyValueRow(label: t.unraidMemory, value: info.memory?.formatted ?? "—")
+            } else {
+                PanelNote(t.unraidUnavailable)
+            }
+        }
     }
 
     private func selectInstance(_ id: UUID) {

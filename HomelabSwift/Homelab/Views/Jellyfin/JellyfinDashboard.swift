@@ -43,19 +43,18 @@ struct JellyfinDashboard: View {
     // MARK: - Panels
 
     private func serverCard(_ info: JellyfinServerInfo) -> some View {
-        card(t.jellyfinServer) {
-            Text(info.name ?? ServiceType.jellyfin.displayName).font(.title3.weight(.semibold).monospacedDigit())
+        card(info.name ?? ServiceType.jellyfin.displayName, icon: "server.rack") {
             if let version = info.version {
-                Text(String(format: t.jellyfinVersion, version))
+                KeyValueRow(format: t.jellyfinVersion, value: version)
             }
             if let operatingSystem = info.operatingSystem {
-                Text(String(format: t.jellyfinOs, operatingSystem))
+                KeyValueRow(format: t.jellyfinOs, value: operatingSystem)
             }
         }
     }
 
     private func countsCard(_ panel: JellyfinPanel<JellyfinCounts>) -> some View {
-        card(t.jellyfinLibrary) {
+        card(t.jellyfinLibrary, icon: "books.vertical") {
             panelContent(panel) { counts in
                 countText(t.jellyfinMoviesCount, counts.movies)
                 countText(t.jellyfinSeriesCount, counts.series)
@@ -71,54 +70,57 @@ struct JellyfinDashboard: View {
     @ViewBuilder
     private func sessionsSection(_ panel: JellyfinPanel<JellyfinSessions>) -> some View {
         let sessions = panel.value?.sessions
-        VStack(alignment: .leading, spacing: 4) {
-            sectionTitle(String(format: t.jellyfinSessions, count(sessions?.count)))
+        VStack(alignment: .leading, spacing: AppTheme.tileSpacing) {
+            Text(String(format: t.jellyfinSessions, count(sessions?.count)))
+                .sectionLabel()
             panelContent(panel) { value in
                 if value.sessions.isEmpty {
                     unavailable(t.jellyfinNoSessions)
                 }
             }
+            ForEach(sessions ?? []) { session in
+                sessionCard(session)
+            }
         }
-        .padding(.top, 8)
-        ForEach(sessions ?? []) { session in
-            sessionCard(session)
-        }
+        .padding(.top, 4)
     }
 
     private func sessionCard(_ session: JellyfinSession) -> some View {
         let device = [session.client, session.deviceName].compactMap { $0 }.joined(separator: " · ")
-        return card(session.userName ?? t.jellyfinUnknownUser) {
+        return HomelabPanel(title: session.userName ?? t.jellyfinUnknownUser, icon: "person", accent: accent, spacing: 4) {
+            if session.nowPlaying != nil {
+                ToneBadge(
+                    tone: session.isPaused ? .info : .ok,
+                    label: session.isPaused ? t.jellyfinPaused : t.jellyfinPlaying
+                )
+            }
+        } content: {
+            if let playing = session.nowPlaying {
+                Text([playing.seriesName, playing.title].compactMap { $0 }.joined(separator: " – "))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.text)
+            } else {
+                PanelNote(t.jellyfinIdle)
+            }
             if !device.isEmpty {
                 Text(device)
                     .font(.caption)
                     .foregroundStyle(AppTheme.textMuted)
             }
-            if let playing = session.nowPlaying {
-                Text([playing.seriesName, playing.title].compactMap { $0 }.joined(separator: " – "))
-                    .fontWeight(.semibold)
-                Text(session.isPaused ? t.jellyfinPaused : t.jellyfinPlaying)
-                    .foregroundStyle(accent)
-            } else {
-                Text(t.jellyfinIdle)
-            }
         }
     }
 
-    @ViewBuilder
     private func librariesSection(_ panel: JellyfinPanel<JellyfinLibraries>) -> some View {
         let libraries = panel.value?.libraries
-        VStack(alignment: .leading, spacing: 4) {
-            sectionTitle(String(format: t.jellyfinLibraries, count(libraries?.count)))
+        return card(String(format: t.jellyfinLibraries, count(libraries?.count)), icon: "folder") {
             panelContent(panel) { value in
                 if value.libraries.isEmpty {
                     unavailable(t.jellyfinNoLibraries)
                 }
             }
-        }
-        .padding(.top, 8)
-        ForEach(libraries ?? []) { library in
-            card(library.name) {
-                Text(collectionTypeLabel(library.collectionType))
+            PanelRows(libraries ?? []) { library in
+                KeyValueRow(label: library.name, value: collectionTypeLabel(library.collectionType))
+                    .padding(.vertical, 4)
             }
         }
     }
@@ -146,29 +148,18 @@ struct JellyfinDashboard: View {
 
     // MARK: - Building blocks
 
-    private func sectionTitle(_ text: String) -> some View {
-        Text(text)
-            .font(.headline)
-            .foregroundStyle(accent)
-            .frame(maxWidth: .infinity, alignment: .leading)
+    private func card<Content: View>(_ title: String, icon: String, @ViewBuilder content: @escaping () -> Content) -> some View {
+        HomelabPanel(title: title, icon: icon, accent: accent, content: content)
+            .font(.subheadline.monospacedDigit())
+            .foregroundStyle(AppTheme.text)
     }
 
-    private func card<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            sectionTitle(title)
-            content()
-        }
-        .font(.subheadline)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(AppTheme.padding)
-        .panelSurface()
-    }
-
+    /// Counts the server version does not report are left out.
     /// Counts the server version does not report are left out.
     @ViewBuilder
     private func countText(_ format: String, _ value: Int?) -> some View {
         if let value {
-            Text(String(format: format, count(value)))
+            KeyValueRow(format: format, value: count(value))
         }
     }
 
@@ -188,9 +179,7 @@ struct JellyfinDashboard: View {
     }
 
     private func unavailable(_ message: String) -> some View {
-        Text(message)
-            .font(.caption)
-            .foregroundStyle(AppTheme.textMuted)
+        PanelNote(message)
     }
 
     private func selectInstance(_ id: UUID) {
