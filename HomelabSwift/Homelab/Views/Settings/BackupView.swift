@@ -421,23 +421,9 @@ struct BackupView: View {
         tint: Color = AppTheme.accent,
         action: @escaping () -> Void
     ) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(!enabled ? .secondary : (selected ? tint : .primary))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .background(
-                    RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
-                        .fill(selected ? tint.opacity(0.16) : AppTheme.surfaceHigh.opacity(0.65))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
-                        .stroke(selected ? tint.opacity(0.45) : Color.primary.opacity(0.08), lineWidth: 1)
-                )
-        }
-        .buttonStyle(.plain)
-        .disabled(!enabled)
+        FilterChip(title: title, selected: selected, tint: tint, action: action)
+            .disabled(!enabled)
+            .opacity(enabled ? 1 : 0.5)
     }
 
     private func localizedServiceName(for type: ServiceType) -> String {

@@ -232,22 +232,7 @@ struct BookmarksView: View {
     }
 
     private var searchSection: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass")
-                .font(.title3)
-                .foregroundStyle(AppTheme.textMuted)
-                .accessibilityHidden(true)
-
-            TextField(localizer.t.bookmarkSearchPrompt, text: $searchText)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .font(.title3.weight(.semibold).monospacedDigit())
-                .accessibilityLabel(localizer.t.bookmarkSearchPrompt)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
-        .frame(maxWidth: .infinity)
-        .panelSurface()
+        SearchField(prompt: localizer.t.bookmarkSearchPrompt, text: $searchText)
     }
 
     private func filteredBookmarks(for category: BookmarkCategory) -> [Bookmark] {
@@ -261,32 +246,14 @@ struct BookmarksView: View {
     }
 
     private var emptyStateView: some View {
-        VStack(spacing: 20) {
-            Image(systemName: "bookmark.slash.fill")
-                .font(.system(size: 56))
-                .foregroundStyle(AppTheme.textMuted)
-                .accessibilityLabel(localizer.t.categoryEmpty)
-
-            Text(localizer.t.categoryEmpty)
-                .font(.headline)
-                .foregroundStyle(AppTheme.textMuted)
-                .multilineTextAlignment(.center)
-
+        StateMessage(icon: "bookmark", title: localizer.t.categoryEmpty) {
             Button {
                 showingAddCategory = true
             } label: {
                 Label(localizer.t.categoryAdd, systemImage: "folder.badge.plus")
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 14)
-                    .background(AppTheme.primary, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
             }
-            .padding(.top, 10)
+            .buttonStyle(.filled)
         }
-        .padding(AppTheme.padding)
-        .frame(maxWidth: .infinity)
-        .panelSurface()
     }
 
     private func categoryHeader(_ category: BookmarkCategory, visibleCount: Int, isCollapsed: Bool, onToggle: @escaping () -> Void) -> some View {

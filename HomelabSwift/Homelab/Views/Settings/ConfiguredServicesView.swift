@@ -138,30 +138,14 @@ struct ConfiguredServicesView: View {
         }
         let configuredServices = group.services.filter { !servicesStore.instances(for: $0).isEmpty }.count
 
-        return HStack(spacing: 14) {
-            IconTile(icon: group.iconName, tint: group.tint, size: 42)
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(group == .home ? localizer.t.tabHome : localizer.t.tabMedia)
-                    .font(.headline)
-                Text("\(configuredServices) / \(group.services.count) \(localizer.t.settingsServices) · \(totalInstances) \(localizer.t.settingsInstancePlural)")
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textMuted)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-
-            Spacer(minLength: 0)
-
-            Tag("\(configuredServices) / \(group.services.count)", color: group.tint)
-
-            Image(systemName: "chevron.right")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(14)
-        .padding(.vertical, 1)
+        return NavigationRow(
+            icon: group.iconName,
+            title: group == .home ? localizer.t.tabHome : localizer.t.tabMedia,
+            detail: "\(configuredServices) / \(group.services.count) \(localizer.t.settingsServices) · \(totalInstances) \(localizer.t.settingsInstancePlural)",
+            tint: AppTheme.accent
+        )
+        .padding(.horizontal, AppTheme.padding)
+        .padding(.vertical, 4)
         .panelSurface()
     }
 }
@@ -230,7 +214,7 @@ private struct ServiceGroupConfigurationView: View {
     private func serviceSection(_ type: ServiceType) -> some View {
         let instances = servicesStore.instances(for: type)
         let preferredId = servicesStore.preferredInstance(for: type)?.id
-        
+
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
                 ServiceIconView(type: type, size: 20)
@@ -328,7 +312,7 @@ private struct ServiceGroupConfigurationView: View {
                             ServiceIconView(type: type, size: 22)
                                 .frame(width: 36, height: 36)
                                 .background(type.colors.bg, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
-                            
+
                             VStack(alignment: .leading, spacing: 3) {
                                 HStack(spacing: 8) {
                                     Text(instance.displayLabel)

@@ -1484,7 +1484,7 @@ struct ServiceLoginView: View {
                 fallbackUrl: fallbackUrl,
                 allowSelfSigned: allowSelfSigned
             )
-        
+
         case .qbittorrent:
             let client = QbittorrentAPIClient(instanceId: existingInstanceId ?? UUID())
             if let key = normalizedOptional(apiKey) {
@@ -1529,7 +1529,7 @@ struct ServiceLoginView: View {
                 allowSelfSigned: allowSelfSigned,
                 password: secret
             )
-            
+
         case .radarr:
             let key = normalizedOptional(apiKey) ?? existingInstance?.apiKey
             guard let key, !key.isEmpty else {
@@ -1548,7 +1548,7 @@ struct ServiceLoginView: View {
                 fallbackUrl: fallbackUrl,
                 allowSelfSigned: allowSelfSigned
             )
-            
+
         case .sonarr:
             let key = normalizedOptional(apiKey) ?? existingInstance?.apiKey
             guard let key, !key.isEmpty else {
@@ -1567,7 +1567,7 @@ struct ServiceLoginView: View {
                 fallbackUrl: fallbackUrl,
                 allowSelfSigned: allowSelfSigned
             )
-            
+
         case .lidarr:
             let key = normalizedOptional(apiKey) ?? existingInstance?.apiKey
             guard let key, !key.isEmpty else {
@@ -1586,7 +1586,7 @@ struct ServiceLoginView: View {
                 fallbackUrl: fallbackUrl,
                 allowSelfSigned: allowSelfSigned
             )
-            
+
         case .jellyseerr, .prowlarr, .bazarr:
             let key = normalizedOptional(apiKey) ?? existingInstance?.apiKey
             guard let key, !key.isEmpty else {
@@ -1788,9 +1788,12 @@ struct ServiceLoginView: View {
     }
 
     private func proxmoxInfoCard(icon: String, title: String, body: String, tint: Color) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            IconTile(icon: icon, tint: tint, size: 28)
-
+        HStack(alignment: .top, spacing: AppTheme.innerPadding) {
+            Image(systemName: icon)
+                .font(.body)
+                .foregroundStyle(tint)
+                .frame(width: 24)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
                     .font(.subheadline.weight(.semibold))
@@ -1800,8 +1803,7 @@ struct ServiceLoginView: View {
                     .foregroundStyle(AppTheme.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
-
-            Spacer()
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(AppTheme.padding)
         .panelSurface()

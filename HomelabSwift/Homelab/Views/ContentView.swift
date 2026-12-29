@@ -132,7 +132,7 @@ struct UpdatePopupView: View {
                     .padding(.trailing, 16)
                 }
 
-                Divider()
+                Hairline()
                     .padding(.horizontal, 20)
 
                 // Changelog

@@ -316,7 +316,7 @@ struct SettingsView: View {
                     url: "https://t.me/finalyxre",
                     color: Color(hex: "#26A5E4")
                 )
-                Divider().padding(.horizontal, 16)
+                Hairline().padding(.horizontal, 16)
                 ContactRow(
                     title: localizer.t.settingsContactReddit,
                     iconUrl: "https://cdn.jsdelivr.net/gh/selfhst/icons/png/reddit.png",
@@ -324,7 +324,7 @@ struct SettingsView: View {
                     url: "https://www.reddit.com/user/finalyxre/",
                     color: Color(hex: "#FF4500")
                 )
-                Divider().padding(.horizontal, 16)
+                Hairline().padding(.horizontal, 16)
                 ContactRow(
                     title: localizer.t.settingsContactLinuxUpdate,
                     iconUrl: "https://cdn.jsdelivr.net/gh/selfhst/icons/png/github.png",
@@ -509,7 +509,7 @@ struct SettingsView: View {
                         }
                         .padding(16)
 
-                        Divider().padding(.horizontal, 16)
+                        Hairline().padding(.horizontal, 16)
                     }
 
                     // Change PIN
@@ -543,7 +543,7 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.plain)
 
-                    Divider().padding(.horizontal, 16)
+                    Hairline().padding(.horizontal, 16)
 
                     // Disable security
                     Button {
@@ -1060,30 +1060,7 @@ struct DebugLogsView: View {
     private var filterSection: some View {
         VStack(spacing: 10) {
             // Search bar
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass")
-                    .font(.subheadline)
-                    .foregroundStyle(AppTheme.textMuted)
-                TextField(localizer.t.debugLogsSearchPlaceholder, text: $searchText)
-                    .font(.subheadline)
-                    .textFieldStyle(.plain)
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-                if !searchText.isEmpty {
-                    Button {
-                        withAnimation(.snappy(duration: 0.2)) {
-                            searchText = ""
-                        }
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.subheadline)
-                            .foregroundStyle(AppTheme.textMuted)
-                    }
-                }
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .panelSurface(cornerRadius: AppTheme.smallRadius)
+            SearchField(prompt: localizer.t.debugLogsSearchPlaceholder, text: $searchText)
 
             // Level chips
             GlassEffectContainer(spacing: 6) {
@@ -1115,10 +1092,8 @@ struct DebugLogsView: View {
 
     private func levelChip(_ level: LogStore.LogLevel) -> some View {
         let isSelected = selectedLevels.contains(level)
-        let tint = colorForLevel(level)
-
-        return Button {
-            withAnimation(.snappy(duration: 0.2)) {
+        return FilterChip(title: level.rawValue, icon: level.icon, iconTint: colorForLevel(level), selected: isSelected) {
+            withAnimation(AppTheme.motion) {
                 if isSelected {
                     selectedLevels.remove(level)
                 } else {
@@ -1126,30 +1101,15 @@ struct DebugLogsView: View {
                 }
             }
             HapticManager.light()
-        } label: {
-            HStack(spacing: 5) {
-                Image(systemName: level.icon)
-                    .font(.caption2.weight(.semibold))
-                Text(level.rawValue)
-                    .font(.system(.caption2, design: .monospaced, weight: .bold))
-            }
-            .foregroundStyle(isSelected ? tint : AppTheme.textMuted)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 7)
-            .panelSurface(highlight: isSelected ? AppTheme.accent : nil)
-            .opacity(isSelected ? 1.0 : 0.5)
         }
-        .buttonStyle(.plain)
     }
 
     // MARK: - Source chip
 
     private func sourceChip(_ source: String) -> some View {
         let isSelected = selectedSources.contains(source)
-        let showAll = selectedSources.isEmpty
-
-        return Button {
-            withAnimation(.snappy(duration: 0.2)) {
+        return FilterChip(title: source, selected: isSelected) {
+            withAnimation(AppTheme.motion) {
                 if isSelected {
                     selectedSources.remove(source)
                 } else {
@@ -1157,16 +1117,7 @@ struct DebugLogsView: View {
                 }
             }
             HapticManager.light()
-        } label: {
-            Text(source)
-                .font(.system(.caption2, weight: .semibold))
-                .foregroundStyle(isSelected ? AppTheme.accent : (showAll ? .primary : AppTheme.textMuted))
-                .padding(.horizontal, 10)
-                .padding(.vertical, 7)
-                .panelSurface(highlight: isSelected ? AppTheme.accent : nil)
-                .opacity(isSelected || showAll ? 1.0 : 0.5)
         }
-        .buttonStyle(.plain)
     }
 
     // MARK: - Log Row
