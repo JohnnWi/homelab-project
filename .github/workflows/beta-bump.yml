@@ -1,0 +1,150 @@
+# Beta bump — numerazione automatica delle beta (flusso a due canali)
+#
+# Parte a ogni push UMANO sul ramo `beta` e trasforma quel push in una beta
+# numerata:
+#   1. calcola la prossima versione beta e la prossima build;
+#   2. le scrive nei sorgenti (Android + iOS, sempre allineate);
+#   3. commit "chore(beta): ..." + push su beta;
+#   4. crea e pusha il tag vX.Y.Z-beta.N sul commit di bump;
+#   5. avvia beta-release.yml con workflow_dispatch.
+#
+# Perché il passo 5 è un dispatch esplicito: i tag e i commit spinti con il
+# GITHUB_TOKEN non fanno partire altri workflow (regola anti-ricorsione di
+# GitHub; eccezioni: workflow_dispatch e repository_dispatch). La stessa
+# regola impedisce a QUESTO workflow di ri-partire sul proprio commit di
+# bump: niente loop. Il guard sull'actor copre il caso futuro in cui i push
+# del bot usino un PAT o un token di GitHub App.
+#
+# Schema versioni (vedi DISEGNO.md §3):
+#   - sorgenti con versione "X.Y.Z-beta.N"  -> prossima beta: stessa base, N+1
+#   - sorgenti con versione "X.Y.Z" (stabile appena promossa o lancio)
+#       -> nuovo ciclo sulla patch successiva: "X.(Y).Z+1-beta.1"
+#     (per puntare a una minor/major precisa: un commit umano imposta
+#      versionName a "X.Y.Z-beta.0" e la prima beta sarà X.Y.Z-beta.1)
+#   - N è comunque verificato contro i tag esistenti v<base>-beta.*
+#   - la build (versionCode / CFBundleVersion) cresce sempre di 1
+#
+# Per saltare una beta su un singolo push: includere "[skip beta]" nel
+# messaggio del commit.
+name: Beta bump
+
+on:
+  push:
+    branches: [beta]
+
+permissions:
+  contents: write # commit di bump e tag
+  actions: write # dispatch di beta-release.yml
+
+concurrency:
+  group: beta-bump
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    name: Number the next beta
+    if: >-
+      github.actor != 'github-actions[bot]' &&
+      !contains(github.event.head_commit.message, '[skip beta]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # servono tutti i tag per numerare le beta
+
+      - name: Compute next beta version and build
+        id: ver
+        run: |
+          python3 - <<'PY'
+          import os
+          import pathlib
+          import plistlib
+          import re
+          import subprocess
+          import sys
+
+          gradle_path = pathlib.Path("HomelabAndroid/app/build.gradle.kts")
+          plist_path = pathlib.Path("HomelabSwift/Homelab/Info.plist")
+
+          gradle = gradle_path.read_text()
+          m_name = re.search(r'versionName\s*=\s*"([^"]+)"', gradle)
+          m_code = re.search(r'versionCode\s*=\s*(\d+)', gradle)
+          if not m_name or not m_code:
+              print("Cannot read Android version from build.gradle.kts", file=sys.stderr)
+              sys.exit(1)
+          name = m_name.group(1)
+          code = int(m_code.group(1))
+
+          # Base del ciclo beta
+          if "-beta." in name:
+              base = name.split("-beta.")[0]
+              current_n = int(name.split("-beta.")[1])
+          else:
+              parts = name.split(".")
+              if len(parts) != 3:
+                  print(f"Unexpected versionName format: {name}", file=sys.stderr)
+                  sys.exit(1)
+              base = f"{parts[0]}.{parts[1]}.{int(parts[2]) + 1}"
+              current_n = 0
+
+          # N: fonte di verità = i tag esistenti per questa base
+          tags = subprocess.run(
+              ["git", "tag", "--list", f"v{base}-beta.*"],
+              capture_output=True, text=True, check=True,
+          ).stdout.split()
+          tag_ns = []
+          for t in tags:
+              mm = re.match(rf"v{re.escape(base)}-beta\.(\d+)$", t)
+              if mm:
+                  tag_ns.append(int(mm.group(1)))
+          n = max(tag_ns + [current_n]) + 1
+
+          new_name = f"{base}-beta.{n}"
+          new_code = code + 1
+          tag = f"v{new_name}"
+
+          # Android: versionName / versionCode
+          gradle = gradle[:m_name.start(1)] + new_name + gradle[m_name.end(1):]
+          m_code = re.search(r'versionCode\s*=\s*(\d+)', gradle)
+          gradle = gradle[:m_code.start(1)] + str(new_code) + gradle[m_code.end(1):]
+          gradle_path.write_text(gradle)
+
+          # iOS: CFBundleShortVersionString / CFBundleVersion (stessi valori)
+          with plist_path.open("rb") as fp:
+              info = plistlib.load(fp)
+          info["CFBundleShortVersionString"] = new_name
+          info["CFBundleVersion"] = str(new_code)
+          with plist_path.open("wb") as fp:
+              plistlib.dump(info, fp)
+
+          out = os.environ["GITHUB_OUTPUT"]
+          with open(out, "a") as fh:
+              fh.write(f"version={new_name}\n")
+              fh.write(f"build={new_code}\n")
+              fh.write(f"tag={tag}\n")
+          print(f"Next beta: {new_name} (build {new_code}), tag {tag}")
+          PY
+
+      - name: Commit version bump and push tag
+        env:
+          TAG: ${{ steps.ver.outputs.tag }}
+          VERSION: ${{ steps.ver.outputs.version }}
+          BUILD: ${{ steps.ver.outputs.build }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add HomelabAndroid/app/build.gradle.kts HomelabSwift/Homelab/Info.plist
+          git commit -m "chore(beta): $TAG (build $BUILD)"
+          git push origin HEAD:beta
+          git tag "$TAG"
+          git push origin "$TAG"
+
+      - name: Dispatch the beta release build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          # Il tag appena pushato con il GITHUB_TOKEN non farebbe partire
+          # beta-release.yml da solo: lo avviamo noi, esplicitamente.
+          gh workflow run beta-release.yml --ref beta -f tag="$TAG"
+          echo "Dispatched beta-release.yml for $TAG"

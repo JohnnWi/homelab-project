@@ -1,0 +1,281 @@
+# Stable release — build e release stabile da un tag vX.Y.Z
+#
+# Due modi di partire:
+#   A. workflow_dispatch con input `tag` (es. v1.7.0): se il tag non
+#      esiste ancora, viene creato sulla testa di `main`. È il percorso
+#      normale dopo il merge della PR di promozione (vedi promote.yml).
+#   B. push di un tag stabile fatto da una PERSONA: i tag spinti dal bot
+#      con il GITHUB_TOKEN non generano run (regola anti-ricorsione).
+#
+# Sequenza:
+#   1. verifica: versione nei sorgenti == tag, niente suffissi -beta;
+#   2. gate: CI completa verde (ci.yml riutilizzabile) — altrimenti stop;
+#   3. Android: APK firmato (keystore dai secrets); iOS: IPA non firmato;
+#   4. GitHub Release STABILE (latest, non pre-release) con note dai
+#      commit dall'ultima stabile; se è la prima stabile del repo,
+#      aggiunge l'avviso di reinstallazione Android (cambio di firma);
+#   5. dispatch di update-altstore.yml: source stabile (apps.json) e
+#      app-version.json aggiornati su main.
+name: Stable release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag stabile da pubblicare (es. v1.7.0). Creato su main se manca."
+        required: true
+        type: string
+  push:
+    tags:
+      - "v*"
+      - "!v*-beta.*"
+
+permissions:
+  contents: write # tag (se manca), release e asset
+  actions: write # dispatch di update-altstore.yml
+
+concurrency:
+  group: stable-release
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    name: Resolve and verify tag
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.t.outputs.tag }}
+      version: ${{ steps.t.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - id: t
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          TAG="${INPUT_TAG:-${GITHUB_REF_NAME}}"
+          VERSION="${TAG#v}"
+          case "$VERSION" in
+            *-*) echo "::error::$TAG looks like a pre-release tag; use beta-release.yml instead"; exit 1 ;;
+          esac
+          if ! echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::$TAG is not a stable version tag (expected vX.Y.Z)"
+            exit 1
+          fi
+
+          # Il tag deve puntare alla testa di main: se manca, lo creiamo.
+          if git rev-parse "$TAG" >/dev/null 2>&1; then
+            echo "Tag $TAG already exists"
+          else
+            git fetch origin main
+            git tag "$TAG" origin/main
+            git push origin "$TAG"
+            echo "Created tag $TAG on origin/main"
+          fi
+          git checkout "$TAG"
+
+          # La versione nei sorgenti deve coincidere con il tag
+          SRC_VERSION="$(grep -oP 'versionName\s*=\s*"\K[^"]+' HomelabAndroid/app/build.gradle.kts)"
+          if [ "$SRC_VERSION" != "$VERSION" ]; then
+            echo "::error::Source versionName is $SRC_VERSION but the tag says $VERSION. Align the sources (promotion commit) before releasing."
+            exit 1
+          fi
+
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Stable tag: $TAG"
+
+  ci:
+    name: CI gate
+    needs: resolve
+    uses: ./.github/workflows/ci.yml
+
+  build-android:
+    name: Build signed APK
+    needs: [resolve, ci]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.resolve.outputs.tag }}
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v6.1.0
+
+      - name: Check signing secrets are configured
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KS_B64" ]; then
+            echo "::error::Secret ANDROID_KEYSTORE_BASE64 is not configured. Create the Android keystore and the 4 signing secrets first (see LANCIO.md, phase 1.4)."
+            exit 1
+          fi
+
+      - name: Decode keystore
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          echo "Keystore decoded ($(stat -c%s "$RUNNER_TEMP/release.keystore") bytes)"
+
+      - name: Build release APK (unsigned)
+        working-directory: HomelabAndroid
+        run: ./gradlew :app:assembleRelease --console=plain
+
+      - name: Align, sign and verify APK
+        env:
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          UNSIGNED="$(ls HomelabAndroid/app/build/outputs/apk/release/*-unsigned.apk)"
+          echo "Signing $UNSIGNED with build-tools $BUILD_TOOLS"
+          "$BUILD_TOOLS/zipalign" -p -f 4 "$UNSIGNED" "$RUNNER_TEMP/aligned.apk"
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks "$RUNNER_TEMP/release.keystore" \
+            --ks-pass env:KS_PASS \
+            --ks-key-alias "$KEY_ALIAS" \
+            --key-pass env:KEY_PASS \
+            --out Homelab.apk \
+            "$RUNNER_TEMP/aligned.apk"
+          "$BUILD_TOOLS/apksigner" verify --print-certs Homelab.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Homelab-apk
+          path: Homelab.apk
+          retention-days: 14
+
+  build-ios:
+    name: Build unsigned IPA
+    needs: [resolve, ci]
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.resolve.outputs.tag }}
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Create CI signing config
+        working-directory: HomelabSwift
+        run: |
+          mkdir -p Config
+          cat > Config/Signing.xcconfig <<'EOF'
+          DEVELOPMENT_TEAM =
+          PRODUCT_BUNDLE_IDENTIFIER = homelab.foreverhomelab
+          EOF
+
+      # Configurazione Release: mai compilata in CI prima del Reborn (la
+      # ci.yml storica compila Debug). Se questa run fallisce, il fallback
+      # documentato in DISEGNO.md §8 è -configuration Debug.
+      - name: Build iOS app without signing (Release)
+        working-directory: HomelabSwift
+        run: |
+          xcodebuild build \
+            -project Homelab.xcodeproj \
+            -scheme Homelab \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/homelab-ios-dd" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package unsigned IPA
+        run: |
+          APP="$(find "$RUNNER_TEMP/homelab-ios-dd/Build/Products/Release-iphoneos" -maxdepth 1 -name '*.app' | head -1)"
+          if [ -z "$APP" ]; then
+            echo "::error::No .app found in build products"
+            exit 1
+          fi
+          rm -rf Payload
+          mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry Homelab.ipa Payload
+          ls -la Homelab.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Homelab-ipa
+          path: Homelab.ipa
+          retention-days: 14
+
+  publish:
+    name: Publish stable release
+    needs: [resolve, build-android, build-ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.resolve.outputs.tag }}
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Homelab-*
+          merge-multiple: true
+
+      - name: Generate release notes from commits
+        env:
+          TAG: ${{ needs.resolve.outputs.tag }}
+        run: |
+          # Ultimo tag stabile precedente (i tag -beta.* non contano)
+          PREV="$(git tag --list 'v*' --sort=-v:refname \
+                  | grep -v -- '-beta\.' \
+                  | grep -vx "$TAG" \
+                  | head -1 || true)"
+          {
+            echo "Homelab Dashboard **$TAG** is out."
+            echo
+            if [ -n "$PREV" ]; then
+              echo "Changes since $PREV:"
+              echo
+              git log "$PREV..$TAG" --pretty='- %s' --no-merges
+            else
+              echo "Changes:"
+              echo
+              git log "$TAG" --pretty='- %s' --no-merges
+              # Prima stabile in assoluto del repo (caso del lancio del
+              # Reborn): la firma Android è nuova, va detto agli utenti.
+              echo
+              echo "---"
+              echo
+              echo "**Android users, one-time note:** this release is signed with a new key (the original signing key was lost with the machine it lived on). If you have the app installed, please uninstall it once and install this version — your settings can be restored from the app's encrypted backup. iOS/AltStore installs are not affected."
+            fi
+          } > notes.md
+          cat notes.md
+
+      - name: Create GitHub stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.resolve.outputs.tag }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists: uploading assets to it."
+            gh release upload "$TAG" Homelab.apk Homelab.ipa --clobber
+            gh release edit "$TAG" --prerelease=false --latest
+          else
+            gh release create "$TAG" Homelab.apk Homelab.ipa \
+              --title "Homelab $TAG" \
+              --notes-file notes.md \
+              --latest
+          fi
+
+      - name: Dispatch AltStore source update
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.resolve.outputs.tag }}
+        run: |
+          # La release appena creata con il GITHUB_TOKEN non fa partire
+          # update-altstore.yml tramite l'evento release: lo avviamo noi.
+          gh workflow run update-altstore.yml --ref main -f tag="$TAG"
+          echo "Dispatched update-altstore.yml for $TAG"
