@@ -128,7 +128,7 @@ fun ProxmoxClusterResourcesScreen(
                     )
                 }
                 is UiState.Success -> {
-                    val resources = state.data
+                    val resources = state.data.associateBy { it.inventoryKey() }.values
                     if (resources.isEmpty()) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -195,7 +195,7 @@ fun ProxmoxClusterResourcesScreen(
                                     }
                                 }
 
-                                items(items, key = { "${it.type}_${it.vmid ?: it.storage ?: it.node}" }) { resource ->
+                                items(items, key = { it.inventoryKey() }) { resource ->
                                     ClusterResourceCard(
                                         resource = resource,
                                         color = resourceTypeColor(resource),
@@ -293,4 +293,10 @@ private fun ClusterResourceCard(
             }
         }
     }
+}
+
+private fun ProxmoxClusterResource.inventoryKey(): String = when {
+    isStorage -> "storage/$node/${storage ?: id}"
+    isQemu || isLXC -> "$type/${vmid ?: id}"
+    else -> id ?: "$type/$node/$name"
 }

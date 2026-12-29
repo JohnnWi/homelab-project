@@ -64,8 +64,15 @@ class ProxmoxViewModel @Inject constructor(
     val guestDetailState: StateFlow<UiState<ProxmoxGuestDetailData>> = _guestDetailState.asStateFlow()
 
     // Storage Content State
-    private val _storageContentState = MutableStateFlow<UiState<List<ProxmoxStorageContent>>>(UiState.Idle)
-    val storageContentState: StateFlow<UiState<List<ProxmoxStorageContent>>> = _storageContentState.asStateFlow()
+    data class StorageSelection(
+        val node: String,
+        val storage: String,
+        val content: UiState<List<ProxmoxStorageContent>> = UiState.Loading
+    )
+
+    private var storageJob: Job? = null
+    private val _storageContentState = MutableStateFlow<StorageSelection?>(null)
+    val storageContentState = _storageContentState.asStateFlow()
 
     // Task Log State
     private val _taskLogState = MutableStateFlow<UiState<List<ProxmoxTaskLogEntry>>>(UiState.Idle)
@@ -273,14 +280,17 @@ class ProxmoxViewModel @Inject constructor(
     }
 
     fun fetchStorageContent(node: String, storage: String) {
-        viewModelScope.launch {
-            _storageContentState.value = UiState.Loading
-            try {
-                val content = proxmoxRepository.getStorageContent(instanceId, node, storage)
-                _storageContentState.value = UiState.Success(content)
+        storageJob?.cancel()
+        val selection = StorageSelection(node, storage)
+        _storageContentState.value = selection
+        storageJob = viewModelScope.launch {
+            val result = try {
+                UiState.Success(proxmoxRepository.getStorageContent(instanceId, node, storage))
             } catch (e: Exception) {
-                _storageContentState.value = UiState.Error(resolvedMessage(e))
+                UiState.Error(resolvedMessage(e))
             }
+            ensureActive()
+            _storageContentState.value = selection.copy(content = result)
         }
     }
 
@@ -369,13 +379,21 @@ class ProxmoxViewModel @Inject constructor(
     // MARK: - Storage Content Actions
 
     fun deleteStorageContent(node: String, storage: String, volume: String, onSuccess: () -> Unit = {}) {
+        val selection = _storageContentState.value ?: return
+        if (selection.node != node || selection.storage != storage) return
+        val request = storageJob
         viewModelScope.launch {
             try {
                 proxmoxRepository.deleteStorageContent(instanceId, node, storage, volume)
+                if (request !== storageJob) return@launch
                 fetchStorageContent(node, storage)
                 onSuccess()
             } catch (e: Exception) {
-                _storageContentState.value = UiState.Error(e.message ?: "Delete failed") { fetchStorageContent(node, storage) }
+                ensureActive()
+                if (request !== storageJob) return@launch
+                _storageContentState.value = selection.copy(content = UiState.Error(resolvedMessage(e)) {
+                    fetchStorageContent(node, storage)
+                })
             }
         }
     }
@@ -855,6 +873,15 @@ data class ProxmoxDashboardData(
     val pools: List<ProxmoxPool>,
     val missing: List<String>
 ) {
+    // Collapse capacity only when every presentation explicitly agrees it is shared.
+    val capacityRows = storageByNode.flatMap { (node, disks) -> disks.map { node to it } }
+        .groupBy { it.second.storage }
+        .values.flatMap { rows ->
+            if (rows.all { it.second.shared == 1 }) {
+                listOf(rows.firstOrNull { it.second.isActive && it.second.total != null } ?: rows.first())
+            } else rows
+        }
+
     val totalVMs: Int get() = vmsByNode.values.sumOf { it.size }
     val runningVMs: Int get() = vmsByNode.values.sumOf { it.count { vm -> vm.isRunning } }
     val totalLXCs: Int get() = lxcsByNode.values.sumOf { it.size }

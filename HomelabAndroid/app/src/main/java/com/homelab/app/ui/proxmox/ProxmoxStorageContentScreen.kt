@@ -42,11 +42,13 @@ fun ProxmoxStorageContentScreen(
     onNavigateBack: () -> Unit,
     viewModel: ProxmoxViewModel = hiltViewModel()
 ) {
-    val storageContentState by viewModel.storageContentState.collectAsStateWithLifecycle()
+    val selection by viewModel.storageContentState.collectAsStateWithLifecycle()
     val isDark = isThemeDark()
     val serviceColor = ServiceType.PROXMOX.primaryColor
-    var isRefreshing by remember { mutableStateOf(false) }
-    var showDeleteDialog by remember { mutableStateOf<ProxmoxStorageContent?>(null) }
+    val storageContentState = selection?.takeIf { it.node == node && it.storage == storage }?.content
+        ?: UiState.Loading
+    var isRefreshing by remember(node, storage) { mutableStateOf(false) }
+    var showDeleteDialog by remember(node, storage) { mutableStateOf<ProxmoxStorageContent?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 

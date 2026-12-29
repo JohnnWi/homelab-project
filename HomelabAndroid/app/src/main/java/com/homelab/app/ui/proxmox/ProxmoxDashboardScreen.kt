@@ -407,6 +407,21 @@ fun ProxmoxDashboardScreen(
                             }
                         }
 
+                        if (searchQuery.isBlank() && !favoritesOnly && data.capacityRows.isNotEmpty()) {
+                            item(span = { GridItemSpan(2) }) { Text("Storage", fontWeight = FontWeight.Bold) }
+                            items(data.capacityRows, span = { GridItemSpan(2) }) { (node, disk) ->
+                                val context = androidx.compose.ui.platform.LocalContext.current
+                                val total = disk.total?.let { android.text.format.Formatter.formatFileSize(context, it) }
+                                val used = disk.used?.let { android.text.format.Formatter.formatFileSize(context, it) }
+                                Text(
+                                    "$node / ${disk.storage} · ${used ?: "—"} / ${total ?: "—"}",
+                                    modifier = Modifier.fillMaxWidth().clickable(enabled = disk.isActive) {
+                                        onNavigateToStorage(node, disk.storage)
+                                    }.padding(vertical = 8.dp)
+                                )
+                            }
+                        }
+
                         // Pools
                         if (filteredPools.isNotEmpty()) {
                             item(span = { GridItemSpan(2) }) {
