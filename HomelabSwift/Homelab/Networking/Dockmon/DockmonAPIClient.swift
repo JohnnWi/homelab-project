@@ -80,24 +80,23 @@ actor DockmonAPIClient {
         )
     }
 
-    func restartContainer(id: String) async throws -> DockmonActionResponse {
-        try await requestAction(path: containerPath(id: id, suffix: "restart"))
+    func restartContainer(_ container: DockmonContainer) async throws -> DockmonActionResponse {
+        try await requestAction(path: containerPath(container, suffix: "restart"))
     }
 
-    func updateContainer(id: String, image: String?) async throws -> DockmonActionResponse {
-        let body: Data?
-        if let image = image?.trimmingCharacters(in: .whitespacesAndNewlines), !image.isEmpty {
-            body = try JSONSerialization.data(withJSONObject: ["image": image], options: [])
-        } else {
-            body = nil
-        }
-        return try await requestAction(path: containerPath(id: id, suffix: "update"), body: body)
+    func updateContainer(_ container: DockmonContainer) async throws -> DockmonActionResponse {
+        try await requestAction(path: containerPath(container, suffix: "execute-update"))
     }
 
-    func getContainerLogs(id: String, tail: Int = 200) async throws -> String {
-        try await requestString(path: containerPath(id: id, suffix: "logs", queryItems: [
-            URLQueryItem(name: "tail", value: "\(max(1, tail))")
-        ]))
+    private struct LogsResponse: Decodable {
+        struct Entry: Decodable { let log: String }
+        let logs: [Entry]
+    }
+
+    func getContainerLogs(_ container: DockmonContainer, tail: Int = 200) async throws -> String {
+        let path = try containerPath(container, suffix: "logs")
+        let response: LogsResponse = try await request(path: "\(path)?tail=\(max(1, tail))")
+        return response.logs.map(\.log).joined(separator: "\n")
     }
 
     private func containersPath(hostId: String?) -> String {
@@ -110,18 +109,12 @@ actor DockmonAPIClient {
         return components.url?.absoluteString ?? "/api/containers?host_id=\(hostId)"
     }
 
-    private func containerPath(id: String, suffix: String? = nil, queryItems: [URLQueryItem] = []) -> String {
-        let encodedId = id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? id
-        var components = URLComponents()
-        if let suffix, !suffix.isEmpty {
-            components.path = "/api/containers/\(encodedId)/\(suffix)"
-        } else {
-            components.path = "/api/containers/\(encodedId)"
+    private func containerPath(_ container: DockmonContainer, suffix: String) throws -> String {
+        guard let host = container.hostId, !host.isEmpty,
+              !host.contains("/"), !container.id.contains("/") else {
+            throw APIError.custom("Invalid DockMon host or container ID.")
         }
-        if !queryItems.isEmpty {
-            components.queryItems = queryItems
-        }
-        return components.url?.absoluteString ?? components.path
+        return "/api/hosts/\(host)/containers/\(container.id)/\(suffix)"
     }
 
     private func authHeaders(apiKey: String) -> [String: String] {
@@ -151,19 +144,6 @@ actor DockmonAPIClient {
                 method: method,
                 headers: authHeaders(apiKey: apiKey),
                 body: body
-            )
-        } catch {
-            throw mapError(error)
-        }
-    }
-
-    private func requestString(path: String) async throws -> String {
-        do {
-            return try await engine.requestString(
-                baseURL: baseURL,
-                fallbackURL: fallbackURL,
-                path: path,
-                headers: authHeaders(apiKey: apiKey)
             )
         } catch {
             throw mapError(error)

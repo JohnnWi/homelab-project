@@ -139,7 +139,8 @@ struct DockmonActionResponse: Decodable, Sendable {
 
     init(from decoder: Decoder) throws {
         if let c = try? decoder.container(keyedBy: DockmonJSONKey.self) {
-            success = c.decodeLossyBool(keys: ["success", "ok", "updated", "restarted"]) ?? true
+            success = c.decodeLossyBool(keys: ["success", "ok", "updated", "restarted"])
+                ?? (c.decodeLossyString(keys: ["status"]) != "failed")
             message = c.decodeLossyString(keys: ["message", "detail", "status"])
         } else {
             success = true

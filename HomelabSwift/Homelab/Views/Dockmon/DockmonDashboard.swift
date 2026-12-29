@@ -14,7 +14,6 @@ struct DockmonDashboard: View {
     @State private var dashboard: DockmonDashboardData?
     @State private var selectedContainer: DockmonContainer?
     @State private var logsState: LoadableState<String> = .idle
-    @State private var imageDraft = ""
     @State private var isRunningAction = false
     @State private var actionMessage: String?
 
@@ -266,7 +265,6 @@ struct DockmonDashboard: View {
     private func containerCard(_ container: DockmonContainer) -> some View {
         Button {
             HapticManager.light()
-            imageDraft = container.latestImage ?? container.image
             logsState = .idle
             selectedContainer = container
         } label: {
@@ -421,12 +419,6 @@ struct DockmonDashboard: View {
                 }
             }
 
-            TextField(localizer.t.dockmonImagePlaceholder, text: $imageDraft)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .font(.subheadline)
-                .padding(12)
-                .background(AppTheme.surface.opacity(0.76), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .padding(16)
         .glassCard()
@@ -520,7 +512,7 @@ struct DockmonDashboard: View {
                 return
             }
             logsState = .loading
-            let logs = try await client.getContainerLogs(id: container.id)
+            let logs = try await client.getContainerLogs(container)
             logsState = .loaded(logs)
         } catch let apiError as APIError {
             logsState = .error(apiError)
@@ -534,7 +526,7 @@ struct DockmonDashboard: View {
             guard let client = await servicesStore.dockmonClient(instanceId: selectedInstanceId) else {
                 throw APIError.notConfigured
             }
-            return try await client.restartContainer(id: container.id)
+            return try await client.restartContainer(container)
         }
     }
 
@@ -543,7 +535,7 @@ struct DockmonDashboard: View {
             guard let client = await servicesStore.dockmonClient(instanceId: selectedInstanceId) else {
                 throw APIError.notConfigured
             }
-            return try await client.updateContainer(id: container.id, image: imageDraft)
+            return try await client.updateContainer(container)
         }
     }
 
@@ -551,6 +543,7 @@ struct DockmonDashboard: View {
         do {
             isRunningAction = true
             let response = try await operation()
+            guard response.success else { throw APIError.custom(response.message ?? "DockMon action failed.") }
             HapticManager.success()
             actionMessage = response.message ?? localizer.t.dockmonActionSuccess
             await fetchDashboard(showLoading: false)

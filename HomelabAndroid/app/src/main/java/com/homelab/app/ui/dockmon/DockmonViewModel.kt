@@ -48,8 +48,6 @@ class DockmonViewModel @Inject constructor(
     private val _logsState = MutableStateFlow<UiState<String>>(UiState.Idle)
     val logsState: StateFlow<UiState<String>> = _logsState.asStateFlow()
 
-    private val _imageDraft = MutableStateFlow("")
-    val imageDraft: StateFlow<String> = _imageDraft.asStateFlow()
 
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
@@ -112,29 +110,25 @@ class DockmonViewModel @Inject constructor(
 
     fun openContainer(containerId: String) {
         _selectedContainerId.value = containerId
-        _imageDraft.value = ""
         refreshLogs(forceLoading = true)
     }
 
     fun closeContainer() {
         _selectedContainerId.value = null
         _logsState.value = UiState.Idle
-        _imageDraft.value = ""
-    }
-
-    fun updateImageDraft(value: String) {
-        _imageDraft.value = value
     }
 
     fun refreshLogs(forceLoading: Boolean = false) {
         val containerId = _selectedContainerId.value ?: return
+        val hostId = (_uiState.value as? UiState.Success)?.data?.containers
+            ?.singleOrNull { it.id == containerId }?.hostId ?: return
         viewModelScope.launch {
             if (forceLoading || _logsState.value !is UiState.Success) {
                 _logsState.value = UiState.Loading
             }
             try {
                 _logsState.value = UiState.Success(
-                    repository.getContainerLogs(instanceId = instanceId, containerId = containerId)
+                    repository.getContainerLogs(instanceId = instanceId, hostId = hostId, containerId = containerId)
                 )
             } catch (error: Exception) {
                 _logsState.value = UiState.Error(
@@ -147,11 +141,13 @@ class DockmonViewModel @Inject constructor(
 
     fun restartSelectedContainer() {
         val containerId = _selectedContainerId.value ?: return
+        val hostId = (_uiState.value as? UiState.Success)?.data?.containers
+            ?.singleOrNull { it.id == containerId }?.hostId ?: return
         if (_isRunningAction.value) return
         viewModelScope.launch {
             _isRunningAction.value = true
             try {
-                val result = repository.restartContainer(instanceId = instanceId, containerId = containerId)
+                val result = repository.restartContainer(instanceId = instanceId, hostId = hostId, containerId = containerId)
                 _messages.tryEmit(result.message.orEmpty().ifBlank { "Container restart requested." })
                 fetchDashboard(forceLoading = false)
                 refreshLogs(forceLoading = false)
@@ -165,17 +161,18 @@ class DockmonViewModel @Inject constructor(
 
     fun updateSelectedContainer() {
         val containerId = _selectedContainerId.value ?: return
+        val hostId = (_uiState.value as? UiState.Success)?.data?.containers
+            ?.singleOrNull { it.id == containerId }?.hostId ?: return
         if (_isRunningAction.value) return
         viewModelScope.launch {
             _isRunningAction.value = true
             try {
                 val result = repository.updateContainer(
                     instanceId = instanceId,
-                    containerId = containerId,
-                    image = _imageDraft.value
+                    hostId = hostId,
+                    containerId = containerId
                 )
                 _messages.tryEmit(result.message.orEmpty().ifBlank { "Container update requested." })
-                _imageDraft.value = ""
                 fetchDashboard(forceLoading = false)
                 refreshLogs(forceLoading = false)
             } catch (error: Exception) {

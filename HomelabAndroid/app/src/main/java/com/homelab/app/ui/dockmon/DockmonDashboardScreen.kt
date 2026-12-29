@@ -44,7 +44,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -99,7 +98,6 @@ fun DockmonDashboardScreen(
     val selectedContainer by viewModel.selectedContainer.collectAsStateWithLifecycle()
     val selectedContainerId by viewModel.selectedContainerId.collectAsStateWithLifecycle()
     val logsState by viewModel.logsState.collectAsStateWithLifecycle()
-    val imageDraft by viewModel.imageDraft.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val isRunningAction by viewModel.isRunningAction.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -192,9 +190,7 @@ fun DockmonDashboardScreen(
             DockmonContainerSheet(
                 container = selectedContainer,
                 logsState = logsState,
-                imageDraft = imageDraft,
                 isRunningAction = isRunningAction,
-                onImageDraftChanged = viewModel::updateImageDraft,
                 onRefreshLogs = { viewModel.refreshLogs(forceLoading = true) },
                 onRestart = viewModel::restartSelectedContainer,
                 onUpdate = viewModel::updateSelectedContainer,
@@ -426,9 +422,7 @@ private fun DockmonContainerCard(
 private fun DockmonContainerSheet(
     container: DockmonContainer?,
     logsState: UiState<String>,
-    imageDraft: String,
     isRunningAction: Boolean,
-    onImageDraftChanged: (String) -> Unit,
     onRefreshLogs: () -> Unit,
     onRestart: () -> Unit,
     onUpdate: () -> Unit,
@@ -481,18 +475,6 @@ private fun DockmonContainerSheet(
                     Text(stringResource(R.string.dockmon_update_container), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-        }
-
-        item {
-            OutlinedTextField(
-                value = imageDraft,
-                onValueChange = onImageDraftChanged,
-                label = { Text(stringResource(R.string.dockmon_image_placeholder)) },
-                leadingIcon = { Icon(Icons.Default.Widgets, contentDescription = stringResource(R.string.dockmon_image_placeholder)) },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth()
-            )
         }
 
         item {
