@@ -264,7 +264,7 @@ struct ContainerDetailView: View {
         if let detail {
             HomelabPanel(title: localizer.t.detailContainer, icon: "shippingbox", accent: portainerColor, spacing: 0) {
                 infoRow(label: localizer.t.detailId, value: String(detail.Id.prefix(12)))
-                infoRow(label: localizer.t.detailCreated, value: Formatters.formatDate(detail.Created ?? ""))
+                infoRow(label: localizer.t.detailCreated, value: detail.Created.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : Formatters.formatDate($0) } ?? localizer.t.notAvailable)
                 infoRow(label: localizer.t.detailHostname, value: detail.Config?.Hostname ?? "")
                 if let workDir = detail.Config?.WorkingDir, !workDir.isEmpty {
                     infoRow(label: localizer.t.detailWorkDir, value: workDir)

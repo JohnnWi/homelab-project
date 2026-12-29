@@ -291,7 +291,7 @@ struct ContainerRow: View {
                         .font(.caption2)
                         .foregroundStyle(AppTheme.textMuted)
                     Spacer()
-                    Text(Formatters.formatUnixDate(container.Created ?? 0))
+                    Text(container.Created.map(Formatters.formatUnixDate) ?? t.notAvailable)
                         .font(.caption2)
                         .foregroundStyle(AppTheme.textMuted)
                 }
