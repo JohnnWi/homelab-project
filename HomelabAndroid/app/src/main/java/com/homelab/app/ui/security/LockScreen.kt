@@ -16,10 +16,19 @@ import kotlinx.coroutines.launch
 fun LockScreen(
     biometricEnabled: Boolean,
     onUnlock: () -> Unit,
-    onVerifyPin: (String) -> Boolean
+    lockoutSeconds: kotlinx.coroutines.flow.Flow<Int>,
+    resetAttempts: suspend () -> Unit,
+    onVerifyPin: suspend (String) -> Boolean
 ) {
     var errorMessage by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val remaining by lockoutSeconds.collectAsState(initial = 0)
+    val biometricSuccess: () -> Unit = {
+        scope.launch {
+            resetAttempts()
+            onUnlock()
+        }
+    }
     val context = LocalContext.current
     val activity = context as? FragmentActivity
     val wrongPinText = stringResource(R.string.security_wrong_pin)
@@ -38,7 +47,7 @@ fun LockScreen(
                 title = biometricTitle,
                 subtitle = biometricSubtitle,
                 negativeButtonText = cancelText,
-                onSuccess = { onUnlock() },
+                onSuccess = biometricSuccess,
                 onError = { /* User cancelled or error, show PIN pad */ }
             )
         }
@@ -48,6 +57,7 @@ fun LockScreen(
         title = stringResource(R.string.security_enter_pin),
         subtitle = stringResource(R.string.security_enter_pin_desc),
         errorMessage = errorMessage,
+        lockoutSeconds = remaining,
         showBiometric = showBiometric,
         onBiometricTap = {
             if (activity != null) {
@@ -56,17 +66,17 @@ fun LockScreen(
                     title = biometricTitle,
                     subtitle = biometricSubtitle,
                     negativeButtonText = cancelText,
-                    onSuccess = { onUnlock() },
+                    onSuccess = biometricSuccess,
                     onError = { /* ignored */ }
                 )
             }
         },
         onPinComplete = { pin ->
-            if (onVerifyPin(pin)) {
-                onUnlock()
-            } else {
-                errorMessage = wrongPinText
-                scope.launch {
+            scope.launch {
+                if (onVerifyPin(pin)) {
+                    onUnlock()
+                } else {
+                    errorMessage = wrongPinText
                     delay(1500)
                     errorMessage = null
                 }

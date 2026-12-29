@@ -102,6 +102,7 @@ fun PinEntryScreen(
     title: String,
     subtitle: String,
     errorMessage: String? = null,
+    lockoutSeconds: Int = 0,
     showBiometric: Boolean = false,
     onBiometricTap: (() -> Unit)? = null,
     onPinComplete: (String) -> Unit
@@ -206,12 +207,14 @@ fun PinEntryScreen(
 
             // Error with animation
             AnimatedVisibility(
-                visible = errorMessage != null,
+                visible = lockoutSeconds > 0 || errorMessage != null,
                 enter = fadeIn() + expandVertically(),
                 exit = fadeOut() + shrinkVertically()
             ) {
                 Text(
-                    text = errorMessage ?: "",
+                    text = if (lockoutSeconds > 0) {
+                        androidx.compose.ui.res.stringResource(com.homelab.app.R.string.security_pin_wait, lockoutSeconds)
+                    } else errorMessage ?: "",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                     fontWeight = FontWeight.Medium
@@ -235,7 +238,7 @@ fun PinEntryScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                         row.forEach { digit ->
                             NumberButton(digit) {
-                                if (pin.length < 6) {
+                                if (lockoutSeconds == 0 && pin.length < 6) {
                                     pin += digit
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     if (pin.length == 6) {
@@ -270,7 +273,7 @@ fun PinEntryScreen(
                     }
 
                     NumberButton("0") {
-                        if (pin.length < 6) {
+                        if (lockoutSeconds == 0 && pin.length < 6) {
                             pin += "0"
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             if (pin.length == 6) {

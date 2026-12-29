@@ -606,6 +606,8 @@
     <string name="security_confirm_pin_desc">Enter your PIN again to confirm</string>
     <string name="security_enter_pin">Enter PIN</string>
     <string name="security_enter_pin_desc">Enter your 6-digit PIN to unlock</string>
+    <string name="startup_failed_retry">Startup failed. Tap to retry.</string>
+    <string name="security_pin_wait">Try again in %1$d s.</string>
     <string name="security_wrong_pin">Wrong PIN. Try again.</string>
     <string name="security_enable_biometric">Enable Biometric</string>
     <string name="security_biometric_desc">Unlock quickly with biometrics</string>

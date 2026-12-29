@@ -234,7 +234,7 @@ final class SettingsStore {
     // MARK: - PIN Security
 
     var isPinSet: Bool {
-        KeychainService.loadPin() != nil
+        (try? KeychainService.hasPin()) ?? true
     }
 
     func savePin(_ pin: String) throws {

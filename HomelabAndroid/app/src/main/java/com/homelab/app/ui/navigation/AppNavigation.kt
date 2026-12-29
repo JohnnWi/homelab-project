@@ -280,6 +280,8 @@ fun AppNavigation() {
                     LockScreen(
                         biometricEnabled = biometricEnabled,
                         onUnlock = { configuredServicesUnlocked = true },
+                        lockoutSeconds = settingsVm.lockoutSeconds,
+                        resetAttempts = settingsVm::resetPinAttempts,
                         onVerifyPin = { settingsVm.verifyPin(it) }
                     )
                 } else {

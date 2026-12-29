@@ -19,7 +19,9 @@ class AppIconManager @Inject constructor(
             val packageName = context.packageName
             val selectedComponent = option.componentName(packageName)
             val selectedState = packageManager.getComponentEnabledSetting(selectedComponent)
-            if (selectedState == PackageManager.COMPONENT_ENABLED_STATE_DISABLED) {
+            if (selectedState != PackageManager.COMPONENT_ENABLED_STATE_ENABLED &&
+                !(option == AppIconOption.DEFAULT && selectedState == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
+            ) {
                 return false
             }
 
@@ -38,10 +40,16 @@ class AppIconManager @Inject constructor(
         }
     }
 
-    fun apply(option: AppIconOption, relaunchApp: Boolean = false): Boolean {
+    fun apply(option: AppIconOption): Boolean = try {
+        applyAliases(option)
+    } catch (error: Exception) {
+        Log.e("AppIconManager", "Failed to switch launcher alias", error)
+        false
+    }
+
+    private fun applyAliases(option: AppIconOption): Boolean {
         val packageManager = context.packageManager
         val packageName = context.packageName
-        var changed = false
 
         if (BuildConfig.DEBUG) {
             val debugRunAlias = ComponentName(packageName, "$packageName.launcher.DebugLauncherAlias")
@@ -52,7 +60,6 @@ class AppIconManager @Inject constructor(
                         PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
                         PackageManager.DONT_KILL_APP
                     )
-                    changed = true
                 } catch (error: Exception) {
                     Log.e("AppIconManager", "Failed to keep debug run alias enabled", error)
                 }
@@ -74,18 +81,16 @@ class AppIconManager @Inject constructor(
                 continue
             }
 
-            try {
-                packageManager.setComponentEnabledSetting(
-                    componentName,
-                    desiredState,
-                    PackageManager.DONT_KILL_APP
-                )
-                changed = true
-            } catch (error: Exception) {
-                Log.e("AppIconManager", "Failed to set launcher alias state for ${candidate.persistedValue}", error)
+            packageManager.setComponentEnabledSetting(
+                componentName,
+                desiredState,
+                PackageManager.DONT_KILL_APP
+            )
+            if (packageManager.getComponentEnabledSetting(componentName) != desiredState) {
+                return false
             }
         }
 
-        return changed
+        return true
     }
 }

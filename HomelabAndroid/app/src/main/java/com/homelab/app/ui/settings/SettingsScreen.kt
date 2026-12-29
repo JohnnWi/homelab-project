@@ -607,6 +607,7 @@ fun SettingsScreen(
                         var newPinInput by remember { mutableStateOf("") }
                         var pinError by remember { mutableStateOf<String?>(null) }
                         val scope = rememberCoroutineScope()
+                        val remaining by viewModel.lockoutSeconds.collectAsState(initial = 0)
                         
                         Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                             androidx.compose.animation.AnimatedContent(
@@ -622,13 +623,14 @@ fun SettingsScreen(
                                             title = stringResource(R.string.security_current_pin),
                                             subtitle = stringResource(R.string.security_current_pin_desc),
                                             errorMessage = pinError,
+                                            lockoutSeconds = remaining,
                                             onPinComplete = { pin ->
-                                                if (viewModel.verifyPin(pin)) {
-                                                    pinError = null
-                                                    changePinStep = 1
-                                                } else {
-                                                    pinError = context.getString(R.string.security_wrong_pin)
-                                                    scope.launch {
+                                                scope.launch {
+                                                    if (viewModel.verifyPin(pin)) {
+                                                        pinError = null
+                                                        changePinStep = 1
+                                                    } else {
+                                                        pinError = context.getString(R.string.security_wrong_pin)
                                                         kotlinx.coroutines.delay(1500)
                                                         pinError = null
                                                     }

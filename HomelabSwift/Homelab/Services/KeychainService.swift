@@ -55,6 +55,10 @@ enum KeychainService {
         try backend.save(data: data, service: service, account: pinAccount)
     }
 
+    static func hasPin() throws -> Bool {
+        try backend.read(service: service, account: pinAccount) != nil
+    }
+
     static func loadPin() -> String? {
         guard let data = backend.load(service: service, account: pinAccount),
               let pin = String(data: data, encoding: .utf8)
@@ -78,8 +82,15 @@ enum KeychainService {
 
 protocol KeychainBackend: Sendable {
     func save(data: Data, service: String, account: String) throws
+    func read(service: String, account: String) throws -> Data?
     func load(service: String, account: String) -> Data?
     func delete(service: String, account: String)
+}
+
+extension KeychainBackend {
+    func read(service: String, account: String) throws -> Data? {
+        load(service: service, account: account)
+    }
 }
 
 struct SecurityKeychainBackend: KeychainBackend {
@@ -103,6 +114,10 @@ struct SecurityKeychainBackend: KeychainBackend {
     }
 
     func load(service: String, account: String) -> Data? {
+        try? read(service: service, account: account)
+    }
+
+    func read(service: String, account: String) throws -> Data? {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -114,8 +129,12 @@ struct SecurityKeychainBackend: KeychainBackend {
 
         var result: AnyObject?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
-        guard status == errSecSuccess else { return nil }
-        return result as? Data
+        if status == errSecItemNotFound { return nil }
+        guard status == errSecSuccess, let data = result as? Data else {
+            let code = status == errSecSuccess ? errSecDecode : status
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(code))
+        }
+        return data
     }
 
     func delete(service: String, account: String) {

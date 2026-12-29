@@ -85,19 +85,13 @@ class SettingsViewModel @Inject constructor(
     val biometricEnabled: StateFlow<Boolean> = localPreferencesRepository.biometricEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
-    val isPinSet: StateFlow<Boolean> = localPreferencesRepository.appPin
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
-        .let { flow ->
-            kotlinx.coroutines.flow.combine(flow, kotlinx.coroutines.flow.flowOf(Unit)) { pin, _ -> pin != null }
-                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
-        }
+    val lockoutSeconds = localPreferencesRepository.lockoutSeconds
+    suspend fun resetPinAttempts() = localPreferencesRepository.resetPinAttempts()
 
-    private val _storedPin = MutableStateFlow<String?>(null)
+    val isPinSet: StateFlow<Boolean> = localPreferencesRepository.isPinSet
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     init {
-        viewModelScope.launch {
-            localPreferencesRepository.appPin.collect { _storedPin.value = it }
-        }
         viewModelScope.launch {
             checkForUpdateBanner(force = false)
         }
@@ -121,11 +115,12 @@ class SettingsViewModel @Inject constructor(
 
     fun setAppIcon(icon: AppIconOption) {
         viewModelScope.launch {
-            if (appIcon.value == icon) return@launch
+            if (_appIconApplying.value || appIcon.value == icon) return@launch
             _appIconApplying.value = true
-            localPreferencesRepository.setAppIcon(icon)
             try {
-                appIconManager.apply(icon)
+                if (appIconManager.apply(icon)) {
+                    localPreferencesRepository.setAppIcon(icon)
+                }
             } finally {
                 _appIconApplying.value = false
             }
@@ -168,8 +163,8 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun verifyPin(pin: String): Boolean {
-        return _storedPin.value == pin
+    suspend fun verifyPin(pin: String): Boolean {
+        return localPreferencesRepository.verifyPin(pin)
     }
 
     fun clearSecurity() {

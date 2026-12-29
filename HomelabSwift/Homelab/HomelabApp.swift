@@ -46,7 +46,7 @@ struct HomelabApp: App {
             .task {
                 settingsStore.syncAppIconWithSystem()
                 localizer.language = settingsStore.language
-                needsSetup = !settingsStore.hasCompletedOnboarding
+                needsSetup = !settingsStore.hasCompletedOnboarding && !settingsStore.isPinSet
                 if needsSetup {
                     isUnlocked = false
                 }
