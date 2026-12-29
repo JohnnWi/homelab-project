@@ -42,7 +42,7 @@ struct CraftyDashboard: View {
     @State private var actionErrorMessage: String?
 
     private let craftyColor = ServiceType.craftyController.colors.primary
-    private let actionGrid = [GridItem(.adaptive(minimum: 132), spacing: 8)]
+    private let actionGrid = [GridItem(.adaptive(minimum: 96), spacing: AppTheme.tileSpacing)]
 
     init(instanceId: UUID) {
         self.instanceId = instanceId
@@ -62,12 +62,7 @@ struct CraftyDashboard: View {
                 overviewSection(dashboard)
 
                 if dashboard.rows.isEmpty {
-                    Text(localizer.t.craftyNoServers)
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.textMuted)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(AppTheme.padding)
-                        .panelSurface()
+                    StateMessage(icon: "server.rack", title: localizer.t.craftyNoServers)
                 } else {
                     ForEach(dashboard.rows) { row in
                         serverCard(row)
@@ -113,7 +108,7 @@ struct CraftyDashboard: View {
             metricCard(
                 title: localizer.t.craftyTotalPlayers,
                 value: "\(dashboard.totalPlayers)",
-                icon: "person.3.fill",
+                icon: "person.2",
                 tint: craftyColor
             )
         }
@@ -125,51 +120,53 @@ struct CraftyDashboard: View {
 
     private func serverCard(_ row: CraftyServerRow) -> some View {
         let stats = row.stats
-        let accent = statusColor(for: stats)
+        let isRunning = stats?.running == true
         let isTransientState = stats?.waitingStart == true || stats?.updating == true || stats?.downloading == true
         let isActionRunning = actionServerId == row.server.serverID
         let actionsEnabled = !isActionRunning && !isTransientState
-
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
+        return HomelabPanel(spacing: AppTheme.innerPadding) {
+            HStack(spacing: AppTheme.innerPadding) {
+                IconTile(icon: "server.rack", tint: craftyColor)
+                VStack(alignment: .leading, spacing: 2) {
                     Text(row.server.serverName)
                         .font(.headline)
-                    Text(row.server.type ?? localizer.t.craftyType)
+                        .foregroundStyle(AppTheme.text)
+                    Text([row.server.type ?? localizer.t.craftyType, stats?.version].compactMap { $0 }.joined(separator: " · "))
                         .font(.caption)
                         .foregroundStyle(AppTheme.textMuted)
                 }
-                Spacer()
-                Tag(statusText(for: stats), color: accent)
-
+                .frame(maxWidth: .infinity, alignment: .leading)
                 if isActionRunning {
-                    ProgressView()
-                        .controlSize(.small)
-                        .padding(.top, 4)
+                    ProgressView().controlSize(.small)
                 }
+                StatusMark(tone: statusTone(for: stats), label: statusText(for: stats))
             }
 
-            LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
-                detailPill(title: localizer.t.craftyPlayers, value: "\(stats?.online ?? 0)/\(stats?.max ?? 0)", icon: "person.2.fill")
-                detailPill(title: localizer.t.craftyCPU, value: stats?.cpu.map { String(format: "%.1f%%", $0) } ?? "N/A", icon: "speedometer")
-                detailPill(title: localizer.t.craftyMemory, value: stats?.mem ?? "N/A", icon: "memorychip")
-                detailPill(title: localizer.t.craftyVersion, value: stats?.version ?? "N/A", icon: "square.and.arrow.down.on.square")
+            if isRunning, let cpu = stats?.cpu {
+                MeterRow(label: localizer.t.craftyCPU, percent: cpu, icon: "cpu", accent: craftyColor)
+            }
+            if isRunning, let memory = stats?.memPercent {
+                MeterRow(label: localizer.t.craftyMemory, percent: memory, icon: "memorychip", detail: stats?.mem, accent: craftyColor)
             }
 
-            if let world = stats?.worldName, !world.isEmpty {
-                Text("\(localizer.t.craftyWorld): \(world)")
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textMuted)
+            VStack(spacing: 0) {
+                KeyValueRow(label: localizer.t.craftyPlayers, value: stats.map { "\($0.online ?? 0) / \($0.max ?? 0)" } ?? "—")
+                if isRunning && stats?.memPercent == nil {
+                    KeyValueRow(label: localizer.t.craftyMemory, value: stats?.mem ?? "—")
+                }
+                if let world = stats?.worldName, !world.isEmpty {
+                    KeyValueRow(label: localizer.t.craftyWorld, value: world)
+                }
             }
 
             LazyVGrid(columns: actionGrid, spacing: AppTheme.tileSpacing) {
-                actionButton(title: localizer.t.actionStart, icon: "play.fill", enabled: actionsEnabled && stats?.running != true, primary: true) {
+                actionButton(title: localizer.t.actionStart, icon: "play.fill", enabled: actionsEnabled && !isRunning) {
                     await performAction(.start, serverId: row.server.serverID)
                 }
-                actionButton(title: localizer.t.actionStop, icon: "stop.fill", enabled: actionsEnabled && stats?.running == true) {
+                actionButton(title: localizer.t.actionStop, icon: "stop.fill", enabled: actionsEnabled && isRunning) {
                     await performAction(.stop, serverId: row.server.serverID)
                 }
-                actionButton(title: localizer.t.actionRestart, icon: "arrow.clockwise", enabled: actionsEnabled && stats?.running == true) {
+                actionButton(title: localizer.t.actionRestart, icon: "arrow.clockwise", enabled: actionsEnabled && isRunning) {
                     await performAction(.restart, serverId: row.server.serverID)
                 }
                 actionButton(title: localizer.t.actionBackup, icon: "externaldrive.badge.timemachine", enabled: actionsEnabled) {
@@ -178,57 +175,31 @@ struct CraftyDashboard: View {
                 actionButton(title: localizer.t.craftyUpdateExecutable, icon: "arrow.down.circle", enabled: actionsEnabled) {
                     await performAction(.updateExecutable, serverId: row.server.serverID)
                 }
-                actionButton(title: localizer.t.detailLogs, icon: "doc.text.magnifyingglass", enabled: true) {
+                actionButton(title: localizer.t.detailLogs, icon: "doc.text", enabled: true) {
                     activeSheet = .logs(row.server)
                 }
                 actionButton(title: localizer.t.detailCommand, icon: "terminal", enabled: true) {
                     activeSheet = .command(row.server)
                 }
-                actionButton(title: localizer.t.actionKill, icon: "exclamationmark.octagon.fill", enabled: actionsEnabled && stats?.running == true, destructive: true) {
+                actionButton(title: localizer.t.actionKill, icon: "exclamationmark.octagon", enabled: actionsEnabled && isRunning, destructive: true) {
                     await performAction(.kill, serverId: row.server.serverID)
                 }
             }
         }
-        .padding(AppTheme.padding)
-        .panelSurface()
-    }
-
-    private func detailPill(title: String, value: String, icon: String) -> some View {
-        MetricTile(label: title, value: value, icon: icon, tint: craftyColor)
     }
 
     private func actionButton(
         title: String,
         icon: String,
         enabled: Bool,
-        primary: Bool = false,
         destructive: Bool = false,
         action: @escaping () async -> Void
     ) -> some View {
-        Button {
+        ActionTile(icon: icon, label: title, tint: destructive ? AppTheme.danger : craftyColor) {
             HapticManager.light()
             Task { await action() }
-        } label: {
-            HStack(spacing: 8) {
-                Image(systemName: icon)
-                    .font(.caption.weight(.semibold))
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.85)
-            }
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 10)
-            .background(
-                (destructive ? AppTheme.danger : craftyColor).opacity(enabled ? (primary ? 0.18 : 0.14) : 0.06),
-                in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
-            )
         }
-        .foregroundStyle(enabled ? (destructive ? AppTheme.danger : craftyColor) : AppTheme.textMuted)
         .disabled(!enabled)
-        .buttonStyle(.plain)
     }
 
     private func statusText(for stats: CraftyServerStats?) -> String {
@@ -240,12 +211,11 @@ struct CraftyDashboard: View {
         return localizer.t.craftyStatusStopped
     }
 
-    private func statusColor(for stats: CraftyServerStats?) -> Color {
-        guard let stats else { return AppTheme.textMuted }
-        if stats.crashed { return AppTheme.danger }
-        if stats.updating || stats.downloading || stats.waitingStart { return AppTheme.warning }
-        if stats.running { return AppTheme.running }
-        return AppTheme.textMuted
+    private func statusTone(for stats: CraftyServerStats?) -> StatusTone {
+        guard let stats else { return .unknown }
+        if stats.crashed { return .error }
+        if stats.updating || stats.downloading || stats.waitingStart { return .warning }
+        return stats.running ? .ok : .unknown
     }
 
     private func fetchDashboard() async {
@@ -363,35 +333,41 @@ private struct CraftyLogsSheet: View {
             Group {
                 switch state {
                 case .idle, .loading:
-                    SkeletonPanel()
+                    VStack {
+                        SkeletonPanel(rows: 6)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(AppTheme.padding)
                 case .error(let apiError):
                     ServiceErrorView(error: apiError, retryAction: loadLogs)
                 case .offline:
                     ServiceErrorView(error: .networkError(NSError(domain: "Network", code: -1009)), retryAction: loadLogs)
                 case .loaded:
                     ScrollView {
-                        VStack(alignment: .leading, spacing: 10) {
-                            if logs.isEmpty {
-                                Text(localizer.t.detailNoLogs)
-                                    .font(.subheadline)
-                                    .foregroundStyle(AppTheme.textMuted)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            } else {
+                        if logs.isEmpty {
+                            StateMessage(icon: "doc.text", title: localizer.t.detailNoLogs)
+                        } else {
+                            LazyVStack(alignment: .leading, spacing: 6) {
                                 ForEach(Array(logs.enumerated()), id: \.offset) { _, line in
                                     Text(line)
-                                        .font(.system(.footnote, design: .monospaced))
+                                        .font(.caption.monospaced())
+                                        .foregroundStyle(AppTheme.text)
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                         .textSelection(.enabled)
                                 }
                             }
+                            .padding(AppTheme.padding)
+                            .panelSurface()
+                            .padding(AppTheme.padding)
                         }
-                        .padding(AppTheme.padding)
                     }
                     .refreshable {
                         await loadLogs()
                     }
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .pageBackground()
             .navigationTitle(server.serverName)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -406,6 +382,7 @@ private struct CraftyLogsSheet: View {
                     } label: {
                         Image(systemName: "arrow.clockwise")
                     }
+                    .accessibilityLabel(localizer.t.refresh)
                 }
             }
         }
@@ -453,53 +430,40 @@ private struct CraftyCommandSheet: View {
                     .font(.subheadline)
                     .foregroundStyle(AppTheme.textMuted)
 
-                TextEditor(text: $commandText)
-                    .font(.system(.body, design: .monospaced))
-                    .frame(minHeight: 140)
-                    .padding(12)
-                    .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous))
-                    .overlay(alignment: .topLeading) {
+                TextEditor(text: $commandText).font(.body.monospaced()).scrollContentBackground(.hidden).frame(minHeight: 140, maxHeight: 240).overlay(alignment: .topLeading) {
                         if commandText.isEmpty {
                             Text(localizer.t.craftyCommandPlaceholder)
-                                .font(.body)
+                                .font(.body.monospaced())
                                 .foregroundStyle(AppTheme.textMuted)
-                                .padding(.horizontal, 18)
-                                .padding(.vertical, 20)
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 8)
                                 .allowsHitTesting(false)
                         }
                     }
-
+                    .padding(.vertical, 4)
+                    .fieldSurface()
                 if let errorMessage, !errorMessage.isEmpty {
-                    Text(errorMessage)
-                        .font(.footnote)
-                        .foregroundStyle(AppTheme.danger)
+                    Notice(tone: .error, text: errorMessage)
                 }
 
                 Button {
                     Task { await sendCommand() }
                 } label: {
-                    HStack {
-                        Spacer()
+                    Group {
                         if isSending {
                             ProgressView()
-                                .tint(.white)
                         } else {
-                            Image(systemName: "paperplane.fill")
-                            Text(localizer.t.detailCommand)
-                                .fontWeight(.semibold)
+                            Label(localizer.t.detailCommand, systemImage: "paperplane.fill")
                         }
-                        Spacer()
                     }
-                    .padding(.vertical, 12)
-                    .background(craftyCommandButtonColor, in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous))
-                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
                 }
+                .buttonStyle(.filled(ServiceType.craftyController.colors.primary))
                 .disabled(isSending || commandText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                .buttonStyle(.plain)
-
                 Spacer()
             }
             .padding(AppTheme.padding)
+            .pageBackground()
             .navigationTitle(server.serverName)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -510,10 +474,6 @@ private struct CraftyCommandSheet: View {
                 }
             }
         }
-    }
-
-    private var craftyCommandButtonColor: Color {
-        commandText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? AppTheme.textMuted : AppTheme.primary
     }
 
     private func sendCommand() async {

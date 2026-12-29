@@ -31,7 +31,7 @@ struct PterodactylDashboard: View {
     @State private var actionErrorMessage: String?
 
     private let pteroColor = ServiceType.pterodactyl.colors.primary
-    private let actionGrid = [GridItem(.adaptive(minimum: 132), spacing: 8)]
+    private let actionGrid = [GridItem(.adaptive(minimum: 72), spacing: AppTheme.tileSpacing)]
 
     init(instanceId: UUID) {
         self.instanceId = instanceId
@@ -51,12 +51,7 @@ struct PterodactylDashboard: View {
                 overviewSection(dashboard)
 
                 if dashboard.rows.isEmpty {
-                    Text(localizer.t.pterodactylNoServers)
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.textMuted)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(AppTheme.padding)
-                        .panelSurface()
+                    StateMessage(icon: "server.rack", title: localizer.t.pterodactylNoServers)
                 } else {
                     ForEach(dashboard.rows) { row in
                         serverCard(row)
@@ -89,7 +84,7 @@ struct PterodactylDashboard: View {
             metricCard(
                 title: localizer.t.pterodactylTotalServers,
                 value: "\(dashboard.rows.count)",
-                icon: "square.stack.3d.up.fill",
+                icon: "square.stack.3d.up",
                 tint: pteroColor
             )
         }
@@ -102,52 +97,25 @@ struct PterodactylDashboard: View {
     // MARK: - Server Card
 
     private func serverCard(_ row: PterodactylServerRow) -> some View {
-        let res = row.resources
-        let accent = statusColor(for: row)
         let isTransient = row.isStarting || row.isStopping
         let isActionRunning = actionServerId == row.server.identifier
         let actionsEnabled = !isActionRunning && !isTransient && !row.server.isSuspended
-
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
+        return HomelabPanel(spacing: AppTheme.innerPadding) {
+            HStack(spacing: AppTheme.innerPadding) {
+                IconTile(icon: "server.rack", tint: pteroColor)
+                VStack(alignment: .leading, spacing: 2) {
                     Text(row.server.name)
                         .font(.headline)
-                    Text(row.server.node ?? localizer.t.notAvailable)
+                        .foregroundStyle(AppTheme.text)
+                    Text(row.server.node ?? "—")
                         .font(.caption)
                         .foregroundStyle(AppTheme.textMuted)
                 }
-                Spacer()
-                Tag(statusText(for: row), color: accent)
-
+                .frame(maxWidth: .infinity, alignment: .leading)
                 if isActionRunning {
-                    ProgressView()
-                        .controlSize(.small)
-                        .padding(.top, 4)
+                    ProgressView().controlSize(.small)
                 }
-            }
-
-            LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
-                detailPill(
-                    title: localizer.t.pterodactylCPU,
-                    value: res.map { String(format: "%.1f%%", $0.resources.cpuAbsolute) } ?? localizer.t.notAvailable,
-                    icon: "speedometer"
-                )
-                detailPill(
-                    title: localizer.t.pterodactylRAM,
-                    value: res.map { formatBytes($0.resources.memoryBytes) } ?? localizer.t.notAvailable,
-                    icon: "memorychip"
-                )
-                detailPill(
-                    title: localizer.t.pterodactylDisk,
-                    value: res.map { formatBytes($0.resources.diskBytes) } ?? localizer.t.notAvailable,
-                    icon: "internaldrive"
-                )
-                detailPill(
-                    title: localizer.t.pterodactylUptime,
-                    value: res.map { formatUptime($0.resources.uptime) } ?? localizer.t.notAvailable,
-                    icon: "clock"
-                )
+                StatusMark(tone: statusTone(for: row), label: statusText(for: row))
             }
 
             if let description = row.server.description, !description.isEmpty {
@@ -157,79 +125,47 @@ struct PterodactylDashboard: View {
                     .lineLimit(2)
             }
 
+            resourceRows(row.resources)
+
             LazyVGrid(columns: actionGrid, spacing: AppTheme.tileSpacing) {
-                actionButton(
-                    title: localizer.t.actionStart,
-                    icon: "play.fill",
-                    enabled: actionsEnabled && !row.isRunning,
-                    primary: true
-                ) {
+                actionButton(title: localizer.t.actionStart, icon: "play.fill", enabled: actionsEnabled && !row.isRunning) {
                     await performPower(.start, identifier: row.server.identifier)
                 }
-                actionButton(
-                    title: localizer.t.actionStop,
-                    icon: "stop.fill",
-                    enabled: actionsEnabled && row.isRunning
-                ) {
+                actionButton(title: localizer.t.actionStop, icon: "stop.fill", enabled: actionsEnabled && row.isRunning) {
                     await performPower(.stop, identifier: row.server.identifier)
                 }
-                actionButton(
-                    title: localizer.t.actionRestart,
-                    icon: "arrow.clockwise",
-                    enabled: actionsEnabled && row.isRunning
-                ) {
+                actionButton(title: localizer.t.actionRestart, icon: "arrow.clockwise", enabled: actionsEnabled && row.isRunning) {
                     await performPower(.restart, identifier: row.server.identifier)
                 }
-                actionButton(
-                    title: localizer.t.actionKill,
-                    icon: "exclamationmark.octagon.fill",
-                    enabled: actionsEnabled && row.isRunning,
-                    destructive: true
-                ) {
+                actionButton(title: localizer.t.actionKill, icon: "exclamationmark.octagon", enabled: actionsEnabled && row.isRunning, destructive: true) {
                     await performPower(.kill, identifier: row.server.identifier)
                 }
             }
         }
-        .padding(AppTheme.padding)
-        .panelSurface()
     }
 
-    private func detailPill(title: String, value: String, icon: String) -> some View {
-        MetricTile(label: title, value: value, icon: icon, tint: pteroColor)
+    /// Plain values, no meter: the panel reports usage without the limits of the server.
+    private func resourceRows(_ resources: PterodactylResources?) -> some View {
+        VStack(spacing: 0) {
+            KeyValueRow(label: localizer.t.pterodactylCPU, value: resources.map { String(format: "%.1f%%", $0.resources.cpuAbsolute) } ?? "—")
+            KeyValueRow(label: localizer.t.pterodactylRAM, value: resources.map { formatBytes($0.resources.memoryBytes) } ?? "—")
+            KeyValueRow(label: localizer.t.pterodactylDisk, value: resources.map { formatBytes($0.resources.diskBytes) } ?? "—")
+            KeyValueRow(label: localizer.t.pterodactylUptime, value: resources.map { formatUptime($0.resources.uptime) } ?? "—")
+        }
     }
 
     private func actionButton(
         title: String,
         icon: String,
         enabled: Bool,
-        primary: Bool = false,
         destructive: Bool = false,
         action: @escaping () async -> Void
     ) -> some View {
-        Button {
+        ActionTile(icon: icon, label: title, tint: destructive ? AppTheme.danger : pteroColor) {
             HapticManager.light()
             Task { await action() }
-        } label: {
-            HStack(spacing: 8) {
-                Image(systemName: icon)
-                    .font(.caption.weight(.semibold))
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.85)
-            }
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 10)
-            .background(
-                (destructive ? AppTheme.danger : pteroColor).opacity(enabled ? (primary ? 0.18 : 0.14) : 0.06),
-                in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
-            )
         }
-        .foregroundStyle(enabled ? (destructive ? AppTheme.danger : pteroColor) : AppTheme.textMuted)
         .disabled(!enabled)
-        .buttonStyle(.plain)
     }
 
     // MARK: - Status helpers
@@ -246,15 +182,13 @@ struct PterodactylDashboard: View {
         }
     }
 
-    private func statusColor(for row: PterodactylServerRow) -> Color {
-        if row.server.isSuspended { return AppTheme.danger }
-        if row.server.isInstalling { return AppTheme.warning }
-        guard let res = row.resources else { return AppTheme.textMuted }
-        switch res.currentState {
-        case "running":  return AppTheme.running
-        case "starting": return AppTheme.warning
-        case "stopping": return AppTheme.warning
-        default:         return AppTheme.textMuted
+    private func statusTone(for row: PterodactylServerRow) -> StatusTone {
+        if row.server.isSuspended { return .error }
+        if row.server.isInstalling { return .warning }
+        switch row.resources?.currentState {
+        case "running":              return .ok
+        case "starting", "stopping": return .warning
+        default:                     return .unknown
         }
     }
 

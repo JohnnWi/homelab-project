@@ -31,7 +31,7 @@ struct CalagopusDashboard: View {
     @State private var actionErrorMessage: String?
 
     private let accentColor = ServiceType.calagopus.colors.primary
-    private let actionGrid = [GridItem(.adaptive(minimum: 132), spacing: 8)]
+    private let actionGrid = [GridItem(.adaptive(minimum: 72), spacing: AppTheme.tileSpacing)]
 
     init(instanceId: UUID) {
         self.instanceId = instanceId
@@ -51,12 +51,7 @@ struct CalagopusDashboard: View {
                 overviewSection(dashboard)
 
                 if dashboard.rows.isEmpty {
-                    Text(localizer.t.calagopusNoServers)
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.textMuted)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(AppTheme.padding)
-                        .panelSurface()
+                    StateMessage(icon: "server.rack", title: localizer.t.calagopusNoServers)
                 } else {
                     ForEach(dashboard.rows) { row in
                         serverCard(row)
@@ -89,7 +84,7 @@ struct CalagopusDashboard: View {
             metricCard(
                 title: localizer.t.calagopusTotalServers,
                 value: "\(dashboard.rows.count)",
-                icon: "square.stack.3d.up.fill",
+                icon: "square.stack.3d.up",
                 tint: accentColor
             )
         }
@@ -102,134 +97,75 @@ struct CalagopusDashboard: View {
     // MARK: - Server Card
 
     private func serverCard(_ row: CalagopusServerRow) -> some View {
-        let res = row.resources
-        let accent = statusColor(for: row)
         let isTransient = row.isStarting || row.isStopping
         let isActionRunning = actionServerId == row.server.uuidShort
         let actionsEnabled = !isActionRunning && !isTransient && !row.server.isSuspended
-
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
+        return HomelabPanel(spacing: AppTheme.innerPadding) {
+            HStack(spacing: AppTheme.innerPadding) {
+                IconTile(icon: "server.rack", tint: accentColor)
+                VStack(alignment: .leading, spacing: 2) {
                     Text(row.server.name)
                         .font(.headline)
+                        .foregroundStyle(AppTheme.text)
                     Text(row.server.nodeName)
                         .font(.caption)
                         .foregroundStyle(AppTheme.textMuted)
                 }
-                Spacer()
-                Tag(statusText(for: row), color: accent)
-
+                .frame(maxWidth: .infinity, alignment: .leading)
                 if isActionRunning {
-                    ProgressView()
-                        .controlSize(.small)
-                        .padding(.top, 4)
+                    ProgressView().controlSize(.small)
                 }
+                StatusMark(tone: statusTone(for: row), label: statusText(for: row))
             }
 
-            LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
-                detailPill(
-                    title: localizer.t.calagopusCPU,
-                    value: res.map { String(format: "%.1f%%", $0.cpuAbsolute) } ?? localizer.t.notAvailable,
-                    icon: "speedometer"
-                )
-                detailPill(
-                    title: localizer.t.calagopusRAM,
-                    value: res.map { formatBytes($0.memoryBytes) } ?? localizer.t.notAvailable,
-                    icon: "memorychip"
-                )
-                detailPill(
-                    title: localizer.t.calagopusDisk,
-                    value: res.map { formatBytes($0.diskBytes) } ?? localizer.t.notAvailable,
-                    icon: "internaldrive"
-                )
-                detailPill(
-                    title: localizer.t.calagopusUptime,
-                    value: res.map { formatUptime($0.uptime) } ?? localizer.t.notAvailable,
-                    icon: "clock"
-                )
-            }
-
-            if let desc = row.server.description, !desc.isEmpty {
-                Text(desc)
+            if let description = row.server.description, !description.isEmpty {
+                Text(description)
                     .font(.caption)
                     .foregroundStyle(AppTheme.textMuted)
                     .lineLimit(2)
             }
 
+            resourceRows(row.resources)
+
             LazyVGrid(columns: actionGrid, spacing: AppTheme.tileSpacing) {
-                actionButton(
-                    title: localizer.t.actionStart,
-                    icon: "play.fill",
-                    enabled: actionsEnabled && !row.isRunning,
-                    primary: true
-                ) {
+                actionButton(title: localizer.t.actionStart, icon: "play.fill", enabled: actionsEnabled && !row.isRunning) {
                     await performPower(.start, uuidShort: row.server.uuidShort)
                 }
-                actionButton(
-                    title: localizer.t.actionStop,
-                    icon: "stop.fill",
-                    enabled: actionsEnabled && row.isRunning
-                ) {
+                actionButton(title: localizer.t.actionStop, icon: "stop.fill", enabled: actionsEnabled && row.isRunning) {
                     await performPower(.stop, uuidShort: row.server.uuidShort)
                 }
-                actionButton(
-                    title: localizer.t.actionRestart,
-                    icon: "arrow.clockwise",
-                    enabled: actionsEnabled && row.isRunning
-                ) {
+                actionButton(title: localizer.t.actionRestart, icon: "arrow.clockwise", enabled: actionsEnabled && row.isRunning) {
                     await performPower(.restart, uuidShort: row.server.uuidShort)
                 }
-                actionButton(
-                    title: localizer.t.actionKill,
-                    icon: "exclamationmark.octagon.fill",
-                    enabled: actionsEnabled && row.isRunning,
-                    destructive: true
-                ) {
+                actionButton(title: localizer.t.actionKill, icon: "exclamationmark.octagon", enabled: actionsEnabled && row.isRunning, destructive: true) {
                     await performPower(.kill, uuidShort: row.server.uuidShort)
                 }
             }
         }
-        .padding(AppTheme.padding)
-        .panelSurface()
     }
 
-    private func detailPill(title: String, value: String, icon: String) -> some View {
-        MetricTile(label: title, value: value, icon: icon, tint: accentColor)
+    /// Plain values, no meter: the panel reports usage without the limits of the server.
+    private func resourceRows(_ resources: CalagopusResources?) -> some View {
+        VStack(spacing: 0) {
+            KeyValueRow(label: localizer.t.calagopusCPU, value: resources.map { String(format: "%.1f%%", $0.cpuAbsolute) } ?? "—")
+            KeyValueRow(label: localizer.t.calagopusRAM, value: resources.map { formatBytes($0.memoryBytes) } ?? "—")
+            KeyValueRow(label: localizer.t.calagopusDisk, value: resources.map { formatBytes($0.diskBytes) } ?? "—")
+            KeyValueRow(label: localizer.t.calagopusUptime, value: resources.map { formatUptime($0.uptime) } ?? "—")
+        }
     }
 
     private func actionButton(
         title: String,
         icon: String,
         enabled: Bool,
-        primary: Bool = false,
         destructive: Bool = false,
         action: @escaping () async -> Void
     ) -> some View {
-        Button {
+        ActionTile(icon: icon, label: title, tint: destructive ? AppTheme.danger : accentColor) {
             HapticManager.light()
             Task { await action() }
-        } label: {
-            HStack(spacing: 8) {
-                Image(systemName: icon)
-                    .font(.caption.weight(.semibold))
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.85)
-            }
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 10)
-            .background(
-                (destructive ? AppTheme.danger : accentColor).opacity(enabled ? (primary ? 0.18 : 0.14) : 0.06),
-                in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
-            )
         }
-        .foregroundStyle(enabled ? (destructive ? AppTheme.danger : accentColor) : AppTheme.textMuted)
         .disabled(!enabled)
-        .buttonStyle(.plain)
     }
 
     // MARK: - Status helpers
@@ -245,14 +181,12 @@ struct CalagopusDashboard: View {
         }
     }
 
-    private func statusColor(for row: CalagopusServerRow) -> Color {
-        if row.server.isSuspended { return AppTheme.danger }
-        guard let res = row.resources else { return AppTheme.textMuted }
-        switch res.state {
-        case "running":  return AppTheme.running
-        case "starting": return AppTheme.warning
-        case "stopping": return AppTheme.warning
-        default:         return AppTheme.textMuted
+    private func statusTone(for row: CalagopusServerRow) -> StatusTone {
+        if row.server.isSuspended { return .error }
+        switch row.resources?.state {
+        case "running":              return .ok
+        case "starting", "stopping": return .warning
+        default:                     return .unknown
         }
     }
 
