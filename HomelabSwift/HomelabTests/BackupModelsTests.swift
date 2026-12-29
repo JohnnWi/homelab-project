@@ -2,6 +2,78 @@ import XCTest
 @testable import Homelab
 
 final class BackupModelsTests: XCTestCase {
+    func testSettingsEnvelopeRoundTripAndOptionality() throws {
+        let settings = BackupSettings(
+            theme: "dark",
+            language: "it",
+            hiddenServices: ["plex"],
+            serviceOrder: ["gitea", "pihole"]
+        )
+        let envelope = BackupEnvelope(
+            version: BackupEnvelope.currentVersion,
+            exportedAt: "2026-01-01T00:00:00Z",
+            appVersion: "1.0.0",
+            services: [],
+            settings: settings
+        )
+        let decoded = try JSONDecoder().decode(BackupEnvelope.self, from: JSONEncoder().encode(envelope))
+        XCTAssertEqual(decoded.version, 1)
+        XCTAssertEqual(decoded.settings, settings)
+
+        let legacy = Data(#"{"version":1,"exportedAt":"","appVersion":"1.0.0","services":[]}"#.utf8)
+        XCTAssertNil(try JSONDecoder().decode(BackupEnvelope.self, from: legacy).settings)
+
+        let future = Data(#"{"version":1,"exportedAt":"","appVersion":"9.0.0","services":[],"settings":{"theme":"dark","accent":"red"}}"#.utf8)
+        XCTAssertEqual(
+            try JSONDecoder().decode(BackupEnvelope.self, from: future).settings,
+            BackupSettings(theme: "dark")
+        )
+    }
+
+    func testSettingsServiceKeysResolveFromBothPlatforms() {
+        for type in ServiceType.allCases {
+            XCTAssertEqual(BackupServiceTypeMapper.settingsServiceType(from: type.rawValue), type)
+        }
+        // Enum names stored by Android that differ from the iOS raw values.
+        let androidKeys: [String: ServiceType] = [
+            "ADGUARD_HOME": .adguardHome,
+            "NGINX_PROXY_MANAGER": .nginxProxyManager,
+            "LINUX_UPDATE": .linuxUpdate,
+            "UPTIME_KUMA": .uptimeKuma,
+            "CRAFTY_CONTROLLER": .craftyController,
+            "UNIFI_NETWORK": .unifiNetwork,
+            "HOME_ASSISTANT": .homeAssistant,
+            "PAPERLESS": .paperless
+        ]
+        for (key, type) in androidKeys {
+            XCTAssertEqual(BackupServiceTypeMapper.settingsServiceType(from: key), type)
+        }
+        XCTAssertNil(BackupServiceTypeMapper.settingsServiceType(from: "readarr"))
+    }
+
+    @MainActor
+    func testSettingsStoreAppliesBackupSettings() {
+        let store = SettingsStore()
+        let original = store.backupSettings
+        defer { store.applyBackupSettings(original) }
+
+        store.applyBackupSettings(BackupSettings(
+            theme: "dark",
+            language: "de",
+            hiddenServices: ["PLEX", "readarr"],
+            serviceOrder: ["GITEA", "ADGUARD_HOME"]
+        ))
+        XCTAssertEqual(store.theme, .dark)
+        XCTAssertEqual(store.language, .de)
+        XCTAssertEqual(store.hiddenServices, ["plex"])
+        XCTAssertEqual(Array(store.serviceOrder.prefix(2)), [.gitea, .adguardHome])
+        XCTAssertEqual(Set(store.serviceOrder), Set(ServiceType.allCases))
+
+        let applied = store.backupSettings
+        store.applyBackupSettings(BackupSettings())
+        store.applyBackupSettings(BackupSettings(theme: "sepia", language: "xx"))
+        XCTAssertEqual(store.backupSettings, applied)
+    }
     func testBackupMapperRoundTripCoversEverySupportedService() {
         ServiceType.allCases.forEach { type in
             let key = BackupServiceTypeMapper.backupKey(for: type)

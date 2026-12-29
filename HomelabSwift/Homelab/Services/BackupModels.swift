@@ -7,8 +7,20 @@ struct BackupEnvelope: Codable {
     let exportedAt: String
     let appVersion: String
     let services: [BackupServiceEntry]
+    /// Optional: absent in backups made before this field existed.
+    var settings: BackupSettings? = nil
 
     static let currentVersion = 1
+}
+
+// MARK: - Backup Settings
+
+/// Appearance and Home preferences. Every field is optional: a missing one leaves the preference untouched.
+struct BackupSettings: Codable, Equatable {
+    var theme: String? = nil
+    var language: String? = nil
+    var hiddenServices: [String]? = nil
+    var serviceOrder: [String]? = nil
 }
 
 // MARK: - Backup Service Entry
@@ -161,6 +173,12 @@ enum BackupServiceTypeMapper {
         case "calagopus":            return .calagopus
         default:                     return nil
         }
+    }
+
+    /// Resolve a service key from BackupSettings. Each platform writes its own stored keys,
+    /// so the backup aliases cover the ones only the other platform uses.
+    static func settingsServiceType(from key: String) -> ServiceType? {
+        ServiceType.fromStoredRawValue(key) ?? serviceType(from: key)
     }
 
     /// PiHoleAuthMode string mapping.

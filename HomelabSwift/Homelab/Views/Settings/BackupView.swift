@@ -602,7 +602,7 @@ struct BackupView: View {
         }
 
         isExporting = true
-        let manager = BackupManager(servicesStore: servicesStore)
+        let manager = BackupManager(servicesStore: servicesStore, settingsStore: settingsStore, localizer: localizer)
         let password = exportPassword
         let selectedTypes = selectedExportTypes
 
@@ -664,7 +664,7 @@ struct BackupView: View {
         }
 
         isImporting = true
-        let manager = BackupManager(servicesStore: servicesStore)
+        let manager = BackupManager(servicesStore: servicesStore, settingsStore: settingsStore, localizer: localizer)
         let password = importPassword
 
         Task.detached(priority: .userInitiated) {
@@ -698,7 +698,7 @@ struct BackupView: View {
         }
 
         isImporting = true
-        let manager = BackupManager(servicesStore: servicesStore)
+        let manager = BackupManager(servicesStore: servicesStore, settingsStore: settingsStore, localizer: localizer)
         let selectedTypes = selectedImportTypes
 
         Task {

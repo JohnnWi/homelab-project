@@ -4,9 +4,57 @@ import com.homelab.app.util.ServiceType
 import junit.framework.TestCase.assertEquals
 import junit.framework.TestCase.assertNotNull
 import junit.framework.TestCase.assertNull
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import org.junit.Test
 
 class BackupModelsTest {
+
+    private val json = Json { ignoreUnknownKeys = true }
+
+    @Test
+    fun `settings survive envelope round trip and stay optional`() {
+        val envelope = BackupEnvelope(
+            version = BackupEnvelope.CURRENT_VERSION,
+            exportedAt = "2026-01-01T00:00:00.000Z",
+            appVersion = "1.0.0",
+            services = emptyList(),
+            settings = BackupSettings(
+                theme = "dark",
+                language = "it",
+                hiddenServices = listOf("PLEX"),
+                serviceOrder = listOf("GITEA", "PIHOLE")
+            )
+        )
+        assertEquals(envelope, json.decodeFromString<BackupEnvelope>(json.encodeToString(envelope)))
+
+        val legacy = """{"version":1,"exportedAt":"","appVersion":"1.0.0","services":[]}"""
+        assertNull(json.decodeFromString<BackupEnvelope>(legacy).settings)
+
+        val future = """{"version":1,"exportedAt":"","appVersion":"9.0.0","services":[],"settings":{"theme":"dark","accent":"red"}}"""
+        assertEquals(BackupSettings(theme = "dark"), json.decodeFromString<BackupEnvelope>(future).settings)
+    }
+
+    @Test
+    fun `settings service keys resolve from both platforms`() {
+        ServiceType.entries.filter { it != ServiceType.UNKNOWN }.forEach {
+            assertEquals(it, BackupServiceTypeMapper.settingsServiceType(it.name))
+        }
+        // Raw values stored by iOS that differ from the Android enum names.
+        mapOf(
+            "adguardHome" to ServiceType.ADGUARD_HOME,
+            "nginxProxyManager" to ServiceType.NGINX_PROXY_MANAGER,
+            "linux_update" to ServiceType.LINUX_UPDATE,
+            "uptime_kuma" to ServiceType.UPTIME_KUMA,
+            "crafty_controller" to ServiceType.CRAFTY_CONTROLLER,
+            "unifi_network" to ServiceType.UNIFI_NETWORK,
+            "home-assistant" to ServiceType.HOME_ASSISTANT,
+            "paperless-ngx" to ServiceType.PAPERLESS
+        ).forEach { (key, type) ->
+            assertEquals(type, BackupServiceTypeMapper.settingsServiceType(key))
+        }
+        assertNull(BackupServiceTypeMapper.settingsServiceType("readarr"))
+    }
 
     @Test
     fun `unraid credentials and connection settings survive backup`() {

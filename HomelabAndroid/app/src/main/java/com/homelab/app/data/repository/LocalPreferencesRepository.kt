@@ -340,6 +340,20 @@ class LocalPreferencesRepository @Inject constructor(
         }
     }
 
+    suspend fun setHiddenServices(types: Set<ServiceType>) {
+        dataStore.edit { preferences ->
+            preferences[HIDDEN_SERVICES_KEY] = types
+                .filter { it != ServiceType.UNKNOWN }
+                .joinToString(",") { it.name }
+        }
+    }
+
+    suspend fun setServiceOrder(order: List<ServiceType>) {
+        dataStore.edit { preferences ->
+            preferences[SERVICE_ORDER_KEY] = normalizeServiceOrder(order).joinToString(",") { it.name }
+        }
+    }
+
     suspend fun moveService(serviceType: ServiceType, offset: Int) {
         dataStore.edit { preferences ->
             val current = normalizeServiceOrder(

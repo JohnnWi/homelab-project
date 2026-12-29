@@ -19,10 +19,14 @@ final class BackupManager {
     private nonisolated static let maxBackupFileSize: Int64 = 32 * 1024 * 1024
 
     private let servicesStore: ServicesStore
+    private let settingsStore: SettingsStore
+    private let localizer: Localizer
 
     @MainActor
-    init(servicesStore: ServicesStore) {
+    init(servicesStore: ServicesStore, settingsStore: SettingsStore, localizer: Localizer) {
         self.servicesStore = servicesStore
+        self.settingsStore = settingsStore
+        self.localizer = localizer
     }
 
     // MARK: - Export
@@ -147,6 +151,14 @@ final class BackupManager {
             return .failure(message: error.localizedDescription)
         }
 
+        // Settings come after the services are committed and are not part of that transaction,
+        // so they can never corrupt the restored services. These UserDefaults writes cannot
+        // throw, so there is no settings failure to report here.
+        if let settings = envelope.settings {
+            settingsStore.applyBackupSettings(settings)
+            localizer.language = settingsStore.language
+        }
+
         await servicesStore.checkAllReachability(force: true)
         return .success(count: instancesToImport.count)
     }
@@ -178,7 +190,8 @@ final class BackupManager {
             version: BackupEnvelope.currentVersion,
             exportedAt: now,
             appVersion: version,
-            services: entries
+            services: entries,
+            settings: settingsStore.backupSettings
         )
     }
 }

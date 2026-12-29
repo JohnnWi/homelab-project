@@ -11,12 +11,25 @@ data class BackupEnvelope(
     val version: Int,
     val exportedAt: String,
     val appVersion: String,
-    val services: List<BackupServiceEntry>
+    val services: List<BackupServiceEntry>,
+    // Optional: absent in backups made before this field existed.
+    val settings: BackupSettings? = null
 ) {
     companion object {
         const val CURRENT_VERSION = 1
     }
 }
+
+// MARK: - Backup Settings
+
+/** Appearance and Home preferences. Every field is optional: a missing one leaves the preference untouched. */
+@Serializable
+data class BackupSettings(
+    val theme: String? = null,
+    val language: String? = null,
+    val hiddenServices: List<String>? = null,
+    val serviceOrder: List<String>? = null
+)
 
 // MARK: - Backup Service Entry
 
@@ -146,6 +159,14 @@ object BackupServiceTypeMapper {
             "calagopus" -> ServiceType.CALAGOPUS
             else -> null
         }
+    }
+
+    /**
+     * Resolve a service key from [BackupSettings]. Each platform writes its own stored keys,
+     * so the backup aliases cover the ones only the other platform uses.
+     */
+    fun settingsServiceType(key: String): ServiceType? {
+        return ServiceType.fromStoredName(key).takeUnless { it == ServiceType.UNKNOWN } ?: serviceType(key)
     }
 
     /** PiHoleAuthMode string mapping. */
