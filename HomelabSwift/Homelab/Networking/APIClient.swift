@@ -1,5 +1,16 @@
 import Foundation
 
+extension URL {
+    var forLogging: String {
+        guard var parts = URLComponents(url: self, resolvingAgainstBaseURL: true) else { return "unknown" }
+        parts.user = nil
+        parts.password = nil
+        parts.query = nil
+        parts.fragment = nil
+        return parts.string ?? "unknown"
+    }
+}
+
 // MARK: - Notifications for 401 interception
 
 extension Notification.Name {
@@ -100,6 +111,10 @@ final class BaseNetworkEngine: Sendable {
         return data
     }
 
+    static func canFallback(method: String, error: Error) -> Bool {
+        method == "GET" && !(error is CancellationError) && (error as? URLError)?.code != .cancelled
+    }
+
     // MARK: - Core Request (primary → fallback)
 
     func request<T: Decodable>(
@@ -115,7 +130,7 @@ final class BaseNetworkEngine: Sendable {
         do {
             return try await performRequest(baseURL: baseURL, path: path, method: method, headers: headers, body: body)
         } catch let primaryError {
-            guard !fallbackURL.isEmpty else { throw primaryError }
+            guard !fallbackURL.isEmpty, Self.canFallback(method: method, error: primaryError) else { throw primaryError }
             do {
                 return try await performRequest(baseURL: fallbackURL, path: path, method: method, headers: headers, body: body)
             } catch let fallbackError {
@@ -138,7 +153,7 @@ final class BaseNetworkEngine: Sendable {
         do {
             return try await performStringRequest(baseURL: baseURL, path: path, method: method, headers: headers, body: body)
         } catch let primaryError {
-            guard !fallbackURL.isEmpty else { throw primaryError }
+            guard !fallbackURL.isEmpty, Self.canFallback(method: method, error: primaryError) else { throw primaryError }
             do {
                 return try await performStringRequest(baseURL: fallbackURL, path: path, method: method, headers: headers, body: body)
             } catch let fallbackError {
@@ -161,7 +176,7 @@ final class BaseNetworkEngine: Sendable {
         do {
             try await performVoidRequest(baseURL: baseURL, path: path, method: method, headers: headers, body: body)
         } catch let primaryError {
-            guard !fallbackURL.isEmpty else { throw primaryError }
+            guard !fallbackURL.isEmpty, Self.canFallback(method: method, error: primaryError) else { throw primaryError }
             do {
                 try await performVoidRequest(baseURL: fallbackURL, path: path, method: method, headers: headers, body: body)
             } catch let fallbackError {
@@ -184,7 +199,7 @@ final class BaseNetworkEngine: Sendable {
         do {
             return try await performDataRequest(baseURL: baseURL, path: path, method: method, headers: headers, body: body)
         } catch let primaryError {
-            guard !fallbackURL.isEmpty else { throw primaryError }
+            guard !fallbackURL.isEmpty, Self.canFallback(method: method, error: primaryError) else { throw primaryError }
             do {
                 return try await performDataRequest(baseURL: fallbackURL, path: path, method: method, headers: headers, body: body)
             } catch let fallbackError {
@@ -196,6 +211,10 @@ final class BaseNetworkEngine: Sendable {
     // MARK: - Ping Helper
 
     func pingURL(_ urlString: String, extraHeaders: [String: String] = [:]) async -> Bool {
+        (try? await pingCheckingCancellation(urlString, extraHeaders: extraHeaders)) ?? false
+    }
+
+    func pingCheckingCancellation(_ urlString: String, extraHeaders: [String: String]) async throws -> Bool {
         guard let url = URL(string: urlString) else { return false }
         var request = URLRequest(url: url)
         request.timeoutInterval = pingTimeout
@@ -207,6 +226,7 @@ final class BaseNetworkEngine: Sendable {
             guard let http = response as? HTTPURLResponse else { return false }
             return (200...399).contains(http.statusCode)
         } catch {
+            guard Self.canFallback(method: "GET", error: error) else { throw error }
             return false
         }
     }
@@ -320,14 +340,14 @@ final class BaseNetworkEngine: Sendable {
     }
 
     private func logRequest(_ request: URLRequest) {
-        let url = request.url?.absoluteString ?? "unknown"
+        let url = request.url?.forLogging ?? "unknown"
         let method = request.httpMethod ?? "GET"
         AppLogger.shared.network("--> \(method) \(url)", source: serviceType.displayName)
     }
 
     private func logResponse(_ response: URLResponse, data: Data?) {
         guard let http = response as? HTTPURLResponse else { return }
-        let url = response.url?.absoluteString ?? "unknown"
+        let url = response.url?.forLogging ?? "unknown"
         let status = http.statusCode
         let size = data?.count ?? 0
         let msg = "<-- \(status) \(url) (\(size) bytes)"
@@ -369,7 +389,7 @@ final class BaseNetworkEngine: Sendable {
 
         if http.statusCode >= 400 {
             let body = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
-            throw APIError.httpError(statusCode: http.statusCode, body: body)
+            throw APIError.httpError(statusCode: http.statusCode, body: APIError.sanitizedBody(body))
         }
     }
 }

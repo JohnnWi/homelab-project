@@ -1,6 +1,10 @@
 package com.homelab.app.util
 
 import android.util.Log
+import okhttp3.HttpUrl
+
+fun HttpUrl.forLogging(): String = newBuilder()
+    .username("").password("").query(null).fragment(null).build().toString()
 
 /**
  * Centralized logging utility for the Homelab Android application.

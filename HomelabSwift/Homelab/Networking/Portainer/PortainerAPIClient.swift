@@ -75,7 +75,8 @@ actor PortainerAPIClient {
     func ping() async -> Bool {
         if baseURL.isEmpty { return false }
         let headers = authHeaders()
-        if await engine.pingURL("\(baseURL)/api/status", extraHeaders: headers) { return true }
+        guard let primary = try? await engine.pingCheckingCancellation("\(baseURL)/api/status", extraHeaders: headers) else { return false }
+        if primary { return true }
         if !fallbackURL.isEmpty {
             return await engine.pingURL("\(fallbackURL)/api/status", extraHeaders: headers)
         }
@@ -85,14 +86,7 @@ actor PortainerAPIClient {
     // MARK: - Authentication
 
     func authenticate(url: String, username: String, password: String, fallbackUrl: String? = nil) async throws -> String {
-        let cleanURL = Self.cleanURL(url)
-        do {
-            return try await authenticateAgainst(url: cleanURL, username: username, password: password)
-        } catch {
-            let cleanFallback = Self.cleanURL(fallbackUrl ?? "")
-            guard !cleanFallback.isEmpty, cleanFallback != cleanURL else { throw error }
-            return try await authenticateAgainst(url: cleanFallback, username: username, password: password)
-        }
+        try await authenticateAgainst(url: Self.cleanURL(url), username: username, password: password)
     }
 
     private func authenticateAgainst(url: String, username: String, password: String, singleAttempt: Bool = false) async throws -> String {
@@ -148,7 +142,7 @@ actor PortainerAPIClient {
         )
     }
 
-    private func withJWTRefresh<T: Sendable>(_ operation: (String, String) async throws -> T) async throws -> T {
+    private func withJWTRefresh<T: Sendable>(method: String = "GET", _ operation: (String, String) async throws -> T) async throws -> T {
         guard !useApiKey else { return try await operation(baseURL, fallbackURL) }
         // Keep auth responses separate from transport failures when a fallback is configured.
         var target = baseURL
@@ -162,7 +156,8 @@ actor PortainerAPIClient {
             } catch APIError.httpError(403, let body) {
                 throw APIError.httpError(statusCode: 403, body: body)
             } catch {
-                guard !fallbackURL.isEmpty, !useApiKey, baseURL == originalURL else { throw error }
+                guard BaseNetworkEngine.canFallback(method: method, error: error),
+                      !fallbackURL.isEmpty, !useApiKey, baseURL == originalURL else { throw error }
                 target = fallbackURL
                 return try await operation(target, "")
             }
@@ -242,7 +237,7 @@ actor PortainerAPIClient {
 
     func containerAction(endpointId: Int, containerId: String, action: ContainerAction) async throws {
         do {
-            try await withJWTRefresh { baseURL, fallbackURL in
+            try await withJWTRefresh(method: "POST") { baseURL, fallbackURL in
                 try await engine.requestVoid(
                     baseURL: baseURL, fallbackURL: fallbackURL,
                     path: "/api/endpoints/\(endpointId)/docker/containers/\(containerId)/\(action.rawValue)",
@@ -257,7 +252,7 @@ actor PortainerAPIClient {
 
     func removeContainer(endpointId: Int, containerId: String, force: Bool = false) async throws {
         do {
-            try await withJWTRefresh { baseURL, fallbackURL in
+            try await withJWTRefresh(method: "DELETE") { baseURL, fallbackURL in
                 try await engine.requestVoid(
                     baseURL: baseURL, fallbackURL: fallbackURL,
                     path: "/api/endpoints/\(endpointId)/docker/containers/\(containerId)?force=\(force ? "true" : "false")",
@@ -273,7 +268,7 @@ actor PortainerAPIClient {
     func renameContainer(endpointId: Int, containerId: String, newName: String) async throws {
         let encodedName = newName.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? newName
         do {
-            try await withJWTRefresh { baseURL, fallbackURL in
+            try await withJWTRefresh(method: "POST") { baseURL, fallbackURL in
                 try await engine.requestVoid(
                     baseURL: baseURL, fallbackURL: fallbackURL,
                     path: "/api/endpoints/\(endpointId)/docker/containers/\(containerId)/rename?name=\(encodedName)",
@@ -322,7 +317,7 @@ actor PortainerAPIClient {
         }
         let body = try UpdateBody(stackFileContent: stackFileContent, env: env, prune: false).toJSONData()
         do {
-            try await withJWTRefresh { baseURL, fallbackURL in
+            try await withJWTRefresh(method: "PUT") { baseURL, fallbackURL in
                 try await engine.requestVoid(
                     baseURL: baseURL, fallbackURL: fallbackURL,
                     path: "/api/stacks/\(stackId)?endpointId=\(endpointId)",

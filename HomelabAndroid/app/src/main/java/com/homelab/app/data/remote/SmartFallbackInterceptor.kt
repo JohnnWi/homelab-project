@@ -72,44 +72,23 @@ class SmartFallbackInterceptor @Inject constructor(
             return chain.proceed(request.newBuilder().post(oneShot).build())
         }
 
-        try {
-            var response = chain.proceed(request)
-            
-            // 4. Fallback in caso di fallimento su rete locale
-            if (!response.isSuccessful && response.code in 500..504 && isConnectedToHomeWifi && fallbackUrl != null) {
-                if (primaryUrl != null) {
-                    val fbUrl = rewriteUrl(
-                        originalUrl = request.url,
-                        sourceBase = primaryUrl,
-                        targetBase = fallbackUrl
-                    )
-
-                    val fallbackRequest = request.newBuilder().url(fbUrl).build()
-                    response.close()
-                    response = chain.proceed(fallbackRequest)
-                }
-            }
-            return response
-            
-        } catch (e: IOException) {
-            // HtmlResponseException means the server responded with an HTML page (e.g. a proxy
-            // login page). This is an application-level error, not a network-level failure — do
-            // NOT retry with the fallback URL, just propagate the error immediately.
-            if (e is HtmlResponseException) throw e
-            if (isConnectedToHomeWifi && fallbackUrl != null) {
-                if (primaryUrl != null) {
-                    val fbUrl = rewriteUrl(
-                        originalUrl = request.url,
-                        sourceBase = primaryUrl,
-                        targetBase = fallbackUrl
-                    )
-
-                    val fallbackRequest = request.newBuilder().url(fbUrl).build()
-                    return chain.proceed(fallbackRequest)
-                }
-            }
-            throw e
+        if (request.method !in setOf("GET", "HEAD", "OPTIONS") ||
+            !isConnectedToHomeWifi || primaryUrl == null || fallbackUrl == null
+        ) {
+            return chain.proceed(request)
         }
+
+        val response = try {
+            chain.proceed(request)
+        } catch (e: IOException) {
+            if (e is HtmlResponseException) throw e
+            null
+        }
+        if (response != null && response.code !in 500..504) return response
+        response?.close()
+
+        val fbUrl = rewriteUrl(request.url, primaryUrl, fallbackUrl)
+        return chain.proceed(request.newBuilder().url(fbUrl).build())
     }
 
     private fun rewriteUrl(originalUrl: HttpUrl, sourceBase: HttpUrl, targetBase: HttpUrl): HttpUrl {

@@ -50,10 +50,10 @@ actor QbittorrentAPIClient {
         guard !baseURL.isEmpty else { return false }
         let path = "/api/v2/app/version"
         if !sid.isEmpty || !apiKey.isEmpty {
-            let primary = await engine.pingURL(baseURL + path, extraHeaders: authHeaders())
+            guard let primary = try? await engine.pingCheckingCancellation(baseURL + path, extraHeaders: authHeaders()) else { return false }
             if primary { return true }
             if !fallbackURL.isEmpty {
-                let fallback = await engine.pingURL(fallbackURL + path, extraHeaders: authHeaders())
+                guard let fallback = try? await engine.pingCheckingCancellation(fallbackURL + path, extraHeaders: authHeaders()) else { return false }
                 if fallback { return true }
             }
         }
@@ -65,7 +65,7 @@ actor QbittorrentAPIClient {
             return false
         }
 
-        let primary = await engine.pingURL(baseURL + path, extraHeaders: authHeaders())
+        guard let primary = try? await engine.pingCheckingCancellation(baseURL + path, extraHeaders: authHeaders()) else { return false }
         if primary { return true }
         guard !fallbackURL.isEmpty else { return false }
         return await engine.pingURL(fallbackURL + path, extraHeaders: authHeaders())
@@ -73,15 +73,7 @@ actor QbittorrentAPIClient {
 
     // Authenticate and return the complete session cookie pair
     func authenticate(url: String, username: String, password: String, fallbackUrl: String? = nil) async throws -> String {
-        let cleanedURL = Self.cleanURL(url)
-        let cleanedFallback = Self.cleanURL(fallbackUrl ?? "")
-
-        do {
-            return try await authenticateAgainst(url: cleanedURL, username: username, password: password)
-        } catch {
-            guard !cleanedFallback.isEmpty else { throw error }
-            return try await authenticateAgainst(url: cleanedFallback, username: username, password: password)
-        }
+        try await authenticateAgainst(url: Self.cleanURL(url), username: username, password: password)
     }
 
     func getTransferInfo() async throws -> QbittorrentTransferInfo {
@@ -260,7 +252,7 @@ actor QbittorrentAPIClient {
 
         let session = BaseNetworkEngine.authSession(allowSelfSigned: storedAllowSelfSigned, timeout: 10)
 
-        AppLogger.shared.network("--> POST \(fullUrl.absoluteString)", source: "qBittorrent")
+        AppLogger.shared.network("--> POST \(fullUrl.forLogging)", source: "qBittorrent")
         let (data, response) = try await session.data(for: req)
 
         guard let httpResponse = response as? HTTPURLResponse else {
@@ -348,7 +340,7 @@ actor QbittorrentAPIClient {
     
     private func logResponse(_ response: URLResponse, data: Data?) {
         guard let http = response as? HTTPURLResponse else { return }
-        let url = response.url?.absoluteString ?? "unknown"
+        let url = response.url?.forLogging ?? "unknown"
         let status = http.statusCode
         let size = data?.count ?? 0
         let msg = "<-- \(status) \(url) (\(size) bytes)"
