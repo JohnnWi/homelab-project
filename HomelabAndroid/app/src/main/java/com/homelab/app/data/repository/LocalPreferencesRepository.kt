@@ -78,7 +78,6 @@ class LocalPreferencesRepository @Inject constructor(
     private val DOCKHAND_REFRESH_INTERVAL_KEY = longPreferencesKey("dockhand_refresh_interval")
     private val DOCKHAND_ACTIVITY_LIMIT_KEY = longPreferencesKey("dockhand_activity_limit")
     private val DOCKHAND_SHOW_RAW_ACTIVITY_KEY = booleanPreferencesKey("dockhand_show_raw_activity")
-    private val HOME_CYBERPUNK_CARDS_KEY = booleanPreferencesKey("home_cyberpunk_cards")
     private val APP_ICON_KEY = stringPreferencesKey("app_icon")
     private val DISMISSED_UPDATE_VERSION_KEY = stringPreferencesKey("dismissed_update_version")
     private val UPDATE_LAST_CHECKED_AT_KEY = longPreferencesKey("update_last_checked_at")
@@ -253,16 +252,6 @@ class LocalPreferencesRepository @Inject constructor(
             }
         }
 
-    val homeCyberpunkCardsEnabled: Flow<Boolean> = dataStore.data
-        .catch { exception ->
-            if (exception is IOException) {
-                emit(emptyPreferences())
-            } else {
-                throw exception
-            }
-        }
-        .map { preferences -> preferences[HOME_CYBERPUNK_CARDS_KEY] ?: false }
-
     val appIcon: Flow<AppIconOption> = dataStore.data
         .catch { exception ->
             if (exception is IOException) {
@@ -397,12 +386,6 @@ class LocalPreferencesRepository @Inject constructor(
             val moved = current.removeAt(fromIndex)
             current.add(toIndex, moved)
             preferences[SERVICE_ORDER_KEY] = current.joinToString(",") { it.name }
-        }
-    }
-
-    suspend fun setHomeCyberpunkCardsEnabled(enabled: Boolean) {
-        dataStore.edit { preferences ->
-            preferences[HOME_CYBERPUNK_CARDS_KEY] = enabled
         }
     }
 

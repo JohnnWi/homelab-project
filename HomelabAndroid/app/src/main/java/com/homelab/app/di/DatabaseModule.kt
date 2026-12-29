@@ -5,7 +5,6 @@ import androidx.room.Room
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.homelab.app.data.local.AppDatabase
-import com.homelab.app.data.local.dao.ServiceDao
 import com.homelab.app.data.local.dao.ServiceInstanceDao
 import dagger.Module
 import dagger.Provides
@@ -101,12 +100,6 @@ object DatabaseModule {
         )
         .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
         .build()
-    }
-
-    @Provides
-    @Singleton
-    fun provideServiceDao(appDatabase: AppDatabase): ServiceDao {
-        return appDatabase.serviceDao()
     }
 
     @Provides

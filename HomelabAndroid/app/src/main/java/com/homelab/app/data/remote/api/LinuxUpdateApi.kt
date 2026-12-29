@@ -27,12 +27,6 @@ interface LinuxUpdateApi {
         @Header("X-Homelab-Instance-Id") instanceId: String
     ): LinuxUpdateDashboardSystemsResponse
 
-    @POST("api/systems/check-all")
-    suspend fun checkAllSystems(
-        @Header("X-Homelab-Service") service: String = "Linux Update",
-        @Header("X-Homelab-Instance-Id") instanceId: String
-    ): LinuxUpdateJobStartResponse
-
     @POST("api/cache/refresh")
     suspend fun refreshCache(
         @Header("X-Homelab-Service") service: String = "Linux Update",
