@@ -14,7 +14,7 @@ import com.homelab.app.domain.model.ServiceInstance
 import com.homelab.app.util.UiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.*
 import javax.inject.Inject
 
 @HiltViewModel
@@ -182,17 +182,21 @@ class ProxmoxViewModel @Inject constructor(
         return id in _favoriteIds.value
     }
 
-    fun fetchAll() {
-        viewModelScope.launch {
-            fetchAllInternal()
-        }
-    }
+    private var dashboardJob: Job? = null
 
-    fun pullToRefresh() {
-        viewModelScope.launch {
-            _isRefreshing.value = true
-            fetchAllInternal()
-            _isRefreshing.value = false
+    fun fetchAll() = refreshDashboard(false)
+
+    fun pullToRefresh() = refreshDashboard(true)
+
+    private fun refreshDashboard(refreshing: Boolean) {
+        dashboardJob?.cancel()
+        dashboardJob = viewModelScope.launch {
+            _isRefreshing.value = refreshing
+            try {
+                fetchAllInternal()
+            } finally {
+                if (isActive) _isRefreshing.value = false
+            }
         }
     }
 
@@ -200,30 +204,18 @@ class ProxmoxViewModel @Inject constructor(
         _uiState.value = UiState.Loading
         try {
             val version = proxmoxRepository.getVersion(instanceId)
-            val nodes = proxmoxRepository.getNodes(instanceId)
-            val vmsByNode = mutableMapOf<String, List<ProxmoxVM>>()
-            val lxcsByNode = mutableMapOf<String, List<ProxmoxLXC>>()
-            val storageByNode = mutableMapOf<String, List<ProxmoxStorage>>()
-
-            nodes.forEach { node ->
-                try { vmsByNode[node.node] = proxmoxRepository.getVMs(instanceId, node.node) } catch (_: Exception) {}
-                try { lxcsByNode[node.node] = proxmoxRepository.getLXCs(instanceId, node.node) } catch (_: Exception) {}
-                try { storageByNode[node.node] = proxmoxRepository.getStorage(instanceId, node.node) } catch (_: Exception) {}
-            }
-
+            val inventory = proxmoxRepository.loadInventory(instanceId)
             val pools = try { proxmoxRepository.getPools(instanceId) } catch (_: Exception) { emptyList() }
 
+            currentCoroutineContext().ensureActive()
             _uiState.value = UiState.Success(
                 ProxmoxDashboardData(
-                    version = version,
-                    nodes = nodes,
-                    vmsByNode = vmsByNode,
-                    lxcsByNode = lxcsByNode,
-                    storageByNode = storageByNode,
-                    pools = pools
+                    version, inventory.nodes, inventory.vms, inventory.lxcs,
+                    inventory.storage, pools, inventory.missing
                 )
             )
         } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
             _uiState.value = UiState.Error(resolvedMessage(e)) { fetchAll() }
         }
     }
@@ -860,7 +852,8 @@ data class ProxmoxDashboardData(
     val vmsByNode: Map<String, List<ProxmoxVM>>,
     val lxcsByNode: Map<String, List<ProxmoxLXC>>,
     val storageByNode: Map<String, List<ProxmoxStorage>>,
-    val pools: List<ProxmoxPool>
+    val pools: List<ProxmoxPool>,
+    val missing: List<String>
 ) {
     val totalVMs: Int get() = vmsByNode.values.sumOf { it.size }
     val runningVMs: Int get() = vmsByNode.values.sumOf { it.count { vm -> vm.isRunning } }

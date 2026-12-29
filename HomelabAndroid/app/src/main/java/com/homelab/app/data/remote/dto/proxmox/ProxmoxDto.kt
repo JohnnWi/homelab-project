@@ -218,6 +218,8 @@ data class ProxmoxPoolDetail(
 
 @Serializable
 data class ProxmoxClusterResource(
+    val id: String? = null,
+    val shared: Int? = null,
     val type: String? = null,
     val status: String? = null,
     val node: String? = null,

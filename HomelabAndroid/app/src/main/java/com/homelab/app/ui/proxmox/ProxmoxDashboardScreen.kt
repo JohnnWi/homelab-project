@@ -178,6 +178,11 @@ fun ProxmoxDashboardScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
+                        if (data.missing.isNotEmpty()) {
+                            item(span = { GridItemSpan(2) }) {
+                                Text("Partial inventory · ${data.missing.joinToString()}", color = MaterialTheme.colorScheme.error)
+                            }
+                        }
                         // Instance Picker
                         if (instances.size > 1) {
                             item(span = { GridItemSpan(2) }) {

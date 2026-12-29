@@ -2,6 +2,9 @@ package com.homelab.app.data.repository
 
 import com.homelab.app.data.remote.api.ProxmoxApi
 import com.homelab.app.data.remote.dto.proxmox.*
+import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
@@ -143,6 +146,103 @@ class ProxmoxRepository @Inject constructor(
 
     suspend fun getVersion(instanceId: String): ProxmoxVersion {
         return api.getVersion(instanceId = instanceId).data
+    }
+
+    data class Inventory(
+        val nodes: List<ProxmoxNode>,
+        val vms: Map<String, List<ProxmoxVM>>,
+        val lxcs: Map<String, List<ProxmoxLXC>>,
+        val storage: Map<String, List<ProxmoxStorage>>,
+        val missing: List<String>
+    ) {
+        enum class Coverage { COMPLETE, PARTIAL, EMPTY }
+
+        val coverage = when {
+            missing.isNotEmpty() -> Coverage.PARTIAL
+            vms.isEmpty() && lxcs.isEmpty() -> Coverage.EMPTY
+            else -> Coverage.COMPLETE
+        }
+    }
+
+    suspend fun loadInventory(instanceId: String): Inventory = coroutineScope {
+        val nodes = getNodes(instanceId)
+        val missing = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val vms = mutableMapOf<Int, Pair<String, ProxmoxVM>>()
+        val lxcs = mutableMapOf<Int, Pair<String, ProxmoxLXC>>()
+        val storage = mutableMapOf<Pair<String, String>, ProxmoxStorage>()
+        val rows = try {
+            getClusterResources(instanceId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+
+        if (rows != null) {
+            for (row in rows) {
+                if (row.isTemplate || !(row.isQemu || row.isLXC || row.isStorage)) continue
+                val node = row.node
+                val id = row.vmid ?: row.id?.substringAfterLast('/')?.toIntOrNull()
+                if (node.isNullOrBlank() || (!row.isStorage && id == null)) {
+                    missing += row.id ?: "${row.node}/${row.type}"
+                    continue
+                }
+                with(row) {
+                    when {
+                        isQemu -> vms[requireNotNull(id)] = node to ProxmoxVM(
+                            requireNotNull(id), name, status, cpu, maxcpu, mem, maxmem, disk, maxdisk,
+                            uptime = uptime, tags = tags
+                        )
+                        isLXC -> lxcs[requireNotNull(id)] = node to ProxmoxLXC(
+                            requireNotNull(id), name, status, cpu, maxcpu, mem, maxmem, disk, maxdisk,
+                            uptime = uptime, tags = tags
+                        )
+                        else -> {
+                            val key = row.storage ?: row.id?.substringAfterLast('/')
+                            if (key.isNullOrBlank()) missing += "$node/storage"
+                            else storage[node to key] = ProxmoxStorage(
+                                key, plugintype, disk, maxdisk, active = status?.let { if (it == "available") 1 else 0 },
+                                content = content, shared = shared
+                            )
+                        }
+                    }
+                }
+            }
+        } else {
+            missing += "cluster/resources"
+            val limit = Semaphore(4)
+            suspend fun <T> read(path: String, request: suspend () -> List<T>): List<T> {
+                val result = try {
+                    limit.withPermit { withTimeoutOrNull(4_000L) { request() } }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
+                if (result == null) missing += path
+                return result.orEmpty()
+            }
+            // Collect in node order so duplicate placements resolve deterministically.
+            nodes.filterNot { it.isOnline }.forEach { missing += "${it.node}/offline" }
+            nodes.filter { it.isOnline }.map { host ->
+                async {
+                    val node = host.node
+                    val vm = async { read("$node/qemu") { getVMs(instanceId, node) } }
+                    val ct = async { read("$node/lxc") { getLXCs(instanceId, node) } }
+                    val disks = read("$node/storage") { getStorage(instanceId, node) }
+                    Triple(vm.await(), ct.await(), disks) to node
+                }
+            }.awaitAll().forEach { (items, node) ->
+                items.first.forEach { vms[it.vmid] = node to it }
+                items.second.forEach { lxcs[it.vmid] = node to it }
+                items.third.forEach { storage[node to it.storage] = it }
+            }
+        }
+        Inventory(
+            nodes, vms.values.groupBy({ it.first }, { it.second }),
+            lxcs.values.groupBy({ it.first }, { it.second }),
+            storage.entries.groupBy({ it.key.first }, { it.value }), missing
+        )
     }
 
     suspend fun getNodes(instanceId: String): List<ProxmoxNode> {
