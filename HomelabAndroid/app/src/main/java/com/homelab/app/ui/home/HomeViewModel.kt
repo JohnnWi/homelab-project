@@ -30,6 +30,7 @@ import com.homelab.app.data.repository.TrueNasRepository
 import com.homelab.app.data.repository.HomeAssistantRepository
 import com.homelab.app.data.repository.ImmichRepository
 import com.homelab.app.data.repository.PaperlessRepository
+import com.homelab.app.data.repository.JellyfinRepository
 import com.homelab.app.data.repository.UnraidRepository
 import com.homelab.app.data.repository.unraidBytes
 import com.homelab.app.util.ResourceFormatters
@@ -80,6 +81,7 @@ class HomeViewModel @Inject constructor(
     private val homeAssistantRepository: HomeAssistantRepository,
     private val immichRepository: ImmichRepository,
     private val paperlessRepository: PaperlessRepository,
+    private val jellyfinRepository: JellyfinRepository,
     private val unraidRepository: UnraidRepository,
     private val pangolinRepository: PangolinRepository,
     private val wakapiRepository: com.homelab.app.data.repository.WakapiRepository,
@@ -392,6 +394,15 @@ class HomeViewModel @Inject constructor(
                 val data = paperlessRepository.getSummary(instanceId)
                 val numbers = java.text.NumberFormat.getIntegerInstance()
                 InstanceSummary(numbers.format(data.total), null, data.inbox?.takeIf { it > 0 }?.let { numbers.format(it) }.orEmpty())
+            }
+            ServiceType.JELLYFIN -> {
+                val data = jellyfinRepository.getSummary(instanceId)
+                fun count(value: Long?) = value?.let { java.text.NumberFormat.getIntegerInstance().format(it) } ?: "—"
+                InstanceSummary(
+                    listOfNotNull(data.info.name, data.info.version).joinToString(" · ").ifEmpty { "—" },
+                    count(data.counts?.movies),
+                    "${count(data.counts?.series)} / ${count(data.counts?.episodes)}"
+                )
             }
             ServiceType.UNRAID -> {
                 val snapshot = unraidRepository.getSummary(instanceId)

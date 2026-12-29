@@ -598,6 +598,11 @@ class AuthInterceptor @Inject constructor(
                     builder.addHeader("Authorization", "Bearer ${instance.apiKey}")
                 }
             }
+            ServiceType.JELLYFIN -> {
+                if (!instance.apiKey.isNullOrBlank()) {
+                    builder.addHeader("X-Emby-Token", instance.apiKey)
+                }
+            }
             ServiceType.PAPERLESS -> {
                 if (!hasAuthorization && !instance.apiKey.isNullOrBlank()) {
                     builder.addHeader("Authorization", "Token ${instance.apiKey}")

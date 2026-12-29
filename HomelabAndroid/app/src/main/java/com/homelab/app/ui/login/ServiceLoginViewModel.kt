@@ -30,6 +30,7 @@ import com.homelab.app.data.repository.TrueNasRepository
 import com.homelab.app.data.repository.HomeAssistantRepository
 import com.homelab.app.data.repository.ImmichRepository
 import com.homelab.app.data.repository.PaperlessRepository
+import com.homelab.app.data.repository.JellyfinRepository
 import com.homelab.app.data.repository.UnraidRepository
 import com.homelab.app.data.repository.UnifiRepository
 import com.homelab.app.data.repository.UptimeKumaRepository
@@ -83,6 +84,7 @@ class ServiceLoginViewModel @Inject constructor(
     private val homeAssistantRepository: HomeAssistantRepository,
     private val immichRepository: ImmichRepository,
     private val paperlessRepository: PaperlessRepository,
+    private val jellyfinRepository: JellyfinRepository,
     private val unraidRepository: UnraidRepository,
     private val pterodactylRepository: PterodactylRepository,
     private val calagopusRepository: CalagopusRepository
@@ -693,6 +695,24 @@ class ServiceLoginViewModel @Inject constructor(
                         ServiceType.PAPERLESS -> {
                             require(trimmedApiKey.isNotBlank()) { context.getString(R.string.paperless_token_required) }
                             paperlessRepository.authenticate(
+                                url = cleanUrl,
+                                apiKey = trimmedApiKey,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned
+                            )
+                            ServiceInstance(
+                                id = instanceId,
+                                type = serviceType,
+                                label = normalizedLabel,
+                                url = cleanUrl,
+                                apiKey = trimmedApiKey,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned
+                            )
+                        }
+                        ServiceType.JELLYFIN -> {
+                            require(trimmedApiKey.isNotBlank()) { context.getString(R.string.login_error_api_key_required) }
+                            jellyfinRepository.authenticate(
                                 url = cleanUrl,
                                 apiKey = trimmedApiKey,
                                 fallbackUrl = cleanFallbackUrl,

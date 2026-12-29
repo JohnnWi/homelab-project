@@ -71,6 +71,7 @@ val ServiceType.primaryColor: Color
         ServiceType.HOME_ASSISTANT -> if (isThemeDark()) Color(0xFF48C6F5) else Color(0xFF007BA6)
         ServiceType.IMMICH -> if (isThemeDark()) Color(0xFFADCBFA) else Color(0xFF4250AF)
         ServiceType.PAPERLESS -> if (isThemeDark()) Color(0xFF7BC47F) else Color(0xFF17541F)
+        ServiceType.JELLYFIN -> if (isThemeDark()) Color(0xFF00A4DC) else Color(0xFF00789F)
         ServiceType.UNRAID -> if (isThemeDark()) Color(0xFFFF895A) else Color(0xFFBB420D)
         ServiceType.UNKNOWN -> if (isThemeDark()) Color.LightGray else Color.Gray
     }
@@ -115,6 +116,7 @@ val ServiceType.backgroundColor: Color
         ServiceType.HOME_ASSISTANT -> (if (isThemeDark()) Color(0xFF48C6F5) else Color(0xFF007BA6)).copy(alpha = 0.12f)
         ServiceType.IMMICH -> (if (isThemeDark()) Color(0xFFADCBFA) else Color(0xFF4250AF)).copy(alpha = 0.12f)
         ServiceType.PAPERLESS -> (if (isThemeDark()) Color(0xFF7BC47F) else Color(0xFF17541F)).copy(alpha = 0.12f)
+        ServiceType.JELLYFIN -> (if (isThemeDark()) Color(0xFF00A4DC) else Color(0xFF00789F)).copy(alpha = 0.12f)
         ServiceType.UNRAID -> (if (isThemeDark()) Color(0xFFFF895A) else Color(0xFFBB420D)).copy(alpha = 0.12f)
         ServiceType.UNKNOWN -> if (isThemeDark()) Color(0xFF334155) else Color(0xFFF1F5F9)
     }
@@ -158,6 +160,7 @@ val ServiceType.iconUrl: String
         ServiceType.HOME_ASSISTANT -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/home-assistant.png"
         ServiceType.IMMICH -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/immich.png"
         ServiceType.PAPERLESS -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/paperless-ngx.png"
+        ServiceType.JELLYFIN -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/jellyfin.png"
         ServiceType.UNRAID -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/unraid.png"
         ServiceType.UNKNOWN -> ""
     }
@@ -263,6 +266,7 @@ val ServiceType.fallbackIcon: ImageVector
         ServiceType.HOME_ASSISTANT -> Icons.Default.Home
         ServiceType.IMMICH -> Icons.Default.PhotoLibrary
         ServiceType.PAPERLESS -> Icons.Default.Description
+        ServiceType.JELLYFIN -> Icons.Default.Movie
         ServiceType.UNRAID -> Icons.Default.Storage
         ServiceType.PTERODACTYL -> Icons.Default.Dns
         ServiceType.CALAGOPUS -> Icons.Default.Dns

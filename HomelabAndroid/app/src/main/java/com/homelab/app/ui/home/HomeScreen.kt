@@ -352,13 +352,14 @@ private fun InstanceCard(
 
                     Spacer(modifier = Modifier.weight(1f))
 
-                    if (resolvedReachable == true && summary != null && type in listOf(ServiceType.UNRAID, ServiceType.HOME_ASSISTANT, ServiceType.IMMICH, ServiceType.PAPERLESS)) {
+                    if (resolvedReachable == true && summary != null && type in listOf(ServiceType.UNRAID, ServiceType.HOME_ASSISTANT, ServiceType.IMMICH, ServiceType.PAPERLESS, ServiceType.JELLYFIN)) {
                         Column(horizontalAlignment = Alignment.End, modifier = Modifier.weight(4f)) {
                             Text(summary.value, color = type.primaryColor, style = MaterialTheme.typography.labelMedium)
                             Text(
                                 when (type) {
                                     ServiceType.IMMICH -> stringResource(R.string.immich_photos_count, summary.subValue.orEmpty())
                                     ServiceType.PAPERLESS -> stringResource(R.string.paperless_documents)
+                                    ServiceType.JELLYFIN -> stringResource(R.string.jellyfin_movies_count, summary.subValue.orEmpty())
                                     else -> summary.subValue.orEmpty()
                                 },
                                 style = MaterialTheme.typography.labelSmall
@@ -367,6 +368,7 @@ private fun InstanceCard(
                                 ServiceType.HOME_ASSISTANT -> R.string.ha_count
                                 ServiceType.IMMICH -> R.string.immich_videos_count
                                 ServiceType.PAPERLESS -> R.string.paperless_inbox_count
+                                ServiceType.JELLYFIN -> R.string.jellyfin_series_episodes
                                 else -> R.string.unraid_running
                             }
                             // Paperless leaves the label empty when the inbox has no documents.

@@ -692,6 +692,7 @@ private fun backupServiceDisplayName(type: ServiceType): String {
         ServiceType.HOME_ASSISTANT -> stringResource(R.string.service_home_assistant)
         ServiceType.IMMICH -> stringResource(R.string.service_immich)
         ServiceType.PAPERLESS -> stringResource(R.string.service_paperless)
+        ServiceType.JELLYFIN -> stringResource(R.string.service_jellyfin)
         ServiceType.UNRAID -> stringResource(R.string.service_unraid)
         ServiceType.PTERODACTYL -> stringResource(R.string.service_pterodactyl)
         ServiceType.CALAGOPUS -> stringResource(R.string.service_calagopus)

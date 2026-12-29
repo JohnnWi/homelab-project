@@ -82,6 +82,7 @@ object BackupServiceTypeMapper {
             ServiceType.HOME_ASSISTANT -> "homeassistant"
             ServiceType.IMMICH -> "immich"
             ServiceType.PAPERLESS -> "paperless"
+            ServiceType.JELLYFIN -> "jellyfin"
             ServiceType.UNRAID -> "unraid"
             ServiceType.PTERODACTYL -> "pterodactyl"
             ServiceType.CALAGOPUS -> "calagopus"
@@ -127,6 +128,7 @@ object BackupServiceTypeMapper {
             "homeassistant", "home_assistant", "home-assistant" -> ServiceType.HOME_ASSISTANT
             "immich" -> ServiceType.IMMICH
             "paperless", "paperless_ngx", "paperless-ngx", "paperlessngx" -> ServiceType.PAPERLESS
+            "jellyfin" -> ServiceType.JELLYFIN
             "unraid" -> ServiceType.UNRAID
             "truenas", "truenas_scale", "truenas-scale", "truenasscale",
             "truenas_core", "truenas-core", "truenascore" -> ServiceType.TRUENAS

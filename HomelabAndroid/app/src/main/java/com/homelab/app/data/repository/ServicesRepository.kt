@@ -139,6 +139,7 @@ class ServicesRepository @Inject constructor(
                     ServiceType.HOME_ASSISTANT -> listOf("/api/")
                     ServiceType.IMMICH -> listOf("/api/server/ping", "")
                     ServiceType.PAPERLESS -> listOf("")
+                    ServiceType.JELLYFIN -> listOf("/System/Ping", "")
                     ServiceType.UNRAID -> listOf("")
                     ServiceType.TRUENAS -> listOf("/api/current", "/ui", "")
                     else -> listOf("")

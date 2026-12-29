@@ -50,6 +50,8 @@ fun ServiceIcon(
             com.homelab.app.R.drawable.service_immich
         } else if (type == ServiceType.PAPERLESS) {
             com.homelab.app.R.drawable.service_paperless_ngx
+        } else if (type == ServiceType.JELLYFIN) {
+            com.homelab.app.R.drawable.service_jellyfin
         } else if (type == ServiceType.UNRAID) {
             com.homelab.app.R.drawable.service_unraid
         } else if (type == ServiceType.UNIFI_NETWORK) {

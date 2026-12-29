@@ -243,6 +243,7 @@ fun ServiceLoginScreen(
                 ServiceType.HOME_ASSISTANT -> stringResource(R.string.login_hint_homeassistant)
                 ServiceType.IMMICH -> stringResource(R.string.login_hint_immich)
                 ServiceType.PAPERLESS -> stringResource(R.string.login_hint_paperless)
+                ServiceType.JELLYFIN -> stringResource(R.string.login_hint_jellyfin)
                 ServiceType.UNRAID -> stringResource(R.string.login_hint_unraid)
                 ServiceType.PTERODACTYL -> stringResource(R.string.login_hint_pterodactyl)
                 ServiceType.CALAGOPUS -> stringResource(R.string.login_hint_calagopus)
@@ -517,6 +518,7 @@ fun ServiceLoginScreen(
                 serviceType == ServiceType.HOME_ASSISTANT ||
                 serviceType == ServiceType.IMMICH ||
                 serviceType == ServiceType.PAPERLESS ||
+                serviceType == ServiceType.JELLYFIN ||
                 serviceType == ServiceType.UNRAID ||
                 serviceType == ServiceType.PTERODACTYL ||
                 serviceType == ServiceType.CALAGOPUS

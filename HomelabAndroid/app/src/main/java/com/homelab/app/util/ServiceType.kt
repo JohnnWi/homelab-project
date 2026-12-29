@@ -41,6 +41,7 @@ enum class ServiceType(val displayName: String) {
     HOME_ASSISTANT("Home Assistant"),
     IMMICH("Immich"),
     PAPERLESS("Paperless-ngx"),
+    JELLYFIN("Jellyfin"),
     UNRAID("Unraid"),
     PTERODACTYL("Pterodactyl"),
     CALAGOPUS("Calagopus"),
@@ -88,6 +89,7 @@ enum class ServiceType(val displayName: String) {
                 "PAPERLESS",
                 "PAPERLESS_NGX",
                 "PAPERLESSNGX" -> PAPERLESS
+                "JELLYFIN" -> JELLYFIN
                 "UNRAID" -> UNRAID
                 "TRUENAS",
                 "TRUENAS_SCALE",
