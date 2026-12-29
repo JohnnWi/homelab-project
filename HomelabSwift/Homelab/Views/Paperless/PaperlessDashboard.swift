@@ -10,6 +10,10 @@ struct PaperlessDashboard: View {
     @State private var snapshot: PaperlessDashboardSnapshot?
     @State private var state: LoadableState<Void> = .idle
 
+    @State private var busyDocumentId: Int?
+    @State private var actionError: String?
+    @State private var refreshId = UUID()
+
     private let accent = ServiceType.paperless.colors.primary
     private let maxFileTypes = 5
 
@@ -32,6 +36,14 @@ struct PaperlessDashboard: View {
                 organizationCard(snapshot)
                 documentsSection(snapshot)
             }
+        }
+        .alert(t.error, isPresented: Binding(
+            get: { actionError != nil },
+            set: { if !$0 { actionError = nil } }
+        )) {
+            Button(t.proxmoxOk) { actionError = nil }
+        } message: {
+            Text(actionError ?? "")
         }
         .navigationTitle(ServiceType.paperless.displayName)
         .task(id: selectedInstanceId) { await fetchDashboard() }
@@ -99,7 +111,57 @@ struct PaperlessDashboard: View {
         }
     }
 
-    /// Ids without a readable name (missing permission or very long lists) are left out.
+    private func documentActions(_ id: Int, _ snapshot: PaperlessDashboardSnapshot) -> some View {
+        Menu {
+            assignmentMenu(t.paperlessAssignCorrespondent, snapshot.correspondents) { value in
+                edit(id, .setCorrespondent, ["correspondent": value])
+            }
+            assignmentMenu(t.paperlessAssignDocumentType, snapshot.documentTypes) { value in
+                edit(id, .setDocumentType, ["document_type": value])
+            }
+            Button(t.paperlessReprocess) { edit(id, .reprocess) }
+        } label: {
+            Image(systemName: "ellipsis.circle")
+                .foregroundStyle(accent)
+                .frame(width: 44, height: 44)
+        }
+        .accessibilityLabel(t.proxmoxActions)
+        .disabled(busyDocumentId != nil)
+    }
+
+    @ViewBuilder
+    private func assignmentMenu(_ title: String, _ panel: PaperlessPanel<PaperlessNames>,
+                                assign: @escaping (Int) -> Void) -> some View {
+        if let names = panel.value?.names, !names.isEmpty {
+            Menu(title) {
+                ForEach(names.keys.sorted { (names[$0] ?? "").localizedStandardCompare(names[$1] ?? "") == .orderedAscending }, id: \.self) { key in
+                    Button(names[key] ?? "") { assign(key) }
+                }
+            }
+        }
+    }
+
+    private func edit(_ documentId: Int, _ method: PaperlessAPIClient.BulkMethod,
+                      _ parameters: [String: Int]? = nil) {
+        guard busyDocumentId == nil else { return }
+        let id = selectedInstanceId
+        busyDocumentId = documentId
+        Task {
+            defer { if id == selectedInstanceId { busyDocumentId = nil } }
+            do {
+                guard let client = await servicesStore.paperlessClient(instanceId: id) else {
+                    throw APIError.notConfigured
+                }
+                try await client.bulkEdit(documentId: documentId, method: method, parameters: parameters)
+                guard id == selectedInstanceId else { return }
+                await fetchDashboard()
+            } catch {
+                guard id == selectedInstanceId else { return }
+                actionError = (error as? APIError)?.localizedDescription ?? error.localizedDescription
+            }
+        }
+    }
+
     /// Ids without a readable name (missing permission or very long lists) are left out.
     private func documentRow(_ document: PaperlessDocument, _ snapshot: PaperlessDashboardSnapshot) -> some View {
         let correspondent = document.correspondentId.flatMap { snapshot.correspondents.value?.names[$0] }
@@ -115,6 +177,11 @@ struct PaperlessDashboard: View {
                     Text(day(created))
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(AppTheme.textMuted)
+                }
+                if busyDocumentId == document.id {
+                    ProgressView().frame(width: 44, height: 44)
+                } else {
+                    documentActions(document.id, snapshot)
                 }
             }
             Group {
@@ -174,13 +241,18 @@ struct PaperlessDashboard: View {
     private func selectInstance(_ id: UUID) {
         selectedInstanceId = id
         servicesStore.setPreferredInstance(id: id, for: .paperless)
+        actionError = nil
+        busyDocumentId = nil
         snapshot = nil
         state = .loading
     }
 
     private func fetchDashboard() async {
         let id = selectedInstanceId
+        let requestId = UUID()
+        refreshId = requestId
         guard let client = await servicesStore.paperlessClient(instanceId: id) else {
+            guard refreshId == requestId else { return }
             state = .error(.notConfigured)
             return
         }
@@ -188,11 +260,11 @@ struct PaperlessDashboard: View {
         if case .loaded = state {} else { state = .loading }
         do {
             let result = try await client.getDashboardSnapshot()
-            guard id == selectedInstanceId, !Task.isCancelled else { return }
+            guard refreshId == requestId, id == selectedInstanceId, !Task.isCancelled else { return }
             snapshot = result
             state = .loaded(Void())
         } catch {
-            guard id == selectedInstanceId, !Task.isCancelled else { return }
+            guard refreshId == requestId, id == selectedInstanceId, !Task.isCancelled else { return }
             state = .error(error as? APIError ?? .networkError(error))
         }
     }

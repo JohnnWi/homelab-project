@@ -1362,6 +1362,9 @@ struct Translations {
     let paperlessCorrespondents: String
     let paperlessDocumentTypes: String
     let paperlessRecent: String
+    let paperlessAssignCorrespondent: String
+    let paperlessAssignDocumentType: String
+    let paperlessReprocess: String
     let paperlessNoDocuments: String
     let paperlessCorrespondent: String
     let paperlessDocumentType: String

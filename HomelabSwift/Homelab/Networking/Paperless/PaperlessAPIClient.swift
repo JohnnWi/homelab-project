@@ -10,7 +10,7 @@ private final class PaperlessRedirectPolicy: NSObject, URLSessionTaskDelegate {
     }
 }
 
-/// One Paperless-ngx base URL together with the credentials used to read it.
+/// One Paperless-ngx base URL together with the credentials used to access it.
 private struct PaperlessServer: Sendable {
     private static let recentDocuments = 10
     private static let namesPageSize = 250
@@ -25,20 +25,34 @@ private struct PaperlessServer: Sendable {
     ) async throws -> T {
         var request = URLRequest(url: try PaperlessAPIClient.endpoint(base: base, path: path, query: query))
         if let timeout { request.timeoutInterval = timeout }
+        let body = try await send(request, accepted: 200..<300)
+        do {
+            return try JSONDecoder().decode(type, from: body)
+        } catch {
+            throw APIError.decodingError(error)
+        }
+    }
+
+    func post(path: String, jsonBody: Data) async throws {
+        var request = URLRequest(url: try PaperlessAPIClient.endpoint(base: base, path: path))
+        request.httpMethod = "POST"
+        request.httpBody = jsonBody
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        _ = try await send(request, accepted: 200..<201)
+    }
+
+    private func send(_ original: URLRequest, accepted: Range<Int>) async throws -> Data {
+        var request = original
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.setValue("Token " + token, forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         let (body, response) = try await session.data(for: request, delegate: PaperlessRedirectPolicy())
         guard let http = response as? HTTPURLResponse else { throw APIError.invalidURL }
         if http.statusCode == 401 { throw APIError.unauthorized }
-        guard (200..<300).contains(http.statusCode) else {
+        guard accepted.contains(http.statusCode) else {
             throw APIError.httpError(statusCode: http.statusCode, body: "")
         }
-        do {
-            return try JSONDecoder().decode(type, from: body)
-        } catch {
-            throw APIError.decodingError(error)
-        }
+        return body
     }
 
     func documents() async throws -> [PaperlessDocument] {
@@ -80,7 +94,7 @@ private struct PaperlessServer: Sendable {
     }
 }
 
-/// Read-only client for the official Paperless-ngx REST API.
+/// Client for the official Paperless-ngx REST API.
 actor PaperlessAPIClient {
     let instanceId: UUID
     private var bases: [String] = []
@@ -107,6 +121,26 @@ actor PaperlessAPIClient {
 
     func getStatistics() async throws -> PaperlessStatistics {
         try await withServer { _, statistics in statistics }
+    }
+
+    enum BulkMethod: String, Encodable, Sendable {
+        case setCorrespondent = "set_correspondent"
+        case setDocumentType = "set_document_type"
+        case reprocess
+    }
+
+    private struct BulkRequest: Encodable {
+        let documents: [Int]
+        let method: BulkMethod
+        let parameters: [String: Int]?
+    }
+
+    func bulkEdit(documentId: Int, method: BulkMethod, parameters: [String: Int]? = nil) async throws {
+        let request = BulkRequest(documents: [documentId], method: method, parameters: parameters)
+        let body = try JSONEncoder().encode(request)
+        try await withServer { server, _ in
+            try await server.post(path: "documents/bulk_edit/", jsonBody: body)
+        }
     }
 
     func getDashboardSnapshot() async throws -> PaperlessDashboardSnapshot {
