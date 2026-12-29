@@ -78,9 +78,9 @@
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/data/remote/DebugLoggingInterceptor.kt": {
-    "mtime": 1798552437.0805285,
-    "seen": 1798552478.2309318,
-    "ast_hash": "1a9864fa26fe277f3756123dbf27bc82",
+    "mtime": 1798574637.2282648,
+    "seen": 1798574739.7987561,
+    "ast_hash": "96cc5886ba4d0cb9f57ae8483a6f343a",
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/data/remote/HtmlDetectionInterceptor.kt": {
@@ -222,9 +222,9 @@
     "semantic_hash": "c92eff0a14fe65e66ca5f5e341e64eb2"
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/data/remote/api/ProxmoxApi.kt": {
-    "mtime": 1798549426.2924318,
-    "seen": 1798549465.3061054,
-    "ast_hash": "73346043da50172f7e790d47afc4e60c",
+    "mtime": 1798573472.0201173,
+    "seen": 1798573486.19468,
+    "ast_hash": "43306155af1d9f2487b84eab09459143",
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/data/remote/api/PterodactylApi.kt": {
@@ -354,9 +354,9 @@
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/data/remote/dto/proxmox/ProxmoxDto.kt": {
-    "mtime": 1798549426.2956154,
-    "seen": 1798549465.3061576,
-    "ast_hash": "9973a291a0678b9f5de648cb837cc30f",
+    "mtime": 1798573472.0198648,
+    "seen": 1798573486.1947305,
+    "ast_hash": "fc2edb35396b1906e4abe9df57cfa8f9",
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/data/remote/dto/pterodactyl/PterodactylDto.kt": {
@@ -498,9 +498,9 @@
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/data/repository/ProxmoxRepository.kt": {
-    "mtime": 1798549426.2995694,
-    "seen": 1798549465.3062375,
-    "ast_hash": "cc0b279db179fd5af39e347e3772b5bb",
+    "mtime": 1798573472.0203443,
+    "seen": 1798573486.1947987,
+    "ast_hash": "bf997c9b8660b3c6bc50e546fa895120",
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/data/repository/PterodactylRepository.kt": {
@@ -564,10 +564,10 @@
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/di/NetworkModule.kt": {
-    "mtime": 1798543729.1633222,
-    "seen": 1798548630.395761,
-    "ast_hash": "9e3998352603e77090edc577e77772dc",
-    "semantic_hash": "9e3998352603e77090edc577e77772dc"
+    "mtime": 1798572212.2683847,
+    "seen": 1798572219.976436,
+    "ast_hash": "f4f16852fb6ab2e59bcc54ee259830ae",
+    "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/domain/manager/BackupManager.kt": {
     "mtime": 1798552960.3536682,
@@ -648,15 +648,15 @@
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/ui/beszel/BeszelContainersScreen.kt": {
-    "mtime": 1798566026.631976,
-    "seen": 1798566414.7850204,
-    "ast_hash": "522ebdb916eaee66de9e37692d61a654",
+    "mtime": 1798572211.960131,
+    "seen": 1798572219.9764686,
+    "ast_hash": "4fea1aabe445e3abb1d183f283453d5f",
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/ui/beszel/BeszelDashboardScreen.kt": {
-    "mtime": 1798566026.6909344,
-    "seen": 1798566414.7850227,
-    "ast_hash": "a99f490858c98f59cbceea17529d2a86",
+    "mtime": 1798572211.9649491,
+    "seen": 1798572219.9764705,
+    "ast_hash": "080fca8bf6cb03b45783ee5be40bbb97",
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/ui/beszel/BeszelFormatters.kt": {
@@ -672,21 +672,21 @@
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/ui/beszel/BeszelSystemDetailComponents.kt": {
-    "mtime": 1798566026.8940918,
-    "seen": 1798566414.7850301,
-    "ast_hash": "c120e419ab7bf3f9efc8aaf175f3c2cb",
+    "mtime": 1798572211.9618828,
+    "seen": 1798572219.9764771,
+    "ast_hash": "92b1801527c8d948b3ba2169947a30b2",
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/ui/beszel/BeszelSystemDetailScreen.kt": {
-    "mtime": 1798566026.952317,
-    "seen": 1798566414.7850325,
-    "ast_hash": "f684436b45e3949e651b42ff83cc2679",
+    "mtime": 1798572211.9634228,
+    "seen": 1798572219.9764798,
+    "ast_hash": "4ba8ed729fd8fc26017c90e96794577f",
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/ui/beszel/BeszelSystemDetailSheets.kt": {
-    "mtime": 1798566027.0430837,
-    "seen": 1798566414.7850347,
-    "ast_hash": "df87092a6e0816ebf5c2b45292323eb3",
+    "mtime": 1798572211.9627123,
+    "seen": 1798572219.9764826,
+    "ast_hash": "4e2eecda2a695566b2872198df07cf99",
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/ui/beszel/BeszelSystemDetailTypes.kt": {
@@ -738,9 +738,9 @@
     "semantic_hash": "9e0d62ac63f6a2711e421bf1ba37e1d9"
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/ui/calagopus/CalagopusDashboardScreen.kt": {
-    "mtime": 1798566027.3335679,
-    "seen": 1798566414.7850552,
-    "ast_hash": "56076e3ba3c5cc81d979c3881af8a2ac",
+    "mtime": 1798572211.9712703,
+    "seen": 1798572219.9765034,
+    "ast_hash": "a710aa96cb85b7391869cd9750da4284",
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/ui/calagopus/CalagopusViewModel.kt": {
@@ -780,9 +780,9 @@
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/ui/crafty/CraftyDashboardScreen.kt": {
-    "mtime": 1798566027.4596765,
-    "seen": 1798566414.7850857,
-    "ast_hash": "88fc0d79f9048f1168164e2ab0bf7377",
+    "mtime": 1798572211.9656854,
+    "seen": 1798572219.9765334,
+    "ast_hash": "c5363ad08e3e7ec17723198ae4835b9c",
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/ui/crafty/CraftyViewModel.kt": {
@@ -816,22 +816,22 @@
     "semantic_hash": "ac52e62608ca173e71e6cce9abc0d2d7"
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/ui/gitea/GiteaDashboardScreen.kt": {
-    "mtime": 1798566027.52955,
-    "seen": 1798566414.7850997,
-    "ast_hash": "58281f91bbf4149fa09c93c5e3a2928c",
+    "mtime": 1798572191.425152,
+    "seen": 1798572205.6156304,
+    "ast_hash": "762ffa43ef1f1ca052e7d19f139063d7",
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/ui/gitea/GiteaRepoDetailScreen.kt": {
-    "mtime": 1798566038.825984,
-    "seen": 1798566414.7851026,
-    "ast_hash": "b1b15017c610216dafc9d5857e2497a4",
+    "mtime": 1798572191.2524457,
+    "seen": 1798572205.6156332,
+    "ast_hash": "7def24ef77511c2138589697b11f9592",
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/ui/gitea/GiteaRepoDetailViewModel.kt": {
-    "mtime": 1798543729.1698303,
-    "seen": 1798548630.395864,
-    "ast_hash": "8c6b285b6bd8ce7eb75a55e6596f1de0",
-    "semantic_hash": "8c6b285b6bd8ce7eb75a55e6596f1de0"
+    "mtime": 1798572191.4254005,
+    "seen": 1798572205.6156356,
+    "ast_hash": "2c1c6a62befa1cbc1ce27ea464ebba42",
+    "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/ui/gitea/GiteaViewModel.kt": {
     "mtime": 1798550044.4963188,
@@ -954,9 +954,9 @@
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/ui/navigation/AppNavigation.kt": {
-    "mtime": 1798563887.8764431,
-    "seen": 1798564614.3770065,
-    "ast_hash": "95d4c42937550fb0aaf91e7221889235",
+    "mtime": 1798573507.8290958,
+    "seen": 1798573536.882803,
+    "ast_hash": "2453806a14cd52da9c1b0d76537feff6",
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/ui/nginxpm/NpmDashboardScreen.kt": {
@@ -1098,9 +1098,9 @@
     "semantic_hash": "af61a658e4a38cae5fd56e03e1a6f67f"
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/ui/portainer/ContainerDetailScreen.kt": {
-    "mtime": 1798564473.9806013,
-    "seen": 1798564614.3770678,
-    "ast_hash": "139f13171062a6b135ca9b9be73839c9",
+    "mtime": 1798572211.9685526,
+    "seen": 1798572219.9766705,
+    "ast_hash": "a7010cd1dd33d3150ea636e43ebc76b1",
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/ui/portainer/ContainerDetailViewModel.kt": {
@@ -1110,9 +1110,9 @@
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/ui/portainer/ContainerListScreen.kt": {
-    "mtime": 1798564474.041336,
-    "seen": 1798564614.377072,
-    "ast_hash": "e35db3f583274ac006fd66bc43634baa",
+    "mtime": 1798572211.9692733,
+    "seen": 1798572219.9766746,
+    "ast_hash": "c8601d41c3c338490a3d6c63f3a82161",
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/ui/portainer/ContainerListViewModel.kt": {
@@ -1218,9 +1218,9 @@
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/ui/proxmox/ProxmoxNodeDetailScreen.kt": {
-    "mtime": 1798564475.021525,
-    "seen": 1798564614.3771148,
-    "ast_hash": "3c8eac1f8bba2ac756b7af7746089952",
+    "mtime": 1798573507.8294406,
+    "seen": 1798573536.8829138,
+    "ast_hash": "b3393a19779ce3eddfacb248c6463f23",
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/ui/proxmox/ProxmoxPoolDetailScreen.kt": {
@@ -1248,9 +1248,9 @@
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/ui/proxmox/ProxmoxViewModel.kt": {
-    "mtime": 1798553879.2399137,
-    "seen": 1798553947.8076138,
-    "ast_hash": "21593528df9e90c3a0aece703d2e187e",
+    "mtime": 1798573522.9365103,
+    "seen": 1798573536.8829272,
+    "ast_hash": "3fd82b769560e73a0df33844ca3b66dc",
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/ui/proxmox/components/ProxmoxEmptyState.kt": {
@@ -1260,9 +1260,9 @@
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/ui/pterodactyl/PterodactylDashboardScreen.kt": {
-    "mtime": 1798566029.6553655,
-    "seen": 1798566414.7853072,
-    "ast_hash": "619e9b5a966067dac566c4a366f92ff8",
+    "mtime": 1798572211.9699707,
+    "seen": 1798572219.97673,
+    "ast_hash": "8303b40b9c3c828a5afeec21b271b7d5",
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/ui/pterodactyl/PterodactylViewModel.kt": {
@@ -1404,9 +1404,9 @@
     "semantic_hash": "c0ff09527e10d9a3449e6a4e534bea8b"
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/ui/wakapi/WakapiDashboardScreen.kt": {
-    "mtime": 1798566030.4674456,
-    "seen": 1798566414.7853703,
-    "ast_hash": "89525e726f33bcfebcf90cf5012c9823",
+    "mtime": 1798572211.9668074,
+    "seen": 1798572219.976793,
+    "ast_hash": "caa6abd8bcc863c0fbd63fa4d7e3a427",
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/ui/wakapi/WakapiViewModel.kt": {
@@ -1470,9 +1470,9 @@
     "semantic_hash": "dd327f8b1f5dd29918d33246a0c982e0"
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/util/ResourceFormatters.kt": {
-    "mtime": 1798553647.0835977,
-    "seen": 1798553679.0708408,
-    "ast_hash": "89b036b1d6bf69424d65acc4f73567f4",
+    "mtime": 1798572211.9577932,
+    "seen": 1798572219.9768174,
+    "ast_hash": "511ed237ed17e2fe9e73a43662ddebc0",
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/util/ServiceType.kt": {
@@ -1578,11 +1578,10 @@
     "semantic_hash": "7734672fc2a1d6b7ff5d61f3b4c156ba"
   },
   "HomelabSwift/Homelab/Assets.xcassets/AccentColor.colorset/Contents.json": {
-    "mtime": 1798543729.2179084,
-    "seen": 1798548630.3961618,
-    "ast_hash": "6725fbd2656448b0828f805e3a4acab4",
-    "semantic_hash": "6725fbd2656448b0828f805e3a4acab4",
-    "ast_empty": true
+    "mtime": 1798568413.7088878,
+    "seen": 1798569081.8369582,
+    "ast_hash": "b31604d3b5f3150ab4edb0eab6af0c33",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Assets.xcassets/AppIcon.appiconset/Contents.json": {
     "mtime": 1798543729.2179084,
@@ -3838,82 +3837,58 @@
     "semantic_hash": "5f7eede787ead5b841814aa33af3750e",
     "ast_empty": true
   },
-  "HomelabSwift/Homelab/DesignSystem/GlassCard.swift": {
-    "mtime": 1798543729.3217204,
-    "seen": 1798548630.3969853,
-    "ast_hash": "75948113e57d9253ea9884fcc8a0949b",
-    "semantic_hash": "75948113e57d9253ea9884fcc8a0949b"
-  },
-  "HomelabSwift/Homelab/DesignSystem/GlassStatCard.swift": {
-    "mtime": 1798543729.321826,
-    "seen": 1798548630.3969882,
-    "ast_hash": "43997c3adfbb3d70e18cc182edf54f94",
-    "semantic_hash": "43997c3adfbb3d70e18cc182edf54f94"
-  },
   "HomelabSwift/Homelab/DesignSystem/OfflineBanner.swift": {
-    "mtime": 1798543729.321826,
-    "seen": 1798548630.396991,
-    "ast_hash": "a68a2b6f38337584f0a76f6aaa6fc74d",
-    "semantic_hash": "a68a2b6f38337584f0a76f6aaa6fc74d"
+    "mtime": 1798568449.9753213,
+    "seen": 1798569081.8378313,
+    "ast_hash": "6f6b0c9ac66033170151bd5ffae0f8f7",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/DesignSystem/ServiceDashboardLayout.swift": {
-    "mtime": 1798543729.321826,
-    "seen": 1798548630.3969936,
-    "ast_hash": "18f07650d712cd82abedb0b096c4d344",
-    "semantic_hash": "18f07650d712cd82abedb0b096c4d344"
-  },
-  "HomelabSwift/Homelab/DesignSystem/SkeletonLoader.swift": {
-    "mtime": 1798543729.321826,
-    "seen": 1798548630.3969958,
-    "ast_hash": "ffa08b6e9ea94b7e26ab796579369bd3",
-    "semantic_hash": "ffa08b6e9ea94b7e26ab796579369bd3"
-  },
-  "HomelabSwift/Homelab/DesignSystem/StatusBadge.swift": {
-    "mtime": 1798543729.321826,
-    "seen": 1798548630.3969982,
-    "ast_hash": "39a2a0491559916b06a873fe3aa747b5",
-    "semantic_hash": "39a2a0491559916b06a873fe3aa747b5"
+    "mtime": 1798568449.9999428,
+    "seen": 1798569081.837836,
+    "ast_hash": "f481ffb4c5fe50e65486032db7b8458f",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/HomelabApp.swift": {
-    "mtime": 1798553314.650418,
-    "seen": 1798553327.6424904,
-    "ast_hash": "48c2f3479959bfae292fd6100b636209",
+    "mtime": 1798572530.1991262,
+    "seen": 1798572990.6079755,
+    "ast_hash": "ad1e467d5cb83e9a246c7bf3225ea689",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Localization/Translations+English.swift": {
-    "mtime": 1798558969.6950068,
-    "seen": 1798559236.8685052,
-    "ast_hash": "9fed8420da22eef5f285627ab2489377",
+    "mtime": 1798574106.4105725,
+    "seen": 1798574206.2630744,
+    "ast_hash": "8370305707378b5670fc0c32fc718ee3",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Localization/Translations+French.swift": {
-    "mtime": 1798558969.7099879,
-    "seen": 1798559236.8685079,
-    "ast_hash": "f87bf76c26a8319fec42485f5b68f1c9",
+    "mtime": 1798574106.4126935,
+    "seen": 1798574206.2630782,
+    "ast_hash": "669e0192cbc2839a683138479dd02040",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Localization/Translations+German.swift": {
-    "mtime": 1798558969.704409,
-    "seen": 1798559236.8685102,
-    "ast_hash": "bc25aa08c905719d096ca2a5c7333dce",
+    "mtime": 1798574106.414974,
+    "seen": 1798574206.2630804,
+    "ast_hash": "6a54b5e96b80e434c59f7879b3f96d2d",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Localization/Translations+Italian.swift": {
-    "mtime": 1798558969.699836,
-    "seen": 1798559236.8685129,
-    "ast_hash": "33a394415e5d5605ee64a9ec634e892e",
+    "mtime": 1798574106.411139,
+    "seen": 1798574206.2630827,
+    "ast_hash": "1e4b4b6fb3ce0f9eb9e53d42769b8661",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Localization/Translations+Spanish.swift": {
-    "mtime": 1798558969.714441,
-    "seen": 1798559236.868515,
-    "ast_hash": "89f20045354b91c41c424fb126b9e479",
+    "mtime": 1798574106.4132187,
+    "seen": 1798574206.2630851,
+    "ast_hash": "c9140ff7ebe2df5a333f9829f2dd8891",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Localization/Translations.swift": {
-    "mtime": 1798558969.7150812,
-    "seen": 1798559236.8685174,
-    "ast_hash": "cf86415ba31ac9a5cd64547268dd62ed",
+    "mtime": 1798574106.408705,
+    "seen": 1798574206.263087,
+    "ast_hash": "0aaf1124783114b7598e43d5ac2d0559",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Models/AdGuardHome/AdGuardHomeModels.swift": {
@@ -3923,10 +3898,10 @@
     "semantic_hash": "324eab34e7a90e4740e0f0e6cbb8109d"
   },
   "HomelabSwift/Homelab/Models/Beszel/BeszelModels.swift": {
-    "mtime": 1798544727.1676888,
-    "seen": 1798548630.397019,
-    "ast_hash": "9005ab977128d92c1afa895cf5ed382c",
-    "semantic_hash": "9005ab977128d92c1afa895cf5ed382c"
+    "mtime": 1798573100.6944737,
+    "seen": 1798573114.2951248,
+    "ast_hash": "8f9930a6a408f50ae6544c2f5b6b582a",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Models/Bookmark.swift": {
     "mtime": 1798543729.324689,
@@ -4007,9 +3982,9 @@
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Models/Proxmox/ProxmoxModels.swift": {
-    "mtime": 1798548145.2213902,
-    "seen": 1798548630.3970513,
-    "ast_hash": "ca777fa48a3dc0918876ac7046d5e044",
+    "mtime": 1798574106.248406,
+    "seen": 1798574206.2631352,
+    "ast_hash": "a3dec82bc8bc10536d312e42e065fda8",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Models/ServiceConnection.swift": {
@@ -4019,9 +3994,9 @@
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Models/ServiceType.swift": {
-    "mtime": 1798558969.71552,
-    "seen": 1798559236.8685706,
-    "ast_hash": "b3ba35bea81dcf6326a071def7e6e38e",
+    "mtime": 1798568450.000675,
+    "seen": 1798569081.8379085,
+    "ast_hash": "1019974e9192ce910bcd5aeaadb4b754",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Models/TrueNAS/TrueNASModels.swift": {
@@ -4037,9 +4012,9 @@
     "semantic_hash": "e629e16a999cbb2ffe0246e29099d23a"
   },
   "HomelabSwift/Homelab/Networking/APIClient.swift": {
-    "mtime": 1798552465.1827028,
-    "seen": 1798552478.2324958,
-    "ast_hash": "d2ac9a5344490bf133e393c9b9579196",
+    "mtime": 1798573124.7599034,
+    "seen": 1798573161.3901272,
+    "ast_hash": "bdbff747c6a7c93290ad4754e639bbbb",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Networking/APIError.swift": {
@@ -4049,68 +4024,68 @@
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Networking/AdGuardHome/AdGuardHomeAPIClient.swift": {
-    "mtime": 1798549819.0900126,
-    "seen": 1798549831.6930459,
+    "mtime": 1798573124.7607028,
+    "seen": 1798573161.3901315,
     "ast_hash": "2002138812d310cef5ec19ad04bbaf8c",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Networking/Beszel/BeszelAPIClient.swift": {
-    "mtime": 1798547369.0919185,
-    "seen": 1798548630.397071,
-    "ast_hash": "56f8963f65831fd44c4d74d9d4706697",
-    "semantic_hash": "56f8963f65831fd44c4d74d9d4706697"
+    "mtime": 1798573124.760936,
+    "seen": 1798573161.3901336,
+    "ast_hash": "d7bd388744be87a8f0b16d9e5eb89b04",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Networking/Calagopus/CalagopusAPIClient.swift": {
-    "mtime": 1798543729.3263614,
-    "seen": 1798548630.3970733,
+    "mtime": 1798573124.7633154,
+    "seen": 1798573161.390136,
     "ast_hash": "705f2f597d5af8d3a76018662faee765",
     "semantic_hash": "705f2f597d5af8d3a76018662faee765"
   },
   "HomelabSwift/Homelab/Networking/Crafty/CraftyAPIClient.swift": {
-    "mtime": 1798548271.8059807,
-    "seen": 1798548630.3970752,
+    "mtime": 1798573124.7634928,
+    "seen": 1798573161.3901384,
     "ast_hash": "55f4165f1be684c41e55cbf359ed57cf",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Networking/Dockmon/DockmonAPIClient.swift": {
-    "mtime": 1798545416.233469,
-    "seen": 1798548630.3970778,
+    "mtime": 1798573124.7644322,
+    "seen": 1798573161.3901405,
     "ast_hash": "31850a705e8be8a4c04dcff76b8e6209",
     "semantic_hash": "31850a705e8be8a4c04dcff76b8e6209"
   },
   "HomelabSwift/Homelab/Networking/GenericAPIClient.swift": {
-    "mtime": 1798556587.975286,
-    "seen": 1798556736.4276693,
+    "mtime": 1798573124.76031,
+    "seen": 1798573161.3901427,
     "ast_hash": "09d8e8a97be1c4596a46eeeafee7e317",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Networking/Gitea/GiteaAPIClient.swift": {
-    "mtime": 1798553527.696922,
-    "seen": 1798553540.6170645,
-    "ast_hash": "b0cf6fab60337f267e5c987a0aa0e769",
+    "mtime": 1798573124.7646227,
+    "seen": 1798573161.390145,
+    "ast_hash": "478eaed67cbbc342fb4630d7ed54304f",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Networking/Healthchecks/HealthchecksAPIClient.swift": {
-    "mtime": 1798550404.9084055,
-    "seen": 1798550511.5541413,
+    "mtime": 1798573124.7647796,
+    "seen": 1798573161.390147,
     "ast_hash": "5230032115efbf7aeff09597307f719e",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Networking/Jellystat/JellystatAPIClient.swift": {
-    "mtime": 1798550197.1894503,
-    "seen": 1798550282.700588,
+    "mtime": 1798573124.7657633,
+    "seen": 1798573161.390156,
     "ast_hash": "d715b8a55aaabd130ae20d999ca0a9e0",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Networking/Komodo/KomodoAPIClient.swift": {
-    "mtime": 1798547325.219486,
-    "seen": 1798548630.39709,
+    "mtime": 1798573124.7659144,
+    "seen": 1798573161.3901584,
     "ast_hash": "e691f851c7af6a85a209bf3968ff3e33",
     "semantic_hash": "e691f851c7af6a85a209bf3968ff3e33"
   },
   "HomelabSwift/Homelab/Networking/Lidarr/LidarrAPIClient.swift": {
-    "mtime": 1798550404.9488678,
-    "seen": 1798550511.5541484,
+    "mtime": 1798573124.7665732,
+    "seen": 1798573161.3901606,
     "ast_hash": "62f7d53d0ba323f1e037b447232c8305",
     "semantic_hash": ""
   },
@@ -4121,69 +4096,69 @@
     "semantic_hash": "ff5872c7c1e9af96ff0f8920f85398b4"
   },
   "HomelabSwift/Homelab/Networking/LinuxUpdate/LinuxUpdateAPIClient.swift": {
-    "mtime": 1798550404.9500325,
-    "seen": 1798550511.554153,
-    "ast_hash": "afa2b793372ec4c6868157a72b7fb94e",
+    "mtime": 1798573124.7673974,
+    "seen": 1798573161.390165,
+    "ast_hash": "2fcced756a8eb855fed616d5bc9c0130",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Networking/Maltrail/MaltrailAPIClient.swift": {
-    "mtime": 1798550404.9018545,
-    "seen": 1798550511.554155,
-    "ast_hash": "29d1bba1038ed7e748bd90c3c1c93a93",
+    "mtime": 1798573124.7679832,
+    "seen": 1798573161.3901932,
+    "ast_hash": "240bdf4c59abc3040bd0b511a84787a2",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Networking/NginxProxyManager/NginxProxyManagerAPIClient.swift": {
-    "mtime": 1798543729.32798,
-    "seen": 1798548630.397102,
-    "ast_hash": "e0521be08a3c38084a0f6e379ac7bf27",
-    "semantic_hash": "e0521be08a3c38084a0f6e379ac7bf27"
+    "mtime": 1798573124.7695732,
+    "seen": 1798573161.3901956,
+    "ast_hash": "5b1a1840410596048d1c35a3549b4384",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Networking/Pangolin/PangolinAPIClient.swift": {
-    "mtime": 1798548382.3392508,
-    "seen": 1798548630.3971045,
+    "mtime": 1798573124.7704287,
+    "seen": 1798573161.390198,
     "ast_hash": "b2363a721c520a113d858852242aefc7",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Networking/Patchmon/PatchmonAPIClient.swift": {
-    "mtime": 1798543729.32798,
-    "seen": 1798548630.397107,
+    "mtime": 1798573124.7718673,
+    "seen": 1798573161.3902032,
     "ast_hash": "2f995ae70472e3492c2eba3d962c897a",
     "semantic_hash": "2f995ae70472e3492c2eba3d962c897a"
   },
   "HomelabSwift/Homelab/Networking/PiHole/PiHoleAPIClient.swift": {
-    "mtime": 1798553647.0986488,
-    "seen": 1798553679.071833,
+    "mtime": 1798573124.772042,
+    "seen": 1798573161.3902059,
     "ast_hash": "8f0a7e55fd0435a0b8d46635113e1554",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Networking/Plex/PlexAPIClient.swift": {
-    "mtime": 1798545681.150343,
-    "seen": 1798548630.3971117,
+    "mtime": 1798573124.7723486,
+    "seen": 1798573161.3902082,
     "ast_hash": "cc144c33b471282e0dc2b36738c641a2",
     "semantic_hash": "cc144c33b471282e0dc2b36738c641a2"
   },
   "HomelabSwift/Homelab/Networking/Portainer/PortainerAPIClient.swift": {
-    "mtime": 1798552465.1864686,
-    "seen": 1798552478.232549,
-    "ast_hash": "8c73be3bc7c858f37e61d378649d576c",
+    "mtime": 1798573124.7735732,
+    "seen": 1798573161.3902104,
+    "ast_hash": "7eb165c4547acd0414eaec88d979abf9",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Networking/Proxmox/ProxmoxAPIClient.swift": {
-    "mtime": 1798549481.5868816,
-    "seen": 1798549494.1155763,
-    "ast_hash": "15f4f9c0232d2f4c726ce7fc21e463f5",
+    "mtime": 1798574106.2404358,
+    "seen": 1798574206.2632334,
+    "ast_hash": "952bae5eaae3dd95c055518cceee8111",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Networking/Pterodactyl/PterodactylAPIClient.swift": {
-    "mtime": 1798543729.32798,
-    "seen": 1798548630.3971186,
+    "mtime": 1798573124.7748663,
+    "seen": 1798573161.390215,
     "ast_hash": "a38a2063115cb25094a80a51af5241ea",
     "semantic_hash": "a38a2063115cb25094a80a51af5241ea"
   },
   "HomelabSwift/Homelab/Networking/Qbittorrent/QbittorrentAPIClient.swift": {
-    "mtime": 1798552465.1871605,
-    "seen": 1798552478.232556,
-    "ast_hash": "6ccf277f023f5159e612e3be2ce1160c",
+    "mtime": 1798573124.7749896,
+    "seen": 1798573161.390217,
+    "ast_hash": "46ecc10be67711cd7fc9e656b6d41f63",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Networking/Qbittorrent/QbittorrentModels.swift": {
@@ -4193,8 +4168,8 @@
     "semantic_hash": "b7ed8ebb8e82111a7a9a43d0882c2f33"
   },
   "HomelabSwift/Homelab/Networking/Radarr/RadarrAPIClient.swift": {
-    "mtime": 1798550404.9486375,
-    "seen": 1798550511.5541975,
+    "mtime": 1798573124.775158,
+    "seen": 1798573161.390221,
     "ast_hash": "8870bb0f6e3d29cfd59ff100ed9a351b",
     "semantic_hash": ""
   },
@@ -4205,8 +4180,8 @@
     "semantic_hash": "eac50898a92886845a805597cc4a0dd3"
   },
   "HomelabSwift/Homelab/Networking/Sonarr/SonarrAPIClient.swift": {
-    "mtime": 1798550404.9483023,
-    "seen": 1798550511.5542023,
+    "mtime": 1798573124.77616,
+    "seen": 1798573161.3902261,
     "ast_hash": "e397795ea67ea47479f34672e748d89f",
     "semantic_hash": ""
   },
@@ -4217,32 +4192,32 @@
     "semantic_hash": "8fe26b367a7501cb691c237d89b6cf64"
   },
   "HomelabSwift/Homelab/Networking/Technitium/TechnitiumAPIClient.swift": {
-    "mtime": 1798543729.3293312,
-    "seen": 1798548630.3971348,
-    "ast_hash": "dc2b78b0df0b522958f960e3a66b38d8",
-    "semantic_hash": "dc2b78b0df0b522958f960e3a66b38d8"
+    "mtime": 1798573124.7764368,
+    "seen": 1798573161.3902304,
+    "ast_hash": "dfe2e2cf6964d2bdada4c79550e80062",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Networking/TrueNAS/TrueNASAPIClient.swift": {
-    "mtime": 1798553919.9838135,
-    "seen": 1798553947.808711,
-    "ast_hash": "09d7c8e049e0a13f6823aa0f5e1f988e",
+    "mtime": 1798573124.776662,
+    "seen": 1798573161.390233,
+    "ast_hash": "e5b8ec2fd281796228356542cfa99e7c",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Networking/UniFi/UniFiAPIClient.swift": {
-    "mtime": 1798543729.3293312,
-    "seen": 1798548630.3971398,
+    "mtime": 1798573124.7775733,
+    "seen": 1798573161.3902352,
     "ast_hash": "ab7f80ff5ae5858a44fee8b8b5c93a24",
     "semantic_hash": "ab7f80ff5ae5858a44fee8b8b5c93a24"
   },
   "HomelabSwift/Homelab/Networking/UptimeKuma/UptimeKumaAPIClient.swift": {
-    "mtime": 1798543729.3293312,
-    "seen": 1798548630.3971417,
+    "mtime": 1798573124.7786996,
+    "seen": 1798573161.3902397,
     "ast_hash": "c1543d33d3cd7f54d4cff7eaaa75abaf",
     "semantic_hash": "c1543d33d3cd7f54d4cff7eaaa75abaf"
   },
   "HomelabSwift/Homelab/Networking/Wakapi/WakapiAPIClient.swift": {
-    "mtime": 1798543729.3293312,
-    "seen": 1798548630.397144,
+    "mtime": 1798573124.7788298,
+    "seen": 1798573161.3902419,
     "ast_hash": "0ecac119929d0f09d4740c5453bbc825",
     "semantic_hash": "0ecac119929d0f09d4740c5453bbc825"
   },
@@ -4289,16 +4264,16 @@
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Theme/AppTheme.swift": {
-    "mtime": 1798558969.7172287,
-    "seen": 1798559236.8686948,
-    "ast_hash": "13c06a8c0bc368bda2923fce2a8fbce9",
+    "mtime": 1798568413.7161689,
+    "seen": 1798569081.8380291,
+    "ast_hash": "fd12b38c6f8761f1ba70cf90b84ed57d",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Utilities/Formatters.swift": {
-    "mtime": 1798543729.330462,
-    "seen": 1798548630.3971646,
-    "ast_hash": "8fd9e87f07ef0f44018e293e2794d793",
-    "semantic_hash": "8fd9e87f07ef0f44018e293e2794d793"
+    "mtime": 1798573124.5570116,
+    "seen": 1798573161.3902638,
+    "ast_hash": "c6e63d49a2b004a91335863e57f1bf1c",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Utilities/HapticManager.swift": {
     "mtime": 1798543729.3307571,
@@ -4319,604 +4294,604 @@
     "semantic_hash": "3a9cd045055e8438747f19c7d66c6a80"
   },
   "HomelabSwift/Homelab/Views/AdGuardHome/AdGuardHomeBlockedServicesView.swift": {
-    "mtime": 1798543729.3309221,
-    "seen": 1798548630.3972206,
-    "ast_hash": "c05df35fafa3665a3783acfc4c531968",
-    "semantic_hash": "c05df35fafa3665a3783acfc4c531968"
+    "mtime": 1798573100.728969,
+    "seen": 1798573114.2953308,
+    "ast_hash": "b0eee6cf814c9445dcf81917e1521883",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/AdGuardHome/AdGuardHomeDashboard.swift": {
-    "mtime": 1798543729.3310425,
-    "seen": 1798548630.397223,
-    "ast_hash": "183d65faecba59e4feacf5669310b2e3",
-    "semantic_hash": "183d65faecba59e4feacf5669310b2e3"
+    "mtime": 1798573124.5850017,
+    "seen": 1798573161.390276,
+    "ast_hash": "c434dd1aaa7da5d762636959d2702bbd",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/AdGuardHome/AdGuardHomeFiltersView.swift": {
-    "mtime": 1798543729.3310425,
-    "seen": 1798548630.3972251,
-    "ast_hash": "abd6139cdff3a42b811e49733827337d",
-    "semantic_hash": "abd6139cdff3a42b811e49733827337d"
+    "mtime": 1798569752.398158,
+    "seen": 1798570887.7980895,
+    "ast_hash": "ffe4a7b50ddce1b3cdc7394409301115",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/AdGuardHome/AdGuardHomeQueryLogView.swift": {
-    "mtime": 1798543729.3310425,
-    "seen": 1798548630.3972278,
-    "ast_hash": "a5a492c3dd9b40a2dac56f0296e8b744",
-    "semantic_hash": "a5a492c3dd9b40a2dac56f0296e8b744"
+    "mtime": 1798573100.7280746,
+    "seen": 1798573114.2953374,
+    "ast_hash": "4fa3fd3a2f07cfa959a602674c653f3e",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/AdGuardHome/AdGuardHomeRewritesView.swift": {
-    "mtime": 1798549819.0907183,
-    "seen": 1798549831.6931586,
-    "ast_hash": "a0a62754a0363c2a04fbeb6bae082843",
+    "mtime": 1798569752.397483,
+    "seen": 1798570887.7980943,
+    "ast_hash": "e68705220e4324085c8ed309e7002324",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/AdGuardHome/AdGuardHomeUserRulesView.swift": {
-    "mtime": 1798543729.3310425,
-    "seen": 1798548630.3972323,
-    "ast_hash": "43e70404e9b54acf22361106b055c3e0",
-    "semantic_hash": "43e70404e9b54acf22361106b055c3e0"
+    "mtime": 1798569500.8649075,
+    "seen": 1798570887.7980967,
+    "ast_hash": "f44b8b8ae4c699beb64b9436c3d4c7f8",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Beszel/BeszelContainersView.swift": {
-    "mtime": 1798543729.3310425,
-    "seen": 1798548630.3972347,
-    "ast_hash": "b6f270ee1298213dad915b7c275a1f58",
-    "semantic_hash": "b6f270ee1298213dad915b7c275a1f58"
+    "mtime": 1798573124.5999281,
+    "seen": 1798573161.3902872,
+    "ast_hash": "f5039863e311c19d5278c87c954a6d4f",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Beszel/BeszelDashboard.swift": {
-    "mtime": 1798554145.526376,
-    "seen": 1798554244.7514496,
-    "ast_hash": "1fbe59a2358d799c216eda3b57cd8909",
+    "mtime": 1798571392.0633993,
+    "seen": 1798571408.0292885,
+    "ast_hash": "f010f8e61c56b615bfa1f0af86fff1c5",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Beszel/BeszelDetailComponents.swift": {
-    "mtime": 1798543729.3317287,
-    "seen": 1798548630.3972392,
-    "ast_hash": "cd39fd24ac5be7608b1d5356454998b6",
-    "semantic_hash": "cd39fd24ac5be7608b1d5356454998b6"
+    "mtime": 1798573124.601139,
+    "seen": 1798573161.3902915,
+    "ast_hash": "111c542bcdbd83c587bce53afdd3a3b0",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Beszel/BeszelDetailSheets.swift": {
-    "mtime": 1798543729.3317287,
-    "seen": 1798548630.397242,
-    "ast_hash": "a19221efe5065d63daca225e440ba0db",
-    "semantic_hash": "a19221efe5065d63daca225e440ba0db"
+    "mtime": 1798573124.6007447,
+    "seen": 1798573161.3902936,
+    "ast_hash": "08ab955a06e08e413eca001b2da6292c",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Beszel/BeszelDetailTypes.swift": {
-    "mtime": 1798543729.3317287,
-    "seen": 1798548630.3972442,
-    "ast_hash": "10124b3a6a282301e7113da8cd8f3d62",
-    "semantic_hash": "10124b3a6a282301e7113da8cd8f3d62"
+    "mtime": 1798573100.7509813,
+    "seen": 1798573114.2953525,
+    "ast_hash": "493e0cf7209f290dd42ebd78a155e2ae",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Beszel/BeszelLineGraph.swift": {
-    "mtime": 1798554659.443141,
-    "seen": 1798554803.7853878,
-    "ast_hash": "5a9781ea994103e2d4a6ad8c2f08776d",
+    "mtime": 1798571392.143683,
+    "seen": 1798571408.0292974,
+    "ast_hash": "5de552c445b2638ebba6c12698db6d6e",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Beszel/BeszelSystemDetail.swift": {
-    "mtime": 1798543729.3317287,
-    "seen": 1798548630.3972497,
-    "ast_hash": "3b5ff208eacf39fda1178444777d17e3",
-    "semantic_hash": "3b5ff208eacf39fda1178444777d17e3"
+    "mtime": 1798573100.7483406,
+    "seen": 1798573114.295357,
+    "ast_hash": "cff0d37fa7980c46659fb7ae759cd5a9",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Bookmarks/BookmarkFormView.swift": {
-    "mtime": 1798543729.3317287,
-    "seen": 1798548630.397252,
-    "ast_hash": "e09b331a78cf5d9a7623297d3286008b",
-    "semantic_hash": "e09b331a78cf5d9a7623297d3286008b"
+    "mtime": 1798569500.8210907,
+    "seen": 1798570887.7981155,
+    "ast_hash": "1a2a00773ec0b8498919d71f7c681c69",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Bookmarks/BookmarksView.swift": {
-    "mtime": 1798543729.3324049,
-    "seen": 1798548630.3972547,
-    "ast_hash": "d5ae8262a72f8360549020997646a394",
-    "semantic_hash": "d5ae8262a72f8360549020997646a394"
+    "mtime": 1798572530.200544,
+    "seen": 1798572990.6082206,
+    "ast_hash": "ea9c1c09cc3ee2a101644419439682e5",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Bookmarks/CategoryFormView.swift": {
-    "mtime": 1798543729.3324049,
-    "seen": 1798548630.3972573,
-    "ast_hash": "9488d6e3b084f96eac915b3e27efa2bd",
-    "semantic_hash": "9488d6e3b084f96eac915b3e27efa2bd"
+    "mtime": 1798569500.8204808,
+    "seen": 1798570887.7981203,
+    "ast_hash": "cf3aef2be3fc5546b56220cc327d62e6",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Bookmarks/EditBookmarkView.swift": {
-    "mtime": 1798543729.3324049,
-    "seen": 1798548630.3972595,
-    "ast_hash": "dcc2e2ccfc80888067aff6d6d1db1fa3",
-    "semantic_hash": "dcc2e2ccfc80888067aff6d6d1db1fa3"
+    "mtime": 1798572530.201368,
+    "seen": 1798572990.6082258,
+    "ast_hash": "94584d1f30206281178cf16bff802cb7",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Bookmarks/EditCategoryView.swift": {
-    "mtime": 1798543729.3324049,
-    "seen": 1798548630.3972619,
-    "ast_hash": "ed609429a74b13e3b1c5c450b9a179f2",
-    "semantic_hash": "ed609429a74b13e3b1c5c450b9a179f2"
+    "mtime": 1798572530.2017717,
+    "seen": 1798572990.6082277,
+    "ast_hash": "eb672e4e3c9d3567ca93a2d7aa1916e2",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Calagopus/CalagopusDashboard.swift": {
-    "mtime": 1798543729.3325858,
-    "seen": 1798548630.3972638,
-    "ast_hash": "3986b0704c674894ac0b7c9447e37d37",
-    "semantic_hash": "3986b0704c674894ac0b7c9447e37d37"
+    "mtime": 1798573124.560604,
+    "seen": 1798573161.390313,
+    "ast_hash": "cb3a2f3a16be3c2f56ac3708099eec96",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Components/ServiceErrorView.swift": {
-    "mtime": 1798543729.3325858,
-    "seen": 1798548630.3972664,
-    "ast_hash": "912b1588c9f18267f4accd6a74673cc9",
-    "semantic_hash": "912b1588c9f18267f4accd6a74673cc9"
+    "mtime": 1798569500.8752506,
+    "seen": 1798570887.7981293,
+    "ast_hash": "a80025400d9c9f7b48ca4cc1be61dd0e",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Components/ServiceIconView.swift": {
-    "mtime": 1798543729.3333423,
-    "seen": 1798548630.397269,
+    "mtime": 1798569500.874594,
+    "seen": 1798570887.7981317,
     "ast_hash": "184657779fa893ec2aad1dbb2b191be9",
     "semantic_hash": "184657779fa893ec2aad1dbb2b191be9"
   },
   "HomelabSwift/Homelab/Views/ContentView.swift": {
-    "mtime": 1798543729.3333423,
-    "seen": 1798548630.3972719,
-    "ast_hash": "f2e9220742b255f5f9018ff390666650",
-    "semantic_hash": "f2e9220742b255f5f9018ff390666650"
+    "mtime": 1798572530.202813,
+    "seen": 1798572990.6082377,
+    "ast_hash": "a1a38e2260d8e23a19cfb13d750491e4",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Crafty/CraftyDashboard.swift": {
-    "mtime": 1798543729.3333423,
-    "seen": 1798548630.3972743,
-    "ast_hash": "6cbdf533f7a92e1f888b9c22fa295165",
-    "semantic_hash": "6cbdf533f7a92e1f888b9c22fa295165"
+    "mtime": 1798573100.698206,
+    "seen": 1798573114.2953796,
+    "ast_hash": "8570f11e17a73231a71902a8e082df8a",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Dockhand/DockhandComponents.swift": {
-    "mtime": 1798543729.3333423,
-    "seen": 1798548630.3972766,
-    "ast_hash": "6d5b8f01029d9569659513a4f81915ee",
-    "semantic_hash": "6d5b8f01029d9569659513a4f81915ee"
+    "mtime": 1798570870.455911,
+    "seen": 1798570887.7981389,
+    "ast_hash": "371f3d6a99eb930764cec98d0f715f72",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Dockhand/DockhandDashboard.swift": {
-    "mtime": 1798543729.3335657,
-    "seen": 1798548630.3972788,
-    "ast_hash": "66f8f3b236674fec3e86e91c2d6e2455",
-    "semantic_hash": "66f8f3b236674fec3e86e91c2d6e2455"
+    "mtime": 1798570870.4827912,
+    "seen": 1798570887.798141,
+    "ast_hash": "8eaed77d78c616553d51c8c32933c8f0",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Dockmon/DockmonDashboard.swift": {
-    "mtime": 1798545416.2359684,
-    "seen": 1798548630.3972812,
-    "ast_hash": "b7a662f252265558d7590a908822c6bd",
-    "semantic_hash": "b7a662f252265558d7590a908822c6bd"
+    "mtime": 1798570870.508721,
+    "seen": 1798570887.7981434,
+    "ast_hash": "e1bd2807c60b4af70390378ba0d14a6c",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Gitea/GiteaDashboard.swift": {
-    "mtime": 1798553527.6626513,
-    "seen": 1798553540.617233,
-    "ast_hash": "72c7fd77129d530a0f40b54f29541532",
+    "mtime": 1798572003.5781057,
+    "seen": 1798572023.0906806,
+    "ast_hash": "2b9afab2dd8f901c6f734a8284325607",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Gitea/GiteaRepoDetail.swift": {
-    "mtime": 1798553527.6619961,
-    "seen": 1798553540.6172352,
-    "ast_hash": "f6f848729d5d1aeaf3b885c0f101afe8",
+    "mtime": 1798573100.5384731,
+    "seen": 1798573114.2953913,
+    "ast_hash": "48be12f6c57faa37f6653e8bbae2f6fb",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Healthchecks/HealthchecksCheckEditor.swift": {
-    "mtime": 1798543729.334077,
-    "seen": 1798548630.3972878,
-    "ast_hash": "72a891fa5fa67b9ccdc39e84eefb3ad1",
-    "semantic_hash": "72a891fa5fa67b9ccdc39e84eefb3ad1"
+    "mtime": 1798571392.4380617,
+    "seen": 1798571408.0293336,
+    "ast_hash": "4b0224768c32d917cc3297b0480f4c22",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Healthchecks/HealthchecksComponents.swift": {
-    "mtime": 1798543729.3343794,
-    "seen": 1798548630.3972907,
-    "ast_hash": "5a0d391bd66b09c2a56d0a8679e408d3",
-    "semantic_hash": "5a0d391bd66b09c2a56d0a8679e408d3"
+    "mtime": 1798569500.813886,
+    "seen": 1798570887.7981524,
+    "ast_hash": "719b1ec276c1b58b1c9d87d616c455cd",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Healthchecks/HealthchecksDashboard.swift": {
-    "mtime": 1798543729.3343794,
-    "seen": 1798548630.3972933,
-    "ast_hash": "b76cafd92e8f20d0d6eabbce42eb4841",
-    "semantic_hash": "b76cafd92e8f20d0d6eabbce42eb4841"
+    "mtime": 1798571392.463981,
+    "seen": 1798571408.029338,
+    "ast_hash": "d7344c6dd6dc0a78fc86b3b3085cdee8",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Healthchecks/HealthchecksDetail.swift": {
-    "mtime": 1798543729.3343794,
-    "seen": 1798548630.3972957,
-    "ast_hash": "e277d050eaab11d4aa3a2d0659c0ce56",
-    "semantic_hash": "e277d050eaab11d4aa3a2d0659c0ce56"
+    "mtime": 1798571247.6955268,
+    "seen": 1798571408.0293403,
+    "ast_hash": "ea83b7f4ef675a6dd7338773379d9be1",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Home/HomeView.swift": {
-    "mtime": 1798558969.7175457,
-    "seen": 1798559236.8687809,
-    "ast_hash": "c530b010c9da0c83e6496ce9648c4df0",
+    "mtime": 1798569500.855712,
+    "seen": 1798570887.7981594,
+    "ast_hash": "2a8d9439c3dd055f8e11c456f4e47926",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Jellystat/JellystatDashboard.swift": {
-    "mtime": 1798550197.19148,
-    "seen": 1798550282.7007458,
-    "ast_hash": "5f712e8e6d665c7fa83ab9f7ce8b1443",
+    "mtime": 1798571787.2117724,
+    "seen": 1798571802.027985,
+    "ast_hash": "8f19f57f529dd8ce653a13b8fdfd34a9",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Komodo/KomodoDashboard.swift": {
-    "mtime": 1798543729.334586,
-    "seen": 1798548630.397303,
-    "ast_hash": "06af3747fb0af0ee1c8ce96f36b93390",
-    "semantic_hash": "06af3747fb0af0ee1c8ce96f36b93390"
+    "mtime": 1798570870.7597456,
+    "seen": 1798570887.7982004,
+    "ast_hash": "e270ebb042a810efc5d3a92a4624d3c0",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Lidarr/LidarrDashboard.swift": {
-    "mtime": 1798550404.91816,
-    "seen": 1798550511.5543332,
-    "ast_hash": "8879a44c46f60b7e590294b320abfeb8",
+    "mtime": 1798571514.6425717,
+    "seen": 1798571802.0279915,
+    "ast_hash": "bcadc12ea0f585e1f95e144aa1dfac7a",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/LinuxUpdate/LinuxUpdateDashboard.swift": {
-    "mtime": 1798543729.334586,
-    "seen": 1798548630.3973083,
-    "ast_hash": "be33561d0fee64533ff295cdaea11735",
-    "semantic_hash": "be33561d0fee64533ff295cdaea11735"
+    "mtime": 1798570469.9188318,
+    "seen": 1798570887.7982054,
+    "ast_hash": "64076205586ea6b25b963eb82a5f4327",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Maltrail/MaltrailDashboard.swift": {
-    "mtime": 1798553647.0865288,
-    "seen": 1798553679.0720694,
-    "ast_hash": "aedf5861bb6461c3ec195d0d35235194",
+    "mtime": 1798573100.7239394,
+    "seen": 1798573114.2954204,
+    "ast_hash": "5c6d644e4c5862798559bcfbdbc50499",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Media/GenericMediaDashboard.swift": {
-    "mtime": 1798556667.5133886,
-    "seen": 1798556736.4278562,
-    "ast_hash": "85b50bdf28d9b7d3c80047d1da2f020d",
+    "mtime": 1798573124.3940384,
+    "seen": 1798573161.3903632,
+    "ast_hash": "f7a47e907ac5b2a520db9608fee942b3",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Media/MediaDashboardView.swift": {
-    "mtime": 1798550404.915628,
-    "seen": 1798550511.554343,
-    "ast_hash": "206854337f6e0a7e9ba33e205597ee0a",
+    "mtime": 1798571584.09815,
+    "seen": 1798571802.0280008,
+    "ast_hash": "320698ee76c1939f86f1a159777b1a04",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/NginxProxyManager/NpmAccessListCard.swift": {
-    "mtime": 1798543729.3364065,
-    "seen": 1798548630.3973176,
-    "ast_hash": "74a06b4c1530666d267fe5a371aba0be",
-    "semantic_hash": "74a06b4c1530666d267fe5a371aba0be"
+    "mtime": 1798569500.851793,
+    "seen": 1798570887.7982147,
+    "ast_hash": "c919a7ca9870bd036e9e2a3fbaa35f7f",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/NginxProxyManager/NpmAccessListForm.swift": {
-    "mtime": 1798543729.3368335,
-    "seen": 1798548630.39732,
-    "ast_hash": "f696fd469401ee51a60914305d27671d",
-    "semantic_hash": "f696fd469401ee51a60914305d27671d"
+    "mtime": 1798569500.8506553,
+    "seen": 1798570887.798217,
+    "ast_hash": "13e3335ddbf9d5877ad35716492c6d55",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/NginxProxyManager/NpmCertificateCard.swift": {
-    "mtime": 1798554659.4433184,
-    "seen": 1798554803.78546,
-    "ast_hash": "4a2497aef24808c221475cd7cf6fbcda",
+    "mtime": 1798570748.1750574,
+    "seen": 1798570887.7982194,
+    "ast_hash": "4269aa318860404cb9c089fd9b081a4e",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/NginxProxyManager/NpmCertificateForm.swift": {
-    "mtime": 1798543729.3368335,
-    "seen": 1798548630.3973248,
-    "ast_hash": "f2dc59d939f494ad1a6670972e01c60d",
-    "semantic_hash": "f2dc59d939f494ad1a6670972e01c60d"
+    "mtime": 1798569500.85171,
+    "seen": 1798570887.7982218,
+    "ast_hash": "a4a78054484b291a408dae3c1611fa1b",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/NginxProxyManager/NpmDashboard.swift": {
-    "mtime": 1798543729.3368335,
-    "seen": 1798548630.3973272,
-    "ast_hash": "e210553bb9ba01acfef3a9204ae7dd26",
-    "semantic_hash": "e210553bb9ba01acfef3a9204ae7dd26"
+    "mtime": 1798570870.9433403,
+    "seen": 1798570887.7982244,
+    "ast_hash": "dce4be23d0a69bf97a549c387b22c357",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/NginxProxyManager/NpmDeadHostCard.swift": {
-    "mtime": 1798543729.3368335,
-    "seen": 1798548630.397329,
-    "ast_hash": "40f97a8040f7ca07b36a18a183a811b9",
-    "semantic_hash": "40f97a8040f7ca07b36a18a183a811b9"
+    "mtime": 1798570748.1391432,
+    "seen": 1798570887.7982264,
+    "ast_hash": "e442e7c1e6e54747fc6f6656ab678f8d",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/NginxProxyManager/NpmDeadHostForm.swift": {
-    "mtime": 1798543729.3368335,
-    "seen": 1798548630.3973315,
-    "ast_hash": "8430326238ee3ff358d49b30359cb154",
-    "semantic_hash": "8430326238ee3ff358d49b30359cb154"
+    "mtime": 1798569500.8537402,
+    "seen": 1798570887.7982285,
+    "ast_hash": "60d3bb2955be010e6dafecec258b4073",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/NginxProxyManager/NpmProxyHostCard.swift": {
-    "mtime": 1798543729.3368335,
-    "seen": 1798548630.3973336,
-    "ast_hash": "1c0d3bb6e2454884b40cc27b16dbc457",
-    "semantic_hash": "1c0d3bb6e2454884b40cc27b16dbc457"
+    "mtime": 1798570748.1399202,
+    "seen": 1798570887.7982998,
+    "ast_hash": "7f583c915820bd2cad527c5dc1e1c7df",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/NginxProxyManager/NpmProxyHostForm.swift": {
-    "mtime": 1798543729.3368335,
-    "seen": 1798548630.3973358,
-    "ast_hash": "161405ced4c004d09aaa17849b077ee3",
-    "semantic_hash": "161405ced4c004d09aaa17849b077ee3"
+    "mtime": 1798570748.1799433,
+    "seen": 1798570887.7983024,
+    "ast_hash": "ea4478e7b550e8e772b1c341db6b2b5f",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/NginxProxyManager/NpmRedirectionHostCard.swift": {
-    "mtime": 1798543729.3368335,
-    "seen": 1798548630.3973389,
-    "ast_hash": "e137298fa86a2fc68da738fb81ef28a9",
-    "semantic_hash": "e137298fa86a2fc68da738fb81ef28a9"
+    "mtime": 1798570748.140553,
+    "seen": 1798570887.798305,
+    "ast_hash": "d71d450cf0ef44c03aad23aa6026e86e",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/NginxProxyManager/NpmRedirectionHostForm.swift": {
-    "mtime": 1798543729.3368335,
-    "seen": 1798548630.3973413,
-    "ast_hash": "1c2e04ed1fe47e33371fab0bcc4cc6d2",
-    "semantic_hash": "1c2e04ed1fe47e33371fab0bcc4cc6d2"
+    "mtime": 1798569500.8519754,
+    "seen": 1798570887.7983074,
+    "ast_hash": "8baf7ed9335d344c779c4c8b0075d3fe",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/NginxProxyManager/NpmStreamCard.swift": {
-    "mtime": 1798543729.3368335,
-    "seen": 1798548630.397344,
-    "ast_hash": "fe203226affb8e2b8e0335ed7b797c69",
-    "semantic_hash": "fe203226affb8e2b8e0335ed7b797c69"
+    "mtime": 1798570748.1414974,
+    "seen": 1798570887.7983096,
+    "ast_hash": "45fb7a1f84ef05f36d0d6203e98a2fdd",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/NginxProxyManager/NpmStreamForm.swift": {
-    "mtime": 1798543729.3368335,
-    "seen": 1798548630.3973463,
-    "ast_hash": "16ff50103078a24af6932f37f5c1cf81",
-    "semantic_hash": "16ff50103078a24af6932f37f5c1cf81"
+    "mtime": 1798569500.8512712,
+    "seen": 1798570887.7983117,
+    "ast_hash": "4ba0c4dbc1bbc8db1c300383ab83b16c",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/NginxProxyManager/NpmUserForm.swift": {
-    "mtime": 1798543729.3368335,
-    "seen": 1798548630.3973486,
-    "ast_hash": "5ef846ba956085c9ef87d0dc539eb723",
-    "semantic_hash": "5ef846ba956085c9ef87d0dc539eb723"
+    "mtime": 1798569500.851428,
+    "seen": 1798570887.7983136,
+    "ast_hash": "533bc4b40bf33afc110f2802dac9b851",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Pangolin/PangolinComponents.swift": {
-    "mtime": 1798543729.3368335,
-    "seen": 1798548630.3973513,
-    "ast_hash": "b8105cea647d1f90054dd6357a580830",
-    "semantic_hash": "b8105cea647d1f90054dd6357a580830"
+    "mtime": 1798570871.14909,
+    "seen": 1798570887.7983158,
+    "ast_hash": "186d344b84eb9ebbc5f59f73bec4b4e2",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Pangolin/PangolinDashboard.swift": {
-    "mtime": 1798543729.337733,
-    "seen": 1798548630.3973534,
-    "ast_hash": "2c7ff003af784e0eb43001e4980be1b8",
-    "semantic_hash": "2c7ff003af784e0eb43001e4980be1b8"
+    "mtime": 1798570871.178126,
+    "seen": 1798570887.7983184,
+    "ast_hash": "f2319243ada7bb09cd3b7b0f55ea5df5",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Patchmon/PatchmonDashboard.swift": {
-    "mtime": 1798543729.337733,
-    "seen": 1798548630.3973556,
-    "ast_hash": "04e7374bee3f52a7255f0f0ed68b3453",
-    "semantic_hash": "04e7374bee3f52a7255f0f0ed68b3453"
+    "mtime": 1798570871.2299361,
+    "seen": 1798570887.7983224,
+    "ast_hash": "d726b30c9f0e694b3cf0fa1d67fd793e",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Patchmon/PatchmonHostDetailView.swift": {
-    "mtime": 1798543729.3383443,
-    "seen": 1798548630.397358,
-    "ast_hash": "7cc8fdc34863d5d1ce1f736d77de4d0e",
-    "semantic_hash": "7cc8fdc34863d5d1ce1f736d77de4d0e"
+    "mtime": 1798573100.7180958,
+    "seen": 1798573114.2955327,
+    "ast_hash": "c5980cb3d2e43ec9fdcb8e5a50737257",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/PiHole/PiHoleDashboard.swift": {
-    "mtime": 1798553790.266113,
-    "seen": 1798553806.1084187,
-    "ast_hash": "ce3b575336b6670457f4a245eb9eb743",
+    "mtime": 1798573124.5645857,
+    "seen": 1798573161.3905115,
+    "ast_hash": "d580d82c449abb2314fabb9c10e569b3",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/PiHole/PiholeDomainListView.swift": {
-    "mtime": 1798545495.9069602,
-    "seen": 1798548630.3973627,
-    "ast_hash": "86b34b47b8447f53f062bd62de94096b",
-    "semantic_hash": "86b34b47b8447f53f062bd62de94096b"
+    "mtime": 1798570871.3154848,
+    "seen": 1798570887.7983289,
+    "ast_hash": "b8210e9daf95c92de838554e09a344eb",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Plex/PlexDashboard.swift": {
-    "mtime": 1798543729.3388436,
-    "seen": 1798548630.3973653,
-    "ast_hash": "9cd8c287f6776372429f343453ea6339",
-    "semantic_hash": "9cd8c287f6776372429f343453ea6339"
+    "mtime": 1798571719.952346,
+    "seen": 1798571802.028115,
+    "ast_hash": "ad86165265c271c1303e213a94dca255",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Portainer/ContainerDetailView.swift": {
-    "mtime": 1798553897.3631084,
-    "seen": 1798553947.8088932,
-    "ast_hash": "fba623ecb0e331a4fe9ea6eb3c0290d1",
+    "mtime": 1798573100.7216742,
+    "seen": 1798573114.2955418,
+    "ast_hash": "2b9e08bba658fda5bd8d158913d01c4c",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Portainer/ContainerListView.swift": {
-    "mtime": 1798543729.3392787,
-    "seen": 1798548630.3973699,
-    "ast_hash": "ed58e1a60f72be54fb06da7c769260b0",
-    "semantic_hash": "ed58e1a60f72be54fb06da7c769260b0"
+    "mtime": 1798573124.5806296,
+    "seen": 1798573161.390556,
+    "ast_hash": "bba0c2e85496eaadfb44667644538310",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Portainer/PortainerDashboard.swift": {
-    "mtime": 1798543729.3392787,
-    "seen": 1798548630.3973725,
-    "ast_hash": "5c174c474b263b1dc6fcfd5a137df33b",
-    "semantic_hash": "5c174c474b263b1dc6fcfd5a137df33b"
+    "mtime": 1798570591.8578486,
+    "seen": 1798570887.7983372,
+    "ast_hash": "f6edfd1587d5bed39158f6299f905b9b",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Proxmox/ProxmoxBackupJobsView.swift": {
-    "mtime": 1798549458.411604,
-    "seen": 1798549465.3078368,
-    "ast_hash": "4fb09b082ede945e39824599a71df613",
+    "mtime": 1798570083.6167645,
+    "seen": 1798570887.7983394,
+    "ast_hash": "dae5c13d3960b74227cf9eaa747ae849",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Proxmox/ProxmoxCephView.swift": {
-    "mtime": 1798543729.3397272,
-    "seen": 1798548630.3973775,
-    "ast_hash": "00656e24728d7dfdd7edda50d0c7e2ce",
-    "semantic_hash": "00656e24728d7dfdd7edda50d0c7e2ce"
+    "mtime": 1798573100.7125735,
+    "seen": 1798573114.29555,
+    "ast_hash": "389315254290ac8893091fa1ff9d0aef",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Proxmox/ProxmoxClusterResourcesView.swift": {
-    "mtime": 1798543729.3397272,
-    "seen": 1798548630.3973796,
-    "ast_hash": "718618c70a01ac2cd8a076407a9ee36c",
-    "semantic_hash": "718618c70a01ac2cd8a076407a9ee36c"
+    "mtime": 1798573124.5733998,
+    "seen": 1798573161.3905659,
+    "ast_hash": "88e83f0c27120c7414b1361193e94a5e",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Proxmox/ProxmoxConsoleView.swift": {
-    "mtime": 1798543729.3397272,
-    "seen": 1798548630.3973823,
-    "ast_hash": "d05bb560ca49943f88f16285dea563a8",
-    "semantic_hash": "d05bb560ca49943f88f16285dea563a8"
+    "mtime": 1798570871.5207367,
+    "seen": 1798570887.7983456,
+    "ast_hash": "c9a59d5081d49fce70bf54b7f839b6ce",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Proxmox/ProxmoxDashboard.swift": {
-    "mtime": 1798548165.0794256,
-    "seen": 1798548630.3973844,
-    "ast_hash": "5bce0e3fa0d15641776d8f4bdf506daf",
+    "mtime": 1798574106.4166803,
+    "seen": 1798574206.2635136,
+    "ast_hash": "8d2be89dffc078085448448cba3f8ba8",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Proxmox/ProxmoxFirewallView.swift": {
-    "mtime": 1798543729.3397272,
-    "seen": 1798548630.3973868,
-    "ast_hash": "2606acf85bfac44c84765206aae744a4",
-    "semantic_hash": "2606acf85bfac44c84765206aae744a4"
+    "mtime": 1798570083.6213667,
+    "seen": 1798570887.7983499,
+    "ast_hash": "89a75b2949ba8a69310ac692af17c84f",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Proxmox/ProxmoxGuestBackupSheet.swift": {
-    "mtime": 1798543729.3397272,
-    "seen": 1798548630.3973892,
-    "ast_hash": "47d11d43fe1528cabf4a9ffc8a1a9635",
-    "semantic_hash": "47d11d43fe1528cabf4a9ffc8a1a9635"
+    "mtime": 1798569500.8436322,
+    "seen": 1798570887.7983518,
+    "ast_hash": "f5d0d885079ac4585e159ad8e175d7d3",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Proxmox/ProxmoxGuestCloneSheet.swift": {
-    "mtime": 1798543729.3397272,
-    "seen": 1798548630.3973916,
-    "ast_hash": "3545df8318f44357673cffdcb40b7d8a",
-    "semantic_hash": "3545df8318f44357673cffdcb40b7d8a"
+    "mtime": 1798569500.8366113,
+    "seen": 1798570887.7983541,
+    "ast_hash": "d6ba818737920fe60c8f8fb704043b8b",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Proxmox/ProxmoxGuestConfigEditSheet.swift": {
-    "mtime": 1798543729.3397272,
-    "seen": 1798548630.397394,
-    "ast_hash": "434e51ea659f796b5361acaddb905947",
-    "semantic_hash": "434e51ea659f796b5361acaddb905947"
+    "mtime": 1798569500.8282092,
+    "seen": 1798570887.7983565,
+    "ast_hash": "f7e43668d63434f04125e07e4535fcae",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Proxmox/ProxmoxGuestDetailView.swift": {
-    "mtime": 1798543729.3397272,
-    "seen": 1798548630.3973966,
-    "ast_hash": "7e9639378a0ddc282fde51756e5a283a",
-    "semantic_hash": "7e9639378a0ddc282fde51756e5a283a"
+    "mtime": 1798573124.5675724,
+    "seen": 1798573161.3905816,
+    "ast_hash": "309d53125e6e4b8f92a2a5d803070193",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Proxmox/ProxmoxGuestMigrateSheet.swift": {
-    "mtime": 1798543729.3397272,
-    "seen": 1798548630.3973985,
-    "ast_hash": "b7ea45230fa88b7e2f0f6ad582e8890b",
-    "semantic_hash": "b7ea45230fa88b7e2f0f6ad582e8890b"
+    "mtime": 1798569500.8288004,
+    "seen": 1798570887.7983608,
+    "ast_hash": "3955c077571d7cb91c679f8826049efe",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Proxmox/ProxmoxHAView.swift": {
-    "mtime": 1798543729.3397272,
-    "seen": 1798548630.397401,
-    "ast_hash": "2e98c2f37b5703fdb7ebd39dee4effb8",
-    "semantic_hash": "2e98c2f37b5703fdb7ebd39dee4effb8"
+    "mtime": 1798569752.3886368,
+    "seen": 1798570887.798363,
+    "ast_hash": "3be48ad84472de5aa8780a4e84603215",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Proxmox/ProxmoxNetworkView.swift": {
-    "mtime": 1798543729.3397272,
-    "seen": 1798548630.3974032,
-    "ast_hash": "4f136efbc2dfe12a8eafc06afd0fb6a0",
-    "semantic_hash": "4f136efbc2dfe12a8eafc06afd0fb6a0"
+    "mtime": 1798570591.8416452,
+    "seen": 1798570887.7983649,
+    "ast_hash": "51df82fa56b5685e3aeedada8f4dae35",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Proxmox/ProxmoxNodeDetailView.swift": {
-    "mtime": 1798543729.3397272,
-    "seen": 1798548630.3974056,
-    "ast_hash": "f610b9c2612a706b06aaf8aaed541ff2",
-    "semantic_hash": "f610b9c2612a706b06aaf8aaed541ff2"
+    "mtime": 1798574092.9355283,
+    "seen": 1798574206.2635326,
+    "ast_hash": "c1ccb2b76e58e303ea04118c4ae12bd8",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Proxmox/ProxmoxPoolDetailView.swift": {
-    "mtime": 1798543729.3397272,
-    "seen": 1798548630.397408,
-    "ast_hash": "e7dd212f1914ebeb1ca16e7abf414114",
-    "semantic_hash": "e7dd212f1914ebeb1ca16e7abf414114"
+    "mtime": 1798570083.6185567,
+    "seen": 1798570887.7983696,
+    "ast_hash": "447e3209413df766392d417da75a846d",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Proxmox/ProxmoxServicesView.swift": {
-    "mtime": 1798553879.2438107,
-    "seen": 1798553947.8089352,
-    "ast_hash": "26c362167d127e6d267d157abc82d1ac",
+    "mtime": 1798570871.735692,
+    "seen": 1798570887.7983716,
+    "ast_hash": "2105147470e9d44faafc6d62ba1a1e6c",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Proxmox/ProxmoxStorageContentView.swift": {
-    "mtime": 1798543729.3397272,
-    "seen": 1798548630.3974125,
-    "ast_hash": "b52d0d0688ecc6332c5938cc7770cef7",
-    "semantic_hash": "b52d0d0688ecc6332c5938cc7770cef7"
+    "mtime": 1798570871.7629426,
+    "seen": 1798570887.7983737,
+    "ast_hash": "01e7eef8ad4a90738d789d428b77770f",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Proxmox/ProxmoxTaskLogView.swift": {
-    "mtime": 1798543729.3397272,
-    "seen": 1798548630.397415,
-    "ast_hash": "a9de7dc8b753864c8d40c41aad88656b",
-    "semantic_hash": "a9de7dc8b753864c8d40c41aad88656b"
+    "mtime": 1798570871.7900991,
+    "seen": 1798570887.7983758,
+    "ast_hash": "c05c3e37e2be2cf819d736bc3cc137ce",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Pterodactyl/PterodactylDashboard.swift": {
-    "mtime": 1798543729.3397272,
-    "seen": 1798548630.3974178,
-    "ast_hash": "12ad4de9cc88860fcfcd8a7bffa9dd36",
-    "semantic_hash": "12ad4de9cc88860fcfcd8a7bffa9dd36"
+    "mtime": 1798573124.5885382,
+    "seen": 1798573161.3906002,
+    "ast_hash": "f00a3e2f0e9e6e136de4f6cb433c4d3b",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Qbittorrent/QbittorrentDashboard.swift": {
-    "mtime": 1798553879.2446306,
-    "seen": 1798553947.8089447,
-    "ast_hash": "58009fecbb8bc05bc1439c298f46bdc0",
+    "mtime": 1798571646.799922,
+    "seen": 1798571802.028186,
+    "ast_hash": "1fb3b874dccbd651ae471ade8a09c119",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Radarr/RadarrDashboard.swift": {
-    "mtime": 1798550404.917413,
-    "seen": 1798550511.5544808,
-    "ast_hash": "61a5c3ed655d3e6c51295a1323a3cf2c",
+    "mtime": 1798571514.642338,
+    "seen": 1798571802.0281906,
+    "ast_hash": "43309b5d24c837390046623ddb37f20b",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Security/LockScreenView.swift": {
-    "mtime": 1798553291.769753,
-    "seen": 1798553327.642847,
-    "ast_hash": "2609f3bd0d1c14777c758fe8efe5ed99",
+    "mtime": 1798573125.1155746,
+    "seen": 1798573161.3906074,
+    "ast_hash": "a11c62d103ff6bdc2e0caf55f22f3315",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Security/PinEntryView.swift": {
-    "mtime": 1798543729.34139,
-    "seen": 1798548630.397427,
-    "ast_hash": "a7e13a7fa84cf5a27a560ec4b0a154ca",
-    "semantic_hash": "a7e13a7fa84cf5a27a560ec4b0a154ca"
+    "mtime": 1798572530.2052467,
+    "seen": 1798572990.6084566,
+    "ast_hash": "1c9ac5bb57775b45353dd8961aeced5e",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Security/PinSetupView.swift": {
-    "mtime": 1798552751.6233013,
-    "seen": 1798552781.4420094,
-    "ast_hash": "b7c001a5af7bf60c8cf6eb3e70b1cf73",
+    "mtime": 1798572530.2056885,
+    "seen": 1798572990.6084585,
+    "ast_hash": "3742f608b3cd96d371df4c3a170272e5",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/ServiceLogin/ServiceLoginView.swift": {
-    "mtime": 1798558969.7186022,
-    "seen": 1798559236.8689816,
-    "ast_hash": "faa32f1c5e5164f684af65c7a58e565e",
+    "mtime": 1798572530.2086546,
+    "seen": 1798572990.6084604,
+    "ast_hash": "72b6ab04200951c384f5bfa09b69561c",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Settings/BackupView.swift": {
-    "mtime": 1798558969.7189896,
-    "seen": 1798559236.8689835,
-    "ast_hash": "a85d9414fd7ca8c6449d897f87f2bfbc",
+    "mtime": 1798572530.2100396,
+    "seen": 1798572990.6084623,
+    "ast_hash": "a9fe3ce5a90f5f34d601b37ec1b0b146",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Settings/ConfiguredServicesView.swift": {
-    "mtime": 1798543729.3418221,
-    "seen": 1798548630.3974361,
-    "ast_hash": "20e412dddcfbb6caf7a353504c8c31dc",
-    "semantic_hash": "20e412dddcfbb6caf7a353504c8c31dc"
+    "mtime": 1798572530.21079,
+    "seen": 1798572990.6084645,
+    "ast_hash": "16a2bac6af02ba8c990ba6eaa6962e87",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Settings/SettingsView.swift": {
-    "mtime": 1798552751.62453,
-    "seen": 1798552781.4420185,
-    "ast_hash": "3b438b4ffd3d0e42de168e506fc4f997",
+    "mtime": 1798572530.2123244,
+    "seen": 1798572990.6084669,
+    "ast_hash": "c3a8b36000f0f400c609519a6f57d0e7",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Sonarr/SonarrDashboard.swift": {
-    "mtime": 1798550404.9165442,
-    "seen": 1798550511.5544999,
-    "ast_hash": "8cfc2d33726967d04a9a7352dff754d1",
+    "mtime": 1798571514.6419816,
+    "seen": 1798571802.0282078,
+    "ast_hash": "da52c0a9d5fafa2ad21e0456757b8a27",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Technitium/TechnitiumDashboard.swift": {
-    "mtime": 1798543729.3418221,
-    "seen": 1798548630.3974438,
-    "ast_hash": "8774c80c5175556f37ae33b04b5dde6c",
-    "semantic_hash": "8774c80c5175556f37ae33b04b5dde6c"
+    "mtime": 1798569500.808834,
+    "seen": 1798570887.7984142,
+    "ast_hash": "7ee3af90c841b5b75a313b6f88d2899c",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/TrueNAS/TrueNASDashboard.swift": {
-    "mtime": 1798553919.9939647,
-    "seen": 1798553947.8089697,
-    "ast_hash": "6e748e63831fab38c8285a112438e284",
+    "mtime": 1798569500.893424,
+    "seen": 1798570887.7984166,
+    "ast_hash": "37a87d2c7857c3d4fa04b500006f2a4c",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/UniFi/UniFiClientsView.swift": {
-    "mtime": 1798550447.6269457,
-    "seen": 1798550511.5545068,
-    "ast_hash": "1c06b32c16df31ab391e2d9c116687f2",
+    "mtime": 1798569865.8013983,
+    "seen": 1798570887.7984185,
+    "ast_hash": "1663eccd4d8a648bd760d271e7608480",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/UniFi/UniFiDashboard.swift": {
-    "mtime": 1798550447.6280754,
-    "seen": 1798550511.5545092,
-    "ast_hash": "1c5bce61ea8693941cc04af6029bcd4f",
+    "mtime": 1798573124.59461,
+    "seen": 1798573161.3906307,
+    "ast_hash": "030bdecdaca16852c4113c8aa64e34d5",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/UniFi/UniFiDevicesView.swift": {
-    "mtime": 1798543729.3424315,
-    "seen": 1798548630.3974526,
-    "ast_hash": "79e0eb968eef3d8c724d76c046fa3e5f",
-    "semantic_hash": "79e0eb968eef3d8c724d76c046fa3e5f"
+    "mtime": 1798573124.595067,
+    "seen": 1798573161.3906326,
+    "ast_hash": "1743a53f1cd94fa8b2a5c11da4345ebd",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/UptimeKuma/UptimeKumaDashboard.swift": {
-    "mtime": 1798543729.3424315,
-    "seen": 1798548630.3974547,
-    "ast_hash": "704a48375d81a48341f2328d1a2a8e52",
-    "semantic_hash": "704a48375d81a48341f2328d1a2a8e52"
+    "mtime": 1798573124.5919225,
+    "seen": 1798573161.3906367,
+    "ast_hash": "9df8ff53b92c7d4ca6569dad966ad1a7",
+    "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Wakapi/WakapiDashboard.swift": {
-    "mtime": 1798543729.3424315,
-    "seen": 1798548630.3974574,
-    "ast_hash": "5c1c1d07ea53ff21f4ba9d6e3429fb91",
-    "semantic_hash": "5c1c1d07ea53ff21f4ba9d6e3429fb91"
+    "mtime": 1798572530.2134328,
+    "seen": 1798572990.6084864,
+    "ast_hash": "4374e6b4c2b2246054abd41244e0092d",
+    "semantic_hash": ""
   },
   "HomelabSwift/HomelabTests/BackupModelsTests.swift": {
     "mtime": 1798559148.5324912,
@@ -5005,9 +4980,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798543729.3428218,
-    "seen": 1798548630.3976097,
-    "ast_hash": "0299911aea28a796ed89dfb75af94056",
+    "mtime": 1798574637.2362895,
+    "seen": 1798574739.8008666,
+    "ast_hash": "a14d4ee07abe07d8328a3684d7a496c7",
     "semantic_hash": ""
   },
   "docs/privacy.html": {
@@ -9187,15 +9162,15 @@
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Networking/Unraid/UnraidAPIClient.swift": {
-    "mtime": 1798556267.5870647,
-    "seen": 1798556276.8336282,
-    "ast_hash": "42641409be7f3c135a846bf326a103a2",
+    "mtime": 1798573124.7785637,
+    "seen": 1798573161.3902378,
+    "ast_hash": "79d36fa454cb1d0077be325b17f6099a",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Unraid/UnraidDashboard.swift": {
-    "mtime": 1798556267.5810032,
-    "seen": 1798556276.8338978,
-    "ast_hash": "5e4a902c827b6faa835e462a8d46e764",
+    "mtime": 1798569881.6963165,
+    "seen": 1798570887.7984242,
+    "ast_hash": "eda741d2068c1622e9a87c261954c568",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Assets.xcassets/service-unraid.imageset/icon.png": {
@@ -9259,15 +9234,15 @@
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Networking/HomeAssistant/HomeAssistantAPIClient.swift": {
-    "mtime": 1798557399.0081441,
-    "seen": 1798557469.7489352,
-    "ast_hash": "1a938a2c24eaf58b8da9f4aac28b14d0",
+    "mtime": 1798573124.7649612,
+    "seen": 1798573161.390149,
+    "ast_hash": "75fa900bebaf6aa6ed8bae7512b877b3",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/HomeAssistant/HomeAssistantDashboard.swift": {
-    "mtime": 1798557373.565711,
-    "seen": 1798557469.7491071,
-    "ast_hash": "0566d10fd150b64ac46c1e31b04d690b",
+    "mtime": 1798569500.8474727,
+    "seen": 1798570887.7981622,
+    "ast_hash": "416261fc1fa8b7ad5ca5cd11c980c395",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Assets.xcassets/service-home-assistant.imageset/icon.png": {
@@ -9319,15 +9294,15 @@
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Networking/Immich/ImmichAPIClient.swift": {
-    "mtime": 1798557940.9800832,
-    "seen": 1798558044.0868504,
-    "ast_hash": "66135de4ed59ad79abad576b6a3759e8",
+    "mtime": 1798573124.7651045,
+    "seen": 1798573161.3901513,
+    "ast_hash": "1a03b6eef9c5f033712e24093e29f1b3",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Immich/ImmichDashboard.swift": {
-    "mtime": 1798557940.9810832,
-    "seen": 1798558044.0870183,
-    "ast_hash": "bc6b408525eebb488f5572a640340498",
+    "mtime": 1798569500.888673,
+    "seen": 1798570887.7981644,
+    "ast_hash": "ae4ca0242700be52f6d0b6ddfcb437fe",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Assets.xcassets/service-immich.imageset/icon.png": {
@@ -9379,15 +9354,15 @@
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Networking/Paperless/PaperlessAPIClient.swift": {
-    "mtime": 1798558497.8814232,
-    "seen": 1798558588.8701077,
-    "ast_hash": "e6eb0c8ec7e02803e92716cdb745394d",
+    "mtime": 1798573143.949427,
+    "seen": 1798573161.3902006,
+    "ast_hash": "c85ad5bcc8c7ec77af4e4a6b81622bde",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Paperless/PaperlessDashboard.swift": {
-    "mtime": 1798558497.9114232,
-    "seen": 1798558588.8703535,
-    "ast_hash": "80e8f8d90257956e12463fcb234c0d42",
+    "mtime": 1798569500.8483062,
+    "seen": 1798570887.7983203,
+    "ast_hash": "176fb31fed562aee57e56389b2c4cd61",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Assets.xcassets/service-paperless-ngx.imageset/icon.png": {
@@ -9439,15 +9414,15 @@
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Networking/Jellyfin/JellyfinAPIClient.swift": {
-    "mtime": 1798559148.5321145,
-    "seen": 1798559236.8686092,
-    "ast_hash": "80bdc72f5184038b0682d36162f0a0cd",
+    "mtime": 1798573124.7655723,
+    "seen": 1798573161.3901536,
+    "ast_hash": "7788790ce5361574ce5a15fd748303e0",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Views/Jellyfin/JellyfinDashboard.swift": {
-    "mtime": 1798559148.5323617,
-    "seen": 1798559236.868787,
-    "ast_hash": "23ad1b8eac9fac2b6795c29322a4d8b2",
+    "mtime": 1798569500.8982408,
+    "seen": 1798570887.7981946,
+    "ast_hash": "70513e23282d886418c927b0b5430013",
     "semantic_hash": ""
   },
   "HomelabSwift/Homelab/Assets.xcassets/service-jellyfin.imageset/icon.png": {
@@ -9499,15 +9474,153 @@
     "semantic_hash": ""
   },
   "docs/design-system.md": {
-    "mtime": 1798567190.5863044,
-    "seen": 1798567196.2735252,
-    "ast_hash": "5155062366020b7ff412b7f73d0b295e",
+    "mtime": 1798574637.2292457,
+    "seen": 1798574739.8008692,
+    "ast_hash": "623cae47956a5334f644584e5e5cb2e3",
     "semantic_hash": ""
   },
   "HomelabAndroid/app/src/main/java/com/homelab/app/ui/components/ServicePage.kt": {
     "mtime": 1798566826.0085227,
     "seen": 1798566983.6494954,
     "ast_hash": "fe341114deb5c8116c68e01ba5681b46",
+    "semantic_hash": ""
+  },
+  "HomelabSwift/Homelab/Assets.xcassets/Theme/Contents.json": {
+    "mtime": 1798568413.7061522,
+    "seen": 1798569081.8369937,
+    "ast_hash": "9deb2ada1cc834bbebf8bbad9c8978a1",
+    "semantic_hash": ""
+  },
+  "HomelabSwift/Homelab/Assets.xcassets/Theme/StatusError.colorset/Contents.json": {
+    "mtime": 1798568413.7084107,
+    "seen": 1798569081.836996,
+    "ast_hash": "d6769295f050896a768d71682a79f965",
+    "semantic_hash": ""
+  },
+  "HomelabSwift/Homelab/Assets.xcassets/Theme/StatusInfo.colorset/Contents.json": {
+    "mtime": 1798568413.7085369,
+    "seen": 1798569081.836998,
+    "ast_hash": "e90521cd2514eaff022d0b691c5f8c0e",
+    "semantic_hash": ""
+  },
+  "HomelabSwift/Homelab/Assets.xcassets/Theme/StatusOk.colorset/Contents.json": {
+    "mtime": 1798568413.708132,
+    "seen": 1798569081.8370001,
+    "ast_hash": "31a0b16cfc2b72737b9d57690a284545",
+    "semantic_hash": ""
+  },
+  "HomelabSwift/Homelab/Assets.xcassets/Theme/StatusUnknown.colorset/Contents.json": {
+    "mtime": 1798568413.708653,
+    "seen": 1798569081.8370023,
+    "ast_hash": "eca99fa56e9f0c806a6edf8521078aea",
+    "semantic_hash": ""
+  },
+  "HomelabSwift/Homelab/Assets.xcassets/Theme/StatusWarning.colorset/Contents.json": {
+    "mtime": 1798568413.708285,
+    "seen": 1798569081.837004,
+    "ast_hash": "bc0bd812415127bc2f400af0cdbc3487",
+    "semantic_hash": ""
+  },
+  "HomelabSwift/Homelab/Assets.xcassets/Theme/ThemeBackground.colorset/Contents.json": {
+    "mtime": 1798568413.7063751,
+    "seen": 1798569081.8370059,
+    "ast_hash": "b2b29336fc42c6c4f70e0df34b70e1ff",
+    "semantic_hash": ""
+  },
+  "HomelabSwift/Homelab/Assets.xcassets/Theme/ThemeBorder.colorset/Contents.json": {
+    "mtime": 1798568413.707574,
+    "seen": 1798569081.8370078,
+    "ast_hash": "377bf70d21938774c8d350cc027ba6a2",
+    "semantic_hash": ""
+  },
+  "HomelabSwift/Homelab/Assets.xcassets/Theme/ThemeOnAccent.colorset/Contents.json": {
+    "mtime": 1798568413.7080207,
+    "seen": 1798569081.8370097,
+    "ast_hash": "e9aaee75ef099fb7dc250141e46e419e",
+    "semantic_hash": ""
+  },
+  "HomelabSwift/Homelab/Assets.xcassets/Theme/ThemeOutline.colorset/Contents.json": {
+    "mtime": 1798568413.7076848,
+    "seen": 1798569081.8370118,
+    "ast_hash": "36eb440bf88ef6f040ae536b7067c60a",
+    "semantic_hash": ""
+  },
+  "HomelabSwift/Homelab/Assets.xcassets/Theme/ThemePanel.colorset/Contents.json": {
+    "mtime": 1798568413.7065573,
+    "seen": 1798569081.8370135,
+    "ast_hash": "1ad06aeef573be011fcee715b8dfa82c",
+    "semantic_hash": ""
+  },
+  "HomelabSwift/Homelab/Assets.xcassets/Theme/ThemePanelRaised.colorset/Contents.json": {
+    "mtime": 1798568413.7068791,
+    "seen": 1798569081.8370154,
+    "ast_hash": "8b3d9fd347d7462ecfda951cf3a1a3fc",
+    "semantic_hash": ""
+  },
+  "HomelabSwift/Homelab/Assets.xcassets/Theme/ThemeSurfaceHigh.colorset/Contents.json": {
+    "mtime": 1798568413.707049,
+    "seen": 1798569081.8370173,
+    "ast_hash": "5c9f264792bce1ae4617d52c1a93630a",
+    "semantic_hash": ""
+  },
+  "HomelabSwift/Homelab/Assets.xcassets/Theme/ThemeSurfaceHighest.colorset/Contents.json": {
+    "mtime": 1798568413.7071688,
+    "seen": 1798569081.8370194,
+    "ast_hash": "cd1da76c13e1d447b97a888c40103c4c",
+    "semantic_hash": ""
+  },
+  "HomelabSwift/Homelab/Assets.xcassets/Theme/ThemeText.colorset/Contents.json": {
+    "mtime": 1798568413.7077937,
+    "seen": 1798569081.837021,
+    "ast_hash": "965a581b1e9b2ee8ae8039a967d5364e",
+    "semantic_hash": ""
+  },
+  "HomelabSwift/Homelab/Assets.xcassets/Theme/ThemeTextMuted.colorset/Contents.json": {
+    "mtime": 1798568413.707902,
+    "seen": 1798569081.8370228,
+    "ast_hash": "d465c1550288191d470cb99e40934751",
+    "semantic_hash": ""
+  },
+  "HomelabSwift/Homelab/Assets.xcassets/Theme/ThemeTrack.colorset/Contents.json": {
+    "mtime": 1798568413.7074535,
+    "seen": 1798569081.8370247,
+    "ast_hash": "7c6ac2b3ee65444e9c0d06d594effff3",
+    "semantic_hash": ""
+  },
+  "HomelabSwift/Homelab/Assets.xcassets/Theme/ThemeViolet.colorset/Contents.json": {
+    "mtime": 1798568413.708765,
+    "seen": 1798569081.8370266,
+    "ast_hash": "e7ff9fcc6a611f859a86ced11820b8b8",
+    "semantic_hash": ""
+  },
+  "HomelabSwift/Homelab/DesignSystem/Meters.swift": {
+    "mtime": 1798569175.9963734,
+    "seen": 1798570887.7978754,
+    "ast_hash": "46a505ac53208b9acff5aeeede3e751b",
+    "semantic_hash": ""
+  },
+  "HomelabSwift/Homelab/DesignSystem/Panels.swift": {
+    "mtime": 1798571323.843387,
+    "seen": 1798571408.029055,
+    "ast_hash": "9f92c4d89b52533a7e252aaaf15f5b25",
+    "semantic_hash": ""
+  },
+  "HomelabSwift/Homelab/DesignSystem/StateViews.swift": {
+    "mtime": 1798570869.981467,
+    "seen": 1798570887.7978854,
+    "ast_hash": "fca205dd2f0c8a2486a293f375906233",
+    "semantic_hash": ""
+  },
+  "HomelabSwift/Homelab/DesignSystem/Status.swift": {
+    "mtime": 1798569176.0380607,
+    "seen": 1798570887.7978876,
+    "ast_hash": "d509d1f35366dfc154fb2173297a8207",
+    "semantic_hash": ""
+  },
+  "HomelabAndroid/app/src/main/java/com/homelab/app/ui/proxmox/ProxmoxServicesScreen.kt": {
+    "mtime": 1798573622.8856325,
+    "seen": 1798573640.6725955,
+    "ast_hash": "ad97a3016f349025e5c668db81541023",
     "semantic_hash": ""
   }
 }
