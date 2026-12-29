@@ -99,3 +99,10 @@ media-docs/docs-api-services/
 # Graphify
 graphify-out/cache/
 graphify-out/.rebuild.lock
+
+# Signing and service configuration (never commit)
+**/key.properties
+**/google-services.json
+
+# AI tooling local state
+.codex/
