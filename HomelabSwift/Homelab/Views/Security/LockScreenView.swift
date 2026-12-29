@@ -4,7 +4,7 @@ import LocalAuthentication
 struct LockScreenView: View {
     @Environment(SettingsStore.self) private var settingsStore
     @Environment(Localizer.self) private var localizer
-    @Environment(\.colorScheme) private var colorScheme
+
 
     var onUnlock: () -> Void
 
@@ -15,13 +15,13 @@ struct LockScreenView: View {
     @State private var lockoutTask: Task<Void, Never>?
     @AppStorage("pinLockoutDeadline") private var lockoutDeadline = 0.0
     @State private var hasTriggedBiometric = false
-    private var palette: SecurityPalette { .resolve(for: colorScheme) }
+
 
     private static let lockoutThreshold = 5
 
     var body: some View {
         ZStack {
-            SecurityBackgroundView(palette: palette)
+            AppTheme.background.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 Spacer(minLength: 40)

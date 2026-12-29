@@ -78,109 +78,64 @@ struct UpdatePopupView: View {
     let changelog: String?
     let onUpdate: () -> Void
     let onDismiss: () -> Void
-
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
         ZStack {
-            // Dimmed background
-            Color.black.opacity(0.55)
-                .ignoresSafeArea()
-                .onTapGesture { onDismiss() }
+            Color.black.opacity(0.5).ignoresSafeArea().onTapGesture { onDismiss() }.accessibilityHidden(true)
 
-            VStack(spacing: 0) {
-                // Colored header section
-                ZStack(alignment: .topTrailing) {
-                    VStack(spacing: 12) {
-                        // Icon
-                        ZStack {
-                            Circle()
-                                .fill(.tint.opacity(0.15))
-                                .frame(width: 80, height: 80)
-                            Image(systemName: "arrow.down.app.fill")
-                                .font(.title.weight(.semibold).monospacedDigit())
-                                .foregroundStyle(.tint)
-                        }
-
-                        // Title
+            VStack(alignment: .leading, spacing: AppTheme.padding) {
+                HStack(spacing: AppTheme.innerPadding) {
+                    IconTile(icon: "arrow.down.circle", size: 48)
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(localizer.t.updatePopupTitle)
-                            .font(.title2.weight(.semibold).monospacedDigit())
-                            .multilineTextAlignment(.center)
-
-                        // Version badge
+                            .font(.title3.weight(.semibold))
+                            .foregroundStyle(AppTheme.text)
                         Text("v\(version)")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 7)
-                            .background(Capsule().fill(.tint))
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 36)
-                    .padding(.bottom, 20)
-                    .padding(.horizontal, 24)
-
-                    // Close button top-right
-                    Button(action: onDismiss) {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.title2)
-                            .symbolRenderingMode(.hierarchical)
+                            .font(.subheadline.monospacedDigit())
                             .foregroundStyle(AppTheme.textMuted)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Button(action: onDismiss) {
+                        Image(systemName: "xmark")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(AppTheme.textMuted)
+                            .frame(width: AppTheme.minTarget, height: AppTheme.minTarget)
+                            .contentShape(Rectangle())
+                    }
                     .buttonStyle(.plain)
-                    .padding(.top, 14)
-                    .padding(.trailing, 16)
+                    .accessibilityLabel(localizer.t.close)
                 }
 
-                Hairline()
-                    .padding(.horizontal, 20)
-
-                // Changelog
                 if let changelog, !changelog.isEmpty {
+                    Hairline()
                     ScrollView {
                         Text(changelog)
                             .font(.subheadline)
-                            .foregroundStyle(AppTheme.textMuted)
-                            .multilineTextAlignment(.leading)
+                            .foregroundStyle(AppTheme.text)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(16)
                     }
                     .frame(minHeight: 180, maxHeight: 380)
-                    .background(
-                        RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous)
-                            .fill(.quaternary.opacity(0.5))
-                    )
-                    .padding(.horizontal, 20)
-                    .padding(.top, 16)
+                    Hairline()
                 } else {
                     Text(localizer.t.updatePopupBody)
                         .font(.subheadline)
                         .foregroundStyle(AppTheme.textMuted)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 24)
-                        .padding(.top, 16)
                 }
 
-                // Update button
                 Button(action: onUpdate) {
-                    Text(localizer.t.settingsUpdateAction)
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
+                    Text(localizer.t.settingsUpdateAction).frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .padding(.horizontal, 20)
-                .padding(.top, 20)
-                .padding(.bottom, 28)
+                .buttonStyle(.filled)
             }
-            .background(
+            .padding(20)
+            .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.sheetRadius, style: .continuous))
+            .overlay {
                 RoundedRectangle(cornerRadius: AppTheme.sheetRadius, style: .continuous)
-                    .fill(.regularMaterial)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: AppTheme.sheetRadius, style: .continuous))
-            .shadow(color: .black.opacity(0.3), radius: 40, y: 12)
+                    .strokeBorder(AppTheme.border, lineWidth: 1)
+            }
             .padding(.horizontal, 20)
+            .accessibilityAddTraits(.isModal)
         }
     }
 }

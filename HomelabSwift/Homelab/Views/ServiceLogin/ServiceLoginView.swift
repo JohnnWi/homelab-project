@@ -138,22 +138,17 @@ struct ServiceLoginView: View {
                     headerSection
                     formSection
                 }
-                .padding(.horizontal, 24)
+                .padding(.horizontal, AppTheme.padding)
                 .padding(.bottom, 40)
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(AppTheme.background)
-            .onTapGesture { endEditing() }
+            .pageBackground().onTapGesture { endEditing() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button {
                         dismiss()
                     } label: {
                         Image(systemName: "xmark")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Color(uiColor: .secondaryLabel))
-                            .padding(8)
-                            .background(Color(uiColor: .tertiarySystemFill), in: Circle())
                     }
                     .accessibilityLabel(localizer.t.close)
                 }
@@ -203,61 +198,28 @@ struct ServiceLoginView: View {
     }
 
     private var headerSection: some View {
-        VStack(spacing: 16) {
-            ServiceIconView(type: serviceType, size: 46)
-                .frame(width: 80, height: 80)
-                .background(serviceType.colors.bg, in: RoundedRectangle(cornerRadius: AppTheme.cardRadius, style: .continuous))
-
+        VStack(spacing: AppTheme.innerPadding) {
+            ServiceIconTile(type: serviceType, size: 72)
             Text(isEditing ? String(format: localizer.t.loginEditTitle, serviceType.displayName) : serviceType.displayName)
-                .font(.title.weight(.semibold).monospacedDigit())
+                .font(.title2.weight(.semibold))
                 .foregroundStyle(AppTheme.text)
-
+                .accessibilityAddTraits(.isHeader)
             Text(isEditing ? localizer.t.loginEditSubtitle : (supportsCredentiallessAuth ? localizer.t.loginUrlOnlySubtitle : localizer.t.loginSubtitle))
                 .font(.subheadline)
                 .foregroundStyle(AppTheme.textMuted)
         }
+        .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
-        .padding(.top, 20)
-        .padding(.bottom, 36)
+        .padding(.top, AppTheme.padding)
+        .padding(.bottom, 24)
     }
 
     private var formSection: some View {
         VStack(spacing: 14) {
             if let hint = loginHint {
-                VStack(spacing: 8) {
-                    HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: "info.circle.fill")
-                            .foregroundStyle(AppTheme.info)
-                            .font(.subheadline)
-                        Text(hint)
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.info)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(14)
-                    .background(AppTheme.info.opacity(0.08), in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
-                            .stroke(AppTheme.info.opacity(0.2), lineWidth: 1)
-                    )
-
-                    if serviceType == .nginxProxyManager {
-                        HStack(alignment: .top, spacing: 10) {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .foregroundStyle(AppTheme.danger)
-                                .font(.subheadline)
-                            Text(localizer.t.loginHintNpm2FAWarning)
-                                .font(.caption)
-                                .foregroundStyle(AppTheme.danger)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(14)
-                        .background(AppTheme.danger.opacity(0.08), in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
-                                .stroke(AppTheme.danger.opacity(0.2), lineWidth: 1)
-                        )
-                    }
+                Notice(tone: .info, text: hint)
+                if serviceType == .nginxProxyManager {
+                    Notice(tone: .warning, text: localizer.t.loginHintNpm2FAWarning)
                 }
             }
 
@@ -266,20 +228,7 @@ struct ServiceLoginView: View {
             }
 
             if let errorMessage {
-                HStack(spacing: 10) {
-                    Image(systemName: "exclamationmark.circle.fill")
-                        .foregroundStyle(AppTheme.danger)
-                    Text(errorMessage)
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.danger)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(14)
-                .background(AppTheme.danger.opacity(0.08), in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
-                        .stroke(AppTheme.danger.opacity(0.2), lineWidth: 1)
-                )
+                Notice(tone: .error, text: errorMessage)
             }
 
             InputField(
@@ -401,48 +350,33 @@ struct ServiceLoginView: View {
             }
 
             // TLS validation toggle
-            HStack(spacing: 12) {
-                IconTile(icon: allowSelfSigned ? "lock.open.fill" : "lock.fill", tint: allowSelfSigned ? AppTheme.warning : AppTheme.running, size: 32)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(allowSelfSigned ? localizer.t.loginAllowSelfSigned : localizer.t.loginRequireValidTLS)
-                        .font(.body.weight(.medium))
-                    Text(localizer.t.loginTLSDesc)
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textMuted)
-                }
-
-                Spacer()
-
-                Toggle("", isOn: $allowSelfSigned)
+            PanelRow(title: allowSelfSigned ? localizer.t.loginAllowSelfSigned : localizer.t.loginRequireValidTLS, detail: localizer.t.loginTLSDesc, detailLines: 4) {
+                IconTile(icon: allowSelfSigned ? "lock.open" : "lock", tint: allowSelfSigned ? AppTheme.warning : AppTheme.running)
+            } trailing: {
+                Toggle(localizer.t.loginAllowSelfSigned, isOn: $allowSelfSigned)
                     .labelsHidden()
                     .tint(AppTheme.accent)
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
+            .padding(.horizontal, AppTheme.padding)
+            .padding(.vertical, 4)
             .panelSurface()
 
             Button(action: handleSave) {
                 Group {
                     if isLoading {
                         ProgressView()
-                            .tint(.white)
                     } else {
                         Text(isEditing ? localizer.t.save : localizer.t.loginConnect)
-                            .fontWeight(.semibold)
                             .lineLimit(2)
                             .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 16)
+                .padding(.vertical, 4)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(serviceColor)
-            .clipShape(RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
+            .buttonStyle(.filled)
             .disabled(isLoading || !canSubmit)
-            .padding(.top, 6)
+            .padding(.top, 4)
 
             if serviceType == .unifiNetwork {
                 Button {
@@ -450,12 +384,10 @@ struct ServiceLoginView: View {
                     showUniFiDemo = true
                 } label: {
                     Text(localizer.t.unifiOpenDemo)
-                        .fontWeight(.semibold)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(AppTheme.accent)
                 }
-                .buttonStyle(.bordered)
-                .tint(serviceColor)
+                .buttonStyle(.tile)
 
                 Text(localizer.t.unifiDemoInfo)
                     .font(.caption)
@@ -510,7 +442,7 @@ struct ServiceLoginView: View {
 
     private var healthchecksApiKeyBanner: some View {
         HStack(alignment: .top, spacing: 12) {
-            IconTile(icon: "key.fill", tint: serviceColor, size: 28)
+            IconTile(icon: "key", tint: serviceColor)
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(localizer.t.healthchecksApiKeyBannerTitle)
@@ -1812,9 +1744,10 @@ struct ServiceLoginView: View {
     private func proxmoxInlineNotice(icon: String, message: String, tint: Color) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: icon)
-                .font(.caption.weight(.semibold))
+                .font(.subheadline)
                 .foregroundStyle(tint)
-                .frame(width: 18, height: 18)
+                .frame(width: 20)
+                .accessibilityHidden(true)
 
             Text(message)
                 .font(.caption)
@@ -1835,33 +1768,18 @@ struct ServiceLoginView: View {
             )
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+                HStack(spacing: AppTheme.tileSpacing) {
                     ForEach(proxmoxRealmSuggestions, id: \.self) { suggestion in
-                        Button {
+                        FilterChip(title: suggestion, selected: realm.wrappedValue.caseInsensitiveCompare(suggestion) == .orderedSame) {
                             HapticManager.light()
                             realm.wrappedValue = suggestion
-                        } label: {
-                            Text(suggestion.uppercased())
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(realm.wrappedValue.caseInsensitiveCompare(suggestion) == .orderedSame ? .white : serviceColor)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 7)
-                                .background(
-                                    realm.wrappedValue.caseInsensitiveCompare(suggestion) == .orderedSame
-                                    ? AnyShapeStyle(serviceColor)
-                                    : AnyShapeStyle(serviceColor.opacity(0.08)),
-                                    in: Capsule()
-                                )
                         }
-                        .buttonStyle(.plain)
                     }
                 }
-                .padding(.horizontal, 2)
             }
 
             Text(localizer.t.proxmoxCustomRealmHint)
-                .font(.caption2)
-                .foregroundStyle(AppTheme.textMuted)
+                .font(.caption).foregroundStyle(AppTheme.textMuted)
         }
     }
 
@@ -1943,8 +1861,7 @@ struct ServiceLoginView: View {
                 )
 
                 Text(localizer.t.proxmoxApiTokenHint)
-                    .font(.caption2)
-                    .foregroundStyle(AppTheme.textMuted)
+                    .font(.caption).foregroundStyle(AppTheme.textMuted)
                     .padding(.horizontal, 2)
             } else {
                 proxmoxInfoCard(
@@ -1981,8 +1898,7 @@ struct ServiceLoginView: View {
                 )
 
                 Text(localizer.t.proxmoxOtpRecoveryHint)
-                    .font(.caption2)
-                    .foregroundStyle(AppTheme.textMuted)
+                    .font(.caption).foregroundStyle(AppTheme.textMuted)
                     .padding(.horizontal, 2)
             }
         }
@@ -2000,29 +1916,31 @@ private struct InputField: View {
     var showPassword: Bool = false
     var onSubmit: (() -> Void)? = nil
     @Environment(Localizer.self) private var localizer
+    @FocusState private var isFocused: Bool
 
     var body: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: AppTheme.innerPadding) {
             Image(systemName: icon)
                 .font(.subheadline)
-                .foregroundStyle(AppTheme.textMuted)
-                .frame(width: 40)
-                .padding(.leading, 4)
+                .foregroundStyle(isFocused ? AppTheme.accent : AppTheme.textMuted)
+                .frame(width: 20)
+                .accessibilityHidden(true)
 
-            if isSecure {
-                SecureField(placeholder, text: $text)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .submitLabel(.go)
-                    .onSubmit { onSubmit?() }
-            } else {
-                TextField(placeholder, text: $text)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .keyboardType(keyboardType)
-                    .submitLabel(onSubmit != nil ? .go : .next)
-                    .onSubmit { onSubmit?() }
+            Group {
+                if isSecure {
+                    SecureField(placeholder, text: $text).submitLabel(.go)
+                } else {
+                    TextField(placeholder, text: $text)
+                        .keyboardType(keyboardType)
+                        .submitLabel(onSubmit != nil ? .go : .next)
+                }
             }
+            .font(.body)
+            .foregroundStyle(AppTheme.text)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .focused($isFocused)
+            .onSubmit { onSubmit?() }
 
             if showToggle {
                 Button {
@@ -2032,17 +1950,14 @@ private struct InputField: View {
                     Image(systemName: showPassword ? "eye.slash" : "eye")
                         .font(.subheadline)
                         .foregroundStyle(AppTheme.textMuted)
+                        .frame(width: AppTheme.minTarget, height: AppTheme.minTarget)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(showPassword ? localizer.t.loginHidePassword : localizer.t.loginShowPassword)
-                .padding(.horizontal, 14)
+                .padding(.trailing, -AppTheme.innerPadding)
             }
         }
-        .padding(.vertical, 16)
-        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
-                .stroke(Color(.separator), lineWidth: 1)
-        )
+        .fieldSurface(isFocused: isFocused)
     }
 }

@@ -30,11 +30,7 @@ struct HomelabApp: App {
                         isUnlocked = true
                     }
                 } else if !servicesStore.isReady {
-                    ZStack {
-                        Color(.systemBackground).ignoresSafeArea()
-                        ProgressView()
-                            .controlSize(.large)
-                    }
+                    LoadingScreen().pageBackground()
                 } else {
                     ContentView()
                 }
