@@ -98,3 +98,4 @@ media-docs/docs-api-services/
 
 # Graphify
 graphify-out/cache/
+graphify-out/.rebuild.lock
