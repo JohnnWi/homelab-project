@@ -139,7 +139,19 @@ actor BeszelAPIClient {
     // MARK: - Systems
 
     func getSystems() async throws -> BeszelSystemsResponse {
-        return try await authenticatedRequest(path: "/api/collections/systems/records?sort=-updated&perPage=50")
+        let perPage = 50
+        var systems: [BeszelSystem] = []
+        var totalItems: Int?
+        for page in 1...20 {
+            let response: BeszelSystemsResponse = try await authenticatedRequest(
+                path: "/api/collections/systems/records?sort=-updated&perPage=\(perPage)&page=\(page)"
+            )
+            systems.append(contentsOf: response.items)
+            totalItems = response.totalItems ?? totalItems
+            if let totalItems, systems.count >= totalItems { break }
+            if response.items.count < perPage { break }
+        }
+        return BeszelSystemsResponse(items: systems, totalItems: totalItems, page: 1, perPage: perPage)
     }
 
     func getSystem(id: String) async throws -> BeszelSystem {

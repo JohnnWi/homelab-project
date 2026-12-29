@@ -27,6 +27,7 @@ interface BeszelApi {
     suspend fun getSystems(
         @Header("X-Homelab-Service") service: String = "Beszel",
         @Query("sort") sort: String = "-updated",
+        @Query("page") page: Int = 1,
         @Query("perPage") perPage: Int = 50,
         // Only fetch fields needed for the dashboard: identity + CPU/memory + disk (root + extra filesystems).
         @Query("fields") fields: String = "id,name,host,status,info.cpu,info.mp,info.dp,info.efs",

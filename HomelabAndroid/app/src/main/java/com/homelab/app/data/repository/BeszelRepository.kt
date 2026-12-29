@@ -58,8 +58,15 @@ class BeszelRepository @Inject constructor(
     }
 
     suspend fun getSystems(instanceId: String): List<BeszelSystem> {
-        val response = api.getSystems(instanceId = instanceId)
-        return response.items.sortedBy { it.name.lowercase() }
+        val perPage = 50
+        val systems = mutableListOf<BeszelSystem>()
+        for (page in 1..20) {
+            val response = api.getSystems(page = page, perPage = perPage, instanceId = instanceId)
+            systems.addAll(response.items)
+            val total = response.totalItems
+            if (response.items.size < perPage || (total != null && systems.size >= total)) break
+        }
+        return systems.sortedBy { it.name.lowercase() }
     }
 
     suspend fun getSystem(instanceId: String, id: String): BeszelSystem {
