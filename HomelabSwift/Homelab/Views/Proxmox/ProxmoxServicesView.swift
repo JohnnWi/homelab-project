@@ -8,6 +8,7 @@ struct ProxmoxServicesView: View {
     @Environment(Localizer.self) private var localizer
 
     @State private var services: [ProxmoxService] = []
+    @State private var aptError: String?
     @State private var aptPackages: [ProxmoxAptPackage] = []
     @State private var state: LoadableState<Void> = .idle
     @State private var showError: String?
@@ -23,7 +24,15 @@ struct ProxmoxServicesView: View {
             onRefresh: fetchData
         ) {
             // APT updates
-            if !aptPackages.isEmpty {
+            if let aptError {
+                VStack(spacing: 8) {
+                    Text(localizer.t.proxmoxAvailableUpdates).font(.headline)
+                    Text(aptError).foregroundStyle(AppTheme.warning)
+                    Button(localizer.t.retry) { Task { await fetchData() } }
+                }
+                .padding()
+                .glassCard()
+            } else if !aptPackages.isEmpty {
                 aptSection
             }
 
@@ -59,8 +68,8 @@ struct ProxmoxServicesView: View {
                     .foregroundStyle(.orange)
             }
 
-            VStack(spacing: 0) {
-                ForEach(aptPackages.prefix(15)) { pkg in
+            LazyVStack(spacing: 0) {
+                ForEach(aptPackages) { pkg in
                     HStack(spacing: 8) {
                         Image(systemName: "shippingbox.fill")
                             .font(.caption2)
@@ -104,21 +113,11 @@ struct ProxmoxServicesView: View {
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
 
-                    if pkg.id != aptPackages.prefix(15).last?.id {
+                    if pkg.id != aptPackages.last?.id {
                         Divider().padding(.leading, 30)
                     }
                 }
 
-                if aptPackages.count > 15 {
-                    HStack {
-                        Spacer()
-                        Text("+ \(aptPackages.count - 15)")
-                            .font(.caption2)
-                            .foregroundStyle(AppTheme.textMuted)
-                        Spacer()
-                    }
-                    .padding(.vertical, 8)
-                }
             }
             .glassCard()
         }
@@ -246,7 +245,12 @@ struct ProxmoxServicesView: View {
                 return
             }
             services = try await client.getNodeServices(node: nodeName)
-            aptPackages = (try? await client.getNodeAptUpdates(node: nodeName)) ?? []
+            do {
+                aptPackages = try await client.getNodeAptUpdates(node: nodeName)
+                aptError = nil
+            } catch {
+                aptError = error.localizedDescription
+            }
             state = .loaded(())
         } catch let apiError as APIError {
             state = .error(apiError)

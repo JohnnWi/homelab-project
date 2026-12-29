@@ -115,11 +115,13 @@ fun AdGuardHomeRewritesScreen(
                     contentPadding = PaddingValues(bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    item {
-                        RewriteSettingsCard(
-                            enabled = rewriteSettings?.enabled ?: true,
-                            onToggle = { viewModel.toggleRewriteSettings(it) }
-                        )
+                    rewriteSettings?.let { settings ->
+                        item {
+                            RewriteSettingsCard(
+                                enabled = settings.enabled,
+                                onToggle = { viewModel.toggleRewriteSettings(it) }
+                            )
+                        }
                     }
 
                     items(entries, key = { it.domain + it.answer }) { entry ->

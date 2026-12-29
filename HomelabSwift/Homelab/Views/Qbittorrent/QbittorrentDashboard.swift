@@ -12,6 +12,7 @@ struct QbittorrentDashboard: View {
     @State private var state: LoadableState<Void> = .idle
     @State private var selectedFilter: QbittorrentFilter = .all
     @State private var searchQuery: String = ""
+    @State private var pendingIncludeTorrents: Bool?
     @State private var isFetching = false
     @State private var isViewVisible = false
     @State private var isRunningTorrentAction = false
@@ -95,7 +96,12 @@ struct QbittorrentDashboard: View {
             return
         }
         guard let client else { return }
-        if isFetching { return }
+        if isFetching {
+            if silent {
+                pendingIncludeTorrents = includeTorrents || pendingIncludeTorrents == true
+            }
+            return
+        }
         if silent {
             guard isViewVisible, servicesStore.reachability(for: instanceId) != false else { return }
         }
@@ -103,25 +109,35 @@ struct QbittorrentDashboard: View {
         isFetching = true
         defer { isFetching = false }
 
-        if !silent { state = .loading }
-        do {
-            self.transferInfo = try await client.getTransferInfo()
-            if includeTorrents {
-                self.torrents = try await client.getTorrents(filter: "all")
+        var silent = silent
+        var includeTorrents = includeTorrents
+        while true {
+            pendingIncludeTorrents = nil
+            if !silent { state = .loading }
+            do {
+                self.transferInfo = try await client.getTransferInfo()
+                if includeTorrents {
+                    self.torrents = try await client.getTorrents(filter: "all")
+                }
+                state = .loaded(())
+            } catch let apiError as APIError {
+                if silent {
+                    await servicesStore.checkReachability(for: instanceId)
+                } else {
+                    state = .error(apiError)
+                }
+            } catch {
+                if silent {
+                    await servicesStore.checkReachability(for: instanceId)
+                } else {
+                    state = .error(.custom(error.localizedDescription))
+                }
             }
-            state = .loaded(())
-        } catch let apiError as APIError {
-            if silent {
-                await servicesStore.checkReachability(for: instanceId)
-            } else {
-                state = .error(apiError)
-            }
-        } catch {
-            if silent {
-                await servicesStore.checkReachability(for: instanceId)
-            } else {
-                state = .error(.custom(error.localizedDescription))
-            }
+            guard let pending = pendingIncludeTorrents,
+                  scenePhase == .active, isViewVisible,
+                  servicesStore.reachability(for: instanceId) != false else { break }
+            silent = true
+            includeTorrents = pending
         }
     }
     

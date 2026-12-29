@@ -33,10 +33,30 @@ struct TrueNASDashboard: View {
                 systemCard(snapshot.system)
                 shareSection(snapshot.shareSummary)
                 workloadSection(snapshot.workloadSummary)
-                serviceSection(snapshot.services)
-                poolSection(snapshot.pools)
-                diskSection(snapshot.disks)
-                alertSection(snapshot.alerts)
+                if snapshot.servicesFailed {
+                    Label(localizer.t.truenasServices + " — " + localizer.t.error, systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(AppTheme.warning)
+                } else {
+                    serviceSection(snapshot.services)
+                }
+                if snapshot.poolsFailed {
+                    Label(localizer.t.truenasPools + " — " + localizer.t.error, systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(AppTheme.warning)
+                } else {
+                    poolSection(snapshot.pools)
+                }
+                if snapshot.disksFailed {
+                    Label(localizer.t.truenasDisks + " — " + localizer.t.error, systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(AppTheme.warning)
+                } else {
+                    diskSection(snapshot.disks)
+                }
+                if snapshot.alertsFailed {
+                    Label(localizer.t.truenasAlerts + " — " + localizer.t.error, systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(AppTheme.warning)
+                } else {
+                    alertSection(snapshot.alerts)
+                }
             }
         }
         .navigationTitle(localizer.t.truenasDashboard)
@@ -109,17 +129,19 @@ struct TrueNASDashboard: View {
         LazyVGrid(columns: columns, spacing: AppTheme.gridSpacing) {
             GlassStatCard(
                 title: localizer.t.truenasHealthyPools,
-                value: "\(snapshot.healthyPoolCount)/\(snapshot.pools.count)",
-                icon: "checkmark.seal.fill",
+                value: snapshot.poolsFailed ? "—" : "\(snapshot.healthyPoolCount)/\(snapshot.pools.count)",
+                icon: snapshot.poolsFailed ? "questionmark.circle" : "checkmark.seal.fill",
                 iconColor: poolHealthColor(snapshot)
             )
-            GlassProgressCard(
-                title: localizer.t.truenasStorageUsed,
-                value: snapshot.storageUsedPercent,
-                icon: "externaldrive.fill",
-                color: accent,
-                subtitle: "\(Formatters.formatBytes(snapshot.usedStorageBytes)) / \(Formatters.formatBytes(snapshot.totalStorageBytes))"
-            )
+            if !snapshot.poolsFailed {
+                GlassProgressCard(
+                    title: localizer.t.truenasStorageUsed,
+                    value: snapshot.storageUsedPercent,
+                    icon: "externaldrive.fill",
+                    color: accent,
+                    subtitle: "\(Formatters.formatBytes(snapshot.usedStorageBytes)) / \(Formatters.formatBytes(snapshot.totalStorageBytes))"
+                )
+            }
             GlassStatCard(
                 title: localizer.t.truenasShares,
                 value: "\(snapshot.shareSummary.totalCount)",
@@ -128,9 +150,9 @@ struct TrueNASDashboard: View {
             )
             GlassStatCard(
                 title: localizer.t.truenasAlerts,
-                value: "\(snapshot.alerts.count)",
-                icon: snapshot.alerts.isEmpty ? "bell.slash.fill" : "exclamationmark.triangle.fill",
-                iconColor: snapshot.alerts.isEmpty ? AppTheme.running : AppTheme.warning
+                value: snapshot.alertsFailed ? "—" : "\(snapshot.alerts.count)",
+                icon: !snapshot.alertsFailed && snapshot.alerts.isEmpty ? "bell.slash.fill" : "exclamationmark.triangle.fill",
+                iconColor: !snapshot.alertsFailed && snapshot.alerts.isEmpty ? AppTheme.running : AppTheme.warning
             )
         }
     }

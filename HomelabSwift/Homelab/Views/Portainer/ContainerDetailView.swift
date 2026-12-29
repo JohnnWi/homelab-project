@@ -23,6 +23,9 @@ struct ContainerDetailView: View {
     @State private var editName = ""
     @State private var isSavingCompose = false
     @State private var actionError: String?
+    @State private var containerActionInProgress = false
+    @State private var detailError: String?
+    @State private var tabErrors: [TabType: String] = [:]
     @State private var showActionError = false
 
     private let portainerColor = ServiceType.portainer.colors.primary
@@ -47,6 +50,12 @@ struct ContainerDetailView: View {
 
     var body: some View {
         ScrollView {
+            if let detailError {
+                Text(detailError).foregroundStyle(AppTheme.warning).padding()
+            }
+            if let tabError = tabErrors[activeTab] {
+                Text(tabError).foregroundStyle(AppTheme.warning).padding()
+            }
             if isLoading && detail == nil {
                 VStack { Spacer(minLength: 200); ProgressView().tint(portainerColor); Spacer() }
             } else if let detail {
@@ -55,7 +64,7 @@ struct ContainerDetailView: View {
                     VStack(spacing: 0) {
                         headerCard(detail)
                         Divider().background(Color.white.opacity(0.1))
-                        actionsRow
+                        actionsRow.disabled(containerActionInProgress)
                     }
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .glassCard()
@@ -176,8 +185,11 @@ struct ContainerDetailView: View {
 
     private func containerActionButton(_ action: ContainerAction, color: Color) -> some View {
         Button {
+            guard !containerActionInProgress else { return }
+            containerActionInProgress = true
             HapticManager.medium()
             Task {
+                defer { containerActionInProgress = false }
                 do {
                     guard let client = await servicesStore.portainerClient(instanceId: instanceId) else {
                         throw APIError.notConfigured
@@ -209,8 +221,11 @@ struct ContainerDetailView: View {
 
     private var removeButton: some View {
         Button {
+            guard !containerActionInProgress else { return }
+            containerActionInProgress = true
             HapticManager.medium()
             Task {
+                defer { containerActionInProgress = false }
                 do {
                     guard let client = await servicesStore.portainerClient(instanceId: instanceId) else {
                         throw APIError.notConfigured
@@ -476,7 +491,7 @@ struct ContainerDetailView: View {
                 }
             }
             .padding(18)
-        } else {
+        } else if tabErrors[.stats] == nil {
             ProgressView().tint(portainerColor).padding(.top, 30)
         }
     }
@@ -560,7 +575,7 @@ struct ContainerDetailView: View {
                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.white.opacity(0.1), lineWidth: 1))
             }
             .padding(18)
-        } else {
+        } else if tabErrors[.logs] == nil {
             ProgressView().tint(portainerColor).padding(.top, 30)
         }
     }
@@ -689,28 +704,34 @@ struct ContainerDetailView: View {
                 throw APIError.notConfigured
             }
             detail = try await client.getContainerDetail(endpointId: endpointId, containerId: containerId)
+            detailError = nil
         } catch {
-            // silent
+            detailError = error.localizedDescription
         }
     }
 
     private func fetchTabData(_ tab: TabType) async {
-        guard let client = await servicesStore.portainerClient(instanceId: instanceId) else { return }
-        switch tab {
-        case .stats:
-            do { stats = try await client.getContainerStats(endpointId: endpointId, containerId: containerId) } catch {}
-        case .logs:
-            do { logs = try await client.getContainerLogs(endpointId: endpointId, containerId: containerId, tail: 200) } catch {}
-        case .compose:
-            do {
+        do {
+            guard let client = await servicesStore.portainerClient(instanceId: instanceId) else {
+                throw APIError.notConfigured
+            }
+            switch tab {
+            case .stats:
+                stats = try await client.getContainerStats(endpointId: endpointId, containerId: containerId)
+            case .logs:
+                logs = try await client.getContainerLogs(endpointId: endpointId, containerId: containerId, tail: 200)
+            case .compose:
                 stacks = try await client.getStacks(endpointId: endpointId)
                 if let stack = matchedStack {
                     let file = try await client.getStackFile(stackId: stack.Id)
                     stackFile = file
                     if !composeEdited { composeContent = file }
                 }
-            } catch {}
-        default: break
+            default: break
+            }
+            tabErrors[tab] = nil
+        } catch {
+            tabErrors[tab] = error.localizedDescription
         }
     }
 

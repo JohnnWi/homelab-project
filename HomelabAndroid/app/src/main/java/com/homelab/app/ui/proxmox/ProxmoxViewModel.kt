@@ -371,13 +371,30 @@ class ProxmoxViewModel @Inject constructor(
         }
     }
 
-    fun triggerBackupJob(jobId: String) {
+    private val _jobLoadingIds = MutableStateFlow<Set<String>>(emptySet())
+    val jobLoadingIds = _jobLoadingIds.asStateFlow()
+
+    // Guest IDs are cluster-wide, and two jobs can target the same guest.
+    fun backupKeys(job: ProxmoxBackupJob): Set<String> = buildSet {
+        add("job:${job.id}")
+        job.vmid?.split(",")?.forEach { id ->
+            id.trim().toIntOrNull()?.let { add("guest:$it") }
+        }
+    }
+
+    fun triggerBackupJob(job: ProxmoxBackupJob) {
+        val jobId = job.id ?: return
+        val keys = backupKeys(job)
+        if (keys.any { it in _jobLoadingIds.value }) return
+        _jobLoadingIds.value += keys
         viewModelScope.launch {
             try {
                 proxmoxRepository.triggerBackupJob(instanceId, jobId)
                 fetchBackupJobs()
             } catch (e: Exception) {
                 _backupJobsState.value = UiState.Error(e.message ?: "Backup trigger failed") { fetchBackupJobs() }
+            } finally {
+                _jobLoadingIds.value -= keys
             }
         }
     }

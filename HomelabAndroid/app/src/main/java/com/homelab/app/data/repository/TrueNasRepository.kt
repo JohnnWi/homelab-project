@@ -105,7 +105,11 @@ data class TrueNasDashboardSnapshot(
     val alerts: List<TrueNasAlert>,
     val services: List<TrueNasServiceStatus>,
     val shares: TrueNasShareSummary,
-    val workloads: TrueNasWorkloadSummary
+    val workloads: TrueNasWorkloadSummary,
+    val poolsFailed: Boolean = false,
+    val disksFailed: Boolean = false,
+    val alertsFailed: Boolean = false,
+    val servicesFailed: Boolean = false
 ) {
     val healthyPoolCount: Int get() = pools.count { it.healthy }
     val runningServiceCount: Int get() = services.count { it.isRunning }
@@ -172,7 +176,7 @@ class TrueNasRepository @Inject constructor(
                     )
                 )
             )
-        }.getOrDefault(emptyList())
+        }
         val diskParams = listOf(
             JsonArray(emptyList()),
             buildJsonObject {
@@ -181,13 +185,13 @@ class TrueNasRepository @Inject constructor(
         )
         val disks = runCatching {
             parseDisks(fetchFirst(bases, apiKey, instance.allowSelfSigned, "disk.query", diskParams))
-        }.getOrDefault(emptyList())
+        }
         val alerts = runCatching {
             parseAlerts(fetchFirst(bases, apiKey, instance.allowSelfSigned, "alert.list"))
-        }.getOrDefault(emptyList())
+        }
         val services = runCatching {
             parseServices(fetchFirst(bases, apiKey, instance.allowSelfSigned, "service.query"))
-        }.getOrDefault(emptyList())
+        }
         val iscsiObject = fetchFirstOptional(bases, apiKey, instance.allowSelfSigned, "iscsi.target.query")
             ?: fetchFirstOptional(bases, apiKey, instance.allowSelfSigned, "sharing.iscsi.target.query")
         val appObject = fetchFirstOptional(bases, apiKey, instance.allowSelfSigned, "app.query")
@@ -206,10 +210,14 @@ class TrueNasRepository @Inject constructor(
 
         TrueNasDashboardSnapshot(
             system = system,
-            pools = pools,
-            disks = disks,
-            alerts = alerts,
-            services = services,
+            pools = pools.getOrDefault(emptyList()),
+            poolsFailed = pools.isFailure,
+            disks = disks.getOrDefault(emptyList()),
+            disksFailed = disks.isFailure,
+            alerts = alerts.getOrDefault(emptyList()),
+            alertsFailed = alerts.isFailure,
+            services = services.getOrDefault(emptyList()),
+            servicesFailed = services.isFailure,
             shares = shares,
             workloads = workloads
         )

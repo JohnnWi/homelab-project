@@ -169,19 +169,19 @@ private fun TrueNasContent(
         }
 
         item { TrueNasHero(data) }
-        item { TrueNasStorageOverview(data) }
+        if (!data.poolsFailed) item { TrueNasStorageOverview(data) }
 
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                 TrueNasMetricCard(
                     label = stringResource(R.string.truenas_healthy_pools),
-                    value = "${data.healthyPoolCount}/${data.pools.size}",
+                    value = if (data.poolsFailed) "—" else "${data.healthyPoolCount}/${data.pools.size}",
                     icon = Icons.Default.Storage,
                     modifier = Modifier.weight(1f)
                 )
                 TrueNasMetricCard(
                     label = stringResource(R.string.truenas_running_services),
-                    value = "${data.runningServiceCount}/${data.services.size}",
+                    value = if (data.servicesFailed) "—" else "${data.runningServiceCount}/${data.services.size}",
                     icon = Icons.Default.Dns,
                     modifier = Modifier.weight(1f)
                 )
@@ -192,25 +192,49 @@ private fun TrueNasContent(
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                 TrueNasMetricCard(
                     label = stringResource(R.string.truenas_disks),
-                    value = data.disks.size.toString(),
+                    value = if (data.disksFailed) "—" else data.disks.size.toString(),
                     icon = Icons.Default.Memory,
                     modifier = Modifier.weight(1f)
                 )
                 TrueNasMetricCard(
                     label = stringResource(R.string.truenas_alerts),
-                    value = data.alerts.size.toString(),
+                    value = if (data.alertsFailed) "—" else data.alerts.size.toString(),
                     icon = Icons.Default.WarningAmber,
                     modifier = Modifier.weight(1f),
-                    tint = if (data.alerts.isEmpty()) StatusGreen else StatusOrange
+                    tint = if (!data.alertsFailed && data.alerts.isEmpty()) StatusGreen else StatusOrange
                 )
             }
         }
 
-        item { TrueNasPoolsSection(data.pools) }
+        item {
+            if (data.poolsFailed) {
+                Text(stringResource(R.string.truenas_pools) + " — " + stringResource(R.string.error), color = StatusOrange)
+            } else {
+                TrueNasPoolsSection(data.pools)
+            }
+        }
         item { TrueNasSharesAndWorkloads(data) }
-        item { TrueNasServicesSection(data.services) }
-        item { TrueNasDisksSection(data.disks) }
-        item { TrueNasAlertsSection(data.alerts) }
+        item {
+            if (data.servicesFailed) {
+                Text(stringResource(R.string.truenas_services) + " — " + stringResource(R.string.error), color = StatusOrange)
+            } else {
+                TrueNasServicesSection(data.services)
+            }
+        }
+        item {
+            if (data.disksFailed) {
+                Text(stringResource(R.string.truenas_disks) + " — " + stringResource(R.string.error), color = StatusOrange)
+            } else {
+                TrueNasDisksSection(data.disks)
+            }
+        }
+        item {
+            if (data.alertsFailed) {
+                Text(stringResource(R.string.truenas_alerts) + " — " + stringResource(R.string.error), color = StatusOrange)
+            } else {
+                TrueNasAlertsSection(data.alerts)
+            }
+        }
     }
 }
 

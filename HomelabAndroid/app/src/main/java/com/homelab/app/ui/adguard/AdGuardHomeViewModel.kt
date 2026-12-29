@@ -271,10 +271,19 @@ class AdGuardHomeViewModel @Inject constructor(
                 _rewritesState.value = UiState.Loading
             }
             try {
-                val settingsDeferred = async { repository.getRewriteSettings(instanceId) }
+                val settingsDeferred = async {
+                    try {
+                        repository.getRewriteSettings(instanceId)
+                    } catch (error: kotlinx.coroutines.CancellationException) {
+                        throw error
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
                 val rewrites = repository.getRewrites(instanceId)
-                _rewriteSettings.value = settingsDeferred.await()
+                _rewriteSettings.value = null
                 _rewritesState.value = UiState.Success(rewrites)
+                _rewriteSettings.value = settingsDeferred.await()
             } catch (error: Exception) {
                 val message = ErrorHandler.getMessage(context, error)
                 _rewritesState.value = UiState.Error(message, retryAction = { fetchRewrites() })

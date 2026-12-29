@@ -58,10 +58,10 @@ actor TrueNASAPIClient {
         let systemObject = try await requestJSONObject(method: "system.info", params: [])
         let poolParams: [Any] = [[], ["extra": ["is_upgraded": false]]]
         let diskParams: [Any] = [[], ["extra": ["pools": true]]]
-        let poolObject = (try? await requestJSONObject(method: "pool.query", params: poolParams)) ?? []
-        let diskObject = (try? await requestJSONObject(method: "disk.query", params: diskParams)) ?? []
-        let alertObject = (try? await requestJSONObject(method: "alert.list", params: [])) ?? []
-        let serviceObject = (try? await requestJSONObject(method: "service.query", params: [])) ?? []
+        let poolObject = try? await requestJSONObject(method: "pool.query", params: poolParams)
+        let diskObject = try? await requestJSONObject(method: "disk.query", params: diskParams)
+        let alertObject = try? await requestJSONObject(method: "alert.list", params: [])
+        let serviceObject = try? await requestJSONObject(method: "service.query", params: [])
         let smbShareObject = (try? await requestJSONObject(method: "sharing.smb.query", params: [])) ?? []
         let nfsShareObject = (try? await requestJSONObject(method: "sharing.nfs.query", params: [])) ?? []
         let iscsiShareObject = await requestFirstJSONObject(
@@ -72,10 +72,10 @@ actor TrueNASAPIClient {
         let vmObject = (try? await requestJSONObject(method: "vm.query", params: [])) ?? []
 
         let system = Self.parseSystemInfo(systemObject)
-        let pools = Self.parsePools(poolObject)
-        let disks = Self.parseDisks(diskObject)
-        let alerts = Self.parseAlerts(alertObject)
-        let services = Self.parseServices(serviceObject)
+        let pools = Self.parsePools(poolObject ?? [])
+        let disks = Self.parseDisks(diskObject ?? [])
+        let alerts = Self.parseAlerts(alertObject ?? [])
+        let services = Self.parseServices(serviceObject ?? [])
         let shares = Self.parseShareSummary(smbObject: smbShareObject, nfsObject: nfsShareObject, iscsiObject: iscsiShareObject)
         let workloads = Self.parseWorkloadSummary(appObject: appObject, vmObject: vmObject)
 
@@ -86,7 +86,11 @@ actor TrueNASAPIClient {
             alerts: alerts,
             services: services,
             shareSummary: shares,
-            workloadSummary: workloads
+            workloadSummary: workloads,
+            poolsFailed: poolObject == nil,
+            disksFailed: diskObject == nil,
+            alertsFailed: alertObject == nil,
+            servicesFailed: serviceObject == nil
         )
     }
 

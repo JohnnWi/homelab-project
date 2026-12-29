@@ -118,7 +118,11 @@ class ContainerDetailViewModel @Inject constructor(
         }
     }
 
+    private var actionInProgress = false
+
     fun executeAction(action: ContainerAction) {
+        if (actionInProgress) return
+        actionInProgress = true
         viewModelScope.launch {
             _isLoading.value = true
             try {
@@ -134,6 +138,8 @@ class ContainerDetailViewModel @Inject constructor(
             } catch (e: Exception) {
                 _error.value = ErrorHandler.getMessage(context, e)
                 _isLoading.value = false
+            } finally {
+                actionInProgress = false
             }
         }
     }

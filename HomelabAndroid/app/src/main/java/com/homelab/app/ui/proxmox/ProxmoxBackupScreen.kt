@@ -39,6 +39,7 @@ fun ProxmoxBackupScreen(
     onNavigateBack: () -> Unit,
     viewModel: ProxmoxViewModel = hiltViewModel()
 ) {
+    val jobLoadingIds by viewModel.jobLoadingIds.collectAsStateWithLifecycle()
     val backupJobsState by viewModel.backupJobsState.collectAsStateWithLifecycle()
     val isDark = isThemeDark()
     val serviceColor = ServiceType.PROXMOX.primaryColor
@@ -109,7 +110,8 @@ fun ProxmoxBackupScreen(
                                     job = job,
                                     color = serviceColor,
                                     isDark = isDark,
-                                    onRunNow = { viewModel.triggerBackupJob(job.id ?: "") }
+                                    canRun = job.id != null && viewModel.backupKeys(job).none { it in jobLoadingIds },
+                                    onRunNow = { viewModel.triggerBackupJob(job) }
                                 )
                             }
                         }
@@ -131,6 +133,7 @@ private fun BackupJobCard(
     job: ProxmoxBackupJob,
     color: Color,
     isDark: Boolean,
+    canRun: Boolean,
     onRunNow: () -> Unit
 ) {
     val cardColor = color.copy(alpha = if (isDark) 0.07f else 0.08f)
@@ -229,6 +232,7 @@ private fun BackupJobCard(
             // Run Now button
             Button(
                 onClick = onRunNow,
+                enabled = canRun,
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = color),
                 contentPadding = PaddingValues(vertical = 6.dp)
