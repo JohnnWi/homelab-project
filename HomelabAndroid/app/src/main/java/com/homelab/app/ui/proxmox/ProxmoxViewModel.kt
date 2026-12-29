@@ -100,6 +100,12 @@ class ProxmoxViewModel @Inject constructor(
     private val _aptUpdatesState = MutableStateFlow<UiState<List<ProxmoxAptPackage>>>(UiState.Idle)
     val aptUpdatesState: StateFlow<UiState<List<ProxmoxAptPackage>>> = _aptUpdatesState.asStateFlow()
 
+    // Node services
+    private val _nodeServicesState = MutableStateFlow<UiState<List<ProxmoxNodeService>>>(UiState.Idle)
+    val nodeServicesState: StateFlow<UiState<List<ProxmoxNodeService>>> = _nodeServicesState.asStateFlow()
+    private val _refreshingServices = MutableStateFlow(false)
+    val refreshingServices = _refreshingServices.asStateFlow()
+
     // HA Resources State
     private val _haResourcesState = MutableStateFlow<UiState<List<ProxmoxHAResource>>>(UiState.Idle)
     val haResourcesState: StateFlow<UiState<List<ProxmoxHAResource>>> = _haResourcesState.asStateFlow()
@@ -558,6 +564,27 @@ class ProxmoxViewModel @Inject constructor(
                 onSuccess()
             } catch (e: Exception) {
                 _guestConfigState.value = UiState.Error(e.message ?: "Failed to update config")
+            }
+        }
+    }
+
+    fun fetchNodeServices(node: String) {
+        if (_refreshingServices.value || _nodeServicesState.value is UiState.Loading) return
+        if (_nodeServicesState.value is UiState.Success) {
+            _refreshingServices.value = true
+        } else {
+            _nodeServicesState.value = UiState.Loading
+        }
+        viewModelScope.launch {
+            try {
+                val services = proxmoxRepository.getNodeServices(instanceId, node)
+                _nodeServicesState.value = UiState.Success(services.sortedBy { it.service })
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _nodeServicesState.value = UiState.Error(resolvedMessage(e)) { fetchNodeServices(node) }
+            } finally {
+                _refreshingServices.value = false
             }
         }
     }

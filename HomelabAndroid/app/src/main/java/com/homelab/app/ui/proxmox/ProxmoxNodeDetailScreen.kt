@@ -56,6 +56,7 @@ fun ProxmoxNodeDetailScreen(
     onNavigateToGuest: (String, Int, Boolean) -> Unit,
     onNavigateToUpdates: (String) -> Unit,
     onNavigateToCeph: (String) -> Unit = {},
+    onNavigateToServices: (String) -> Unit = {},
     onNavigateToJournal: (String) -> Unit = {},
     onNavigateToNetwork: (String) -> Unit = {},
     viewModel: ProxmoxViewModel = hiltViewModel()
@@ -81,6 +82,9 @@ fun ProxmoxNodeDetailScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = { onNavigateToServices(node) }) {
+                        Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.proxmox_services))
+                    }
                     IconButton(onClick = { onNavigateToJournal(node) }) {
                         Icon(Icons.Default.Description, contentDescription = stringResource(R.string.proxmox_journal))
                     }

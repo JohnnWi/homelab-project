@@ -1133,6 +1133,9 @@ fun AppNavigation() {
                     onNavigateToCeph = { nodeName ->
                         navController.navigate("proxmox/$instanceId/ceph/$nodeName")
                     },
+                    onNavigateToServices = { nodeName ->
+                        navController.navigate("proxmox/$instanceId/services/$nodeName")
+                    },
                     onNavigateToJournal = { nodeName ->
                         navController.navigate("proxmox/$instanceId/journal/$nodeName")
                     },
@@ -1381,6 +1384,20 @@ fun AppNavigation() {
                     onNavigateToJournal = { nodeName ->
                         navController.navigate("proxmox/$instanceId/journal/$nodeName")
                     }
+                )
+            }
+
+            composable(
+                route = "proxmox/{instanceId}/services/{node}",
+                arguments = listOf(
+                    androidx.navigation.navArgument("instanceId") { type = NavType.StringType },
+                    androidx.navigation.navArgument("node") { type = NavType.StringType }
+                )
+            ) { backStackEntry ->
+                val node = backStackEntry.arguments?.getString("node") ?: return@composable
+                com.homelab.app.ui.proxmox.ProxmoxServicesScreen(
+                    node = node,
+                    onNavigateBack = { navController.popBackStack() }
                 )
             }
 

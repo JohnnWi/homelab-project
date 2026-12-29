@@ -2071,4 +2071,6 @@
     <string name="jellyfin_type_folders">Cartelle</string>
     <string name="jellyfin_forbidden">Dati non disponibili: la chiave API non ha il permesso necessario.</string>
     <string name="jellyfin_failed">Dati temporaneamente non disponibili.</string>
+    <string name="proxmox_services">Servizi</string>
+    <string name="proxmox_no_services">Nessun servizio trovato</string>
 </resources>

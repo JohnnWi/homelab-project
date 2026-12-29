@@ -2078,4 +2078,6 @@
     <string name="jellyfin_type_folders">Folders</string>
     <string name="jellyfin_forbidden">Data not available: the API key lacks the required permission.</string>
     <string name="jellyfin_failed">Data temporarily unavailable.</string>
+    <string name="proxmox_services">Services</string>
+    <string name="proxmox_no_services">No services found</string>
 </resources>

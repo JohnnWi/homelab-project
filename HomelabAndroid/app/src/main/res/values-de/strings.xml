@@ -2068,4 +2068,6 @@
     <string name="jellyfin_type_folders">Ordner</string>
     <string name="jellyfin_forbidden">Daten nicht verfügbar: Dem API-Schlüssel fehlt die erforderliche Berechtigung.</string>
     <string name="jellyfin_failed">Daten vorübergehend nicht verfügbar.</string>
+    <string name="proxmox_services">Dienste</string>
+    <string name="proxmox_no_services">Keine Dienste gefunden</string>
 </resources>

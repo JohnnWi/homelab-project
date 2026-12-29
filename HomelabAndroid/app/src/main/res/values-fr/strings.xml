@@ -2071,4 +2071,6 @@
     <string name="jellyfin_type_folders">Dossiers</string>
     <string name="jellyfin_forbidden">Données non disponibles : la clé API ne dispose pas de l\'autorisation requise.</string>
     <string name="jellyfin_failed">Données temporairement indisponibles.</string>
+    <string name="proxmox_services">Services</string>
+    <string name="proxmox_no_services">Aucun service trouvé</string>
 </resources>
