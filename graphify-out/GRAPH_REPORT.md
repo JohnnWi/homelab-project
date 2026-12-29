@@ -1,17 +1,17 @@
-# Graph Report - homelab-project  (2026-12-29)
+# Graph Report - homelab-project  (2026-12-30)
 
 ## Corpus Check
-- 893 files · ~611,692 words
+- 893 files · ~611,698 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 32 file(s) not represented in the graph (top: .xml 20, (none) 3, .properties 3)
 
 ## Summary
-- 16742 nodes · 48652 edges · 971 communities (379 shown, 592 thin omitted)
+- 16742 nodes · 48653 edges · 971 communities (379 shown, 592 thin omitted)
 - Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 3759 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `045531a0`
+- Built from commit: `4a99698a`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -465,16 +465,16 @@
 10. `ErrorScreen()` - 133 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `.availableClients` --references--> `PiholeQueryLogEntry`  [INFERRED]
+  HomelabSwift/Homelab/Views/PiHole/PiHoleDashboard.swift → HomelabSwift/Homelab/Models/PiHole/PiHoleModels.swift
+- `.filteredEntries` --references--> `PiholeQueryLogEntry`  [INFERRED]
+  HomelabSwift/Homelab/Views/PiHole/PiHoleDashboard.swift → HomelabSwift/Homelab/Models/PiHole/PiHoleModels.swift
 - `.cloneTargetNodes` --references--> `ProxmoxNode`  [INFERRED]
   HomelabSwift/Homelab/Views/Proxmox/ProxmoxGuestCloneSheet.swift → HomelabSwift/Homelab/Models/Proxmox/ProxmoxModels.swift
 - `.migrationTargets` --references--> `ProxmoxNode`  [INFERRED]
   HomelabSwift/Homelab/Views/Proxmox/ProxmoxGuestMigrateSheet.swift → HomelabSwift/Homelab/Models/Proxmox/ProxmoxModels.swift
 - `.sortedMembers` --references--> `ProxmoxPoolMember`  [INFERRED]
   HomelabSwift/Homelab/Views/Proxmox/ProxmoxPoolDetailView.swift → HomelabSwift/Homelab/Models/Proxmox/ProxmoxModels.swift
-- `.sortedServices` --references--> `ProxmoxService`  [INFERRED]
-  HomelabSwift/Homelab/Views/Proxmox/ProxmoxServicesView.swift → HomelabSwift/Homelab/Models/Proxmox/ProxmoxModels.swift
-- `.currentSnapshot` --references--> `ProxmoxSnapshot`  [INFERRED]
-  HomelabSwift/Homelab/Views/Proxmox/ProxmoxGuestDetailView.swift → HomelabSwift/Homelab/Models/Proxmox/ProxmoxModels.swift
 
 ## Import Cycles
 - None detected.
@@ -619,7 +619,7 @@ Nodes (41): ArrStrings, appendingArtworkAPIKey(), isServiceHostedArtworkURL(), n
 
 ### Community 37 - "View"
 Cohesion: 0.04
-Nodes (35): InstancesOverview, .body, ServiceOrderSheet, .body, .guestAgentSection, .resourceStatsSection, .body, UniFiDashboard (+27 more)
+Nodes (34): InstancesOverview, .body, ServiceOrderSheet, .body, .guestAgentSection, .body, UniFiDashboard, .autoRefreshInterval (+26 more)
 
 ### Community 38 - "MealieRepository.kt"
 Cohesion: 0.08
@@ -751,7 +751,7 @@ Nodes (17): PatchmonAPIClient, HostsCacheEntry, AppLogger, LogStore, LogEntry, .
 
 ### Community 73 - "ContainerListView"
 Cohesion: 0.03
-Nodes (43): MetricTile, .body, .overviewCard, .menuHero, .overviewCard, ContainerDetailView, .actionsRow, .body (+35 more)
+Nodes (44): MetricTile, .body, .overviewCard, .menuHero, .overviewCard, ContainerDetailView, .actionsRow, .body (+36 more)
 
 ### Community 74 - "DockmonRepository"
 Cohesion: 0.07
@@ -2005,17 +2005,17 @@ Nodes (3): ProtocolMode, ddp, jsonRPC
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Double` connect `Identifiable` to `.serviceDestination`, `FlexibleTagRow`, `ProxmoxRRDData`, `PiHoleModels.swift`, `String`, `BeszelModels.swift`, `PangolinAPIClient`, `TechnitiumDashboard`, `PiHoleDashboard`, `SwiftUI`, `.formatBytes`, `BeszelRecordStats`, `JellystatDashboard`, `View`, `Foundation`, `TrueNASAPIClient`, `.requestData`, `ExtraMetricType`, `CalagopusAPIClient.swift`, `ProxmoxNodeDetailView`, `SonarrSeries`, `CodingKeys`, `UptimeKumaAPIClient`, `ServiceType`, `RadarrMovie`, `WakapiDashboard`, `UptimeKumaMonitor`, `String`, `BeszelContainersView`, `TechnitiumDashboardData`, `String`, `ContainerListView`, `DockmonRepository`, `ProxmoxGuestDetailView`, `Equatable`, `MealieRecipe`, `LidarrAlbum`, `.requestVoid`, `HomeAssistantEntity`, `SRGB`, `BeszelSystemDetailUiModel`, `ProxmoxClusterResourcesView`, `BeszelRecordStats`, `PangolinDashboard`, `PlexAPIClient`, `String`, `AdGuardJSONValue`, `ContainerDetailChartPoint`, `View`, `JellystatAPIClient`, `UptimeKumaDashboard`, `BeszelContainersView`, `JSONValue`, `AdGuardHomeModels.swift`?**
-  _High betweenness centrality (0.103) - this node is a cross-community bridge._
+- **Why does `ServiceType` connect `ServiceInstancesRepository` to `BeszelContainersScreen.kt`, `BackupViewModel`, `MinifluxRepository.kt`, `r`, `ImmichRepository.kt`, `PaperlessRepository.kt`, `Composable`, `NginxProxyManagerRepository`, `HomeAssistantViewModel.kt`, `TechnitiumDashboardScreen.kt`, `JellyfinViewModel.kt`, `UiState`, `DockhandDashboardScreen.kt`, `.requestRaw`, `AppNavigation.kt`, `CraftyViewModel.kt`, `Row`, `ServicesRepository`, `HomeViewModel`, `async`, `.add`, `BeszelContainersScreen.kt`, `NpmDashboardScreen.kt`, `MediaArrScreen`, `MealieRepository.kt`, `AudiobookshelfRepository.kt`, `AdGuardHomeViewModel`, `TechnitiumRepository.kt`, `BeszelViewModel.kt`, `ServiceLoginViewModel.kt`, `ContainerDetailScreen.kt`, `TrueNasRepository.kt`, `MaltrailDashboardScreen.kt`, `LinkdingRepository.kt`, `SettingsViewModel`, `AdGuardUi.kt`, `BackupManager.kt`, `DockhandViewModel`, `GotifyRepository.kt`, `PatchmonDashboardScreen.kt`, `LinuxUpdateViewModel.kt`, `LocalPreferencesRepository.kt`, `DockmonRepository`, `CalagopusViewModel.kt`, `UptimeKumaDashboardScreen.kt`, `PangolinViewModel.kt`, `PanelCard`, `GiteaViewModel.kt`, `KomodoRepository`, `ServiceInstance`, `PterodactylViewModel.kt`, `PiholeViewModel.kt`, `DockhandRepository.kt`, `PatchmonHostSystem`, `BackupManager.kt`, `Logger`, `UnraidRepository.kt`, `AuthInterceptor`, `.getInstance`, `JellystatDashboardScreen.kt`, `LinuxUpdateDashboardScreen.kt`, `PlexDashboardScreen.kt`, `WakapiViewModel.kt`, `BeszelSystemDetailComponents.kt`, `map`?**
+  _High betweenness centrality (0.111) - this node is a cross-community bridge._
 - **Are the 308 inferred relationships involving `Row` (e.g. with `BlockedServiceRow()` and `LegendDot()`) actually correct?**
   _`Row` has 308 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `Failed`, `Forbidden`, `Error` to the rest of the system?**
   _2758 weakly-connected nodes found - possible missing edges._
 - **Should `BeszelContainersScreen.kt` be split into smaller, more focused modules?**
   _Cohesion score 0.07677138582891337 - nodes in this community are weakly interconnected._
-- **Why does `ServiceType` connect `ServiceInstancesRepository` to `BeszelContainersScreen.kt`, `BackupViewModel`, `MinifluxRepository.kt`, `r`, `ImmichRepository.kt`, `PaperlessRepository.kt`, `Composable`, `NginxProxyManagerRepository`, `HomeAssistantViewModel.kt`, `TechnitiumDashboardScreen.kt`, `JellyfinViewModel.kt`, `UiState`, `DockhandDashboardScreen.kt`, `.requestRaw`, `AppNavigation.kt`, `CraftyViewModel.kt`, `Row`, `ServicesRepository`, `HomeViewModel`, `async`, `.add`, `BeszelContainersScreen.kt`, `NpmDashboardScreen.kt`, `MediaArrScreen`, `MealieRepository.kt`, `AudiobookshelfRepository.kt`, `AdGuardHomeViewModel`, `TechnitiumRepository.kt`, `BeszelViewModel.kt`, `ServiceLoginViewModel.kt`, `ContainerDetailScreen.kt`, `TrueNasRepository.kt`, `MaltrailDashboardScreen.kt`, `LinkdingRepository.kt`, `SettingsViewModel`, `AdGuardUi.kt`, `BackupManager.kt`, `DockhandViewModel`, `GotifyRepository.kt`, `PatchmonDashboardScreen.kt`, `LinuxUpdateViewModel.kt`, `LocalPreferencesRepository.kt`, `DockmonRepository`, `CalagopusViewModel.kt`, `UptimeKumaDashboardScreen.kt`, `PangolinViewModel.kt`, `PanelCard`, `GiteaViewModel.kt`, `KomodoRepository`, `ServiceInstance`, `PterodactylViewModel.kt`, `PiholeViewModel.kt`, `DockhandRepository.kt`, `PatchmonHostSystem`, `BackupManager.kt`, `Logger`, `UnraidRepository.kt`, `AuthInterceptor`, `.getInstance`, `JellystatDashboardScreen.kt`, `LinuxUpdateDashboardScreen.kt`, `PlexDashboardScreen.kt`, `WakapiViewModel.kt`, `BeszelSystemDetailComponents.kt`, `map`?**
-  _High betweenness centrality (0.102) - this node is a cross-community bridge._
+- **Why does `UptimeKumaMonitor` connect `UptimeKumaMonitor` to `Identifiable`, `UptimeKumaAPIClient`, `Codable`, `PangolinAPIClient`?**
+  _High betweenness centrality (0.092) - this node is a cross-community bridge._
 - **Should `Identifiable` be split into smaller, more focused modules?**
   _Cohesion score 0.01910739191073919 - nodes in this community are weakly interconnected._
-- **Why does `UptimeKumaMonitor` connect `UptimeKumaMonitor` to `Identifiable`, `UptimeKumaAPIClient`, `Codable`, `PangolinAPIClient`?**
-  _High betweenness centrality (0.094) - this node is a cross-community bridge._
+- **Why does `Double` connect `Identifiable` to `.serviceDestination`, `FlexibleTagRow`, `ProxmoxRRDData`, `PiHoleModels.swift`, `String`, `BeszelModels.swift`, `PangolinAPIClient`, `TechnitiumDashboard`, `PiHoleDashboard`, `SwiftUI`, `.formatBytes`, `BeszelRecordStats`, `JellystatDashboard`, `View`, `Foundation`, `TrueNASAPIClient`, `.requestData`, `ExtraMetricType`, `CalagopusAPIClient.swift`, `ProxmoxNodeDetailView`, `SonarrSeries`, `CodingKeys`, `UptimeKumaAPIClient`, `ServiceType`, `RadarrMovie`, `WakapiDashboard`, `UptimeKumaMonitor`, `String`, `BeszelContainersView`, `TechnitiumDashboardData`, `String`, `ContainerListView`, `DockmonRepository`, `ProxmoxGuestDetailView`, `Equatable`, `MealieRecipe`, `LidarrAlbum`, `.requestVoid`, `HomeAssistantEntity`, `SRGB`, `BeszelSystemDetailUiModel`, `ProxmoxClusterResourcesView`, `BeszelRecordStats`, `PangolinDashboard`, `PlexAPIClient`, `String`, `AdGuardJSONValue`, `ContainerDetailChartPoint`, `View`, `JellystatAPIClient`, `UptimeKumaDashboard`, `BeszelContainersView`, `JSONValue`, `AdGuardHomeModels.swift`?**
+  _High betweenness centrality (0.090) - this node is a cross-community bridge._
