@@ -1570,3 +1570,57 @@ extension ModelDecodingTests {
         XCTAssertEqual(url.absoluteString, "https://example.invalid/root/message?limit=25")
     }
 }
+
+extension ModelDecodingTests {
+    func testLinkdingReadOnlyRequests() throws {
+        let cases: [(String, Int?)] = [
+            ("user/profile/", nil), ("bookmarks/", 10), ("bookmarks/archived/", 1), ("tags/", 100)
+        ]
+        for (path, limit) in cases {
+            let request = try LinkdingAPIClient.makeRequest(
+                base: "https://demo.invalid/prefix/", path: path, limit: limit, token: "fixture"
+            )
+            let query = limit.map { "?limit=\($0)&offset=0" } ?? ""
+            XCTAssertEqual(request.url?.absoluteString, "https://demo.invalid/prefix/api/" + path + query)
+            XCTAssertEqual(request.httpMethod, "GET")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Token fixture")
+        }
+    }
+
+    func testLinkdingProfileAndCounts() throws {
+        let decoder = JSONDecoder()
+        let named = try decoder.decode(LinkdingProfile.self, from: Data(#"{"id":7,"username":"demo"}"#.utf8))
+        XCTAssertEqual(named.username, "demo")
+        let preferences = try decoder.decode(LinkdingProfile.self, from: Data(#"{"theme":"auto"}"#.utf8))
+        XCTAssertNil(preferences.username)
+        XCTAssertThrowsError(try decoder.decode(LinkdingProfile.self, from: Data("{}".utf8)))
+        XCTAssertEqual(try decoder.decode(LinkdingCount.self, from: Data(#"{"count":21}"#.utf8)).count, 21)
+        XCTAssertThrowsError(try decoder.decode(LinkdingCount.self, from: Data(#"{"count":-1}"#.utf8)))
+    }
+
+    func testLinkdingPages() throws {
+        let json = """
+        {"count":42,"next":null,"previous":null,"results":[
+          {"id":1,"url":"https://one.invalid","title":" ","website_title":"Example","description":null,
+           "is_archived":true,"unread":true,"shared":true,"tag_names":["demo"],
+           "date_added":"2025-01-02T03:04:05.123456Z","date_modified":"2025-01-03T03:04:05Z"},
+          {"id":2,"url":"https://two.invalid","website_title":null,"date_added":"unknown"}
+        ]}
+        """
+        let page = try JSONDecoder().decode(LinkdingPage<LinkdingBookmark>.self, from: Data(json.utf8))
+        XCTAssertEqual(page.count, 42)
+        let first = try XCTUnwrap(page.results.first)
+        XCTAssertEqual(first.title, "Example")
+        XCTAssertTrue(first.archived && first.unread && first.shared)
+        XCTAssertEqual(first.tags, ["demo"])
+        XCTAssertNotNil(first.added)
+        XCTAssertNotNil(first.modified)
+        XCTAssertEqual(page.results.last?.title, "https://two.invalid")
+        XCTAssertNil(page.results.last?.added)
+
+        let tags = #"{"count":3,"results":[{"id":9,"name":"demo","date_added":null}]}"#
+        let list = try JSONDecoder().decode(LinkdingPage<LinkdingTag>.self, from: Data(tags.utf8))
+        XCTAssertEqual(list.results.first?.name, "demo")
+        XCTAssertNil(list.results.first?.added)
+    }
+}

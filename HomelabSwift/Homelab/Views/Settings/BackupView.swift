@@ -389,6 +389,7 @@ struct BackupView: View {
         case .homeAssistant: return ServiceType.homeAssistant.displayName
         case .immich: return ServiceType.immich.displayName
         case .paperless: return ServiceType.paperless.displayName
+        case .linkding: return ServiceType.linkding.displayName
         case .audiobookshelf: return ServiceType.audiobookshelf.displayName
         case .gotify: return ServiceType.gotify.displayName
         case .mealie: return ServiceType.mealie.displayName

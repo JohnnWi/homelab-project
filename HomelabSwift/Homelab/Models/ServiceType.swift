@@ -37,6 +37,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
     case homeAssistant = "home-assistant"
     case immich
     case paperless = "paperless-ngx"
+    case linkding
     case audiobookshelf
     case gotify
     case mealie
@@ -176,6 +177,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .homeAssistant:      return "Home Assistant"
         case .immich:             return "Immich"
         case .paperless:          return "Paperless-ngx"
+        case .linkding:     return "Linkding"
         case .audiobookshelf:     return "Audiobookshelf"
         case .gotify:     return "Gotify"
         case .mealie:     return "Mealie"
@@ -223,6 +225,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .homeAssistant:      return t.serviceHomeAssistantDesc
         case .immich:             return t.serviceImmichDesc
         case .paperless:          return t.servicePaperlessDesc
+        case .linkding:     return t.serviceLinkdingDesc
         case .audiobookshelf:     return t.serviceAudiobookshelfDesc
         case .gotify:     return t.serviceGotifyDesc
         case .mealie:     return t.serviceMealieDesc
@@ -275,6 +278,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .homeAssistant:      return "house.fill"
         case .immich:             return "photo.on.rectangle.angled"
         case .paperless:          return "doc.text.fill"
+        case .linkding:     return "star"
         case .audiobookshelf:     return "headphones"
         case .gotify:     return "bell"
         case .mealie:     return "fork.knife"
@@ -322,6 +326,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .homeAssistant:      return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/home-assistant.png"
         case .immich:             return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/immich.png"
         case .paperless:          return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/paperless-ngx.png"
+        case .linkding:     return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/linkding.png"
         case .audiobookshelf:     return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/audiobookshelf.png"
         case .gotify:     return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/gotify.png"
         case .mealie:     return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/mealie.png"
@@ -375,6 +380,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .homeAssistant:      slug = "home-assistant"
         case .immich:             slug = "immich"
         case .paperless:          slug = "paperless-ngx"
+        case .linkding:     slug = "linkding"
         case .audiobookshelf:     slug = "audiobookshelf"
         case .gotify:     slug = "gotify"
         case .mealie:     slug = "mealie"
@@ -436,6 +442,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .homeAssistant:      return "service-home-assistant"
         case .immich:             return "service-immich"
         case .paperless:          return "service-paperless-ngx"
+        case .linkding:     return "service-linkding"
         case .audiobookshelf:     return "service-audiobookshelf"
         case .gotify:     return "service-gotify"
         case .mealie:     return "service-mealie"
@@ -484,6 +491,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .homeAssistant:      return (0x007BA6, 0x48C6F5)
         case .immich:             return (0x4250AF, 0xADCBFA)
         case .paperless:          return (0x17541F, 0x7BC47F)
+        case .linkding:     return (0x5641A7, 0xB7ABFF)
         case .audiobookshelf:     return (0x874704, 0xFFC078)
         case .gotify:     return (0x12649A, 0x8ACBFF)
         case .mealie:     return (0x994600, 0xFFB36B)

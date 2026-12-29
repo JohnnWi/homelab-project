@@ -72,6 +72,7 @@ struct ServiceLoginView: View {
             || serviceType == .homeAssistant
             || serviceType == .immich
             || serviceType == .paperless
+            || serviceType == .linkding
             || serviceType == .audiobookshelf
             || serviceType == .gotify
             || serviceType == .mealie
@@ -84,6 +85,7 @@ struct ServiceLoginView: View {
         switch serviceType {
         case .homeAssistant: return localizer.t.haToken
         case .paperless:     return localizer.t.paperlessToken
+        case .linkding:     return localizer.t.linkdingToken
         case .audiobookshelf:     return localizer.t.audiobookshelfToken
         case .gotify:     return localizer.t.gotifyToken
         case .mealie:     return localizer.t.mealieToken
@@ -437,6 +439,7 @@ struct ServiceLoginView: View {
         case .homeAssistant:     return localizer.t.loginHintHomeAssistant
         case .immich:            return localizer.t.loginHintImmich
         case .paperless:         return localizer.t.loginHintPaperless
+        case .linkding:    return localizer.t.loginHintLinkding
         case .audiobookshelf:    return localizer.t.loginHintAudiobookshelf
         case .gotify:    return localizer.t.loginHintGotify
         case .mealie:    return localizer.t.loginHintMealie
@@ -742,6 +745,26 @@ struct ServiceLoginView: View {
             return ServiceInstance(
                 id: existingInstanceId ?? UUID(),
                 type: .paperless,
+                label: label,
+                url: url,
+                token: "",
+                username: existingInstance?.username,
+                apiKey: token,
+                fallbackUrl: fallbackUrl,
+                allowSelfSigned: allowSelfSigned
+            )
+
+        case .linkding:
+            let token = normalizedOptional(apiKey) ?? existingInstance?.apiKey
+            guard let token, !token.isEmpty else {
+                throw APIError.custom(localizer.t.linkdingTokenRequired)
+            }
+            let client = LinkdingAPIClient(instanceId: existingInstanceId ?? UUID())
+            await client.configure(url: url, token: token, fallbackUrl: fallbackUrl, allowSelfSigned: allowSelfSigned)
+            try await client.authenticate()
+            return ServiceInstance(
+                id: existingInstanceId ?? UUID(),
+                type: .linkding,
                 label: label,
                 url: url,
                 token: "",

@@ -35,6 +35,7 @@ private final class ServiceClientManager {
     private var homeAssistantClients: [UUID: HomeAssistantAPIClient] = [:]
     private var immichClients: [UUID: ImmichAPIClient] = [:]
     private var paperlessClients: [UUID: PaperlessAPIClient] = [:]
+    private var linkdingClients: [UUID: LinkdingAPIClient] = [:]
     private var audiobookshelfClients: [UUID: AudiobookshelfAPIClient] = [:]
     private var gotifyClients: [UUID: GotifyAPIClient] = [:]
     private var mealieClients: [UUID: MealieAPIClient] = [:]
@@ -320,6 +321,15 @@ private final class ServiceClientManager {
         return client
     }
 
+    func linkdingClient(id: UUID) -> LinkdingAPIClient {
+        if let client = linkdingClients[id] {
+            return client
+        }
+        let client = LinkdingAPIClient(instanceId: id)
+        linkdingClients[id] = client
+        return client
+    }
+
     func audiobookshelfClient(id: UUID) -> AudiobookshelfAPIClient {
         if let client = audiobookshelfClients[id] {
             return client
@@ -447,6 +457,8 @@ private final class ServiceClientManager {
             immichClients.removeValue(forKey: id)
         case .paperless:
             paperlessClients.removeValue(forKey: id)
+        case .linkding:
+            linkdingClients.removeValue(forKey: id)
         case .audiobookshelf:
             audiobookshelfClients.removeValue(forKey: id)
         case .gotify:
@@ -498,6 +510,7 @@ private final class ServiceClientManager {
         homeAssistantClients = homeAssistantClients.filter { knownInstanceIds.contains($0.key) }
         immichClients = immichClients.filter { knownInstanceIds.contains($0.key) }
         paperlessClients = paperlessClients.filter { knownInstanceIds.contains($0.key) }
+        linkdingClients = linkdingClients.filter { knownInstanceIds.contains($0.key) }
         audiobookshelfClients = audiobookshelfClients.filter { knownInstanceIds.contains($0.key) }
         gotifyClients = gotifyClients.filter { knownInstanceIds.contains($0.key) }
         mealieClients = mealieClients.filter { knownInstanceIds.contains($0.key) }
@@ -931,6 +944,11 @@ final class ServicesStore {
         return clientManager.paperlessClient(id: instance.id)
     }
 
+    func linkdingClient(instanceId: UUID) async -> LinkdingAPIClient? {
+        guard let instance = instancesById[instanceId], instance.type == .linkding else { return nil }
+        return clientManager.linkdingClient(id: instance.id)
+    }
+
     func audiobookshelfClient(instanceId: UUID) async -> AudiobookshelfAPIClient? {
         guard let instance = instancesById[instanceId], instance.type == .audiobookshelf else { return nil }
         return clientManager.audiobookshelfClient(id: instance.id)
@@ -1040,6 +1058,8 @@ final class ServicesStore {
             ok = await clientManager.immichClient(id: instanceId).ping()
         case .paperless:
             ok = await clientManager.paperlessClient(id: instanceId).ping()
+        case .linkding:
+            ok = await clientManager.linkdingClient(id: instanceId).ping()
         case .audiobookshelf:
             ok = await clientManager.audiobookshelfClient(id: instanceId).ping()
         case .gotify:
@@ -1567,6 +1587,15 @@ final class ServicesStore {
 
         case .paperless:
             let client = clientManager.paperlessClient(id: instance.id)
+            await client.configure(
+                url: instance.url,
+                token: instance.apiKey ?? "",
+                fallbackUrl: instance.fallbackUrl,
+                allowSelfSigned: instance.allowSelfSigned
+            )
+
+        case .linkding:
+            let client = clientManager.linkdingClient(id: instance.id)
             await client.configure(
                 url: instance.url,
                 token: instance.apiKey ?? "",

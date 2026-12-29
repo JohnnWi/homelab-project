@@ -1412,6 +1412,23 @@ struct Translations {
     let mealieSummary: String
     let audiobookshelfForbidden: String
     let audiobookshelfFailed: String
+    let linkdingForbidden: String
+    let linkdingFailed: String
+    let serviceLinkdingDesc: String
+    let loginHintLinkding: String
+    let linkdingInstance: String
+    let linkdingOverview: String
+    let linkdingUser: String
+    let linkdingActive: String
+    let linkdingArchived: String
+    let linkdingTags: String
+    let linkdingRecent: String
+    let linkdingUnread: String
+    let linkdingMarker: String
+    let linkdingEmpty: String
+    let linkdingToken: String
+    let linkdingTokenRequired: String
+    let linkdingSummary: String
     let serviceAudiobookshelfDesc: String
     let loginHintAudiobookshelf: String
     let audiobookshelfToken: String

@@ -75,6 +75,7 @@ enum BackupServiceTypeMapper {
         case .homeAssistant:     return "home-assistant"
         case .immich:            return "immich"
         case .paperless:         return "paperless-ngx"
+        case .linkding:    return "linkding"
         case .audiobookshelf:    return "audiobookshelf"
         case .gotify:    return "gotify"
         case .mealie:    return "mealie"
@@ -149,6 +150,7 @@ enum BackupServiceTypeMapper {
              "paperless_ngx",
              "paperlessngx",
              "paperless":             return .paperless
+        case "linkding":        return .linkding
         case "audiobookshelf":        return .audiobookshelf
         case "gotify":        return .gotify
         case "mealie":        return .mealie

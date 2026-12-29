@@ -174,6 +174,38 @@ final class BackupModelsTests: XCTestCase {
         XCTAssertEqual(instance.allowSelfSigned, true)
     }
 
+    func testLinkdingBackupRoundTrip() throws {
+        XCTAssertEqual(BackupServiceTypeMapper.backupKey(for: .linkding), "linkding")
+        XCTAssertEqual(BackupServiceTypeMapper.serviceType(from: "linkding"), .linkding)
+        XCTAssertEqual(ServiceType.fromStoredRawValue("LINKDING"), .linkding)
+
+        let entry = BackupServiceEntry(
+            type: "linkding",
+            label: "Linkding",
+            url: "https://primary.invalid/prefix",
+            token: nil,
+            username: nil,
+            apiKey: "test-key",
+            piholePassword: nil,
+            piholeAuthMode: nil,
+            proxmoxAuthMode: nil,
+            proxmoxRealm: nil,
+            unifiAuthMode: nil,
+            fallbackUrl: "https://fallback.invalid/prefix",
+            allowSelfSigned: true,
+            password: nil,
+            isPreferred: true
+        )
+        let instance = try XCTUnwrap(entry.toServiceInstance())
+        XCTAssertEqual(instance.type, .linkding)
+        XCTAssertEqual(instance.apiKey, "test-key")
+        XCTAssertEqual(instance.fallbackUrl, "https://fallback.invalid/prefix")
+        XCTAssertEqual(instance.allowSelfSigned, true)
+        let restored = instance.toBackupEntry(isPreferred: true)
+        XCTAssertEqual(restored.type, "linkding")
+        XCTAssertEqual(restored.apiKey, "test-key")
+    }
+
     func testAudiobookshelfBackupRoundTrip() throws {
         XCTAssertEqual(BackupServiceTypeMapper.backupKey(for: .audiobookshelf), "audiobookshelf")
         XCTAssertEqual(BackupServiceTypeMapper.serviceType(from: "audiobookshelf"), .audiobookshelf)
