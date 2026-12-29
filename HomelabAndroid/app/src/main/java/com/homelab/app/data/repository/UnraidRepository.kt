@@ -36,7 +36,14 @@ data class UnraidDisk(
 )
 
 @Serializable
+data class UnraidParityCheck(
+    val status: String, val progress: Int? = null, val errors: Int? = null,
+    val running: Boolean, val paused: Boolean
+)
+
+@Serializable
 data class UnraidArray(
+    val parityCheckStatus: UnraidParityCheck? = null,
     val state: String?, val capacity: UnraidCapacity?,
     val parities: List<UnraidDisk>? = null,
     val disks: List<UnraidDisk>? = null,
@@ -44,12 +51,12 @@ data class UnraidArray(
 )
 
 @Serializable
-data class UnraidContainer(val names: List<String> = emptyList(), val state: String, val image: String? = null, val status: String? = null) {
+data class UnraidContainer(val id: String, val names: List<String> = emptyList(), val state: String, val image: String? = null, val status: String? = null) {
     val displayName: String? get() = names.firstOrNull()?.trimStart('/')?.takeIf { it.isNotBlank() }
 }
 
 @Serializable
-data class UnraidVm(val name: String?, val state: String)
+data class UnraidVm(val id: String, val name: String?, val state: String)
 
 @Serializable
 data class UnraidInfo(val os: Os?, val cpu: Cpu?, val memory: Memory?) {
@@ -76,13 +83,14 @@ private const val ARRAY = "{ array { state capacity { kilobytes { free used tota
 private const val STORAGE = """
     { array {
         state capacity { kilobytes { free used total } }
+        parityCheckStatus { status progress errors running paused }
         parities { ...disk } disks { ...disk } caches { ...disk }
     } }
     fragment disk on ArrayDisk { name device size status temp numErrors type }
 """
-private const val DOCKER = "{ docker { containers { names image state status } } }"
-private const val COUNTS = "{ docker { containers { state } } }"
-private const val VMS = "{ vms { domains { name state } } }"
+private const val DOCKER = "{ docker { containers { id names image state status } } }"
+private const val COUNTS = "{ docker { containers { id state } } }"
+private const val VMS = "{ vms { domains { id name state } } }"
 
 @Singleton
 class UnraidRepository @Inject constructor(
@@ -104,10 +112,16 @@ class UnraidRepository @Inject constructor(
             require(bases.isNotEmpty()) { context.getString(R.string.login_error_url_required) }
         }
 
-        suspend fun query(document: String): JsonObject = withContext(Dispatchers.IO) {
+        suspend fun query(document: String) = execute(document, null)
+
+        suspend fun mutation(document: String, variables: JsonObject = buildJsonObject {}) =
+            execute(document, variables)
+
+        private suspend fun execute(document: String, variables: JsonObject?): JsonObject = withContext(Dispatchers.IO) {
+            val writing = variables != null
             val payload = buildJsonObject {
                 put("query", document)
-                put("variables", buildJsonObject {})
+                put("variables", variables ?: buildJsonObject {})
             }.toString().toRequestBody("application/json".toMediaType())
             var failure: Exception? = null
             for (base in bases) {
@@ -118,9 +132,18 @@ class UnraidRepository @Inject constructor(
                         .encodedPath(root.encodedPath.trimEnd('/') + "/graphql").build()
                     val request = Request.Builder().url(endpoint).header("x-api-key", apiKey).post(payload).build()
                     val result = client.newCall(request).execute().use {
+                        if (writing && it.code == 403) error(context.getString(R.string.unraid_permission))
                         if (it.code == 401 || it.code == 403) error(context.getString(R.string.error_invalid_credentials))
+                        if (writing && !it.isSuccessful) error("HTTP ${it.code} ${it.message}")
                         check(it.isSuccessful) { context.getString(R.string.error_network) }
                         codec.decodeFromString<UnraidResponse>(it.body?.string().orEmpty())
+                    }
+                    if (writing && result.errors.isNotEmpty()) {
+                        val message = result.errors.joinToString { it.message }
+                        if (Regex("forbidden|permission|access denied|unauthorized|UPDATE_ANY", RegexOption.IGNORE_CASE).containsMatchIn(message)) {
+                            error(context.getString(R.string.unraid_permission))
+                        }
+                        error(message.ifBlank { context.getString(R.string.unraid_unavailable) })
                     }
                     if (document == LOGIN && result.errors.isNotEmpty()) {
                         error(context.getString(R.string.error_invalid_credentials))
@@ -132,6 +155,8 @@ class UnraidRepository @Inject constructor(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
+                    // Only try the fallback if the command could not reach the server.
+                    if (writing && e !is java.net.ConnectException && e !is java.net.UnknownHostException) throw e
                     failure = e
                 }
             }
@@ -162,10 +187,59 @@ class UnraidRepository @Inject constructor(
     suspend fun getSummary(instanceId: String) = load(instanceId, false)
     suspend fun getDashboard(instanceId: String) = load(instanceId, true)
 
-    private suspend fun load(instanceId: String, full: Boolean) = coroutineScope {
+    private suspend fun session(instanceId: String): Session {
         val instance = requireNotNull(serviceInstancesRepository.getInstance(instanceId))
         require(instance.type == ServiceType.UNRAID)
-        val session = Session(instance.url, instance.fallbackUrl, instance.apiKey.orEmpty(), instance.allowSelfSigned)
+        return Session(instance.url, instance.fallbackUrl, instance.apiKey.orEmpty(), instance.allowSelfSigned)
+    }
+
+    suspend fun containerAction(instanceId: String, id: String, action: String) {
+        require(action in setOf("start", "stop", "pause", "unpause", "restart"))
+        val session = session(instanceId)
+        val variables = buildJsonObject { put("id", id) }
+        suspend fun send(command: String) {
+            val data = session.mutation(
+                "mutation(\$id: PrefixedID!) { docker { $command(id: \$id) { id } } }", variables
+            )
+            check(data["docker"]?.jsonObject?.get(command) is JsonObject) { context.getString(R.string.unraid_unavailable) }
+        }
+        if (action == "restart") {
+            send("stop")
+            send("start")
+        } else send(action)
+    }
+
+    suspend fun vmAction(instanceId: String, id: String, action: String) {
+        require(action in setOf("start", "stop", "pause", "resume", "forceStop"))
+        val data = session(instanceId).mutation(
+            "mutation(\$id: PrefixedID!) { vm { $action(id: \$id) } }",
+            buildJsonObject { put("id", id) }
+        )
+        check(data["vm"]?.jsonObject?.get(action)?.jsonPrimitive?.booleanOrNull == true) {
+            context.getString(R.string.unraid_failed)
+        }
+    }
+
+    suspend fun setArrayState(instanceId: String, start: Boolean) {
+        session(instanceId).mutation(
+            "mutation(\$input: ArrayStateInput!) { array { setState(input: \$input) { state } } }",
+            buildJsonObject { putJsonObject("input") { put("desiredState", if (start) "START" else "STOP") } }
+        )
+    }
+
+    suspend fun parityAction(instanceId: String, action: String) {
+        require(action in setOf("start", "pause", "resume", "cancel"))
+        val session = session(instanceId)
+        if (action == "start") {
+            session.mutation(
+                "mutation(\$correct: Boolean!) { parityCheck { start(correct: \$correct) } }",
+                buildJsonObject { put("correct", false) }
+            )
+        } else session.mutation("mutation { parityCheck { $action } }")
+    }
+
+    private suspend fun load(instanceId: String, full: Boolean) = coroutineScope {
+        val session = session(instanceId)
         val array = async { session.panel<UnraidArray>(if (full) STORAGE else ARRAY, "array") }
         val docker = async { session.panel<List<UnraidContainer>>(if (full) DOCKER else COUNTS, "docker", "containers") }
         val vms = async { if (full) session.panel<List<UnraidVm>>(VMS, "vms", "domains") else null }

@@ -2083,4 +2083,15 @@
     <string name="jellyfin_failed">Data temporarily unavailable.</string>
     <string name="proxmox_services">Services</string>
     <string name="proxmox_no_services">No services found</string>
+    <string name="unraid_start_array">Start array</string>
+    <string name="unraid_stop_array">Stop array</string>
+    <string name="unraid_check">Parity check</string>
+    <string name="unraid_start_check">Start parity check</string>
+    <string name="unraid_force_stop">Force stop</string>
+    <string name="unraid_confirm_stop">Stop VM %1$s?</string>
+    <string name="unraid_confirm_force">Force stop VM %1$s?</string>
+    <string name="unraid_confirm_array">Stop the array?</string>
+    <string name="unraid_confirm_cancel">Cancel parity check?</string>
+    <string name="unraid_permission">API key requires UPDATE_ANY permission.</string>
+    <string name="unraid_failed">Action failed</string>
 </resources>

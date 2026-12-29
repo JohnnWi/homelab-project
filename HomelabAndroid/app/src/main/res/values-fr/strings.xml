@@ -2076,4 +2076,15 @@
     <string name="jellyfin_failed">Données temporairement indisponibles.</string>
     <string name="proxmox_services">Services</string>
     <string name="proxmox_no_services">Aucun service trouvé</string>
+    <string name="unraid_start_array">Démarrer la grappe</string>
+    <string name="unraid_stop_array">Arrêter la grappe</string>
+    <string name="unraid_check">Contrôle de parité</string>
+    <string name="unraid_start_check">Démarrer le contrôle de parité</string>
+    <string name="unraid_force_stop">Forcer l’arrêt</string>
+    <string name="unraid_confirm_stop">Arrêter la VM %1$s ?</string>
+    <string name="unraid_confirm_force">Forcer l’arrêt de la VM %1$s ?</string>
+    <string name="unraid_confirm_array">Arrêter la grappe ?</string>
+    <string name="unraid_confirm_cancel">Annuler le contrôle de parité ?</string>
+    <string name="unraid_permission">La clé API nécessite la permission UPDATE_ANY.</string>
+    <string name="unraid_failed">Échec de l’action</string>
 </resources>

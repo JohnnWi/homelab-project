@@ -2073,4 +2073,15 @@
     <string name="jellyfin_failed">Daten vorübergehend nicht verfügbar.</string>
     <string name="proxmox_services">Dienste</string>
     <string name="proxmox_no_services">Keine Dienste gefunden</string>
+    <string name="unraid_start_array">Array starten</string>
+    <string name="unraid_stop_array">Array stoppen</string>
+    <string name="unraid_check">Paritätsprüfung</string>
+    <string name="unraid_start_check">Paritätsprüfung starten</string>
+    <string name="unraid_force_stop">Stopp erzwingen</string>
+    <string name="unraid_confirm_stop">VM %1$s stoppen?</string>
+    <string name="unraid_confirm_force">Stopp der VM %1$s erzwingen?</string>
+    <string name="unraid_confirm_array">Array stoppen?</string>
+    <string name="unraid_confirm_cancel">Paritätsprüfung abbrechen?</string>
+    <string name="unraid_permission">Der API-Schlüssel benötigt die Berechtigung UPDATE_ANY.</string>
+    <string name="unraid_failed">Aktion fehlgeschlagen</string>
 </resources>

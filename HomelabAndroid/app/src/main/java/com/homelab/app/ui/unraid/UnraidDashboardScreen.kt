@@ -1,5 +1,14 @@
 package com.homelab.app.ui.unraid
 
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,7 +80,17 @@ fun UnraidDashboardScreen(
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val accent = ServiceType.UNRAID.primaryColor
 
+    val busy by viewModel.busy.collectAsStateWithLifecycle()
+    val error by viewModel.actionError.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(error) {
+        error?.let {
+            snackbar.showSnackbar(it)
+            viewModel.clearActionError()
+        }
+    }
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = {
@@ -121,6 +140,8 @@ fun UnraidDashboardScreen(
                 )
                 is UiState.Success -> UnraidContent(
                     data = state.data,
+                    controls = viewModel,
+                    enabled = !busy && !isRefreshing,
                     instances = instances,
                     selectedInstanceId = viewModel.instanceId,
                     onInstanceSelected = {
@@ -136,6 +157,8 @@ fun UnraidDashboardScreen(
 @Composable
 private fun UnraidContent(
     data: UnraidDashboardSnapshot,
+    controls: UnraidViewModel,
+    enabled: Boolean,
     instances: List<com.homelab.app.domain.model.ServiceInstance>,
     selectedInstanceId: String,
     onInstanceSelected: (com.homelab.app.domain.model.ServiceInstance) -> Unit
@@ -173,6 +196,35 @@ private fun UnraidContent(
                     PanelNote(unavailable)
                 } else {
                     CapacityFigures(used = bytes(used), total = bytes(total), fraction = fractionOf(used, total), accent = accent)
+                    val check = data.array.parityCheckStatus
+                    if (check != null) {
+                        val progress = if (check.running || check.paused) check.progress?.let { " · $it%" } else null
+                        PanelRow(title = stringResource(R.string.unraid_check), detail = check.status + progress.orEmpty())
+                    }
+                    FlowRow {
+                        when (data.array.state) {
+                            "STOPPED" -> Control(R.string.unraid_start_array, enabled) { controls.setArrayState(true) }
+                            "STARTED" -> {
+                                Control(R.string.unraid_stop_array, enabled, stringResource(R.string.unraid_confirm_array)) {
+                                    controls.setArrayState(false)
+                                }
+                                if (check != null) {
+                                    if (check.running || check.paused) {
+                                        if (check.paused) {
+                                            Control(R.string.portainer_resume, enabled) { controls.parityAction("resume") }
+                                        } else {
+                                            Control(R.string.portainer_pause, enabled) { controls.parityAction("pause") }
+                                        }
+                                        Control(R.string.cancel, enabled, stringResource(R.string.unraid_confirm_cancel)) {
+                                            controls.parityAction("cancel")
+                                        }
+                                    } else {
+                                        Control(R.string.unraid_start_check, enabled) { controls.parityAction("start") }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -194,16 +246,51 @@ private fun UnraidContent(
         disks(R.string.unraid_cache, data.array?.caches)
         item {
             UnraidList(R.string.unraid_docker, data.containers, accent) { container ->
+                val state = if (container.status?.contains("Paused", ignoreCase = true) == true) "PAUSED" else container.state
                 PanelRow(
                     title = container.displayName ?: container.image ?: "—",
                     detail = container.status,
-                    trailing = { StatusMark(workloadTone(container.state), container.state) }
+                    trailing = { StatusMark(workloadTone(state), state) }
                 )
+                FlowRow {
+                    fun send(action: String) = controls.containerAction(container.id, action)
+                    when (state) {
+                        "EXITED" -> Control(R.string.portainer_start, enabled) { send("start") }
+                        "PAUSED" -> Control(R.string.portainer_resume, enabled) { send("unpause") }
+                        "RUNNING" -> {
+                            Control(R.string.portainer_stop, enabled) { send("stop") }
+                            Control(R.string.portainer_restart, enabled) { send("restart") }
+                            Control(R.string.portainer_pause, enabled) { send("pause") }
+                        }
+                    }
+                }
             }
         }
         item {
             UnraidList(R.string.truenas_virtual_machines, data.domains, accent) { vm ->
                 PanelRow(title = vm.name ?: "—", trailing = { StatusMark(workloadTone(vm.state), vm.state) })
+                androidx.compose.runtime.key(vm.id) {
+                    FlowRow {
+                        fun send(action: String) = controls.vmAction(vm.id, action)
+                        when (vm.state) {
+                            "SHUTOFF" -> Control(R.string.portainer_start, enabled) { send("start") }
+                            "RUNNING", "PAUSED" -> {
+                                if (vm.state == "RUNNING") {
+                                    Control(R.string.portainer_pause, enabled) { send("pause") }
+                                } else {
+                                    Control(R.string.portainer_resume, enabled) { send("resume") }
+                                }
+                                val name = vm.name ?: vm.id
+                                Control(R.string.portainer_stop, enabled, stringResource(R.string.unraid_confirm_stop, name)) {
+                                    send("stop")
+                                }
+                                Control(R.string.unraid_force_stop, enabled, stringResource(R.string.unraid_confirm_force, name)) {
+                                    send("forceStop")
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
         item {
@@ -264,3 +351,26 @@ private fun workloadTone(state: String): StatusTone = when (state.uppercase()) {
 
 @Composable
 private fun unraidBrush(accent: Color): Brush = servicePageBrush(isThemeDark(), accent)
+
+@Composable
+private fun Control(label: Int, enabled: Boolean, confirmation: String? = null, action: () -> Unit) {
+    var confirming by remember(confirmation) { mutableStateOf(false) }
+    TextButton(enabled = enabled, onClick = {
+        if (confirmation == null) action() else confirming = true
+    }) { Text(stringResource(label)) }
+    if (confirming && confirmation != null) {
+        AlertDialog(
+            onDismissRequest = { confirming = false },
+            title = { Text(confirmation) },
+            confirmButton = {
+                TextButton(enabled = enabled, onClick = {
+                    confirming = false
+                    action()
+                }) { Text(stringResource(R.string.confirm), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.cancel)) }
+            }
+        )
+    }
+}
