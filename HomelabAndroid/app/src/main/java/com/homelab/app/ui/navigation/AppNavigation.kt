@@ -1094,7 +1094,7 @@ fun AppNavigation() {
                 val vmid = backStackEntry.arguments?.getInt("vmid") ?: return@composable
                 val isQemu = backStackEntry.arguments?.getBoolean("isQemu") ?: true
                 com.homelab.app.ui.proxmox.ProxmoxGuestDetailScreen(
-                    node = node,
+                    initialNode = node,
                     vmid = vmid,
                     isQemu = isQemu,
                     onNavigateBack = { navController.popBackStack() },

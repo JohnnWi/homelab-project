@@ -51,7 +51,7 @@ private enum class GuestTab(val label: String, val icon: androidx.compose.ui.gra
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProxmoxGuestDetailScreen(
-    node: String,
+    initialNode: String,
     vmid: Int,
     isQemu: Boolean,
     onNavigateBack: () -> Unit,
@@ -60,6 +60,10 @@ fun ProxmoxGuestDetailScreen(
     onNavigateToConfig: ((String, Int, Boolean) -> Unit)? = null,
     viewModel: ProxmoxViewModel = hiltViewModel()
 ) {
+    val resolvedNode by viewModel.resolvedNode.collectAsStateWithLifecycle()
+    val node = resolvedNode ?: initialNode
+    val migration by viewModel.migration.collectAsStateWithLifecycle()
+    val migrating = migration is UiState.Loading
     val guestDetailState by viewModel.guestDetailState.collectAsStateWithLifecycle()
     val favoriteIds by viewModel.favoriteIds.collectAsStateWithLifecycle()
     val isDark = isThemeDark()
@@ -81,8 +85,8 @@ fun ProxmoxGuestDetailScreen(
     var cloneTargetNode by remember { mutableStateOf("") }
     var cloneTargetStorage by remember { mutableStateOf("") }
 
-    var showMigrateDialog by remember { mutableStateOf(false) }
-    var migrateTargetNode by remember { mutableStateOf("") }
+    var showMigrateDialog by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var migrateTargetNode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     var migrateOnline by remember { mutableStateOf(false) }
 
     val actionResultState by viewModel.actionResultState.collectAsStateWithLifecycle()
@@ -94,6 +98,13 @@ fun ProxmoxGuestDetailScreen(
     var showEditNotesDialog by remember { mutableStateOf(false) }
     var editNotesText by remember { mutableStateOf("") }
     var editNotesLoaded by remember { mutableStateOf(false) }
+
+    LaunchedEffect(migration) {
+        if (migration is UiState.Success) {
+            showMigrateDialog = false
+            viewModel.clearMigration()
+        }
+    }
 
     LaunchedEffect(actionResultState) {
         when (actionResultState) {
@@ -403,11 +414,17 @@ fun ProxmoxGuestDetailScreen(
         // Migrate Dialog
         if (showMigrateDialog) {
             AlertDialog(
-                onDismissRequest = { showMigrateDialog = false },
+                onDismissRequest = {
+                    if (!migrating) {
+                        viewModel.clearMigration()
+                        showMigrateDialog = false
+                    }
+                },
                 title = { Text("Migrate ${if (isQemu) "VM" else "CT"} $vmid") },
                 text = {
                     Column {
                         OutlinedTextField(
+                            enabled = !migrating,
                             value = migrateTargetNode,
                             onValueChange = { migrateTargetNode = it },
                             label = { Text("Target Node") },
@@ -418,38 +435,29 @@ fun ProxmoxGuestDetailScreen(
                             Spacer(Modifier.height(8.dp))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Text("Online Migration", fontSize = 14.sp)
-                                Checkbox(checked = migrateOnline, onCheckedChange = { migrateOnline = it })
+                                Checkbox(enabled = !migrating, checked = migrateOnline, onCheckedChange = { migrateOnline = it })
                             }
+                        }
+                        (migration as? UiState.Error)?.let {
+                            Text(it.message, color = MaterialTheme.colorScheme.error)
                         }
                     }
                 },
                 confirmButton = {
                     TextButton(
                         onClick = {
-                            if (migrateTargetNode.isNotBlank()) {
-                                if (isQemu) {
-                                    viewModel.migrateVM(
-                                        node = node,
-                                        vmid = vmid,
-                                        targetNode = migrateTargetNode.trim(),
-                                        online = migrateOnline
-                                    ) { showMigrateDialog = false }
-                                } else {
-                                    viewModel.migrateLXC(
-                                        node = node,
-                                        vmid = vmid,
-                                        targetNode = migrateTargetNode.trim()
-                                    ) { showMigrateDialog = false }
-                                }
-                            }
+                            viewModel.migrateGuest(node, vmid, migrateTargetNode.trim(), isQemu, migrateOnline)
                         },
-                        enabled = migrateTargetNode.isNotBlank()
+                        enabled = !migrating && migrateTargetNode.isNotBlank() && migrateTargetNode.trim() != node
                     ) {
-                        Text("Migrate")
+                        Text(if (migrating) "Migrating…" else "Migrate")
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showMigrateDialog = false }) {
+                    TextButton(enabled = !migrating, onClick = {
+                        viewModel.clearMigration()
+                        showMigrateDialog = false
+                    }) {
                         Text("Cancel")
                     }
                 }
@@ -497,12 +505,12 @@ fun ProxmoxGuestDetailScreen(
             )
         }
 
-        // Clone/Migrate Success/Error Alerts
+        // Clone Success/Error Alerts
         cloneSuccessMessage?.let { msg ->
             AlertDialog(
                 onDismissRequest = { cloneSuccessMessage = null },
                 title = { Text("Task Started") },
-                text = { Text("Clone/Migrate task started: $msg") },
+                text = { Text("Clone task started: $msg") },
                 confirmButton = {
                     TextButton(onClick = { cloneSuccessMessage = null }) {
                         Text("OK")

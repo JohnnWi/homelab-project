@@ -57,6 +57,21 @@ class SmartFallbackInterceptor @Inject constructor(
                 .build()
         }
 
+        // A lost response can mean the migration is already queued. Neither fallback
+        // nor OkHttp transport recovery may replay the submission.
+        if (request.header("X-Homelab-Service") == "Proxmox" &&
+            request.method == "POST" && request.url.encodedPath.endsWith("/migrate")
+        ) {
+            val body = requireNotNull(request.body)
+            val oneShot = object : okhttp3.RequestBody() {
+                override fun contentType() = body.contentType()
+                override fun contentLength() = body.contentLength()
+                override fun writeTo(sink: okio.BufferedSink) = body.writeTo(sink)
+                override fun isOneShot() = true
+            }
+            return chain.proceed(request.newBuilder().post(oneShot).build())
+        }
+
         try {
             var response = chain.proceed(request)
             

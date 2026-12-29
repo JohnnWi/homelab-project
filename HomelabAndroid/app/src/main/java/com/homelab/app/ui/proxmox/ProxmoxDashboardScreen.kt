@@ -68,6 +68,7 @@ fun ProxmoxDashboardScreen(
     onNavigateToGlobalTasks: () -> Unit = {},
     viewModel: ProxmoxViewModel = hiltViewModel()
 ) {
+    LaunchedEffect(viewModel) { viewModel.fetchAll() }
     val instances by viewModel.instances.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
@@ -111,7 +112,6 @@ fun ProxmoxDashboardScreen(
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             when (val state = uiState) {
                 is UiState.Idle -> {
-                    LaunchedEffect(Unit) { viewModel.fetchAll() }
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator()
                     }

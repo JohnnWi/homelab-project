@@ -22,7 +22,7 @@ class ProxmoxViewModel @Inject constructor(
     application: Application,
     private val proxmoxRepository: ProxmoxRepository,
     private val servicesRepository: ServicesRepository,
-    savedStateHandle: SavedStateHandle
+    private val savedStateHandle: SavedStateHandle
 ) : AndroidViewModel(application) {
 
     private fun resolvedMessage(error: Throwable?): String {
@@ -260,20 +260,26 @@ class ProxmoxViewModel @Inject constructor(
         }
     }
 
+    private var guestJob: Job? = null
+
     fun fetchGuestDetail(node: String, vmid: Int, isQemu: Boolean) {
-        viewModelScope.launch {
+        guestJob?.cancel()
+        guestJob = viewModelScope.launch {
             _guestDetailState.value = UiState.Loading
             try {
                 if (isQemu) {
                     val vm = proxmoxRepository.getVMStatus(instanceId, node, vmid)
                     val snaps = try { proxmoxRepository.getVMSnapshots(instanceId, node, vmid) } catch (_: Exception) { emptyList() }
+                    ensureActive()
                     _guestDetailState.value = UiState.Success(ProxmoxGuestDetailData(status = vm, snapshots = snaps))
                 } else {
                     val lxc = proxmoxRepository.getLXCStatus(instanceId, node, vmid)
                     val snaps = try { proxmoxRepository.getLXCSnapshots(instanceId, node, vmid) } catch (_: Exception) { emptyList() }
+                    ensureActive()
                     _guestDetailState.value = UiState.Success(ProxmoxGuestDetailData(lxcStatus = lxc, snapshots = snaps))
                 }
             } catch (e: Exception) {
+                ensureActive()
                 _guestDetailState.value = UiState.Error(resolvedMessage(e))
             }
         }
@@ -667,44 +673,52 @@ class ProxmoxViewModel @Inject constructor(
         }
     }
 
-    fun migrateVM(
-        node: String,
-        vmid: Int,
-        targetNode: String,
-        online: Boolean = false,
-        onSuccess: () -> Unit = {}
-    ) {
-        viewModelScope.launch {
-            _actionResultState.value = UiState.Loading
-            try {
-                val body = mutableMapOf(
-                    "target" to targetNode,
-                    "online" to if (online) "1" else "0"
-                )
-                val upid = proxmoxRepository.migrateVM(instanceId, node, vmid, body)
-                _actionResultState.value = UiState.Success(upid)
-                onSuccess()
-            } catch (e: Exception) {
-                _actionResultState.value = UiState.Error(e.message ?: "Migration failed")
-            }
-        }
+    val resolvedNode = savedStateHandle.getStateFlow<String?>("resolvedNode", null)
+    private val _migration = MutableStateFlow<UiState<String>>(UiState.Idle)
+    val migration = _migration.asStateFlow()
+
+    fun clearMigration() {
+        if (_migration.value !is UiState.Loading) _migration.value = UiState.Idle
     }
 
-    fun migrateLXC(
-        node: String,
-        vmid: Int,
-        targetNode: String,
-        onSuccess: () -> Unit = {}
-    ) {
+    fun migrateGuest(node: String, vmid: Int, target: String, isQemu: Boolean, online: Boolean) {
+        if (_migration.value is UiState.Loading) return
+        _migration.value = UiState.Loading
         viewModelScope.launch {
-            _actionResultState.value = UiState.Loading
+            val unknown = "Migration completion unknown. Check tasks on $node before trying again."
             try {
-                val body = mutableMapOf("target" to targetNode)
-                val upid = proxmoxRepository.migrateLXC(instanceId, node, vmid, body)
-                _actionResultState.value = UiState.Success(upid)
-                onSuccess()
+                val body = mutableMapOf("target" to target)
+                val upid = if (isQemu) {
+                    body["online"] = if (online) "1" else "0"
+                    proxmoxRepository.migrateVM(instanceId, node, vmid, body)
+                } else {
+                    proxmoxRepository.migrateLXC(instanceId, node, vmid, body)
+                }
+                check(upid.startsWith("UPID:"))
+                val exit = withTimeoutOrNull(300_000L) {
+                    var result: String? = null
+                    while (result == null) {
+                        val task = proxmoxRepository.getTaskStatus(instanceId, node, upid)
+                        if (task.status == "stopped") {
+                            result = task.exitstatus?.takeIf { it.isNotBlank() }
+                        }
+                        if (result == null) delay(2_000L)
+                    }
+                    result
+                }
+                ensureActive()
+                _migration.value = when (exit) {
+                    null -> UiState.Error(unknown)
+                    "OK" -> {
+                        savedStateHandle["resolvedNode"] = target
+                        UiState.Success(target)
+                    }
+                    else -> UiState.Error("Migration failed: $exit")
+                }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _actionResultState.value = UiState.Error(e.message ?: "Migration failed")
+                _migration.value = UiState.Error("$unknown ${resolvedMessage(e)}")
             }
         }
     }
