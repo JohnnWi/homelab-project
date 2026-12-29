@@ -331,6 +331,7 @@ struct HomeView: View {
         case .proxmox:           ProxmoxDashboard(instanceId: route.instanceId)
         case .unraid:           UnraidDashboard(instanceId: route.instanceId)
         case .truenas:           TrueNASDashboard(instanceId: route.instanceId)
+        case .homeAssistant:     HomeAssistantDashboard(instanceId: route.instanceId)
         case .pterodactyl:       PterodactylDashboard(instanceId: route.instanceId)
         case .calagopus:         CalagopusDashboard(instanceId: route.instanceId)
         case .jellyseerr, .prowlarr, .bazarr, .gluetun, .flaresolverr:
@@ -545,6 +546,14 @@ struct HomeView: View {
                     value: "\(snapshot.healthyPoolCount)",
                     subValue: "/ \(snapshot.pools.count)",
                     label: localizer.t.truenasHealthyPools
+                )
+            case .homeAssistant:
+                guard let client = await servicesStore.homeAssistantClient(instanceId: instanceId) else { return nil }
+                let snapshot = try await client.getDashboardSnapshot()
+                return ServiceSummaryInfo(
+                    value: snapshot.name,
+                    subValue: snapshot.version,
+                    label: String(format: localizer.t.haCount, "\(snapshot.entities.count)")
                 )
             case .pterodactyl:
                 guard let client = await servicesStore.pterodactylClient(instanceId: instanceId) else { return nil }

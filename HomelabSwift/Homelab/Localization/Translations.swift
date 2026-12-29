@@ -1305,6 +1305,17 @@ struct Translations {
     let unraidDocker: String
     let unraidRunning: String
     let unraidCores: String
+    let serviceHomeAssistantDesc: String
+    let loginHintHomeAssistant: String
+    let haToken: String
+    let haTokenRequired: String
+    let haInstance: String
+    let haCount: String
+    let haUnits: String
+    let haComponents: String
+    let haSearch: String
+    let haEmpty: String
+    let haChanged: String
     let serviceTruenasDesc: String
     let loginHintTruenas: String
     let truenasDashboard: String

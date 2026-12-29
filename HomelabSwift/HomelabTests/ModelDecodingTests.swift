@@ -953,6 +953,57 @@ final class ModelDecodingTests: XCTestCase {
         XCTAssertFalse(TrueNASAPIClient.usesSecureAPITransport("ws://truenas.local/websocket"))
     }
 
+    func testHomeAssistantStatesAreGroupedAndMalformedRowsSkipped() throws {
+        let json = """
+        [null, 1, {}, {"entity_id":"invalid"}, {"entity_id":".x"}, {"entity_id":"x."},
+         {"entity_id":"sensor.test","state":"21.5","last_changed":"2026-01-01T10:00:00.123456+00:00",
+          "attributes":{"friendly_name":"Test","unit_of_measurement":"°C"}},
+         {"entity_id":"light.test","state":"on"},
+         {"entity_id":"sensor.offline","state":"unavailable","attributes":{"unit_of_measurement":"W"}}]
+        """
+        let states = try JSONDecoder().decode(HomeAssistantStates.self, from: Data(json.utf8))
+        XCTAssertEqual(states.entities.map(\.id), ["sensor.test", "light.test", "sensor.offline"])
+        XCTAssertEqual(states.entities[0].displayState, "21.5 °C")
+        XCTAssertEqual(states.entities[0].lastChanged, "2026-01-01T10:00:00+00:00")
+        XCTAssertEqual(states.entities[1].name, "light.test")
+        XCTAssertNil(states.entities[1].lastChanged)
+        XCTAssertEqual(states.entities[2].displayState, "unavailable")
+
+        let snapshot = HomeAssistantDashboardSnapshot(
+            config: try JSONDecoder().decode(HomeAssistantConfig.self, from: Data("{}".utf8)),
+            entities: states.entities
+        )
+        XCTAssertEqual(snapshot.groups(matching: "").map(\.domain), ["light", "sensor"])
+        XCTAssertEqual(snapshot.groups(matching: " TEST ").map(\.entities.count), [1, 1])
+        XCTAssertEqual(snapshot.version, "—")
+    }
+
+    func testHomeAssistantConfigDecoding() throws {
+        let json = """
+        {"version":"2026.1.0","location_name":"Test Home","time_zone":"UTC",
+         "unit_system":{"length":"km","temperature":"°C","mass":"g","volume":"L"},
+         "components":["api","sensor"]}
+        """
+        let config = try JSONDecoder().decode(HomeAssistantConfig.self, from: Data(json.utf8))
+        XCTAssertEqual(config.version, "2026.1.0")
+        XCTAssertEqual(config.locationName, "Test Home")
+        XCTAssertEqual(config.timeZone, "UTC")
+        XCTAssertEqual(config.units, ["°C", "km", "g", "L"])
+        XCTAssertEqual(config.componentCount, 2)
+    }
+
+    func testHomeAssistantEndpointKeepsPrefixAndTrailingSlash() throws {
+        XCTAssertEqual(
+            try HomeAssistantAPIClient.endpoint(base: "https://ha.invalid/prefix/?x=1#y", path: "").absoluteString,
+            "https://ha.invalid/prefix/api/"
+        )
+        XCTAssertEqual(
+            try HomeAssistantAPIClient.endpoint(base: "http://ha.invalid:8123", path: "states").absoluteString,
+            "http://ha.invalid:8123/api/states"
+        )
+        XCTAssertThrowsError(try HomeAssistantAPIClient.endpoint(base: "ftp://ha.invalid", path: ""))
+    }
+
     func testWakapiSummaryDecodingSupportsNativeSummaryPayload() throws {
         let json = """
         {

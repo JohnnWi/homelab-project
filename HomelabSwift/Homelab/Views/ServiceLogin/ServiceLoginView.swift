@@ -69,6 +69,7 @@ struct ServiceLoginView: View {
             || serviceType == .wakapi
             || serviceType == .unraid
             || serviceType == .truenas
+            || serviceType == .homeAssistant
             || serviceType == .pterodactyl
             || serviceType == .calagopus
     }
@@ -336,7 +337,7 @@ struct ServiceLoginView: View {
             } else if usesApiKeyAuth {
                 InputField(
                     icon: "key.fill",
-                    placeholder: localizer.t.loginApiKey,
+                    placeholder: serviceType == .homeAssistant ? localizer.t.haToken : localizer.t.loginApiKey,
                     text: $apiKey,
                     isSecure: !showPassword,
                     showToggle: true,
@@ -491,6 +492,7 @@ struct ServiceLoginView: View {
         case .proxmox:           return localizer.t.loginHintProxmox
         case .unraid:           return localizer.t.loginHintUnraid
         case .truenas:           return localizer.t.loginHintTruenas
+        case .homeAssistant:     return localizer.t.loginHintHomeAssistant
         case .pterodactyl:       return localizer.t.loginHintPterodactyl
         case .calagopus:         return localizer.t.loginHintCalagopus
         case .qbittorrent, .radarr, .sonarr, .lidarr, .jellyseerr, .prowlarr, .bazarr:
@@ -741,6 +743,26 @@ struct ServiceLoginView: View {
                 token: "",
                 username: existingInstance?.username,
                 apiKey: key,
+                fallbackUrl: fallbackUrl,
+                allowSelfSigned: allowSelfSigned
+            )
+
+        case .homeAssistant:
+            let token = normalizedOptional(apiKey) ?? existingInstance?.apiKey
+            guard let token, !token.isEmpty else {
+                throw APIError.custom(localizer.t.haTokenRequired)
+            }
+            let client = HomeAssistantAPIClient(instanceId: existingInstanceId ?? UUID())
+            await client.configure(url: url, token: token, fallbackUrl: fallbackUrl, allowSelfSigned: allowSelfSigned)
+            try await client.authenticate()
+            return ServiceInstance(
+                id: existingInstanceId ?? UUID(),
+                type: .homeAssistant,
+                label: label,
+                url: url,
+                token: "",
+                username: existingInstance?.username,
+                apiKey: token,
                 fallbackUrl: fallbackUrl,
                 allowSelfSigned: allowSelfSigned
             )

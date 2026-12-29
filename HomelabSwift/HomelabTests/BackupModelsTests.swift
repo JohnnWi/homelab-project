@@ -49,4 +49,35 @@ final class BackupModelsTests: XCTestCase {
         XCTAssertEqual(BackupServiceTypeMapper.serviceType(from: "truenas_core"), .truenas)
         XCTAssertEqual(BackupServiceTypeMapper.serviceType(from: "truenas-core"), .truenas)
     }
+
+    func testHomeAssistantBackupRoundTrip() throws {
+        XCTAssertEqual(BackupServiceTypeMapper.backupKey(for: .homeAssistant), "home-assistant")
+        for alias in ["home-assistant", "home_assistant", "homeassistant"] {
+            XCTAssertEqual(BackupServiceTypeMapper.serviceType(from: alias), .homeAssistant)
+            XCTAssertEqual(ServiceType.fromStoredRawValue(alias), .homeAssistant)
+        }
+
+        let entry = BackupServiceEntry(
+            type: "home-assistant",
+            label: "Home Assistant",
+            url: "https://primary.invalid/prefix",
+            token: nil,
+            username: nil,
+            apiKey: "test-token",
+            piholePassword: nil,
+            piholeAuthMode: nil,
+            proxmoxAuthMode: nil,
+            proxmoxRealm: nil,
+            unifiAuthMode: nil,
+            fallbackUrl: "https://fallback.invalid/prefix",
+            allowSelfSigned: true,
+            password: nil,
+            isPreferred: true
+        )
+        let instance = try XCTUnwrap(entry.toServiceInstance())
+        XCTAssertEqual(instance.type, .homeAssistant)
+        XCTAssertEqual(instance.apiKey, "test-token")
+        XCTAssertEqual(instance.fallbackUrl, "https://fallback.invalid/prefix")
+        XCTAssertEqual(instance.allowSelfSigned, true)
+    }
 }

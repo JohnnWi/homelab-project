@@ -72,6 +72,7 @@ enum BackupServiceTypeMapper {
         case .proxmox:           return "proxmox"
         case .unraid:           return "unraid"
         case .truenas:           return "truenas"
+        case .homeAssistant:     return "home-assistant"
         case .pterodactyl:       return "pterodactyl"
         case .calagopus:         return "calagopus"
         }
@@ -134,6 +135,9 @@ enum BackupServiceTypeMapper {
              "truenas-scale",
              "truenas_core",
              "truenas-core":          return .truenas
+        case "home-assistant",
+             "home_assistant",
+             "homeassistant":         return .homeAssistant
         case "pterodactyl":          return .pterodactyl
         case "calagopus":            return .calagopus
         default:                     return nil

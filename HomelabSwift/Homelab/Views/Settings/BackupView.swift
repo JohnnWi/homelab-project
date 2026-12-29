@@ -483,6 +483,7 @@ struct BackupView: View {
         case .proxmox: return localizer.t.serviceProxmox
         case .unraid: return ServiceType.unraid.displayName
         case .truenas: return ServiceType.truenas.displayName
+        case .homeAssistant: return ServiceType.homeAssistant.displayName
         case .pterodactyl: return ServiceType.pterodactyl.displayName
         case .calagopus: return ServiceType.calagopus.displayName
         }
