@@ -149,6 +149,12 @@ enum BeszelTemperatureData: Codable {
 // MARK: - Record Stats
 
 struct BeszelRecordStats: Codable {
+    // Beszel 0.21.1+ raw byte fields (official release notes): "mem" is
+    // [total, used, buff/cache, zfs arc] bytes, "memm" is max used bytes,
+    // "swap" is [total, used] bytes. Older hubs only send the GB fields.
+    private let mem: [Double?]?
+    private let memm: Double?
+    private let swap: [Double?]?
     let cpu: Double?
     let mp: Double?
     let m: Double?        // Memory total (GB) or memory used depending on version
@@ -184,23 +190,35 @@ struct BeszelRecordStats: Codable {
     var dValue: Double { d ?? 0 }
     var duValue: Double { du ?? 0 }
 
+    // Documented order for "mem": [total, used, buff/cache, zfs arc] bytes.
+    private var rawMemoryGb: (total: Double, used: Double)? {
+        guard let values = mem, values.count >= 2,
+              let total = values[0], let used = values[1],
+              total > 0, used >= 0 else { return nil }
+        return (total / 1_073_741_824, used / 1_073_741_824)
+    }
+
     var memoryUsedGb: Double? {
+        if let rawMemoryGb { return rawMemoryGb.used }
         if let mu { return mu }
         if let total = mt ?? m, let mp { return total * mp / 100.0 }
         return nil
     }
 
     var memoryTotalGb: Double? {
+        if let rawMemoryGb { return rawMemoryGb.total }
         if let mt, mt > 0 { return mt }
         return m.flatMap { $0 > 0 ? $0 : nil }
     }
 
     var swapUsedGb: Double? {
-        su.flatMap { $0 >= 0 ? $0 : nil }
+        if let raw = swap?.dropFirst().first, let used = raw { return used / 1_073_741_824 }
+        return su.flatMap { $0 >= 0 ? $0 : nil }
     }
 
     var swapTotalGb: Double? {
-        s.flatMap { $0 > 0 ? $0 : nil }
+        if let raw = swap?.first, let total = raw, total > 0 { return total / 1_073_741_824 }
+        return s.flatMap { $0 > 0 ? $0 : nil }
     }
 
     var maxTempCelsius: Double? { t?.maxCelsius }

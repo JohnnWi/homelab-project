@@ -15,13 +15,13 @@ import retrofit2.http.*
 interface BeszelApi {
 
     @POST
-    suspend fun authenticate(
+    fun authenticate(
         @Url url: String,
         @Header("X-Homelab-Service") service: String = "Beszel",
         @Header("X-Homelab-Bypass") bypass: String = "true",
         @Header("X-Homelab-Allow-Self-Signed") allowSelfSigned: String = "false",
         @Body credentials: Map<String, String>
-    ): BeszelAuthResponse
+    ): retrofit2.Call<BeszelAuthResponse>
 
     @GET("api/collections/systems/records")
     suspend fun getSystems(

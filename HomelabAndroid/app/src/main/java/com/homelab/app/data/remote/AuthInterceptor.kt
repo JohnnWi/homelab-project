@@ -8,10 +8,13 @@ import com.homelab.app.data.repository.ProxmoxRepository
 import com.homelab.app.data.repository.ServiceInstancesRepository
 import com.homelab.app.util.GlobalEventBus
 import com.homelab.app.domain.model.PiHoleAuthMode
+import com.homelab.app.domain.model.ServiceInstance
 import com.homelab.app.util.ServiceType
 import kotlinx.coroutines.runBlocking
 import okhttp3.Interceptor
 import okhttp3.Response
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.FutureTask
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -25,6 +28,8 @@ class AuthInterceptor @Inject constructor(
     private val nginxProxyManagerRepository: dagger.Lazy<NginxProxyManagerRepository>,
     private val proxmoxRepository: dagger.Lazy<ProxmoxRepository>
 ) : Interceptor {
+    private val beszelRefreshes = ConcurrentHashMap<ServiceInstance, FutureTask<String?>>()
+
     override fun intercept(chain: Interceptor.Chain): Response {
         var request = chain.request()
 
@@ -79,7 +84,7 @@ class AuthInterceptor @Inject constructor(
         request = requestBuilder.build()
         var response = chain.proceed(request)
 
-        // Auto-retry for Beszel on auth failure (401 or 400 for PocketBase)
+        // Serialize Beszel recovery and reuse a token already renewed by another request.
         if (effectiveInstance != null &&
             effectiveInstance.type == ServiceType.BESZEL &&
             shouldAttemptBeszelReauth(response) &&
@@ -87,11 +92,30 @@ class AuthInterceptor @Inject constructor(
             !effectiveInstance.username.isNullOrBlank() &&
             !effectiveInstance.password.isNullOrBlank()
         ) {
-            val newToken = try {
+            val id = effectiveInstance.id
+            val refresh = FutureTask<String?> {
                 runBlocking {
-                    beszelRepository.get().refreshStoredToken(effectiveInstance.id)
+                    val current = serviceInstancesRepository.getInstance(id) ?: return@runBlocking null
+                    if (current.copy(token = effectiveInstance.token) != effectiveInstance) return@runBlocking null
+                    if (current.token.isNotBlank() && current.token != effectiveInstance.token) {
+                        current.token
+                    } else {
+                        beszelRepository.get().refreshStoredToken(id)
+                    }
                 }
-            } catch (_: Exception) { null }
+            }
+            val pending = beszelRefreshes.putIfAbsent(effectiveInstance, refresh)
+            val newToken = try {
+                if (pending == null) refresh.run()
+                (pending ?: refresh).get()
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+                null
+            } catch (_: java.util.concurrent.ExecutionException) {
+                null
+            } finally {
+                if (pending == null) beszelRefreshes.remove(effectiveInstance, refresh)
+            }
 
             if (newToken != null) {
                 // Retry with new token
@@ -363,8 +387,8 @@ class AuthInterceptor @Inject constructor(
                 }
             }
             ServiceType.BESZEL -> {
-                if (!hasAuthorization && instance.token.isNotBlank()) {
-                    builder.addHeader("Authorization", "Bearer ${instance.token}")
+                if (instance.token.isNotBlank()) {
+                    builder.header("Authorization", "Bearer ${instance.token}")
                 }
             }
             ServiceType.GITEA -> {

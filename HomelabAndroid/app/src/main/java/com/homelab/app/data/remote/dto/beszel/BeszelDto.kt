@@ -88,6 +88,12 @@ data class BeszelSystemRecord(
 
 @Serializable
 data class BeszelRecordStats(
+    // Beszel 0.21.1+ raw byte fields (official release notes): "mem" is
+    // [total, used, buff/cache, zfs arc] bytes, "memm" is max used bytes,
+    // "swap" is [total, used] bytes. Older hubs only send the GB fields.
+    @SerialName("mem") val memRawBytes: List<Double?>? = null,
+    @SerialName("memm") val maxMemBytes: Double? = null,
+    @SerialName("swap") val swapRawBytes: List<Double?>? = null,
     val cpu: Double? = null,
     val mp: Double? = null,
     val m: Double? = null,
@@ -123,17 +129,27 @@ data class BeszelRecordStats(
     val dValue: Double get() = d ?: 0.0
     val duValue: Double get() = du ?: 0.0
 
+    // Documented order for "mem": [total, used, buff/cache, zfs arc] bytes.
+    private val rawMemoryGb: Pair<Double, Double>?
+        get() {
+            val values = memRawBytes ?: return null
+            val total = values.getOrNull(0) ?: return null
+            val used = values.getOrNull(1) ?: return null
+            if (total <= 0 || used < 0) return null
+            return total / 1073741824.0 to used / 1073741824.0
+        }
+
     val memoryUsedGb: Double?
-        get() = mu ?: if (m != null && mp != null) m * mp / 100.0 else null
+        get() = rawMemoryGb?.second ?: mu ?: memoryTotalGb?.let { total -> mp?.let { total * it / 100.0 } }
 
     val memoryTotalGb: Double?
-        get() = m?.takeIf { it > 0.0 }
+        get() = rawMemoryGb?.first ?: mt?.takeIf { it > 0.0 } ?: m?.takeIf { it > 0.0 }
 
     val swapUsedGb: Double?
-        get() = su?.takeIf { it >= 0.0 }
+        get() = swapRawBytes?.getOrNull(1)?.let { it / 1073741824.0 } ?: su?.takeIf { it >= 0.0 }
 
     val swapTotalGb: Double?
-        get() = s?.takeIf { it > 0.0 }
+        get() = swapRawBytes?.getOrNull(0)?.let { (it / 1073741824.0).takeIf { v -> v > 0.0 } } ?: s?.takeIf { it > 0.0 }
 
     val maxTempCelsius: Double?
         get() = t
