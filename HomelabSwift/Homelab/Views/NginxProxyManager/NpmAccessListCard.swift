@@ -9,7 +9,7 @@ struct NpmAccessListCard: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(accessList.name)
-                    .font(.body.bold())
+                    .font(.body.weight(.semibold))
                     .lineLimit(1)
 
                 Spacer()
@@ -23,8 +23,8 @@ struct NpmAccessListCard: View {
                 .font(.caption2)
                 .foregroundStyle(AppTheme.textMuted)
         }
-        .padding(14)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
         .contentShape(Rectangle())
         .onTapGesture { onEdit() }
     }

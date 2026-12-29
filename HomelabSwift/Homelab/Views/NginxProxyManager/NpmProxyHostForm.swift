@@ -38,7 +38,7 @@ struct NpmProxyHostForm: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            HomelabForm {
                 domainsSection
                 forwardingSection
                 securitySection
@@ -148,7 +148,7 @@ struct NpmProxyHostForm: View {
     private var advancedSection: some View {
         Section(localizer.t.npmAdvancedConfig) {
             TextEditor(text: $advancedConfig)
-                .font(.system(.body, design: .monospaced))
+                .font(.footnote.monospaced())
                 .frame(minHeight: 80)
         }
     }
@@ -156,21 +156,7 @@ struct NpmProxyHostForm: View {
     // MARK: - Helpers
 
     private func domainChip(_ domain: String) -> some View {
-        HStack(spacing: 4) {
-            Text(domain)
-                .font(.caption)
-                .lineLimit(1)
-            Button {
-                domainNames.removeAll { $0 == domain }
-            } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.caption2)
-            }
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(npmColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .foregroundStyle(npmColor)
+        RemovableTag(label: domain, removeLabel: localizer.t.delete) { domainNames.removeAll { $0 == domain } }
     }
 
     private func addDomain() {

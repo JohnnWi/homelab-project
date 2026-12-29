@@ -116,9 +116,9 @@ struct PangolinDashboard: View {
             instanceId: selectedInstanceId,
             state: state,
             showTailscaleQuickAccess: false,
+            onSelectInstance: selectInstance,
             onRefresh: { await fetchSnapshot(forceLoading: false) }
         ) {
-            instancePicker
             orgPicker
             if let snapshot = state.value {
                 heroCard(snapshot)
@@ -219,82 +219,27 @@ struct PangolinDashboard: View {
         PangolinStrings.forLanguage(localizer.language)
     }
 
-    private var instancePicker: some View {
-        let instances = servicesStore.instances(for: .pangolin)
-        return Group {
-            if instances.count > 1 {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(localizer.t.dashboardInstances.sentenceCased())
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-
-                    ForEach(instances) { instance in
-                        Button {
-                            HapticManager.light()
-                            selectedInstanceId = instance.id
-                            selectedOrgId = nil
-                            state = .idle
-                            servicesStore.setPreferredInstance(id: instance.id, for: .pangolin)
-                        } label: {
-                            HStack(spacing: 12) {
-                                Circle()
-                                    .fill(instance.id == selectedInstanceId ? accent : AppTheme.textMuted.opacity(0.3))
-                                    .frame(width: 10, height: 10)
-
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(instance.displayLabel)
-                                        .font(.subheadline.weight(.semibold))
-                                        .foregroundStyle(.primary)
-                                    Text(instance.url)
-                                        .font(.caption)
-                                        .foregroundStyle(AppTheme.textMuted)
-                                        .lineLimit(1)
-                                }
-
-                                Spacer()
-                            }
-                            .padding(14)
-                            .glassCard(tint: instance.id == selectedInstanceId ? accent.opacity(0.12) : nil)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
+    private func selectInstance(_ id: UUID) {
+        selectedInstanceId = id
+        selectedOrgId = nil
+        state = .idle
+        servicesStore.setPreferredInstance(id: id, for: .pangolin)
     }
 
     private var orgPicker: some View {
         Group {
             if let snapshot = state.value, snapshot.orgs.count > 1 {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: AppTheme.tileSpacing) {
                     sectionHeader(strings.organizations, detail: "\(snapshot.orgs.count)")
-
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 10) {
+                        HStack(spacing: AppTheme.tileSpacing) {
                             ForEach(snapshot.orgs) { org in
-                                let isSelected = org.orgId == snapshot.selectedOrgId
-                                Button {
+                                FilterChip(title: org.name, selected: org.orgId == snapshot.selectedOrgId, tint: accent) {
                                     guard selectedOrgId != org.orgId else { return }
                                     HapticManager.light()
                                     selectedOrgId = org.orgId
                                     Task { await fetchSnapshot(forceLoading: false) }
-                                } label: {
-                                    HStack(spacing: 8) {
-                                        Image(systemName: isSelected ? "checkmark.seal.fill" : "point.3.connected.trianglepath.dotted")
-                                            .font(.caption.bold())
-                                        Text(org.name)
-                                            .font(.caption.weight(.semibold))
-                                            .lineLimit(1)
-                                    }
-                                    .foregroundStyle(isSelected ? accent : AppTheme.textSecondary)
-                                    .padding(.horizontal, 14)
-                                    .padding(.vertical, 10)
-                                    .background(
-                                        Capsule()
-                                            .fill(isSelected ? accent.opacity(0.16) : AppTheme.surface.opacity(0.9))
-                                    )
                                 }
-                                .buttonStyle(.plain)
                             }
                         }
                     }
@@ -304,112 +249,89 @@ struct PangolinDashboard: View {
     }
 
     private func heroCard(_ snapshot: PangolinSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .top, spacing: 14) {
-                ServiceIconView(type: .pangolin, size: 38)
-                    .frame(width: 70, height: 70)
-                    .background(
-                        RoundedRectangle(cornerRadius: 22, style: .continuous)
-                            .fill(accent.opacity(0.12))
-                    )
+        let onlineSites = snapshot.sites.filter(\.online).count
 
-                VStack(alignment: .leading, spacing: 6) {
+        return HomelabPanel(spacing: AppTheme.innerPadding) {
+            HStack(spacing: AppTheme.gridSpacing) {
+                ServiceIconTile(type: .pangolin, size: 60)
+                VStack(alignment: .leading, spacing: 4) {
                     Text(selectedOrg?.name ?? ServiceType.pangolin.displayName)
-                        .font(.title2.weight(.bold))
-                        .foregroundStyle(.primary)
-
+                        .font(.title2.weight(.semibold))
+                        .foregroundStyle(AppTheme.text)
+                        .lineLimit(2)
                     Text(strings.overviewSubtitle)
                         .font(.subheadline)
-                        .foregroundStyle(AppTheme.textSecondary)
-
-                    HStack(spacing: 8) {
-                        heroBadge(
-                            snapshot.sites.filter(\.online).count == snapshot.sites.count && !snapshot.sites.isEmpty
-                                ? strings.allSitesOnline
-                                : strings.onlineSites(snapshot.sites.filter(\.online).count),
-                            tint: snapshot.sites.contains(where: \.online) ? AppTheme.running : AppTheme.warning
-                        )
-                        if let org = selectedOrg?.subnet, !org.isEmpty {
-                            heroBadge(org, tint: accent)
-                        }
-                    }
+                        .foregroundStyle(AppTheme.textMuted)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
 
+            ToneBadge(
+                tone: onlineSites == snapshot.sites.count && !snapshot.sites.isEmpty ? .ok : .warning,
+                label: onlineSites == snapshot.sites.count && !snapshot.sites.isEmpty ? strings.allSitesOnline : strings.onlineSites(onlineSites)
+            )
+
             if let org = selectedOrg {
-                HStack(spacing: 10) {
-                    infoPill(strings.org, org.orgId, tint: accent)
+                VStack(spacing: 0) {
+                    KeyValueRow(label: strings.org, value: org.orgId)
+                    if let subnet = org.subnet, !subnet.isEmpty {
+                        KeyValueRow(label: localizer.t.detailNetwork, value: subnet, monospaced: true)
+                    }
                     if let subnet = org.utilitySubnet, !subnet.isEmpty {
-                        infoPill(strings.utility, subnet, tint: AppTheme.info)
+                        KeyValueRow(label: strings.utility, value: subnet, monospaced: true)
                     }
                     if org.isBillingOrg == true {
-                        infoPill(strings.billing, strings.enabled, tint: AppTheme.warning)
+                        KeyValueRow(label: strings.billing, value: strings.enabled)
                     }
                 }
             }
         }
-        .padding(20)
-        .background(
-            RoundedRectangle(cornerRadius: 30, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            accent.opacity(0.20),
-                            accent.opacity(0.08),
-                            Color.clear
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-        )
-        .glassCard(cornerRadius: 30, tint: accent.opacity(0.08))
     }
 
     private func statsGrid(_ snapshot: PangolinSnapshot) -> some View {
         let clientEntries = mergedClients(snapshot)
-        return LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.gridSpacing) {
-            GlassStatCard(
-                title: strings.sites,
+        return LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
+            MetricTile(
+                label: strings.sites,
                 value: "\(snapshot.sites.count)",
+                detail: strings.onlineCount(snapshot.sites.filter { $0.online }.count),
                 icon: "point.3.connected.trianglepath.dotted",
-                iconColor: accent,
-                subtitle: strings.onlineCount(snapshot.sites.filter { $0.online }.count)
+                tint: accent
             )
-            GlassStatCard(
-                title: strings.privateResources,
+            MetricTile(
+                label: strings.privateResources,
                 value: "\(snapshot.siteResources.count)",
+                detail: strings.enabledCount(snapshot.siteResources.filter { $0.enabled }.count),
                 icon: "lock.shield.fill",
-                iconColor: AppTheme.info,
-                subtitle: strings.enabledCount(snapshot.siteResources.filter { $0.enabled }.count)
+                tint: accent
             )
-            GlassStatCard(
-                title: strings.publicResources,
+            MetricTile(
+                label: strings.publicResources,
                 value: "\(snapshot.resources.count)",
+                detail: strings.enabledCount(snapshot.resources.filter { $0.enabled }.count),
                 icon: "globe",
-                iconColor: AppTheme.running,
-                subtitle: strings.enabledCount(snapshot.resources.filter { $0.enabled }.count)
+                tint: accent
             )
-            GlassStatCard(
-                title: strings.clients,
+            MetricTile(
+                label: strings.clients,
                 value: "\(clientEntries.count)",
+                detail: strings.onlineCount(clientEntries.filter { $0.online }.count),
                 icon: "person.2.fill",
-                iconColor: AppTheme.warning,
-                subtitle: strings.onlineCount(clientEntries.filter { $0.online }.count)
+                tint: accent
             )
-            GlassStatCard(
-                title: strings.domains,
+            MetricTile(
+                label: strings.domains,
                 value: "\(snapshot.domains.count)",
+                detail: strings.verifiedCount(snapshot.domains.filter { $0.verified }.count),
                 icon: "network",
-                iconColor: AppTheme.accent,
-                subtitle: strings.verifiedCount(snapshot.domains.filter { $0.verified }.count)
+                tint: accent
             )
-            GlassStatCard(
-                title: strings.traffic,
+            MetricTile(
+                label: strings.traffic,
                 value: trafficValue(snapshot.sites, clientEntries),
+                detail: strings.ingressEgress,
                 icon: "arrow.left.and.right.circle.fill",
-                iconColor: accent,
-                subtitle: strings.ingressEgress
+                tint: accent
             )
         }
     }
@@ -473,7 +395,7 @@ struct PangolinDashboard: View {
                             resource.authDaemonMode?.uppercased(),
                             resource.disableIcmp == true ? strings.icmpOff : nil
                         ],
-                        tint: resource.enabled ? AppTheme.info : AppTheme.textMuted,
+                        tint: resource.enabled ? accent : AppTheme.unknown,
                         onEdit: {
                             editingPrivateResource = resource
                         }
@@ -532,7 +454,7 @@ struct PangolinDashboard: View {
                             client.linkedSites.isEmpty ? nil : strings.linkedSites(client.linkedSites.count),
                             clientTrafficLabel(client)
                         ],
-                        tint: client.blocked ? AppTheme.danger : (client.online ? AppTheme.running : AppTheme.textMuted)
+                        tint: client.blocked ? AppTheme.danger : (client.online ? accent : AppTheme.unknown)
                     )
                 }
             }
@@ -579,8 +501,8 @@ struct PangolinDashboard: View {
             targetHealthLabel(targets)
         ]
 
-        return VStack(alignment: .leading, spacing: 12) {
-            itemCard(
+        return VStack(alignment: .leading, spacing: 0) {
+            itemRow(
                 title: resource.name,
                 subtitle: joined(resource.fullDomain, resource.protocolName?.uppercased()),
                 details: detailItems,
@@ -589,24 +511,35 @@ struct PangolinDashboard: View {
                     Task { await togglePublicResource(resource) }
                 },
                 toggleLabel: resource.enabled ? strings.disableAction : strings.enableAction,
-                toggleTint: resource.enabled ? AppTheme.danger : tint,
+                toggleTint: resource.enabled ? AppTheme.danger : AppTheme.accent,
                 isToggling: togglingResourceIds.contains(toggleKey(for: resource)),
                 onEdit: {
                     editingPublicResource = PangolinPublicEditorState(resource: resource, targets: targets)
                 }
             )
 
-            if !targets.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    ForEach(targets.prefix(3)) { target in
-                        targetCard(target, tint: targetTint(target))
-                    }
-                }
+            ForEach(targets.prefix(3)) { target in
+                Hairline().padding(.vertical, AppTheme.tileSpacing)
+                targetRow(target, tint: targetTint(target))
             }
         }
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func itemCard(
+        title: String,
+        subtitle: String?,
+        details: [String?],
+        tint: Color,
+        onEdit: (() -> Void)? = nil
+    ) -> some View {
+        itemRow(title: title, subtitle: subtitle, details: details, tint: tint, onEdit: onEdit)
+            .padding(AppTheme.padding)
+            .panelSurface()
+    }
+
+    private func itemRow(
         title: String,
         subtitle: String?,
         details: [String?],
@@ -617,85 +550,57 @@ struct PangolinDashboard: View {
         isToggling: Bool = false,
         onEdit: (() -> Void)? = nil
     ) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top, spacing: 12) {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(tint.opacity(0.12))
-                    .frame(width: 44, height: 44)
-                    .overlay(
-                        Image(systemName: "seal.fill")
-                            .font(.subheadline.weight(.bold))
-                            .foregroundStyle(tint)
-                    )
+        let trimmedDetails = details
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
 
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                    if let subtitle, !subtitle.isEmpty {
-                        Text(subtitle)
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.textMuted)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+        return VStack(alignment: .leading, spacing: AppTheme.tileSpacing) {
+            HStack(spacing: AppTheme.tileSpacing) {
+                PanelRow(title: title, detail: subtitle, detailLines: 3) {
+                    Circle()
+                        .fill(tint)
+                        .frame(width: 8, height: 8)
+                        .accessibilityHidden(true)
+                } trailing: {
+                    EmptyView()
                 }
 
-                Spacer(minLength: 0)
-
-                HStack(spacing: 8) {
-                    if let onToggle {
-                        Button(action: onToggle) {
-                            Group {
-                                if isToggling {
-                                    ProgressView()
-                                        .progressViewStyle(.circular)
-                                        .tint(toggleTint ?? tint)
-                                } else {
-                                    Image(systemName: "power")
-                                        .font(.subheadline.weight(.semibold))
-                                        .foregroundStyle(toggleTint ?? tint)
-                                }
+                if let onToggle {
+                    Button(action: onToggle) {
+                        Group {
+                            if isToggling {
+                                ProgressView().controlSize(.small)
+                            } else {
+                                Image(systemName: "power")
+                                    .font(.body.weight(.medium))
+                                    .foregroundStyle(toggleTint ?? AppTheme.accent)
                             }
-                            .frame(width: 18, height: 18)
-                            .padding(10)
-                            .background(
-                                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .fill((toggleTint ?? tint).opacity(0.10))
-                            )
                         }
-                        .buttonStyle(.plain)
-                        .disabled(isToggling)
-                        .accessibilityLabel(toggleLabel ?? "")
+                        .frame(width: AppTheme.minTarget, height: AppTheme.minTarget)
+                        .iconTileBackground()
                     }
+                    .buttonStyle(.plain)
+                    .disabled(isToggling)
+                    .accessibilityLabel(toggleLabel ?? "")
+                }
 
-                    if let onEdit {
-                        Button(action: onEdit) {
-                            Image(systemName: "square.and.pencil")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(tint)
-                                .padding(10)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                        .fill(tint.opacity(0.10))
-                                )
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(localizer.t.actionEdit)
+                if let onEdit {
+                    Button(action: onEdit) {
+                        Image(systemName: "pencil")
+                            .font(.body.weight(.medium))
+                            .foregroundStyle(AppTheme.accent)
+                            .frame(width: AppTheme.minTarget, height: AppTheme.minTarget)
+                            .iconTileBackground()
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(localizer.t.actionEdit)
                 }
             }
 
-            let trimmedDetails = details.compactMap { detail -> String? in
-                guard let detail else { return nil }
-                let value = detail.trimmingCharacters(in: .whitespacesAndNewlines)
-                return value.isEmpty ? nil : value
-            }
             if !trimmedDetails.isEmpty {
-                FlexiblePillRow(items: trimmedDetails, tint: tint)
+                FlexiblePillRow(items: trimmedDetails)
             }
         }
-        .padding(AppTheme.innerPadding)
-        .glassCard(tint: tint.opacity(0.05))
     }
 
     private func placeholderCard(_ title: String) -> some View {
@@ -704,25 +609,29 @@ struct PangolinDashboard: View {
                 .foregroundStyle(AppTheme.textMuted)
             Text(title)
                 .font(.subheadline)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
             Spacer()
         }
         .padding(AppTheme.innerPadding)
-        .glassCard()
+        .panelSurface()
     }
 
-    private func targetCard(_ target: PangolinTarget, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("\(target.ip):\(target.port)")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.primary)
-
+    private func targetRow(_ target: PangolinTarget, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: AppTheme.tileSpacing) {
+                Circle()
+                    .fill(tint)
+                    .frame(width: 8, height: 8)
+                    .accessibilityHidden(true)
+                Text(verbatim: "\(target.ip):\(target.port)")
+                    .font(.footnote.monospaced())
+                    .foregroundStyle(AppTheme.text)
+            }
             if let subtitle = joined(target.method?.uppercased(), target.path, target.pathMatchType?.uppercased()) {
                 Text(subtitle)
                     .font(.caption)
                     .foregroundStyle(AppTheme.textMuted)
             }
-
             FlexiblePillRow(
                 items: [
                     target.enabled ? strings.enabled : strings.disabled,
@@ -731,12 +640,9 @@ struct PangolinDashboard: View {
                     target.hcPath.map(strings.healthPath),
                     target.priority.map(strings.priority),
                     target.rewritePath.map(strings.rewrite)
-                ].compactMap { $0 },
-                tint: tint
+                ].compactMap { $0 }
             )
         }
-        .padding(AppTheme.innerPadding)
-        .glassCard(tint: tint.opacity(0.05))
     }
 
     private func sectionHeader(
@@ -745,55 +651,26 @@ struct PangolinDashboard: View {
         actionLabel: String? = nil,
         action: (() -> Void)? = nil
     ) -> some View {
-        HStack {
-            Text(title)
-                .font(.headline.weight(.bold))
+        HStack(spacing: AppTheme.tileSpacing) {
+            Text(title).sectionLabel()
             Spacer()
+            if let detail {
+                Text(detail)
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(AppTheme.textMuted)
+            }
             if let actionLabel, let action {
                 Button(action: action) {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(accent)
+                    Image(systemName: "plus")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(AppTheme.accent)
+                        .frame(width: AppTheme.minTarget, height: AppTheme.minTarget)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(actionLabel)
             }
-            if let detail {
-                Text(detail)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
-            }
         }
-    }
-
-    private func heroBadge(_ title: String, tint: Color) -> some View {
-        Text(title)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(tint)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(
-                Capsule()
-                    .fill(tint.opacity(0.14))
-            )
-    }
-
-    private func infoPill(_ title: String, _ value: String, tint: Color) -> some View {
-        HStack(spacing: 6) {
-            Text(title)
-                .font(.caption2.weight(.bold))
-                .foregroundStyle(AppTheme.textMuted)
-            Text(value)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(tint)
-                .lineLimit(1)
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
-        .background(
-            Capsule()
-                .fill(tint.opacity(0.12))
-        )
     }
 
     private func mergedClients(_ snapshot: PangolinSnapshot) -> [PangolinClientEntry] {
@@ -1211,7 +1088,7 @@ private struct PangolinPublicResourceEditorSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            HomelabForm {
                 if let errorMessage, !errorMessage.isEmpty {
                     Section {
                         Text(errorMessage)
@@ -1368,7 +1245,7 @@ private struct PangolinPrivateResourceEditorSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            HomelabForm {
                 if let errorMessage, !errorMessage.isEmpty {
                     Section {
                         Text(errorMessage)
@@ -1504,7 +1381,7 @@ private struct PangolinPrivateResourceCreateSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            HomelabForm {
                 if let errorMessage, !errorMessage.isEmpty {
                     Section {
                         Text(errorMessage)
@@ -1646,7 +1523,7 @@ private struct PangolinPublicResourceCreateSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            HomelabForm {
                 if let errorMessage, !errorMessage.isEmpty {
                     Section {
                         Text(errorMessage)

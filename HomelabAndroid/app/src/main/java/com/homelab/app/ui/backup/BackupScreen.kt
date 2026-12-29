@@ -3,29 +3,25 @@ package com.homelab.app.ui.backup
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -35,10 +31,24 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.homelab.app.R
 import com.homelab.app.domain.model.BackupServiceTypeMapper
 import com.homelab.app.util.ServiceType
-import java.io.InputStream
+import java.io.ByteArrayOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.homelab.app.ui.components.HomelabPanel
+import com.homelab.app.ui.components.Notice
+import com.homelab.app.ui.components.PanelCard
+import com.homelab.app.ui.components.PanelNote
+import com.homelab.app.ui.components.panelBorder
+import com.homelab.app.ui.theme.ChipShape
+import com.homelab.app.ui.theme.FieldShape
+import com.homelab.app.ui.theme.StatusTone
+import com.homelab.app.ui.theme.TileShape
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
+import androidx.compose.ui.graphics.Color
+
+private const val MAX_BACKUP_BYTES = 32 * 1024 * 1024
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -77,11 +87,15 @@ fun BackupScreen(
         uri?.let {
             val data = exportData
             if (data != null) {
-                context.contentResolver.openOutputStream(it)?.use { out ->
-                    out.write(data)
+                try {
+                    checkNotNull(context.contentResolver.openOutputStream(it)).use { out ->
+                        out.write(data)
+                    }
+                } catch (e: Exception) {
+                    viewModel.onDocumentError(R.string.backupWriteError)
+                } finally {
+                    viewModel.onExportDataConsumed()
                 }
-                viewModel.onExportDataConsumed()
-                // Show success toast or scaffold snackbar ideally
             }
         } ?: viewModel.onExportDataConsumed()
     }
@@ -98,14 +112,24 @@ fun BackupScreen(
     ) { uri: Uri? ->
         uri?.let {
             try {
-                val input: InputStream? = context.contentResolver.openInputStream(it)
-                val bytes = input?.readBytes()
-                input?.close()
-                if (bytes != null) {
-                    viewModel.onFileSelectedForImport(bytes)
+                val bytes = checkNotNull(context.contentResolver.openInputStream(it)).use { input ->
+                    val output = ByteArrayOutputStream()
+                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                    while (true) {
+                        val remaining = MAX_BACKUP_BYTES - output.size()
+                        val count = input.read(buffer, 0, minOf(buffer.size, remaining + 1))
+                        if (count == -1) break
+                        if (count > remaining) {
+                            viewModel.onDocumentError(R.string.backup_file_too_large)
+                            return@let
+                        }
+                        output.write(buffer, 0, count)
+                    }
+                    output.toByteArray()
                 }
+                viewModel.onFileSelectedForImport(bytes)
             } catch (e: Exception) {
-                // handle
+                viewModel.onDocumentError(R.string.backupReadError)
             }
         }
     }
@@ -122,7 +146,8 @@ fun BackupScreen(
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.close))
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         }
     ) { padding ->
@@ -130,57 +155,40 @@ fun BackupScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Info Card
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = stringResource(R.string.backupInfoTitle),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = stringResource(R.string.backupInfoDesc),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
+            HomelabPanel(title = stringResource(R.string.backupInfoTitle), icon = Icons.Default.Lock) {
+                PanelNote(stringResource(R.string.backupInfoDesc))
             }
 
             // Export Section
-            Card(modifier = Modifier.fillMaxWidth()) {
+            PanelCard {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
                         text = stringResource(R.string.backupExportTitle),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.titleMedium
                     )
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     Text(
                         text = stringResource(R.string.backupSelectionTitle),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.labelLarge
                     )
                     Text(
                         text = stringResource(R.string.backupSelectionSubtitle),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        modifier = Modifier.fillMaxWidth()
+                        shape = TileShape,
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier.fillMaxWidth(),
+                        border = panelBorder()
                     ) {
                         Row(
                             modifier = Modifier
@@ -191,8 +199,7 @@ fun BackupScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = stringResource(R.string.backupRememberSelectionTitle),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold
+                                    style = MaterialTheme.typography.labelLarge
                                 )
                                 Text(
                                     text = stringResource(R.string.backupRememberSelectionSubtitle),
@@ -209,23 +216,11 @@ fun BackupScreen(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     if (configuredTypes.isEmpty()) {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = stringResource(R.string.backupSelectionEmpty),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(12.dp)
-                            )
-                        }
+                        PanelNote(stringResource(R.string.backupSelectionEmpty))
                     }
 
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         BackupSelectionChip(
                             label = stringResource(R.string.backupSelectionAll),
@@ -247,11 +242,10 @@ fun BackupScreen(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         exportableTypes.forEach { type ->
                             BackupSelectionChip(
@@ -278,7 +272,8 @@ fun BackupScreen(
                             showExportPasswordDialog = true
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        enabled = configuredTypes.isNotEmpty() && selectedExportTypes.isNotEmpty()
+                        enabled = configuredTypes.isNotEmpty() && selectedExportTypes.isNotEmpty(),
+                        shape = FieldShape
                     ) {
                         Text(stringResource(R.string.backupExportAction))
                     }
@@ -286,12 +281,11 @@ fun BackupScreen(
             }
 
             // Import Section
-            Card(modifier = Modifier.fillMaxWidth()) {
+            PanelCard {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
                         text = stringResource(R.string.backupImportTitle),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.titleMedium
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
@@ -300,10 +294,10 @@ fun BackupScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(16.dp))
-                    Button(
+                    OutlinedButton(
                         onClick = { importLauncher.launch(arrayOf("*/*")) },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
+                        shape = FieldShape
                     ) {
                         Text(stringResource(R.string.backupImportAction))
                     }
@@ -327,7 +321,8 @@ fun BackupScreen(
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = FieldShape
                     )
                     OutlinedTextField(
                         value = passwordConfirm,
@@ -337,7 +332,8 @@ fun BackupScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        isError = passwordInput.isNotEmpty() && passwordConfirm.isNotEmpty() && passwordInput != passwordConfirm
+                        isError = passwordInput.isNotEmpty() && passwordConfirm.isNotEmpty() && passwordInput != passwordConfirm,
+                        shape = FieldShape
                     )
                     if (passwordInput.isNotEmpty() && passwordInput.length < 6) {
                         Text(
@@ -360,7 +356,8 @@ fun BackupScreen(
                         viewModel.startExport(passwordInput)
                         showExportPasswordDialog = false
                     },
-                    enabled = passwordInput.length >= 6 && passwordInput == passwordConfirm
+                    enabled = passwordInput.length >= 6 && passwordInput == passwordConfirm,
+                    shape = FieldShape
                 ) {
                     Text(stringResource(R.string.backupExportAction))
                 }
@@ -389,14 +386,16 @@ fun BackupScreen(
                             visualTransformation = PasswordVisualTransformation(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                             singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = FieldShape
                         )
                     }
                 },
                 confirmButton = {
                     Button(
                         onClick = { viewModel.decryptAndPreview(importPass) },
-                        enabled = importPass.isNotBlank()
+                        enabled = importPass.isNotBlank(),
+                        shape = FieldShape
                     ) {
                         Text(stringResource(R.string.backupImportDecrypt))
                     }
@@ -429,10 +428,8 @@ fun BackupScreen(
             }
 
             Dialog(onDismissRequest = viewModel::resetState) {
-                Card(
-                    shape = RoundedCornerShape(16.dp),
+                PanelCard(
                     modifier = Modifier
-                        .fillMaxWidth()
                         .padding(16.dp)
                         .heightIn(max = configuration.screenHeightDp.dp * 0.82f)
                 ) {
@@ -450,24 +447,19 @@ fun BackupScreen(
                         ) {
                             Text(
                                 text = stringResource(R.string.backupImportPreviewTitle),
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold
+                                style = MaterialTheme.typography.titleLarge
                             )
                             val totalStr = stringResource(R.string.backupPreviewServices, state.previewInfo.totalFound)
                             Text(totalStr)
 
                             if (state.previewInfo.unknownCount > 0) {
                                 val unknownStr = stringResource(R.string.backupPreviewUnknown, state.previewInfo.unknownCount)
-                                Text(
-                                    text = unknownStr,
-                                    color = MaterialTheme.colorScheme.error
-                                )
+                                Notice(StatusTone.Warning, unknownStr)
                             }
 
                             Text(
                                 text = stringResource(R.string.backupSelectionTitle),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold
+                                style = MaterialTheme.typography.titleSmall
                             )
                             Text(
                                 text = stringResource(R.string.backupSelectionSubtitle),
@@ -476,8 +468,7 @@ fun BackupScreen(
                             )
 
                             FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 BackupSelectionChip(
                                     label = stringResource(R.string.backupSelectionAll),
@@ -499,8 +490,7 @@ fun BackupScreen(
                             }
 
                             FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 ServiceType.homeTypes.plus(ServiceType.arrStackTypes).distinct().forEach { type ->
                                     if (previewKnownTypes.contains(type)) {
@@ -519,22 +509,7 @@ fun BackupScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
 
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(MaterialTheme.colorScheme.errorContainer)
-                                    .padding(12.dp)
-                            ) {
-                                Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    text = stringResource(R.string.backupPreviewWarning),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onErrorContainer
-                                )
-                            }
+                            Notice(StatusTone.Error, stringResource(R.string.backupPreviewWarning))
                         }
 
                         Row(
@@ -548,7 +523,8 @@ fun BackupScreen(
                             Button(
                                 onClick = viewModel::applyImport,
                                 enabled = selectedImportTypes.isNotEmpty(),
-                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                                shape = FieldShape
                             ) {
                                 Text(stringResource(R.string.backupImportApply))
                             }
@@ -559,7 +535,7 @@ fun BackupScreen(
         }
         is BackupUiState.Exporting, is BackupUiState.ImportDecrypting, is BackupUiState.ImportApplying -> {
             Dialog(onDismissRequest = {}) {
-                Card(shape = RoundedCornerShape(16.dp)) {
+                PanelCard {
                     Column(
                         modifier = Modifier.padding(32.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -588,7 +564,7 @@ fun BackupScreen(
                 title = { Text(stringResource(R.string.backupImportTitle)) },
                 text = { Text(stringResource(R.string.backupImportSuccess)) },
                 confirmButton = {
-                    Button(onClick = viewModel::resetState) {
+                    Button(onClick = viewModel::resetState, shape = FieldShape) {
                         Text(stringResource(R.string.confirm))
                     }
                 }
@@ -600,7 +576,7 @@ fun BackupScreen(
                 title = { Text(stringResource(R.string.error)) },
                 text = { Text(state.message) },
                 confirmButton = {
-                    Button(onClick = viewModel::dismissError) {
+                    Button(onClick = viewModel::dismissError, shape = FieldShape) {
                         Text(stringResource(R.string.confirm))
                     }
                 }
@@ -617,40 +593,12 @@ private fun BackupSelectionChip(
     onClick: () -> Unit,
     enabled: Boolean = true
 ) {
-    val containerColor = when {
-        !enabled -> MaterialTheme.colorScheme.surfaceContainerLowest
-        selected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-        else -> MaterialTheme.colorScheme.surfaceContainerLow
-    }
-    val contentColor = when {
-        !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-        selected -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.onSurface
-    }
-    val strokeColor = when {
-        !enabled -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.22f)
-        selected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.36f)
-        else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-    }
-
-    Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = containerColor,
-        contentColor = contentColor,
-        border = BorderStroke(1.dp, strokeColor),
-        modifier = Modifier,
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
         enabled = enabled,
-        onClick = onClick
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-        )
-    }
+        label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+    )
 }
 
 @Composable
@@ -688,6 +636,16 @@ private fun backupServiceDisplayName(type: ServiceType): String {
         ServiceType.WAKAPI -> stringResource(R.string.service_wakapi)
         ServiceType.PROXMOX -> stringResource(R.string.service_proxmox)
         ServiceType.TRUENAS -> stringResource(R.string.service_truenas)
+        ServiceType.HOME_ASSISTANT -> stringResource(R.string.service_home_assistant)
+        ServiceType.IMMICH -> stringResource(R.string.service_immich)
+        ServiceType.MINIFLUX -> stringResource(R.string.service_miniflux)
+        ServiceType.LINKDING -> stringResource(R.string.service_linkding)
+        ServiceType.GOTIFY -> stringResource(R.string.service_gotify)
+        ServiceType.MEALIE -> stringResource(R.string.service_mealie)
+        ServiceType.AUDIOBOOKSHELF -> stringResource(R.string.service_audiobookshelf)
+        ServiceType.PAPERLESS -> stringResource(R.string.service_paperless)
+        ServiceType.JELLYFIN -> stringResource(R.string.service_jellyfin)
+        ServiceType.UNRAID -> stringResource(R.string.service_unraid)
         ServiceType.PTERODACTYL -> stringResource(R.string.service_pterodactyl)
         ServiceType.CALAGOPUS -> stringResource(R.string.service_calagopus)
         ServiceType.UNKNOWN -> type.displayName

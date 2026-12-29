@@ -104,7 +104,24 @@ actor AdGuardHomeAPIClient {
             URLQueryItem(name: "limit", value: String(limit))
         ]
         if let search, !search.isEmpty { items.append(URLQueryItem(name: "search", value: search)) }
-        if let responseStatus, !responseStatus.isEmpty { items.append(URLQueryItem(name: "response_status", value: responseStatus)) }
+        let reasons: [String]
+        switch responseStatus {
+        case "blocked": reasons = ["FilteredBlackList", "FilteredBlockedService"]
+        case "processed": reasons = ["NotFilteredNotFound", "NotFilteredError", "Rewrite", "RewriteEtcHosts", "RewriteRule"]
+        case "filtered": reasons = ["FilteredBlackList", "FilteredSafeBrowsing", "FilteredParental", "FilteredInvalid", "FilteredSafeSearch", "FilteredBlockedService", "NotFilteredWhiteList", "Rewrite", "RewriteEtcHosts", "RewriteRule"]
+        case "whitelisted": reasons = ["NotFilteredWhiteList"]
+        case "rewritten": reasons = ["Rewrite", "RewriteEtcHosts", "RewriteRule"]
+        case "blocked_parental": reasons = ["FilteredParental"]
+        case "blocked_safebrowsing": reasons = ["FilteredSafeBrowsing"]
+        case "blocked_services": reasons = ["FilteredBlockedService"]
+        case "safe_search": reasons = ["FilteredSafeSearch"]
+        default: reasons = []
+        }
+        if reasons.isEmpty, let responseStatus, !responseStatus.isEmpty {
+            items.append(URLQueryItem(name: "response_status", value: responseStatus))
+        } else {
+            items.append(contentsOf: reasons.map { URLQueryItem(name: "reason", value: $0) })
+        }
         if let offset { items.append(URLQueryItem(name: "offset", value: String(offset))) }
 
         var components = URLComponents()
@@ -112,7 +129,20 @@ actor AdGuardHomeAPIClient {
         components.queryItems = items
         let path = components.url?.absoluteString ?? "/querylog"
 
-        let data = try await engine.requestData(baseURL: baseURL, fallbackURL: fallbackURL, path: path, headers: authHeaders())
+        let data: Data
+        do {
+            data = try await engine.requestData(baseURL: baseURL, fallbackURL: fallbackURL, path: path, headers: authHeaders())
+        } catch {
+            guard case APIError.httpError(400, _) = error,
+                  !reasons.isEmpty, let responseStatus else {
+                throw error
+            }
+            items.removeAll { $0.name == "reason" }
+            items.append(URLQueryItem(name: "response_status", value: responseStatus))
+            components.queryItems = items
+            guard let legacyPath = components.string else { throw APIError.invalidURL }
+            data = try await engine.requestData(baseURL: baseURL, fallbackURL: fallbackURL, path: legacyPath, headers: authHeaders())
+        }
         let root = try JSONSerialization.jsonObject(with: data)
         let (entries, total, page, pages, oldest) = parseQueryLogPayload(root)
         return AdGuardQueryLogPage(items: entries, total: total, page: page, pages: pages, oldest: oldest)
@@ -263,10 +293,36 @@ actor AdGuardHomeAPIClient {
         )
     }
 
-    func addRewrite(domain: String, answer: String) async throws {
+    func getRewriteSettings() async throws -> Bool {
+        struct Settings: Decodable {
+            let enabled: Bool
+        }
+        let settings: Settings = try await engine.request(
+            baseURL: baseURL,
+            fallbackURL: fallbackURL,
+            path: "/rewrite/settings",
+            headers: authHeaders()
+        )
+        return settings.enabled
+    }
+
+    func updateRewriteSettings(enabled: Bool) async throws {
+        let body = try JSONSerialization.data(withJSONObject: ["enabled": enabled])
+        try await engine.requestVoid(
+            baseURL: baseURL,
+            fallbackURL: fallbackURL,
+            path: "/rewrite/settings/update",
+            method: "PUT",
+            headers: authHeaders(),
+            body: body
+        )
+    }
+
+    func addRewrite(domain: String, answer: String, enabled: Bool) async throws {
         let body = try JSONSerialization.data(withJSONObject: [
             "domain": domain,
-            "answer": answer
+            "answer": answer,
+            "enabled": enabled
         ])
         try await engine.requestVoid(
             baseURL: baseURL,
@@ -302,7 +358,7 @@ actor AdGuardHomeAPIClient {
             baseURL: baseURL,
             fallbackURL: fallbackURL,
             path: "/rewrite/update",
-            method: "POST",
+            method: "PUT",
             headers: authHeaders(),
             body: body
         )

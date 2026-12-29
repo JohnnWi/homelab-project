@@ -84,7 +84,7 @@ final class ServicesStoreTests: XCTestCase {
         XCTAssertEqual(store.preferredInstance(for: .pihole)?.id, first.id)
     }
 
-    func testInitializeRepairsInvalidPreferredInstance() async {
+    func testInitializeRepairsInvalidPreferredInstance() async throws {
         let first = ServiceInstance(
             id: UUID(uuidString: "10000000-0000-0000-0000-000000000001")!,
             type: .beszel,
@@ -100,7 +100,7 @@ final class ServicesStoreTests: XCTestCase {
             token: "token-2"
         )
 
-        KeychainService.saveServiceState(
+        try KeychainService.saveServiceState(
             ServiceStateV2(
                 instances: [first, second],
                 preferredInstanceIdByType: [.beszel: UUID()]

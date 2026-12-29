@@ -89,7 +89,7 @@ public enum APIError: LocalizedError {
             }
             return String(format: t.errorNetwork, e.localizedDescription)
         case .httpError(let code, let body):
-            return String(format: t.errorHttp, code, body.isEmpty ? t.errorUnknown : body)
+            return String(format: t.errorHttp, code, body.isEmpty ? t.errorUnknown : Self.sanitizedBody(body))
         case .decodingError(let e):
             return String(format: t.errorDecoding, e.localizedDescription)
         case .unauthorized:
@@ -118,5 +118,18 @@ public enum APIError: LocalizedError {
             return t.errorAtsRequiresSecure
         }
         return nil
+    }
+}
+
+extension APIError {
+    static func sanitizedBody(_ body: String) -> String {
+        let redacted = body.replacingOccurrences(
+            of: #"(?i)((?:https?://|/)[^\s?#"<>]*)[?#][^\s"<>]*"#,
+            with: "$1", options: .regularExpression
+        ).replacingOccurrences(
+            of: #"(?i)((?:token|pass|password|api_key)\s*=\s*)(?:"[^"]*"|'[^']*'|[^&\s]*)"#,
+            with: "$1[REDACTED]", options: .regularExpression
+        )
+        return String(redacted.prefix(200))
     }
 }

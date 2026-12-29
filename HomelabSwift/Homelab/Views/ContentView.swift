@@ -46,10 +46,10 @@ struct ContentView: View {
                         settingsStore.dismissUpdatePopup()
                     }
                 )
-                .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                .transition(.opacity)
             }
         }
-        .animation(.spring(duration: 0.35), value: settingsStore.showUpdatePopup)
+        .animation(AppTheme.motion, value: settingsStore.showUpdatePopup)
         .preferredColorScheme(colorScheme)
         .onChange(of: scenePhase) { _, newPhase in
             switch newPhase {
@@ -78,109 +78,64 @@ struct UpdatePopupView: View {
     let changelog: String?
     let onUpdate: () -> Void
     let onDismiss: () -> Void
-
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
         ZStack {
-            // Dimmed background
-            Color.black.opacity(0.55)
-                .ignoresSafeArea()
-                .onTapGesture { onDismiss() }
+            Color.black.opacity(0.5).ignoresSafeArea().onTapGesture { onDismiss() }.accessibilityHidden(true)
 
-            VStack(spacing: 0) {
-                // Colored header section
-                ZStack(alignment: .topTrailing) {
-                    VStack(spacing: 12) {
-                        // Icon
-                        ZStack {
-                            Circle()
-                                .fill(.tint.opacity(0.15))
-                                .frame(width: 80, height: 80)
-                            Image(systemName: "arrow.down.app.fill")
-                                .font(.system(size: 38, weight: .semibold))
-                                .foregroundStyle(.tint)
-                        }
-
-                        // Title
+            VStack(alignment: .leading, spacing: AppTheme.padding) {
+                HStack(spacing: AppTheme.innerPadding) {
+                    IconTile(icon: "arrow.down.circle", size: 48)
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(localizer.t.updatePopupTitle)
-                            .font(.title2.bold())
-                            .multilineTextAlignment(.center)
-
-                        // Version badge
+                            .font(.title3.weight(.semibold))
+                            .foregroundStyle(AppTheme.text)
                         Text("v\(version)")
-                            .font(.subheadline.weight(.bold))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 7)
-                            .background(Capsule().fill(.tint))
+                            .font(.subheadline.monospacedDigit())
+                            .foregroundStyle(AppTheme.textMuted)
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 36)
-                    .padding(.bottom, 20)
-                    .padding(.horizontal, 24)
-
-                    // Close button top-right
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     Button(action: onDismiss) {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.title2)
-                            .symbolRenderingMode(.hierarchical)
-                            .foregroundStyle(.secondary)
+                        Image(systemName: "xmark")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(AppTheme.textMuted)
+                            .frame(width: AppTheme.minTarget, height: AppTheme.minTarget)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .padding(.top, 14)
-                    .padding(.trailing, 16)
+                    .accessibilityLabel(localizer.t.close)
                 }
 
-                Divider()
-                    .padding(.horizontal, 20)
-
-                // Changelog
                 if let changelog, !changelog.isEmpty {
+                    Hairline()
                     ScrollView {
                         Text(changelog)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.leading)
+                            .foregroundStyle(AppTheme.text)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(16)
                     }
                     .frame(minHeight: 180, maxHeight: 380)
-                    .background(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .fill(.quaternary.opacity(0.5))
-                    )
-                    .padding(.horizontal, 20)
-                    .padding(.top, 16)
+                    Hairline()
                 } else {
                     Text(localizer.t.updatePopupBody)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 24)
-                        .padding(.top, 16)
+                        .foregroundStyle(AppTheme.textMuted)
                 }
 
-                // Update button
                 Button(action: onUpdate) {
-                    Text(localizer.t.settingsUpdateAction)
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
+                    Text(localizer.t.settingsUpdateAction).frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .padding(.horizontal, 20)
-                .padding(.top, 20)
-                .padding(.bottom, 28)
+                .buttonStyle(.filled)
             }
-            .background(
-                RoundedRectangle(cornerRadius: 32, style: .continuous)
-                    .fill(.regularMaterial)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
-            .shadow(color: .black.opacity(0.3), radius: 40, y: 12)
+            .padding(20)
+            .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.sheetRadius, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: AppTheme.sheetRadius, style: .continuous)
+                    .strokeBorder(AppTheme.border, lineWidth: 1)
+            }
             .padding(.horizontal, 20)
+            .accessibilityAddTraits(.isModal)
         }
     }
 }

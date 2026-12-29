@@ -5,8 +5,8 @@ struct NpmRedirectionHostCard: View {
     let npmColor: Color
     let t: Translations
 
-    private var statusColor: Color {
-        host.isEnabled ? AppTheme.running : AppTheme.textMuted
+    private var statusTone: StatusTone {
+        host.isEnabled ? .ok : .unknown
     }
 
     private var statusLabel: String {
@@ -15,25 +15,14 @@ struct NpmRedirectionHostCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                HStack(spacing: 8) {
-                    Circle()
-                        .fill(statusColor)
-                        .frame(width: 10, height: 10)
-
-                    Text(host.primaryDomain)
-                        .font(.body.bold())
-                        .lineLimit(1)
-                }
-
-                Spacer()
-
-                Text(statusLabel)
-                    .font(.caption2.bold())
-                    .foregroundStyle(statusColor)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(statusColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            HStack(spacing: AppTheme.tileSpacing) {
+                Text(host.primaryDomain)
+                    .font(.headline)
+                    .foregroundStyle(AppTheme.text)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Spacer(minLength: AppTheme.tileSpacing)
+                StatusMark(tone: statusTone, label: statusLabel)
             }
 
             if host.domainNames.count > 1 {
@@ -50,16 +39,16 @@ struct NpmRedirectionHostCard: View {
                     .foregroundStyle(AppTheme.textMuted)
 
                 Text("\(host.forwardHttpCode)")
-                    .font(.caption.bold())
-                    .foregroundStyle(npmColor)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.text)
 
                 Image(systemName: "arrow.right")
-                    .font(.system(size: 8))
+                    .font(.caption2)
                     .foregroundStyle(AppTheme.textMuted)
 
                 Text("\(host.forwardScheme)://\(host.forwardDomainName)")
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textMuted)
+                    .font(.footnote.monospaced())
+                    .foregroundStyle(AppTheme.text)
                     .lineLimit(1)
             }
             .padding(.top, 10)
@@ -80,20 +69,11 @@ struct NpmRedirectionHostCard: View {
             }
             .padding(.top, 8)
         }
-        .padding(14)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func featureChip(icon: String, text: String) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: icon)
-                .font(.system(size: 9))
-            Text(text)
-                .font(.caption2.weight(.medium))
-        }
-        .foregroundStyle(AppTheme.textMuted)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .background(Color.gray.opacity(0.1), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        FeatureTag(icon: icon, label: text)
     }
 }

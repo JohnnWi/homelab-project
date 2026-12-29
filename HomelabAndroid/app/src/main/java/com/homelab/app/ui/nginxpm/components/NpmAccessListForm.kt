@@ -2,7 +2,6 @@ package com.homelab.app.ui.nginxpm.components
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -26,7 +25,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.KeyboardOptions
@@ -38,6 +36,10 @@ import com.homelab.app.R
 import com.homelab.app.data.remote.dto.nginxpm.NpmAccessList
 import com.homelab.app.data.remote.dto.nginxpm.NpmAccessListClient
 import com.homelab.app.data.remote.dto.nginxpm.NpmAccessListItem
+import com.homelab.app.ui.theme.FieldShape
+import com.homelab.app.ui.theme.TileShape
+import com.homelab.app.ui.theme.color
+import androidx.compose.foundation.lazy.items
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,7 +74,7 @@ fun NpmAccessListForm(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 16.dp)
                 .padding(bottom = 32.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -81,7 +83,7 @@ fun NpmAccessListForm(
                 text = stringResource(
                     if (editing != null) R.string.npm_edit_access_list else R.string.npm_add_access_list
                 ),
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
+                style = MaterialTheme.typography.headlineSmall
             )
 
             OutlinedTextField(
@@ -90,7 +92,7 @@ fun NpmAccessListForm(
                 label = { Text(stringResource(R.string.npm_access_list)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = FieldShape
             )
 
             HorizontalDivider()
@@ -111,7 +113,7 @@ fun NpmAccessListForm(
                     label = { Text(stringResource(R.string.npm_access_list_username)) },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = FieldShape
                 )
                 OutlinedTextField(
                     value = password,
@@ -119,7 +121,7 @@ fun NpmAccessListForm(
                     label = { Text(stringResource(R.string.npm_access_list_password)) },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = FieldShape
                 )
                 FilledIconButton(
                     onClick = {
@@ -136,11 +138,11 @@ fun NpmAccessListForm(
             }
 
             if (items.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (item in items) {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = TileShape,
+                        color = MaterialTheme.colorScheme.surfaceContainer,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -180,7 +182,7 @@ fun NpmAccessListForm(
                     label = { Text(stringResource(R.string.npm_access_list_address)) },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = FieldShape,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii)
                 )
                 FilledIconButton(
@@ -217,11 +219,11 @@ fun NpmAccessListForm(
             }
 
             if (clients.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (client in clients) {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = TileShape,
+                        color = MaterialTheme.colorScheme.surfaceContainer,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -249,8 +251,8 @@ fun NpmAccessListForm(
                 onClick = { onSave(name, items, clients) },
                 enabled = name.isNotBlank(),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                shape = RoundedCornerShape(12.dp),
-                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp)
+                shape = FieldShape,
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
             ) {
                 Text(stringResource(R.string.save))
             }

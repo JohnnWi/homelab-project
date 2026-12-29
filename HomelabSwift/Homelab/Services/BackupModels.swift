@@ -7,8 +7,20 @@ struct BackupEnvelope: Codable {
     let exportedAt: String
     let appVersion: String
     let services: [BackupServiceEntry]
+    /// Optional: absent in backups made before this field existed.
+    var settings: BackupSettings? = nil
 
     static let currentVersion = 1
+}
+
+// MARK: - Backup Settings
+
+/// Appearance and Home preferences. Every field is optional: a missing one leaves the preference untouched.
+struct BackupSettings: Codable, Equatable {
+    var theme: String? = nil
+    var language: String? = nil
+    var hiddenServices: [String]? = nil
+    var serviceOrder: [String]? = nil
 }
 
 // MARK: - Backup Service Entry
@@ -24,6 +36,7 @@ struct BackupServiceEntry: Codable {
     let piholeAuthMode: String?
     let proxmoxAuthMode: String?
     let proxmoxRealm: String?
+    var proxmoxCsrfToken: String? = nil
     let unifiAuthMode: String?
     let fallbackUrl: String?
     let allowSelfSigned: Bool
@@ -69,7 +82,17 @@ enum BackupServiceTypeMapper {
         case .flaresolverr:      return "flaresolverr"
         case .wakapi:            return "wakapi"
         case .proxmox:           return "proxmox"
+        case .unraid:           return "unraid"
         case .truenas:           return "truenas"
+        case .homeAssistant:     return "home-assistant"
+        case .immich:            return "immich"
+        case .paperless:         return "paperless-ngx"
+        case .linkding:    return "linkding"
+        case .audiobookshelf:    return "audiobookshelf"
+        case .miniflux:    return "miniflux"
+        case .gotify:    return "gotify"
+        case .mealie:    return "mealie"
+        case .jellyfin:          return "jellyfin"
         case .pterodactyl:       return "pterodactyl"
         case .calagopus:         return "calagopus"
         }
@@ -126,15 +149,36 @@ enum BackupServiceTypeMapper {
         case "proxmox",
              "proxmox_ve",
              "pve":                  return .proxmox
+        case "unraid": return .unraid
         case "truenas",
              "truenas_scale",
              "truenas-scale",
              "truenas_core",
              "truenas-core":          return .truenas
+        case "home-assistant",
+             "home_assistant",
+             "homeassistant":         return .homeAssistant
+        case "immich":               return .immich
+        case "paperless-ngx",
+             "paperless_ngx",
+             "paperlessngx",
+             "paperless":             return .paperless
+        case "linkding":        return .linkding
+        case "audiobookshelf":        return .audiobookshelf
+        case "miniflux":        return .miniflux
+        case "gotify":        return .gotify
+        case "mealie":        return .mealie
+        case "jellyfin":             return .jellyfin
         case "pterodactyl":          return .pterodactyl
         case "calagopus":            return .calagopus
         default:                     return nil
         }
+    }
+
+    /// Resolve a service key from BackupSettings. Each platform writes its own stored keys,
+    /// so the backup aliases cover the ones only the other platform uses.
+    static func settingsServiceType(from key: String) -> ServiceType? {
+        ServiceType.fromStoredRawValue(key) ?? serviceType(from: key)
     }
 
     /// PiHoleAuthMode string mapping.
@@ -203,6 +247,7 @@ extension ServiceInstance {
             piholeAuthMode: BackupServiceTypeMapper.backupAuthMode(for: piholeAuthMode),
             proxmoxAuthMode: BackupServiceTypeMapper.backupAuthMode(for: proxmoxAuthMode),
             proxmoxRealm: proxmoxRealm,
+            proxmoxCsrfToken: proxmoxCsrfToken,
             unifiAuthMode: BackupServiceTypeMapper.backupAuthMode(for: unifiAuthMode),
             fallbackUrl: fallbackUrl,
             allowSelfSigned: allowSelfSigned,
@@ -228,6 +273,7 @@ extension BackupServiceEntry {
             piholeAuthMode: BackupServiceTypeMapper.piholeAuthMode(from: piholeAuthMode),
             proxmoxAuthMode: BackupServiceTypeMapper.proxmoxAuthMode(from: proxmoxAuthMode),
             proxmoxRealm: proxmoxRealm,
+            proxmoxCsrfToken: proxmoxCsrfToken,
             unifiAuthMode: BackupServiceTypeMapper.unifiAuthMode(from: unifiAuthMode),
             fallbackUrl: fallbackUrl,
             allowSelfSigned: allowSelfSigned,

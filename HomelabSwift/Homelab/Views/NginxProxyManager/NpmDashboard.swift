@@ -107,9 +107,9 @@ struct NpmDashboard: View {
             serviceType: .nginxProxyManager,
             instanceId: selectedInstanceId,
             state: state,
+            onSelectInstance: selectInstance,
             onRefresh: { await fetchDashboard(force: true) }
         ) {
-            instancePicker
             menuHero
             menuContent
         }
@@ -257,56 +257,11 @@ struct NpmDashboard: View {
         }
     }
 
-    // MARK: - Instance Picker
-
-    private var instancePicker: some View {
-        let instances = servicesStore.instances(for: .nginxProxyManager)
-        return Group {
-            if instances.count > 1 {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(localizer.t.dashboardInstances)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-                        .textCase(.uppercase)
-
-                    ForEach(instances) { instance in
-                        Button {
-                            HapticManager.light()
-                            selectedInstanceId = instance.id
-                            servicesStore.setPreferredInstance(id: instance.id, for: .nginxProxyManager)
-                            clearData()
-                            hasRestoredCache = false
-                        } label: {
-                            HStack(spacing: 10) {
-                                Circle()
-                                    .fill(instance.id == selectedInstanceId ? npmColor : AppTheme.textMuted.opacity(0.4))
-                                    .frame(width: 10, height: 10)
-
-                                Text(instance.displayLabel)
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(.primary)
-
-                                Spacer()
-
-                                if instance.id == selectedInstanceId {
-                                    Image(systemName: "checkmark")
-                                        .font(.caption.bold())
-                                        .foregroundStyle(npmColor)
-                                }
-                            }
-                            .padding(12)
-                            .background(
-                                instance.id == selectedInstanceId
-                                    ? npmColor.opacity(0.08)
-                                    : Color.clear,
-                                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            )
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
+    private func selectInstance(_ id: UUID) {
+        selectedInstanceId = id
+        servicesStore.setPreferredInstance(id: id, for: .nginxProxyManager)
+        clearData()
+        hasRestoredCache = false
     }
 
     // MARK: - Dashboard Menu
@@ -347,24 +302,19 @@ struct NpmDashboard: View {
         return VStack(alignment: .leading, spacing: 14) {
             NavigationLink(value: NpmTab.proxyHosts) {
                 HStack(spacing: 16) {
-                    Image(systemName: "globe")
-                        .font(.title2)
-                        .foregroundStyle(npmColor)
-                        .frame(width: 56, height: 56)
-                        .background(npmColor.opacity(0.15), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    IconTile(icon: "globe", tint: npmColor, size: 56)
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text(localizer.t.npmHostReport.sentenceCased())
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(AppTheme.textMuted)
+                            .sectionLabel()
                         Text("\(report.total)")
-                            .font(.title.bold())
+                            .font(.title.weight(.semibold).monospacedDigit())
                     }
 
                     Spacer()
 
                     Image(systemName: "chevron.right")
-                        .font(.caption.bold())
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(AppTheme.textMuted)
                         .accessibilityHidden(true)
                 }
@@ -380,8 +330,8 @@ struct NpmDashboard: View {
                 }
             }
         }
-        .padding(18)
-        .glassCard(tint: npmColor.opacity(0.08))
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private var menuContent: some View {
@@ -392,12 +342,12 @@ struct NpmDashboard: View {
                 }
                 .buttonStyle(.plain)
                 if item.id != secondaryItems.last?.id {
-                    Divider().padding(.leading, 64)
+                    Hairline().padding(.leading, 64)
                 }
             }
         }
         .padding(.vertical, 4)
-        .glassCard()
+        .panelSurface()
     }
 
     private func sectionScreen(for tab: NpmTab) -> some View {
@@ -435,42 +385,17 @@ struct NpmDashboard: View {
     }
 
     private func primaryStatCard(_ item: MenuItem) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Image(systemName: item.icon)
-                    .font(.subheadline)
-                    .foregroundStyle(item.color)
-                    .frame(width: 32, height: 32)
-                    .background(item.color.opacity(0.16), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                Spacer()
-                Text(item.value)
-                    .font(.title3.bold())
-                    .foregroundStyle(.primary)
-            }
-            Text(item.label.sentenceCased())
-                .font(.caption2.weight(.medium))
-                .foregroundStyle(AppTheme.textSecondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, minHeight: 70, maxHeight: 70, alignment: .leading)
-        .glassCard(cornerRadius: 14, tint: item.color.opacity(0.12))
-        .contentShape(Rectangle())
+        MetricTile(label: item.label.sentenceCased(), value: item.value, icon: item.icon, tint: item.color)
     }
 
     private func secondaryRow(_ item: MenuItem) -> some View {
         HStack(spacing: 14) {
-            Image(systemName: item.icon)
-                .font(.subheadline)
-                .foregroundStyle(item.color)
-                .frame(width: 38, height: 38)
-                .background(item.color.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            IconTile(icon: item.icon, tint: item.color, size: 38)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.label.sentenceCased())
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(AppTheme.text)
                 Text(item.value)
                     .font(.caption2)
                     .foregroundStyle(AppTheme.textMuted)
@@ -479,7 +404,7 @@ struct NpmDashboard: View {
             Spacer()
 
             Image(systemName: "chevron.right")
-                .font(.caption.bold())
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(AppTheme.textMuted)
                 .accessibilityHidden(true)
         }
@@ -499,12 +424,12 @@ struct NpmDashboard: View {
             Button(deleteLabel, role: .destructive) { onDelete() }
         } label: {
             Image(systemName: "ellipsis")
-                .font(.caption.weight(.semibold))
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(AppTheme.textMuted)
-                .padding(8)
-                .background(Color.black.opacity(0.08), in: Circle())
+                .frame(width: AppTheme.minTarget, height: AppTheme.minTarget)
+                .contentShape(Rectangle())
         }
-        .padding(10)
+        .padding(4)
     }
 
     // MARK: - Proxy Hosts Tab
@@ -535,7 +460,7 @@ struct NpmDashboard: View {
                             systemImage: host.isEnabled ? "eye.slash" : "eye"
                         )
                     }
-                    .tint(Color.gray)
+                    .tint(AppTheme.unknown)
                     Button {
                         editingProxyHost = host
                         showingProxyForm = true
@@ -746,18 +671,13 @@ struct NpmDashboard: View {
         return VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(displayName)
-                    .font(.body.bold())
+                    .font(.body.weight(.semibold))
                     .lineLimit(1)
 
                 Spacer()
 
                 if user.isDisabled == true {
-                    Text(localizer.t.npmDisabled)
-                        .font(.caption2.bold())
-                        .foregroundStyle(AppTheme.textMuted)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(AppTheme.textMuted.opacity(0.12), in: Capsule())
+                    ToneBadge(tone: .unknown, label: localizer.t.npmDisabled)
                 }
             }
 
@@ -773,8 +693,8 @@ struct NpmDashboard: View {
                     .foregroundStyle(AppTheme.textMuted)
             }
         }
-        .padding(14)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     // MARK: - Audit Logs Tab
@@ -799,12 +719,7 @@ struct NpmDashboard: View {
 
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                Text(actionText)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(actionColor)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(actionColor.opacity(0.16), in: Capsule())
+                Tag(actionText, color: actionColor)
 
                 Spacer()
 
@@ -817,7 +732,7 @@ struct NpmDashboard: View {
 
             if let objectLabel {
                 Text(objectLabel)
-                    .font(.headline.weight(.semibold))
+                    .font(.headline)
                     .lineLimit(2)
             }
 
@@ -828,8 +743,8 @@ struct NpmDashboard: View {
                     .labelStyle(.titleAndIcon)
             }
         }
-        .padding(14)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func auditActionLabel(_ action: String?) -> String {
@@ -842,9 +757,9 @@ struct NpmDashboard: View {
 
     private func auditActionColor(_ action: String?) -> Color {
         let normalized = action?.lowercased() ?? ""
-        if normalized.contains("create") { return Color(hex: "#34C759") }
-        if normalized.contains("update") { return Color(hex: "#FF9500") }
-        if normalized.contains("delete") { return Color(hex: "#FF453A") }
+        if normalized.contains("create") { return AppTheme.running }
+        if normalized.contains("update") { return AppTheme.info }
+        if normalized.contains("delete") { return AppTheme.danger }
         return npmColor
     }
 
@@ -869,16 +784,7 @@ struct NpmDashboard: View {
     // MARK: - Empty State
 
     private func emptyState(icon: String, message: String) -> some View {
-        VStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.largeTitle)
-                .foregroundStyle(AppTheme.textMuted)
-            Text(message)
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.textMuted)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 60)
+        StateMessage(icon: icon, title: message)
     }
 
     private func placeholderContent(icon: String, message: String) -> some View {
@@ -908,13 +814,12 @@ struct NpmDashboard: View {
         if let message = actionMessage {
             Text(message)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(AppTheme.text)
                 .padding(.horizontal, 20)
-                .padding(.vertical, 12)
-                .background(npmColor, in: Capsule())
-                .shadow(color: .black.opacity(0.15), radius: 8, y: 4)
+                .padding(.vertical, AppTheme.innerPadding)
+                .glassEffect(.regular, in: Capsule())
                 .padding(.bottom, 20)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .transition(.opacity)
         }
     }
 
@@ -1032,10 +937,10 @@ struct NpmDashboard: View {
     }
 
     private func showToast(_ message: String) {
-        withAnimation(.spring(response: 0.35)) { actionMessage = message }
+        withAnimation(AppTheme.motion) { actionMessage = message }
         Task {
             try? await Task.sleep(for: .seconds(2))
-            withAnimation(.spring(response: 0.35)) { actionMessage = nil }
+            withAnimation(AppTheme.motion) { actionMessage = nil }
         }
     }
 

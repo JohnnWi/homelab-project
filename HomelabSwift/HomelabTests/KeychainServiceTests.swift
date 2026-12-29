@@ -16,6 +16,23 @@ final class KeychainServiceTests: XCTestCase {
         super.tearDown()
     }
 
+    @MainActor
+    func testUnreadableStateBlocksWrites() async {
+        let service = "com.homelab.homelab.services"
+        let account = "homelab_service_state_v2"
+        let payload = Data("invalid".utf8)
+        backend.save(data: payload, service: service, account: account)
+        let store = ServicesStore()
+        await store.initialize()
+        XCTAssertNotNil(store.loadError)
+
+        let instance = ServiceConnection(type: .portainer, url: "https://example.invalid", token: "test").migratedInstance()
+        let result = await store.replaceFromBackup([(.portainer, instance, true)])
+        XCTAssertThrowsError(try result.get())
+        XCTAssertTrue(store.allInstances.isEmpty)
+        XCTAssertEqual(backend.load(service: service, account: account), payload)
+    }
+
     func testLegacyConnectionsMigrateToServiceStateV2Idempotently() throws {
         let legacy = [
             ServiceType.portainer: ServiceConnection(type: .portainer, url: "https://portainer.local", token: "jwt", apiKey: "api-key"),
@@ -24,8 +41,8 @@ final class KeychainServiceTests: XCTestCase {
         let payload = try JSONEncoder().encode(legacy)
         backend.save(data: payload, service: "com.homelab.homelab.services", account: "homelab_user")
 
-        let migrated = KeychainService.loadServiceState()
-        let reloaded = KeychainService.loadServiceState()
+        let migrated = try KeychainService.loadServiceState()
+        let reloaded = try KeychainService.loadServiceState()
 
         XCTAssertEqual(migrated.instances.count, 2)
         XCTAssertEqual(reloaded, migrated)

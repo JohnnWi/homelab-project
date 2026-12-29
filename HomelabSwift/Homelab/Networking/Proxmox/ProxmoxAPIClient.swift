@@ -100,7 +100,7 @@ actor ProxmoxAPIClient {
     }
 
     private func authenticationSession() -> URLSession {
-        BaseNetworkEngine.authSession(allowSelfSigned: storedAllowSelfSigned, timeout: 10)
+        BaseNetworkEngine.authSession(allowSelfSigned: storedAllowSelfSigned, timeout: 20)
     }
 
     private func markAuthenticated(ticket: String, csrf: String) {
@@ -162,7 +162,7 @@ actor ProxmoxAPIClient {
         req.httpMethod = "POST"
         req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         req.httpBody = bodyString.data(using: .utf8)
-        req.timeoutInterval = 10
+        req.timeoutInterval = 20
 
         let session = authenticationSession()
 
@@ -245,7 +245,7 @@ actor ProxmoxAPIClient {
         req.httpMethod = "POST"
         req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         req.httpBody = body
-        req.timeoutInterval = 10
+        req.timeoutInterval = 20
 
         let (data, resp) = try await authenticationSession().data(for: req)
         guard let http = resp as? HTTPURLResponse else {
@@ -274,7 +274,7 @@ actor ProxmoxAPIClient {
         var req = URLRequest(url: versionURL)
         req.httpMethod = "GET"
         req.setValue("PVEAPIToken=\(apiToken)", forHTTPHeaderField: "Authorization")
-        req.timeoutInterval = 10
+        req.timeoutInterval = 20
 
         let session = authenticationSession()
 
@@ -722,7 +722,21 @@ actor ProxmoxAPIClient {
         return response.data
     }
 
+    func getJournal(node: String, lastEntries: Int = 200) async throws -> [ProxmoxJournalLine] {
+        let response: ProxmoxAPIResponse<[ProxmoxJournalLine]> = try await authenticatedRequest(
+            path: "/api2/json/nodes/\(node)/journal?lastentries=\(lastEntries)"
+        )
+        return response.data
+    }
+
     // MARK: - Tasks
+
+    func getClusterTasks() async throws -> [ProxmoxTask] {
+        let response: ProxmoxAPIResponse<[ProxmoxTask]> = try await authenticatedRequest(
+            path: "/api2/json/cluster/tasks"
+        )
+        return response.data.sorted { ($0.starttime ?? 0) > ($1.starttime ?? 0) }
+    }
 
     func getTasks(node: String, limit: Int = 20) async throws -> [ProxmoxTask] {
         let response: ProxmoxAPIResponse<[ProxmoxTask]> = try await authenticatedRequest(path: "/api2/json/nodes/\(node)/tasks?limit=\(limit)")
@@ -836,13 +850,11 @@ actor ProxmoxAPIClient {
 
     // MARK: - Backup
 
-    func createBackup(node: String, vmid: Int, guestType _: String, storage: String, mode: String = "snapshot", compress: String = "zstd") async throws -> ProxmoxTaskReference {
-        let params: [String: String] = [
-            "vmid": "\(vmid)",
-            "storage": storage,
-            "mode": mode,
-            "compress": compress
-        ]
+    func createBackup(node: String, vmid: Int, guestType _: String, storage: String?, mode: String? = "snapshot", compress: String? = "zstd") async throws -> ProxmoxTaskReference {
+        var params = ["vmid": String(vmid)]
+        params["storage"] = storage
+        params["mode"] = mode
+        params["compress"] = compress
         return try await authenticatedFormTaskRequest(path: "/api2/json/nodes/\(node)/vzdump", params: params)
     }
 
@@ -851,9 +863,49 @@ actor ProxmoxAPIClient {
         return response.data
     }
 
-    func triggerBackupJob(jobId: String) async throws -> ProxmoxTaskReference {
-        let encodedId = jobId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? jobId
-        return try await authenticatedTaskRequest(path: "/api2/json/cluster/backup/\(encodedId)", method: "POST")
+    func triggerBackupJob(jobId: String) async throws -> [(vmid: Int, task: ProxmoxTaskReference)] {
+        guard let job = try await getBackupJobs().first(where: { $0.id == jobId }),
+              let list = job.vmid, !list.isEmpty else {
+            throw APIError.custom("Run now requires explicit guest IDs")
+        }
+        let ids = try list.components(separatedBy: ",").map { value in
+            guard let id = Int(value.trimmingCharacters(in: .whitespacesAndNewlines)) else {
+                throw APIError.custom("Invalid guest ID: \(value)")
+            }
+            return id
+        }
+        let node = job.node?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        var nodes: [Int: String] = [:]
+        if node.isEmpty {
+            let inventory = try await loadInventory(nodes: getNodes())
+            for (host, guests) in inventory.vmsByNode {
+                for guest in guests { nodes[guest.vmid] = host }
+            }
+            for (host, guests) in inventory.lxcsByNode {
+                for guest in guests { nodes[guest.vmid] = host }
+            }
+        }
+        var tasks: [(vmid: Int, task: ProxmoxTaskReference)] = []
+        var failures: [String] = []
+        var seen = Set<Int>()
+        for id in ids where seen.insert(id).inserted {
+            try Task.checkCancellation()
+            guard let host = node.isEmpty ? nodes[id] : node else {
+                failures.append("Guest \(id): node not found")
+                continue
+            }
+            do {
+                let task = try await createBackup(node: host, vmid: id, guestType: "", storage: job.storage,
+                                                  mode: job.mode, compress: job.compress)
+                tasks.append((id, task))
+            } catch {
+                failures.append("Guest \(id): \(error.localizedDescription)")
+            }
+        }
+        if !failures.isEmpty {
+            throw APIError.custom(failures.joined(separator: "\n"))
+        }
+        return tasks
     }
 
     // MARK: - Networks
@@ -1086,5 +1138,113 @@ actor ProxmoxAPIClient {
             return "totp"
         }
         return "recovery"
+    }
+}
+
+// MARK: - Cluster inventory
+
+struct ProxmoxInventory {
+    var vmsByNode: [String: [ProxmoxVM]] = [:]
+    var lxcsByNode: [String: [ProxmoxLXC]] = [:]
+    var storageByNode: [String: [ProxmoxStorage]] = [:]
+    var missing: [String] = []
+}
+
+extension ProxmoxAPIClient {
+    func loadInventory(nodes: [ProxmoxNode]) async -> ProxmoxInventory {
+        guard let rows = try? await getClusterResources() else {
+            return await loadNodeInventory(nodes: nodes)
+        }
+
+        var inventory = ProxmoxInventory()
+        var guests = Set<Int>()
+        var stores: [String: Set<String>] = [:]
+        for row in rows where row.isQemu || row.isLXC || row.isStorage {
+            guard let node = row.node, !node.isEmpty else {
+                inventory.missing.append(row.resourceId)
+                continue
+            }
+            if row.isStorage {
+                guard let name = row.storage, !name.isEmpty else {
+                    inventory.missing.append(row.resourceId)
+                    continue
+                }
+                guard stores[node, default: []].insert(name).inserted else { continue }
+                inventory.storageByNode[node, default: []].append(ProxmoxStorage(
+                    storage: name, type: row.plugintype, used: row.disk, total: row.maxdisk,
+                    avail: nil, active: row.status == "available" ? 1 : 0, content: row.content,
+                    enabled: nil, shared: row.shared, used_fraction: nil
+                ))
+                continue
+            }
+            guard let id = row.vmid else {
+                inventory.missing.append(row.resourceId)
+                continue
+            }
+            guard guests.insert(id).inserted else { continue }
+            if row.isQemu {
+                inventory.vmsByNode[node, default: []].append(ProxmoxVM(
+                    vmid: id, name: row.name, status: row.status, cpu: row.cpu, cpus: row.maxcpu,
+                    mem: row.mem, maxmem: row.maxmem, disk: row.disk, maxdisk: row.maxdisk,
+                    diskread: nil, diskwrite: nil, netin: nil, netout: nil, uptime: row.uptime,
+                    template: row.template, qmpstatus: nil, tags: row.tags, lock: nil, pid: nil
+                ))
+            } else {
+                inventory.lxcsByNode[node, default: []].append(ProxmoxLXC(
+                    vmid: id, name: row.name, status: row.status, cpu: row.cpu, cpus: row.maxcpu,
+                    mem: row.mem, maxmem: row.maxmem, disk: row.disk, maxdisk: row.maxdisk,
+                    diskread: nil, diskwrite: nil, netin: nil, netout: nil, uptime: row.uptime,
+                    template: row.template, tags: row.tags, lock: nil, pid: nil, type: "lxc"
+                ))
+            }
+        }
+        return inventory
+    }
+
+    private func loadNodeInventory(nodes: [ProxmoxNode]) async -> ProxmoxInventory {
+        typealias NodeResult = (node: String, vms: [ProxmoxVM]?, lxcs: [ProxmoxLXC]?, storage: [ProxmoxStorage]?)
+        var results: [String: NodeResult] = [:]
+        await withTaskGroup(of: NodeResult.self) { group in
+            for node in nodes where node.isOnline {
+                let name = node.node
+                group.addTask {
+                    let vms = try? await self.getVMs(node: name, includeTemplates: true)
+                    let lxcs = try? await self.getLXCs(node: name, includeTemplates: true)
+                    let storage = try? await self.getStorage(node: name)
+                    return (name, vms, lxcs, storage)
+                }
+            }
+            for await result in group {
+                results[result.node] = result
+            }
+        }
+
+        // Resolve migration duplicates in node order, independent of request timing.
+        var inventory = ProxmoxInventory()
+        var guests = Set<Int>()
+        for node in nodes {
+            let name = node.node
+            guard let result = results[name] else {
+                inventory.missing.append("\(name) (offline)")
+                continue
+            }
+            if let vms = result.vms {
+                inventory.vmsByNode[name] = vms.filter { guests.insert($0.vmid).inserted }
+            } else {
+                inventory.missing.append("\(name)/qemu")
+            }
+            if let lxcs = result.lxcs {
+                inventory.lxcsByNode[name] = lxcs.filter { guests.insert($0.vmid).inserted }
+            } else {
+                inventory.missing.append("\(name)/lxc")
+            }
+            if let storage = result.storage {
+                var stores = Set<String>()
+                inventory.storageByNode[name] = storage.filter { stores.insert($0.storage).inserted }
+            } else {
+                inventory.missing.append("\(name)/storage")
+            }
+        }
+        return inventory
     }
 }

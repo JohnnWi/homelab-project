@@ -27,6 +27,18 @@ import com.homelab.app.data.repository.PortainerRepository
 import com.homelab.app.data.repository.ServicesRepository
 import com.homelab.app.data.repository.TechnitiumRepository
 import com.homelab.app.data.repository.TrueNasRepository
+import com.homelab.app.data.repository.HomeAssistantRepository
+import com.homelab.app.data.repository.ImmichRepository
+import com.homelab.app.data.repository.MinifluxRepository
+import com.homelab.app.data.repository.LinkdingRepository
+import com.homelab.app.data.repository.GotifyRepository
+import com.homelab.app.data.repository.MealieRepository
+import com.homelab.app.data.repository.AudiobookshelfRepository
+import com.homelab.app.data.repository.PaperlessRepository
+import com.homelab.app.data.repository.JellyfinRepository
+import com.homelab.app.data.repository.UnraidRepository
+import com.homelab.app.data.repository.unraidBytes
+import com.homelab.app.util.ResourceFormatters
 import com.homelab.app.data.repository.UptimeKumaRepository
 import com.homelab.app.domain.model.ServiceInstance
 import com.homelab.app.util.ServiceType
@@ -70,6 +82,17 @@ class HomeViewModel @Inject constructor(
     private val plexRepository: PlexRepository,
     private val proxmoxRepository: ProxmoxRepository,
     private val trueNasRepository: TrueNasRepository,
+    @param:dagger.hilt.android.qualifiers.ApplicationContext private val unraidContext: android.content.Context,
+    private val homeAssistantRepository: HomeAssistantRepository,
+    private val immichRepository: ImmichRepository,
+    private val minifluxRepository: MinifluxRepository,
+    private val linkdingRepository: LinkdingRepository,
+    private val gotifyRepository: GotifyRepository,
+    private val mealieRepository: MealieRepository,
+    private val audiobookshelfRepository: AudiobookshelfRepository,
+    private val paperlessRepository: PaperlessRepository,
+    private val jellyfinRepository: JellyfinRepository,
+    private val unraidRepository: UnraidRepository,
     private val pangolinRepository: PangolinRepository,
     private val wakapiRepository: com.homelab.app.data.repository.WakapiRepository,
     private val pterodactylRepository: PterodactylRepository,
@@ -191,10 +214,13 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    private var summaryGeneration = 0L
+
     private suspend fun fetchSummaryDataInternal(instancesMap: Map<ServiceType, List<ServiceInstance>>) {
         val targetInstances = ServiceType.homeTypes
             .flatMap { type -> instancesMap[type].orEmpty().map { instance -> type to instance } }
         val targetIds = targetInstances.map { (_, instance) -> instance.id }.toSet()
+        val generation = ++summaryGeneration
         val coldStartIds = targetInstances
             .mapNotNull { (_, instance) ->
                 instance.id.takeIf { id -> _instanceSummaries.value[id] == null }
@@ -217,9 +243,11 @@ class HomeViewModel @Inject constructor(
                                 }.onFailure { error ->
                                     Log.e("HomeViewModel", "${type.name} summary error for ${instance.id}: ${error.message}")
                                 }.getOrNull()?.let { instance.id to it }
-                            }
+                            } ?: if (type == ServiceType.PROXMOX) {
+                                instance.id to InstanceSummary("—", null, "proxmox_inventory_unavailable")
+                            } else null
                         } finally {
-                            _summaryLoadingIds.value = _summaryLoadingIds.value - instance.id
+                            if (generation == summaryGeneration) _summaryLoadingIds.value = _summaryLoadingIds.value - instance.id
                         }
                     }
                 }
@@ -228,9 +256,9 @@ class HomeViewModel @Inject constructor(
             }
 
             val newSummaries = summaryResults.toMap()
-            _instanceSummaries.value = newSummaries
+            if (generation == summaryGeneration) _instanceSummaries.value = newSummaries
         } finally {
-            _summaryLoadingIds.value = _summaryLoadingIds.value - targetIds
+            if (generation == summaryGeneration) _summaryLoadingIds.value = _summaryLoadingIds.value - targetIds
         }
     }
 
@@ -270,15 +298,7 @@ class HomeViewModel @Inject constructor(
                 InstanceSummary("$online", "/ ${systems.size}", "systems_online")
             }
             ServiceType.GITEA -> {
-                val pageSize = 100
-                var page = 1
-                var total = 0
-                while (true) {
-                    val repos = giteaRepository.getUserRepos(instanceId, page, pageSize)
-                    total += repos.size
-                    if (repos.size < pageSize) break
-                    page += 1
-                }
+                val total = giteaRepository.getUserRepos(instanceId).size
                 InstanceSummary("$total", null, "repos")
             }
             ServiceType.LINUX_UPDATE -> {
@@ -358,17 +378,74 @@ class HomeViewModel @Inject constructor(
                 InstanceSummary(formattedItems, null, "plex_total_items")
             }
             ServiceType.PROXMOX -> {
-                val nodes = proxmoxRepository.getNodes(instanceId)
-                val onlineNodes = nodes.filter { it.isOnline }
-                var totalRunning = 0
-                var totalGuests = 0
-                for (node in onlineNodes) {
-                    val vms = runCatching { proxmoxRepository.getVMs(instanceId, node.node) }.getOrDefault(emptyList())
-                    val lxcs = runCatching { proxmoxRepository.getLXCs(instanceId, node.node) }.getOrDefault(emptyList())
-                    totalGuests += vms.size + lxcs.size
-                    totalRunning += vms.count { it.isRunning } + lxcs.count { it.isRunning }
+                val inventory = proxmoxRepository.loadInventory(instanceId)
+                val vms = inventory.vms.values.flatten()
+                val lxcs = inventory.lxcs.values.flatten()
+                val running = vms.count { it.isRunning } + lxcs.count { it.isRunning }
+                val total = vms.size + lxcs.size
+                if (inventory.coverage == ProxmoxRepository.Inventory.Coverage.PARTIAL) {
+                    InstanceSummary(if (total == 0) "—" else "$running", if (total == 0) null else "/ $total",
+                        "proxmox_partial_inventory:" + inventory.missing.joinToString(", "))
+                } else {
+                    InstanceSummary("$running", "/ $total", "proxmox_guests_running")
                 }
-                InstanceSummary("$totalRunning", "/ $totalGuests", "proxmox_guests_running")
+            }
+            ServiceType.HOME_ASSISTANT -> {
+                val data = homeAssistantRepository.getDashboard(instanceId)
+                InstanceSummary(data.name, data.version, data.entities.size.toString())
+            }
+            ServiceType.IMMICH -> {
+                val data = immichRepository.getSummary(instanceId)
+                fun count(value: Long?) = value?.let { java.text.NumberFormat.getIntegerInstance().format(it) } ?: "—"
+                val usage = data.serverUsage?.let { ResourceFormatters.formatBytes(it.toDouble(), unraidContext) }
+                InstanceSummary(listOfNotNull(data.version, usage).joinToString(" · "), count(data.assets?.images), count(data.assets?.videos))
+            }
+            ServiceType.MINIFLUX -> {
+                val data = minifluxRepository.getSummary(instanceId)
+                val numbers = java.text.NumberFormat.getIntegerInstance()
+                InstanceSummary(data.username, numbers.format(data.feeds), numbers.format(data.unread))
+            }
+            ServiceType.LINKDING -> {
+                val data = linkdingRepository.getSummary(instanceId)
+                val numbers = java.text.NumberFormat.getIntegerInstance()
+                InstanceSummary(data.username ?: "—", numbers.format(data.active), numbers.format(data.tags))
+            }
+            ServiceType.GOTIFY -> {
+                val data = gotifyRepository.getSummary(instanceId)
+                val numbers = java.text.NumberFormat.getIntegerInstance()
+                InstanceSummary(data.version, numbers.format(data.applications), numbers.format(data.messages))
+            }
+            ServiceType.MEALIE -> {
+                val data = mealieRepository.getSummary(instanceId)
+                val numbers = java.text.NumberFormat.getIntegerInstance()
+                InstanceSummary(numbers.format(data.statistics.totalRecipes), data.version, numbers.format(data.statistics.totalCategories))
+            }
+
+            ServiceType.AUDIOBOOKSHELF -> {
+                val data = audiobookshelfRepository.getSummary(instanceId)
+                val numbers = java.text.NumberFormat.getIntegerInstance()
+                InstanceSummary(data.username, numbers.format(data.libraries), data.total?.let { numbers.format(it) } ?: "—")
+            }
+            ServiceType.PAPERLESS -> {
+                val data = paperlessRepository.getSummary(instanceId)
+                val numbers = java.text.NumberFormat.getIntegerInstance()
+                InstanceSummary(numbers.format(data.total), null, data.inbox?.takeIf { it > 0 }?.let { numbers.format(it) }.orEmpty())
+            }
+            ServiceType.JELLYFIN -> {
+                val data = jellyfinRepository.getSummary(instanceId)
+                fun count(value: Long?) = value?.let { java.text.NumberFormat.getIntegerInstance().format(it) } ?: "—"
+                InstanceSummary(
+                    listOfNotNull(data.info.name, data.info.version).joinToString(" · ").ifEmpty { "—" },
+                    count(data.counts?.movies),
+                    "${count(data.counts?.series)} / ${count(data.counts?.episodes)}"
+                )
+            }
+            ServiceType.UNRAID -> {
+                val snapshot = unraidRepository.getSummary(instanceId)
+                val capacity = snapshot.array?.capacity?.kilobytes
+                fun bytes(value: String?) = value.unraidBytes()?.let { ResourceFormatters.formatBytes(it, unraidContext) } ?: "—"
+                val running = snapshot.containers?.let { list -> "${list.count { it.state == "RUNNING" }}/${list.size}" } ?: "—"
+                InstanceSummary(snapshot.array?.state ?: "—", "${bytes(capacity?.used)} / ${bytes(capacity?.total)}", running)
             }
             ServiceType.TRUENAS -> {
                 val dashboard = trueNasRepository.getSummary(instanceId)

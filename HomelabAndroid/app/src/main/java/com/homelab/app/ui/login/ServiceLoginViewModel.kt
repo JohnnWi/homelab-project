@@ -27,6 +27,16 @@ import com.homelab.app.data.repository.ServiceInstancesRepository
 import com.homelab.app.data.repository.ServicesRepository
 import com.homelab.app.data.repository.TechnitiumRepository
 import com.homelab.app.data.repository.TrueNasRepository
+import com.homelab.app.data.repository.HomeAssistantRepository
+import com.homelab.app.data.repository.ImmichRepository
+import com.homelab.app.data.repository.MinifluxRepository
+import com.homelab.app.data.repository.LinkdingRepository
+import com.homelab.app.data.repository.GotifyRepository
+import com.homelab.app.data.repository.MealieRepository
+import com.homelab.app.data.repository.AudiobookshelfRepository
+import com.homelab.app.data.repository.PaperlessRepository
+import com.homelab.app.data.repository.JellyfinRepository
+import com.homelab.app.data.repository.UnraidRepository
 import com.homelab.app.data.repository.UnifiRepository
 import com.homelab.app.data.repository.UptimeKumaRepository
 import com.homelab.app.data.repository.WakapiRepository
@@ -76,6 +86,16 @@ class ServiceLoginViewModel @Inject constructor(
     private val wakapiRepository: WakapiRepository,
     private val proxmoxRepository: ProxmoxRepository,
     private val trueNasRepository: TrueNasRepository,
+    private val homeAssistantRepository: HomeAssistantRepository,
+    private val immichRepository: ImmichRepository,
+    private val minifluxRepository: MinifluxRepository,
+    private val linkdingRepository: LinkdingRepository,
+    private val gotifyRepository: GotifyRepository,
+    private val mealieRepository: MealieRepository,
+    private val audiobookshelfRepository: AudiobookshelfRepository,
+    private val paperlessRepository: PaperlessRepository,
+    private val jellyfinRepository: JellyfinRepository,
+    private val unraidRepository: UnraidRepository,
     private val pterodactylRepository: PterodactylRepository,
     private val calagopusRepository: CalagopusRepository
 ) : ViewModel() {
@@ -645,19 +665,12 @@ class ServiceLoginViewModel @Inject constructor(
                                 allowSelfSigned = allowSelfSigned
                             )
                         }
-                        ServiceType.QBITTORRENT -> {
-                            require(trimmedUsername.isNotBlank()) { context.getString(R.string.login_error_username_required) }
-                            val resolvedPassword = trimmedPassword.ifBlank {
-                                if (existing != null && existing.url == cleanUrl && existing.username == trimmedUsername) {
-                                    return@ifBlank existing.password.orEmpty()
-                                }
-                                throw IllegalArgumentException(context.getString(R.string.login_error_password_required))
-                            }
-                            require(resolvedPassword.isNotBlank()) { context.getString(R.string.login_error_password_required) }
-                            val sid = mediaArrRepository.authenticateQbittorrent(
+
+                        ServiceType.HOME_ASSISTANT -> {
+                            require(trimmedApiKey.isNotBlank()) { context.getString(R.string.ha_token_required) }
+                            homeAssistantRepository.authenticate(
                                 url = cleanUrl,
-                                username = trimmedUsername,
-                                password = resolvedPassword,
+                                apiKey = trimmedApiKey,
                                 fallbackUrl = cleanFallbackUrl,
                                 allowSelfSigned = allowSelfSigned
                             )
@@ -666,11 +679,214 @@ class ServiceLoginViewModel @Inject constructor(
                                 type = serviceType,
                                 label = normalizedLabel,
                                 url = cleanUrl,
-                                token = sid,
-                                username = trimmedUsername,
+                                apiKey = trimmedApiKey,
                                 fallbackUrl = cleanFallbackUrl,
-                                password = resolvedPassword
+                                allowSelfSigned = allowSelfSigned
                             )
+                        }
+                        ServiceType.IMMICH -> {
+                            require(trimmedApiKey.isNotBlank()) { context.getString(R.string.login_error_api_key_required) }
+                            immichRepository.authenticate(
+                                url = cleanUrl,
+                                apiKey = trimmedApiKey,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned
+                            )
+                            ServiceInstance(
+                                id = instanceId,
+                                type = serviceType,
+                                label = normalizedLabel,
+                                url = cleanUrl,
+                                apiKey = trimmedApiKey,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned
+                            )
+                        }
+                        ServiceType.MINIFLUX -> {
+                            require(trimmedApiKey.isNotBlank()) { context.getString(R.string.login_error_api_key_required) }
+                            minifluxRepository.authenticate(
+                                url = cleanUrl,
+                                apiKey = trimmedApiKey,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned
+                            )
+                            ServiceInstance(
+                                id = instanceId,
+                                type = serviceType,
+                                label = normalizedLabel,
+                                url = cleanUrl,
+                                apiKey = trimmedApiKey,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned
+                            )
+                        }
+                        ServiceType.LINKDING -> {
+                            require(trimmedApiKey.isNotBlank()) { context.getString(R.string.linkding_token_required) }
+                            linkdingRepository.authenticate(
+                                url = cleanUrl,
+                                apiKey = trimmedApiKey,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned
+                            )
+                            ServiceInstance(
+                                id = instanceId,
+                                type = serviceType,
+                                label = normalizedLabel,
+                                url = cleanUrl,
+                                apiKey = trimmedApiKey,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned
+                            )
+                        }
+                        ServiceType.GOTIFY -> {
+                            require(trimmedApiKey.isNotBlank()) { context.getString(R.string.gotify_token_required) }
+                            gotifyRepository.authenticate(
+                                url = cleanUrl,
+                                apiKey = trimmedApiKey,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned
+                            )
+                            ServiceInstance(
+                                id = instanceId,
+                                type = serviceType,
+                                label = normalizedLabel,
+                                url = cleanUrl,
+                                apiKey = trimmedApiKey,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned
+                            )
+                        }
+                        ServiceType.MEALIE -> {
+                            require(trimmedApiKey.isNotBlank()) { context.getString(R.string.mealie_token_required) }
+                            mealieRepository.authenticate(
+                                url = cleanUrl,
+                                apiKey = trimmedApiKey,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned
+                            )
+                            ServiceInstance(
+                                id = instanceId,
+                                type = serviceType,
+                                label = normalizedLabel,
+                                url = cleanUrl,
+                                apiKey = trimmedApiKey,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned
+                            )
+                        }
+
+                        ServiceType.AUDIOBOOKSHELF -> {
+                            require(trimmedApiKey.isNotBlank()) { context.getString(R.string.audiobookshelf_token_required) }
+                            audiobookshelfRepository.authenticate(
+                                url = cleanUrl,
+                                apiKey = trimmedApiKey,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned
+                            )
+                            ServiceInstance(
+                                id = instanceId,
+                                type = serviceType,
+                                label = normalizedLabel,
+                                url = cleanUrl,
+                                apiKey = trimmedApiKey,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned
+                            )
+                        }
+                        ServiceType.PAPERLESS -> {
+                            require(trimmedApiKey.isNotBlank()) { context.getString(R.string.paperless_token_required) }
+                            paperlessRepository.authenticate(
+                                url = cleanUrl,
+                                apiKey = trimmedApiKey,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned
+                            )
+                            ServiceInstance(
+                                id = instanceId,
+                                type = serviceType,
+                                label = normalizedLabel,
+                                url = cleanUrl,
+                                apiKey = trimmedApiKey,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned
+                            )
+                        }
+                        ServiceType.JELLYFIN -> {
+                            require(trimmedApiKey.isNotBlank()) { context.getString(R.string.login_error_api_key_required) }
+                            jellyfinRepository.authenticate(
+                                url = cleanUrl,
+                                apiKey = trimmedApiKey,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned
+                            )
+                            ServiceInstance(
+                                id = instanceId,
+                                type = serviceType,
+                                label = normalizedLabel,
+                                url = cleanUrl,
+                                apiKey = trimmedApiKey,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned
+                            )
+                        }
+                        ServiceType.UNRAID -> {
+                            require(trimmedApiKey.isNotBlank()) { context.getString(R.string.login_error_api_key_required) }
+                            unraidRepository.authenticate(
+                                url = cleanUrl,
+                                apiKey = trimmedApiKey,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned
+                            )
+                            ServiceInstance(
+                                id = instanceId,
+                                type = serviceType,
+                                label = normalizedLabel,
+                                url = cleanUrl,
+                                apiKey = trimmedApiKey,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned
+                            )
+                        }
+                        ServiceType.QBITTORRENT -> {
+                            if (trimmedApiKey.isNotBlank()) {
+                                mediaArrRepository.authenticateWithApiKey(
+                                    cleanUrl, serviceType, trimmedApiKey, cleanFallbackUrl, allowSelfSigned
+                                )
+                                ServiceInstance(
+                                    id = instanceId,
+                                    type = serviceType,
+                                    label = normalizedLabel,
+                                    url = cleanUrl,
+                                    apiKey = trimmedApiKey,
+                                    fallbackUrl = cleanFallbackUrl
+                                )
+                            } else {
+                                require(trimmedUsername.isNotBlank()) { context.getString(R.string.login_error_username_required) }
+                                val resolvedPassword = trimmedPassword.ifBlank {
+                                    if (existing != null && existing.url == cleanUrl && existing.username == trimmedUsername) {
+                                        return@ifBlank existing.password.orEmpty()
+                                    }
+                                    throw IllegalArgumentException(context.getString(R.string.login_error_password_required))
+                                }
+                                require(resolvedPassword.isNotBlank()) { context.getString(R.string.login_error_password_required) }
+                                val sid = mediaArrRepository.authenticateQbittorrent(
+                                    url = cleanUrl,
+                                    username = trimmedUsername,
+                                    password = resolvedPassword,
+                                    fallbackUrl = cleanFallbackUrl,
+                                    allowSelfSigned = allowSelfSigned
+                                )
+                                ServiceInstance(
+                                    id = instanceId,
+                                    type = serviceType,
+                                    label = normalizedLabel,
+                                    url = cleanUrl,
+                                    token = sid,
+                                    username = trimmedUsername,
+                                    fallbackUrl = cleanFallbackUrl,
+                                    password = resolvedPassword
+                                )
+                            }
                         }
                         ServiceType.RADARR,
                         ServiceType.SONARR,

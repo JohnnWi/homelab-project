@@ -1,5 +1,16 @@
 import Foundation
 
+extension URL {
+    var forLogging: String {
+        guard var parts = URLComponents(url: self, resolvingAgainstBaseURL: true) else { return "unknown" }
+        parts.user = nil
+        parts.password = nil
+        parts.query = nil
+        parts.fragment = nil
+        return parts.string ?? "unknown"
+    }
+}
+
 // MARK: - Notifications for 401 interception
 
 extension Notification.Name {
@@ -14,8 +25,8 @@ final class BaseNetworkEngine: Sendable {
     let serviceType: ServiceType
     let instanceId: UUID
     private let allowSelfSigned: Bool
-    private let timeoutInterval: TimeInterval = 8
-    private let pingTimeout: TimeInterval = 3
+    private let timeoutInterval: TimeInterval = 20
+    private let pingTimeout: TimeInterval = 20
 
     // MARK: - Shared delegates & sessions
 
@@ -26,24 +37,24 @@ final class BaseNetworkEngine: Sendable {
 
     // Insecure sessions (self-signed certs allowed — default for homelab)
     private static let insecureRequestSession: URLSession = {
-        makeSession(delegate: insecureDelegate, timeout: 8)
+        makeSession(delegate: insecureDelegate, timeout: 20)
     }()
     private static let insecurePingSession: URLSession = {
-        makeSession(delegate: insecureDelegate, timeout: 3)
+        makeSession(delegate: insecureDelegate, timeout: 20)
     }()
     private static let insecureImageSession: URLSession = {
-        makeSession(delegate: insecureDelegate, timeout: 8, cachePolicy: .returnCacheDataElseLoad)
+        makeSession(delegate: insecureDelegate, timeout: 20, cachePolicy: .returnCacheDataElseLoad)
     }()
 
     // Secure sessions (standard TLS validation — used when allowSelfSigned = false)
     private static let secureRequestSession: URLSession = {
-        makeSession(delegate: secureDelegate, timeout: 8)
+        makeSession(delegate: secureDelegate, timeout: 20)
     }()
     private static let securePingSession: URLSession = {
-        makeSession(delegate: secureDelegate, timeout: 3)
+        makeSession(delegate: secureDelegate, timeout: 20)
     }()
     private static let secureImageSession: URLSession = {
-        makeSession(delegate: secureDelegate, timeout: 8, cachePolicy: .returnCacheDataElseLoad)
+        makeSession(delegate: secureDelegate, timeout: 20, cachePolicy: .returnCacheDataElseLoad)
     }()
 
     private static func makeSession(
@@ -86,7 +97,7 @@ final class BaseNetworkEngine: Sendable {
 
     static func imageData(from url: URL, headers: [String: String] = [:]) async throws -> Data {
         var request = URLRequest(url: url)
-        request.timeoutInterval = 8
+        request.timeoutInterval = 20
         headers.forEach { key, value in
             request.setValue(value, forHTTPHeaderField: key)
         }
@@ -98,6 +109,10 @@ final class BaseNetworkEngine: Sendable {
             throw APIError.httpError(statusCode: http.statusCode, body: "")
         }
         return data
+    }
+
+    static func canFallback(method: String, error: Error) -> Bool {
+        method == "GET" && !(error is CancellationError) && (error as? URLError)?.code != .cancelled
     }
 
     // MARK: - Core Request (primary → fallback)
@@ -115,7 +130,7 @@ final class BaseNetworkEngine: Sendable {
         do {
             return try await performRequest(baseURL: baseURL, path: path, method: method, headers: headers, body: body)
         } catch let primaryError {
-            guard !fallbackURL.isEmpty else { throw primaryError }
+            guard !fallbackURL.isEmpty, Self.canFallback(method: method, error: primaryError) else { throw primaryError }
             do {
                 return try await performRequest(baseURL: fallbackURL, path: path, method: method, headers: headers, body: body)
             } catch let fallbackError {
@@ -138,7 +153,7 @@ final class BaseNetworkEngine: Sendable {
         do {
             return try await performStringRequest(baseURL: baseURL, path: path, method: method, headers: headers, body: body)
         } catch let primaryError {
-            guard !fallbackURL.isEmpty else { throw primaryError }
+            guard !fallbackURL.isEmpty, Self.canFallback(method: method, error: primaryError) else { throw primaryError }
             do {
                 return try await performStringRequest(baseURL: fallbackURL, path: path, method: method, headers: headers, body: body)
             } catch let fallbackError {
@@ -161,7 +176,7 @@ final class BaseNetworkEngine: Sendable {
         do {
             try await performVoidRequest(baseURL: baseURL, path: path, method: method, headers: headers, body: body)
         } catch let primaryError {
-            guard !fallbackURL.isEmpty else { throw primaryError }
+            guard !fallbackURL.isEmpty, Self.canFallback(method: method, error: primaryError) else { throw primaryError }
             do {
                 try await performVoidRequest(baseURL: fallbackURL, path: path, method: method, headers: headers, body: body)
             } catch let fallbackError {
@@ -184,7 +199,7 @@ final class BaseNetworkEngine: Sendable {
         do {
             return try await performDataRequest(baseURL: baseURL, path: path, method: method, headers: headers, body: body)
         } catch let primaryError {
-            guard !fallbackURL.isEmpty else { throw primaryError }
+            guard !fallbackURL.isEmpty, Self.canFallback(method: method, error: primaryError) else { throw primaryError }
             do {
                 return try await performDataRequest(baseURL: fallbackURL, path: path, method: method, headers: headers, body: body)
             } catch let fallbackError {
@@ -196,6 +211,10 @@ final class BaseNetworkEngine: Sendable {
     // MARK: - Ping Helper
 
     func pingURL(_ urlString: String, extraHeaders: [String: String] = [:]) async -> Bool {
+        (try? await pingCheckingCancellation(urlString, extraHeaders: extraHeaders)) ?? false
+    }
+
+    func pingCheckingCancellation(_ urlString: String, extraHeaders: [String: String]) async throws -> Bool {
         guard let url = URL(string: urlString) else { return false }
         var request = URLRequest(url: url)
         request.timeoutInterval = pingTimeout
@@ -207,6 +226,7 @@ final class BaseNetworkEngine: Sendable {
             guard let http = response as? HTTPURLResponse else { return false }
             return (200...399).contains(http.statusCode)
         } catch {
+            guard Self.canFallback(method: "GET", error: error) else { throw error }
             return false
         }
     }
@@ -320,14 +340,14 @@ final class BaseNetworkEngine: Sendable {
     }
 
     private func logRequest(_ request: URLRequest) {
-        let url = request.url?.absoluteString ?? "unknown"
+        let url = request.url?.forLogging ?? "unknown"
         let method = request.httpMethod ?? "GET"
         AppLogger.shared.network("--> \(method) \(url)", source: serviceType.displayName)
     }
 
     private func logResponse(_ response: URLResponse, data: Data?) {
         guard let http = response as? HTTPURLResponse else { return }
-        let url = response.url?.absoluteString ?? "unknown"
+        let url = response.url?.forLogging ?? "unknown"
         let status = http.statusCode
         let size = data?.count ?? 0
         let msg = "<-- \(status) \(url) (\(size) bytes)"
@@ -369,7 +389,7 @@ final class BaseNetworkEngine: Sendable {
 
         if http.statusCode >= 400 {
             let body = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
-            throw APIError.httpError(statusCode: http.statusCode, body: body)
+            throw APIError.httpError(statusCode: http.statusCode, body: APIError.sanitizedBody(body))
         }
     }
 }

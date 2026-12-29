@@ -30,10 +30,13 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
@@ -52,15 +55,16 @@ import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -72,10 +76,9 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -87,17 +90,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -118,8 +116,33 @@ import com.homelab.app.data.repository.MediaArrSearchResultItem
 import com.homelab.app.data.repository.MediaArrSnapshot
 import com.homelab.app.data.repository.QbittorrentTorrentItem
 import com.homelab.app.domain.model.ServiceInstance
+import com.homelab.app.ui.components.HomelabPanel
+import com.homelab.app.ui.components.KeyValueRow
+import com.homelab.app.ui.components.Meter
+import com.homelab.app.ui.components.MetricTile
+import com.homelab.app.ui.components.Notice
+import com.homelab.app.ui.components.PanelCard
+import com.homelab.app.ui.components.PanelRows
+import com.homelab.app.ui.components.SectionHeader
 import com.homelab.app.ui.components.ServiceIcon
+import com.homelab.app.ui.components.ServicePage
+import com.homelab.app.ui.components.StatusBadge
+import com.homelab.app.ui.components.StatusDot
+import com.homelab.app.ui.components.StatusMark
+import com.homelab.app.ui.components.Tag
+import com.homelab.app.ui.components.panelBorder
+import com.homelab.app.ui.theme.ChipShape
+import com.homelab.app.ui.theme.FieldShape
+import com.homelab.app.ui.theme.PanelShape
+import com.homelab.app.ui.theme.StatusPurple
+import com.homelab.app.ui.theme.StatusTone
+import com.homelab.app.ui.theme.TileShape
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.trackColor
+import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.common.StateMessage
 import com.homelab.app.util.ServiceType
 import coil3.compose.AsyncImage
 import coil3.compose.SubcomposeAsyncImage
@@ -192,37 +215,18 @@ fun MediaArrScreen(
                 ) {
                     Text(
                         text = stringResource(R.string.nav_media),
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.headlineLarge
                     )
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            shape = RoundedCornerShape(999.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.PlayArrow,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Text(
-                                    text = "$connectedMediaCount",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
+                        StatusDot(StatusTone.Ok)
+                        Text(
+                            text = "$connectedMediaCount",
+                            style = MaterialTheme.typography.titleMedium
+                        )
 
                         IconButton(onClick = { showReorderDialog = true }) {
                             Icon(
@@ -236,13 +240,10 @@ fun MediaArrScreen(
 
             if (!tutorialDismissed) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
-                    ) {
+                    PanelCard {
                         Column(
                             modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
@@ -253,8 +254,7 @@ fun MediaArrScreen(
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = stringResource(R.string.media_tutorial_title),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
+                                    style = MaterialTheme.typography.titleMedium
                                 )
                             }
 
@@ -264,7 +264,7 @@ fun MediaArrScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
 
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(text = stringResource(R.string.media_tutorial_step_1), style = MaterialTheme.typography.bodySmall)
                                 Text(text = stringResource(R.string.media_tutorial_step_2), style = MaterialTheme.typography.bodySmall)
                                 Text(text = stringResource(R.string.media_tutorial_step_3), style = MaterialTheme.typography.bodySmall)
@@ -279,7 +279,8 @@ fun MediaArrScreen(
                                         firstUnconfiguredType?.let { type -> onNavigateToLogin(type, null) }
                                     },
                                     modifier = Modifier.weight(1f),
-                                    enabled = firstUnconfiguredType != null
+                                    enabled = firstUnconfiguredType != null,
+                                    shape = FieldShape
                                 ) {
                                     Text(
                                         text = stringResource(R.string.media_tutorial_action_configure),
@@ -289,7 +290,8 @@ fun MediaArrScreen(
                                 }
                                 OutlinedButton(
                                     onClick = { viewModel.dismissTutorial() },
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.weight(1f),
+                                    shape = FieldShape
                                 ) {
                                     Text(
                                         text = stringResource(R.string.media_tutorial_action_dismiss),
@@ -306,8 +308,9 @@ fun MediaArrScreen(
             if (tailscaleConnected || hasUnreachable) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.42f),
+                        shape = PanelShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = panelBorder(),
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
@@ -321,12 +324,12 @@ fun MediaArrScreen(
                             }
                     ) {
                         Row(
-                            modifier = Modifier.padding(14.dp),
+                            modifier = Modifier.padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainer,
+                                shape = TileShape,
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
                                 modifier = Modifier.size(40.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
@@ -346,7 +349,7 @@ fun MediaArrScreen(
                                             Icon(
                                                 imageVector = if (tailscaleConnected) Icons.Default.CheckCircle else Icons.Default.Warning,
                                                 contentDescription = null,
-                                                tint = if (tailscaleConnected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary,
+                                                tint = if (tailscaleConnected) StatusTone.Ok.color else StatusTone.Warning.color,
                                                 modifier = Modifier.size(18.dp)
                                             )
                                         }
@@ -357,8 +360,7 @@ fun MediaArrScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = if (tailscaleConnected) stringResource(R.string.tailscale_connected) else stringResource(R.string.media_tailscale_needed_title),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold
+                                    style = MaterialTheme.typography.titleSmall
                                 )
                                 Text(
                                     text = if (tailscaleConnected) stringResource(R.string.media_tailscale_connected_desc) else stringResource(R.string.media_tailscale_needed_desc),
@@ -366,7 +368,7 @@ fun MediaArrScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Icon(imageVector = Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
+                            Icon(imageVector = Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                         }
                     }
                 }
@@ -374,32 +376,19 @@ fun MediaArrScreen(
 
             if (gridEntries.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainer
+                    StateMessage(
+                        icon = Icons.Default.PlayArrow,
+                        title = stringResource(R.string.media_empty_title),
+                        message = stringResource(R.string.media_empty_body)
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(22.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.media_empty_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = stringResource(R.string.media_empty_body),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            FilledTonalButton(onClick = {
+                        FilledTonalButton(
+                            onClick = {
                                 firstUnconfiguredType?.let { type -> onNavigateToLogin(type, null) }
-                            }, enabled = firstUnconfiguredType != null) {
-                                Text(stringResource(R.string.settings_add_instance))
-                            }
+                            },
+                            enabled = firstUnconfiguredType != null,
+                            shape = FieldShape
+                        ) {
+                            Text(stringResource(R.string.settings_add_instance))
                         }
                     }
                 }
@@ -491,8 +480,7 @@ private fun MediaServiceOrderDialog(
                         ) {
                             Text(
                                 text = mediaServiceDisplayName(type),
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.SemiBold
+                                style = MaterialTheme.typography.titleMedium
                             )
                             if (isHidden) {
                                 Text(
@@ -556,27 +544,6 @@ private fun MediaServiceGridCard(
     onRefresh: (() -> Unit)?,
     onClick: () -> Unit
 ) {
-    val cardColor = if (isConnected) type.primaryColor.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surfaceContainerLow
-    val cardBorder = BorderStroke(
-        1.dp,
-        type.primaryColor.copy(alpha = if (isConnected) 0.2f else 0.08f)
-    )
-    val brandColor = type.primaryColor
-    val cardBrush = remember(brandColor, isConnected) {
-        if (isConnected) {
-            Brush.linearGradient(
-                colors = listOf(
-                    brandColor.copy(alpha = 0.06f),
-                    Color.Transparent
-                ),
-                start = Offset(0f, 0f),
-                end = Offset(580f, 520f)
-            )
-        } else {
-            null
-        }
-    }
-
     LaunchedEffect(instanceId, reachable) {
         if (instanceId != null && isConnected && reachable == true) {
             onRequestPreview?.invoke()
@@ -585,23 +552,15 @@ private fun MediaServiceGridCard(
 
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
-        color = cardColor,
-        border = cardBorder
+        shape = PanelShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = panelBorder()
     ) {
         Box {
-            if (cardBrush != null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(cardBrush)
-                )
-            }
-
             Column(
                 modifier = Modifier
-                    .padding(14.dp)
-                    .heightIn(min = 140.dp, max = 200.dp),
+                    .padding(12.dp)
+                    .heightIn(min = 120.dp, max = 220.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
@@ -613,7 +572,7 @@ private fun MediaServiceGridCard(
 
                     Column(
                         horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         if (isConnected && reachable == false && onRefresh != null) {
                             IconButton(onClick = onRefresh, modifier = Modifier.size(28.dp)) {
@@ -637,7 +596,6 @@ private fun MediaServiceGridCard(
                 Text(
                     text = label,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -645,8 +603,7 @@ private fun MediaServiceGridCard(
                 MediaCardStatusChip(
                     isConnected = isConnected,
                     pinging = pinging,
-                    reachable = reachable,
-                    accentColor = type.primaryColor
+                    reachable = reachable
                 )
 
                 if (isConnected) {
@@ -657,7 +614,7 @@ private fun MediaServiceGridCard(
                                     .fillMaxWidth()
                                     .height(3.dp),
                                 color = type.primaryColor,
-                                trackColor = type.primaryColor.copy(alpha = 0.16f)
+                                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
                             )
                         }
 
@@ -697,7 +654,6 @@ private fun MediaServiceGridCard(
                                                     )
                                                 ),
                                                 style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.Bold,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
@@ -706,15 +662,14 @@ private fun MediaServiceGridCard(
                                 }
 
                                 preview.metrics.getOrNull(2)?.let { extraMetric ->
-                                    MediaCardMetricPill(
-                                        label = localizedMetricLabel(extraMetric.label),
-                                        value = localizedMetricValue(
-                                            MediaArrMetric(
-                                                label = extraMetric.label,
-                                                value = extraMetric.value
-                                            )
+                                    Text(
+                                        text = "${localizedMetricLabel(extraMetric.label)} · " + localizedMetricValue(
+                                            MediaArrMetric(label = extraMetric.label, value = extraMetric.value)
                                         ),
-                                        accent = type.primaryColor
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -759,90 +714,17 @@ private fun MediaServiceGridCard(
 private fun MediaCardStatusChip(
     isConnected: Boolean,
     pinging: Boolean,
-    reachable: Boolean?,
-    accentColor: Color
+    reachable: Boolean?
 ) {
-    val statusText = when {
-        !isConnected -> stringResource(R.string.login_connect)
-        reachable == true -> stringResource(R.string.home_status_online)
-        pinging -> stringResource(R.string.home_verifying)
-        reachable == false -> stringResource(R.string.home_status_offline)
-        else -> stringResource(R.string.home_verifying)
-    }
-    val statusColor = when {
-        !isConnected -> MaterialTheme.colorScheme.onSurfaceVariant
-        reachable == true -> Color(0xFF4CAF50)
-        pinging -> MaterialTheme.colorScheme.tertiary
-        reachable == false -> Color(0xFFEF5350)
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-
-    Surface(
-        shape = RoundedCornerShape(999.dp),
-        color = statusColor.copy(alpha = 0.14f)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            if (isConnected && pinging && reachable != true) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(8.dp),
-                    strokeWidth = 1.5.dp,
-                    color = statusColor
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .size(6.dp)
-                        .background(statusColor, shape = RoundedCornerShape(3.dp))
-                )
-            }
-            Text(
-                text = statusText,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = statusColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@Composable
-private fun MediaCardMetricPill(
-    label: String,
-    value: String,
-    accent: Color
-) {
-    Surface(
-        shape = RoundedCornerShape(999.dp),
-        color = accent.copy(alpha = 0.14f),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.22f))
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = accent,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = accent,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+    when {
+        !isConnected -> Text(
+            text = stringResource(R.string.login_connect),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        reachable == true -> StatusMark(StatusTone.Ok, stringResource(R.string.home_status_online))
+        !pinging && reachable == false -> StatusBadge(StatusTone.Error, stringResource(R.string.home_status_offline))
+        else -> StatusMark(StatusTone.Unknown, stringResource(R.string.home_verifying))
     }
 }
 
@@ -859,19 +741,12 @@ private fun MediaContentSearchPanel(
     onClear: () -> Unit
 ) {
     val accent = serviceType.primaryColor
-    val accentContent = if (accent.luminance() < 0.45f) Color.White else Color(0xFF101114)
-    MediaAccentSection(
-        accent = accent,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        borderAlpha = 0.18f,
-        contentPadding = PaddingValues(10.dp)
-    ) {
-            TextField(
+    MediaSection {
+            OutlinedTextField(
                 value = query,
                 onValueChange = onQueryChange,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(15.dp),
+                shape = FieldShape,
                 singleLine = true,
                 placeholder = {
                     Text(
@@ -883,8 +758,7 @@ private fun MediaContentSearchPanel(
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Default.Search,
-                        contentDescription = null,
-                        tint = accent
+                        contentDescription = null
                     )
                 },
                 trailingIcon = {
@@ -898,15 +772,6 @@ private fun MediaContentSearchPanel(
                         }
                     }
                 },
-                colors = TextFieldDefaults.colors(
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                    disabledIndicatorColor = Color.Transparent,
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    cursorColor = accent
-                )
             )
 
             Row(
@@ -916,14 +781,8 @@ private fun MediaContentSearchPanel(
                 Button(
                     onClick = onSearch,
                     enabled = actionsEnabled && !isSearching && query.trim().length >= 2,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = accent,
-                        contentColor = accentContent,
-                        disabledContainerColor = accent.copy(alpha = 0.28f),
-                        disabledContentColor = accentContent.copy(alpha = 0.6f)
-                    )
+                    shape = FieldShape,
+                    modifier = Modifier.weight(1f)
                 ) {
                     if (isSearching) {
                         CircularProgressIndicator(
@@ -948,14 +807,8 @@ private fun MediaContentSearchPanel(
                 FilledTonalButton(
                     onClick = onClear,
                     enabled = actionsEnabled && !isSearching && canClear,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = accent.copy(alpha = 0.16f),
-                        contentColor = accent,
-                        disabledContainerColor = accent.copy(alpha = 0.08f),
-                        disabledContentColor = accent.copy(alpha = 0.55f)
-                    )
+                    shape = FieldShape,
+                    modifier = Modifier.weight(1f)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
@@ -970,103 +823,6 @@ private fun MediaContentSearchPanel(
                     )
                 }
             }
-    }
-}
-
-@Composable
-private fun MediaOverviewChip(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier,
-    tone: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.secondaryContainer
-) {
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = tone,
-        modifier = modifier
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1
-            )
-        }
-    }
-}
-
-@Composable
-private fun MediaInstanceRow(
-    instance: ServiceInstance,
-    reachable: Boolean?,
-    pinging: Boolean,
-    onOpen: () -> Unit,
-    onEdit: () -> Unit
-) {
-    val statusText = when {
-        pinging -> stringResource(R.string.home_verifying)
-        reachable == true -> stringResource(R.string.home_status_online)
-        reachable == false -> stringResource(R.string.home_status_offline)
-        else -> stringResource(R.string.no_data)
-    }
-
-    val statusColor = when {
-        pinging -> MaterialTheme.colorScheme.tertiary
-        reachable == true -> MaterialTheme.colorScheme.primary
-        reachable == false -> MaterialTheme.colorScheme.error
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = instance.label,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = statusText,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = statusColor,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            Text(
-                text = instance.url,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onOpen, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.media_open_dashboard))
-                }
-                OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.settings_services_edit))
-                }
-            }
-        }
     }
 }
 
@@ -1112,7 +868,8 @@ fun MediaServiceDashboardScreen(
         }
     }
 
-    Scaffold(
+    ServicePage(
+        service = serviceType,
         topBar = {
             TopAppBar(
                 title = {
@@ -1142,45 +899,34 @@ fun MediaServiceDashboardScreen(
                     IconButton(onClick = { viewModel.load() }, enabled = !isLoading) {
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        containerColor = MaterialTheme.colorScheme.background
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { paddingValues ->
         if (isLoading && snapshot == null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(color = serviceType.primaryColor)
-            }
-            return@Scaffold
+            LoadingScreen(Modifier.padding(paddingValues))
+            return@ServicePage
         }
 
         if (error != null && snapshot == null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-                    .padding(24.dp),
-                contentAlignment = Alignment.Center
+            StateMessage(
+                icon = Icons.Default.Warning,
+                title = error.orEmpty(),
+                tint = StatusTone.Error.color,
+                iconContainer = StatusTone.Error.containerColor,
+                modifier = Modifier.padding(paddingValues)
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                    Text(text = error.orEmpty(), color = MaterialTheme.colorScheme.error)
-                    FilledTonalButton(onClick = { viewModel.load() }) {
+                FilledTonalButton(onClick = { viewModel.load() }, shape = FieldShape) {
                         Text(stringResource(R.string.retry))
                     }
-                }
             }
-            return@Scaffold
+            return@ServicePage
         }
 
         val current = snapshot
-        if (current == null) return@Scaffold
+        if (current == null) return@ServicePage
 
         Box(
             modifier = Modifier
@@ -1191,11 +937,17 @@ fun MediaServiceDashboardScreen(
                 if (isLoading) {
                     LinearProgressIndicator(
                         modifier = Modifier.fillMaxWidth(),
-                        color = serviceType.primaryColor
+                        color = serviceType.primaryColor,
+                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
                     )
                 }
 
-                MediaServiceDashboardBody(
+                val active = instance
+                if (serviceType == ServiceType.BAZARR && active != null) {
+                    androidx.compose.runtime.key(active.id) {
+                        BazarrDashboard(active, current, error, isLoading, viewModel)
+                    }
+                } else MediaServiceDashboardBody(
                     snapshot = current,
                     instance = instance,
                     error = error,
@@ -1266,6 +1018,25 @@ private fun MediaServiceDashboardBody(
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val clipboardScope = rememberCoroutineScope()
+    var pendingDecline by remember(instance?.id) { mutableStateOf<Pair<Int?, String?>?>(null) }
+    pendingDecline?.let { (id, title) ->
+        val label = actionLabel(if (id == null) MediaArrAction.JELLYSEERR_DECLINE_PENDING else MediaArrAction.JELLYSEERR_DECLINE_REQUEST)
+        AlertDialog(
+            onDismissRequest = { pendingDecline = null },
+            title = { Text(label) },
+            text = { title?.let { Text(it) } },
+            confirmButton = {
+                TextButton(enabled = actionsEnabled, onClick = {
+                    pendingDecline = null
+                    if (id == null) onAction(MediaArrAction.JELLYSEERR_DECLINE_PENDING)
+                    else onJellyseerrRequestAction(id, title, false)
+                }) { Text(label, color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDecline = null }) { Text(stringResource(R.string.cancel)) }
+            }
+        )
+    }
     val listPreviewCount = 4
     var qbFilter by rememberSaveable(snapshot.serviceLabel) { mutableStateOf(QbTorrentFilter.ALL.name) }
     var searchQuery by rememberSaveable(snapshot.serviceLabel) { mutableStateOf("") }
@@ -1342,11 +1113,11 @@ private fun MediaServiceDashboardBody(
             }
 
             item {
-                TextField(
+                OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { value -> searchQuery = value },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = FieldShape,
                     singleLine = true,
                     placeholder = { Text(stringResource(R.string.media_qb_search_placeholder)) },
                     leadingIcon = {
@@ -1355,12 +1126,7 @@ private fun MediaServiceDashboardBody(
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                    },
-                    colors = TextFieldDefaults.colors(
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                        disabledIndicatorColor = Color.Transparent
-                    )
+                    }
                 )
             }
 
@@ -1372,25 +1138,24 @@ private fun MediaServiceDashboardBody(
                 ) {
                     Text(
                         text = stringResource(R.string.media_qb_torrents_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleMedium
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         QbActionIconButton(
                             icon = Icons.Default.Refresh,
-                            tint = MaterialTheme.colorScheme.primary,
+                            label = actionLabel(MediaArrAction.QBITTORRENT_FORCE_RECHECK),
                             onClick = { onAction(MediaArrAction.QBITTORRENT_FORCE_RECHECK) },
                             enabled = actionsEnabled
                         )
                         QbActionIconButton(
                             icon = Icons.Default.PlayArrow,
-                            tint = Color(0xFF3BCB5A),
+                            label = actionLabel(MediaArrAction.QBITTORRENT_RESUME_ALL),
                             onClick = { onAction(MediaArrAction.QBITTORRENT_RESUME_ALL) },
                             enabled = actionsEnabled
                         )
                         QbActionIconButton(
                             icon = Icons.Default.Pause,
-                            tint = Color(0xFFE0AE2B),
+                            label = actionLabel(MediaArrAction.QBITTORRENT_PAUSE_ALL),
                             onClick = { onAction(MediaArrAction.QBITTORRENT_PAUSE_ALL) },
                             enabled = actionsEnabled
                         )
@@ -1400,18 +1165,7 @@ private fun MediaServiceDashboardBody(
 
             if (filteredQbItems.isEmpty()) {
                 item {
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = stringResource(R.string.media_qb_no_results),
-                            modifier = Modifier.padding(12.dp),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    StateMessage(icon = Icons.Default.Search, title = stringResource(R.string.media_qb_no_results))
                 }
             } else {
                 items(filteredQbItems, key = { it.hash }) { torrent ->
@@ -1430,7 +1184,10 @@ private fun MediaServiceDashboardBody(
                     JellyseerrOverviewCard(
                         snapshot = snapshot,
                         enabled = actionsEnabled,
-                        onAction = onAction
+                        onAction = { action ->
+                            if (action == MediaArrAction.JELLYSEERR_DECLINE_PENDING) pendingDecline = null to null
+                            else onAction(action)
+                        }
                     )
                 }
             } else if (snapshot.serviceType == ServiceType.PROWLARR) {
@@ -1468,8 +1225,7 @@ private fun MediaServiceDashboardBody(
             } else if (!isArrService && snapshot.metrics.isNotEmpty()) {
                 item {
                     MediaMetricGrid(
-                        metrics = snapshot.metrics,
-                        accent = snapshot.serviceType.primaryColor
+                        metrics = snapshot.metrics
                     )
                 }
             }
@@ -1484,7 +1240,6 @@ private fun MediaServiceDashboardBody(
                 item {
                     MediaActionGrid(
                         actions = snapshot.actions,
-                        accent = snapshot.serviceType.primaryColor,
                         enabled = actionsEnabled,
                         onAction = onAction
                     )
@@ -1516,44 +1271,18 @@ private fun MediaServiceDashboardBody(
                                 .fillMaxWidth()
                                 .height(3.dp),
                             color = snapshot.serviceType.primaryColor,
-                            trackColor = snapshot.serviceType.primaryColor.copy(alpha = 0.16f)
+                            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
                         )
                     }
                 }
 
                 if (searchError != null) {
                     item {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = searchError,
-                                modifier = Modifier.padding(10.dp),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onErrorContainer,
-                                maxLines = 3,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                        Notice(StatusTone.Error, searchError)
                     }
                 } else if (lastSearchQuery.isNotBlank() && !isSearching && searchResults.isEmpty()) {
                     item {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = stringResource(R.string.media_content_search_no_results, lastSearchQuery),
-                                modifier = Modifier.padding(10.dp),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                        StateMessage(icon = Icons.Default.Search, title = stringResource(R.string.media_content_search_no_results, lastSearchQuery))
                     }
                 }
 
@@ -1569,11 +1298,7 @@ private fun MediaServiceDashboardBody(
                 val visibleDownloads = if (downloadsExpanded) snapshot.downloadItems else snapshot.downloadItems.take(listPreviewCount)
                 val remainingDownloads = (snapshot.downloadItems.size - visibleDownloads.size).coerceAtLeast(0)
                 item {
-                    Text(
-                        text = stringResource(R.string.media_metric_downloading),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
-                    )
+                    SectionHeader(stringResource(R.string.media_metric_downloading))
                 }
 
                 items(visibleDownloads, key = { it.id }) { item ->
@@ -1595,11 +1320,7 @@ private fun MediaServiceDashboardBody(
                 val visibleRequests = if (jellyseerrRequestsExpanded) snapshot.jellyseerrRequests else snapshot.jellyseerrRequests.take(listPreviewCount)
                 val remainingRequests = (snapshot.jellyseerrRequests.size - visibleRequests.size).coerceAtLeast(0)
                 item {
-                    Text(
-                        text = stringResource(R.string.media_jellyseerr_requests_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
-                    )
+                    SectionHeader(stringResource(R.string.media_jellyseerr_requests_title))
                 }
 
                 items(visibleRequests, key = { it.id }) { request ->
@@ -1611,7 +1332,7 @@ private fun MediaServiceDashboardBody(
                         isPending = request.isPending,
                         actionsEnabled = actionsEnabled,
                         onApprove = { onJellyseerrRequestAction(request.id, request.title, true) },
-                        onDecline = { onJellyseerrRequestAction(request.id, request.title, false) }
+                        onDecline = { pendingDecline = request.id to request.title }
                     )
                 }
 
@@ -1630,11 +1351,7 @@ private fun MediaServiceDashboardBody(
                 val visibleLibraryItems = if (libraryExpanded) snapshot.libraryItems else snapshot.libraryItems.take(listPreviewCount)
                 val remainingLibraryItems = (snapshot.libraryItems.size - visibleLibraryItems.size).coerceAtLeast(0)
                 item {
-                    Text(
-                        text = localizedLibraryTitle(snapshot.libraryTitle),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
-                    )
+                    SectionHeader(localizedLibraryTitle(snapshot.libraryTitle))
                 }
 
                 items(visibleLibraryItems, key = { item -> item.id }) { item ->
@@ -1659,11 +1376,7 @@ private fun MediaServiceDashboardBody(
                 val visibleHistory = if (recentHistoryExpanded) snapshot.recentHistoryItems else snapshot.recentHistoryItems.take(listPreviewCount)
                 val remainingHistory = (snapshot.recentHistoryItems.size - visibleHistory.size).coerceAtLeast(0)
                 item {
-                    Text(
-                        text = stringResource(R.string.media_recent_history_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
-                    )
+                    SectionHeader(stringResource(R.string.media_recent_history_title))
                 }
 
                 items(visibleHistory, key = { it.id }) { item ->
@@ -1685,18 +1398,15 @@ private fun MediaServiceDashboardBody(
                 val visibleHighlights = if (highlightsExpanded) snapshot.highlights else snapshot.highlights.take(listPreviewCount)
                 val remainingHighlights = (snapshot.highlights.size - visibleHighlights.size).coerceAtLeast(0)
                 item {
-                    Text(
-                        text = stringResource(R.string.media_recent_history_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
-                    )
+                    SectionHeader(stringResource(R.string.media_recent_history_title))
                 }
 
                 items(visibleHighlights) { value ->
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = PanelShape,
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        border = panelBorder()
                     ) {
                         Text(
                             text = localizedHighlight(value),
@@ -1721,38 +1431,16 @@ private fun MediaServiceDashboardBody(
                 val visibleWarnings = if (warningsExpanded) snapshot.warnings else snapshot.warnings.take(listPreviewCount)
                 val remainingWarnings = (snapshot.warnings.size - visibleWarnings.size).coerceAtLeast(0)
                 item {
-                    Text(
-                        text = when {
+                    SectionHeader(
+                        when {
                             snapshot.serviceType == ServiceType.PROWLARR -> localizedMetricLabel("Issues")
                             else -> stringResource(R.string.media_warnings_title)
-                        },
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.error
+                        }
                     )
                 }
 
                 items(visibleWarnings) { value ->
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.42f),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.Warning,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = value,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onErrorContainer
-                            )
-                        }
-                    }
+                    Notice(StatusTone.Warning, value)
                 }
 
                 if (remainingWarnings > 0 || warningsExpanded) {
@@ -1791,26 +1479,9 @@ private fun MediaServiceDashboardBody(
 
         if (error != null) {
             item {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                        Text(
-                            text = error,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            modifier = Modifier.weight(1f)
-                        )
-                        OutlinedButton(onClick = onRetry, enabled = actionsEnabled) {
-                            Text(stringResource(R.string.retry))
-                        }
+                Notice(StatusTone.Error, error) {
+                    TextButton(onClick = onRetry, enabled = actionsEnabled) {
+                        Text(stringResource(R.string.retry))
                     }
                 }
             }
@@ -1840,7 +1511,6 @@ private fun MediaServiceDashboardBody(
 
 @Composable
 private fun MediaDashboardHeaderCard(snapshot: MediaArrSnapshot) {
-    val accent = snapshot.serviceType.primaryColor
     val isCompact = snapshot.serviceType in setOf(
         ServiceType.RADARR,
         ServiceType.SONARR,
@@ -1848,18 +1518,12 @@ private fun MediaDashboardHeaderCard(snapshot: MediaArrSnapshot) {
         ServiceType.QBITTORRENT
     )
 
-    MediaAccentSection(
-        accent = accent,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        borderAlpha = 0.22f,
-        contentPadding = PaddingValues(0.dp)
-    ) {
+    MediaSection(contentPadding = PaddingValues(0.dp)) {
         if (isCompact) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .padding(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1875,79 +1539,46 @@ private fun MediaDashboardHeaderCard(snapshot: MediaArrSnapshot) {
                 ) {
                     Text(
                         text = snapshot.serviceLabel,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.titleMedium
                     )
                     Text(
                         text = snapshot.version ?: stringResource(R.string.no_data),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                snapshot.status?.takeIf { it.isNotBlank() }?.let { status ->
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
-                    ) {
-                        Text(
-                            text = status.replaceFirstChar { it.uppercase() },
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            }
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 18.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                ServiceIcon(
-                    type = snapshot.serviceType,
-                    size = 56.dp,
-                    iconSize = 32.dp,
-                    cornerRadius = 14.dp
-                )
-                Text(
-                    text = snapshot.serviceLabel,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
-                )
-                mediaServiceSubtitle(snapshot.serviceType)?.let { subtitle ->
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = Color(0xFF19A34A).copy(alpha = 0.18f)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(10.dp)
-                                .background(Color(0xFF44D15F), RoundedCornerShape(5.dp))
-                        )
+                snapshot.status?.takeIf { it.isNotBlank() }?.let { status ->
+                    Tag(status.replaceFirstChar { it.uppercase() })
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ServiceIcon(
+                    type = snapshot.serviceType,
+                    size = 44.dp,
+                    iconSize = 26.dp,
+                    cornerRadius = 12.dp
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = snapshot.serviceLabel,
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    mediaServiceSubtitle(snapshot.serviceType)?.let { subtitle ->
                         Text(
-                            text = stringResource(R.string.home_status_online),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = Color(0xFF44D15F),
-                            fontWeight = FontWeight.Bold
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
+                StatusMark(StatusTone.Ok, stringResource(R.string.home_status_online))
             }
         }
     }
@@ -1955,48 +1586,9 @@ private fun MediaDashboardHeaderCard(snapshot: MediaArrSnapshot) {
 
 @Composable
 private fun MediaServiceDetailsCard(details: List<MediaArrMetric>) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            details.forEachIndexed { index, detail ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = localizedMetricLabel(detail.label),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.widthIn(min = 82.dp, max = 104.dp),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(modifier = Modifier.width(14.dp))
-                    Text(
-                        text = localizedMetricValue(detail),
-                        style = if (detail.label == "Commit") {
-                            MaterialTheme.typography.bodySmall
-                        } else {
-                            MaterialTheme.typography.bodyMedium
-                        },
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.weight(1f),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                if (index != details.lastIndex) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
-                }
-            }
+    HomelabPanel {
+        PanelRows(details) { detail ->
+            KeyValueRow(localizedMetricLabel(detail.label), localizedMetricValue(detail))
         }
     }
 }
@@ -2005,74 +1597,26 @@ private fun MediaServiceDetailsCard(details: List<MediaArrMetric>) {
 private fun MediaMetricBadge(
     label: String,
     value: String,
-    accent: Color,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = accent.copy(alpha = 0.12f),
-        modifier = modifier
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            Text(
-                text = localizedMetricLabel(label),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleSmall,
-                color = accent,
-                fontWeight = FontWeight.Bold
-            )
-        }
-    }
+    MetricTile(label = localizedMetricLabel(label), value = value, modifier = modifier)
 }
 
 @Composable
-private fun MediaActionPillButton(
+private fun MediaActionButton(
     label: String,
-    accent: Color,
     enabled: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
-    val pillColor = if (isDarkTheme) {
-        Color.Black.copy(alpha = 0.42f)
-    } else {
-        accent.copy(alpha = 0.08f)
-    }
-    Surface(
+    OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        shape = RoundedCornerShape(999.dp),
-        color = pillColor,
-        border = BorderStroke(1.dp, accent.copy(alpha = if (isDarkTheme) 0.12f else 0.20f)),
+        shape = FieldShape,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
         modifier = modifier
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 5.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = accent,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        Text(text = label, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -2083,7 +1627,7 @@ private fun JellyseerrOverviewCard(
     onAction: (MediaArrAction) -> Unit
 ) {
     val accent = snapshot.serviceType.primaryColor
-    MediaAccentSection(accent = accent, modifier = Modifier.fillMaxWidth()) {
+    MediaSection {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -2091,22 +1635,10 @@ private fun JellyseerrOverviewCard(
             ) {
                 Text(
                     text = localizedMetricLabel("Requests"),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleMedium
                 )
                 snapshot.version?.let { version ->
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
-                    ) {
-                        Text(
-                            text = "v$version",
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                    Tag("v$version")
                 }
             }
 
@@ -2114,16 +1646,16 @@ private fun JellyseerrOverviewCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                MediaMetricBadge("Requests", snapshot.metric("Requests")?.value ?: "0", accent, Modifier.weight(1f))
-                MediaMetricBadge("Pending", snapshot.metric("Pending")?.value ?: "0", Color(0xFFE0AE2B), Modifier.weight(1f))
+                MediaMetricBadge("Requests", snapshot.metric("Requests")?.value ?: "0", Modifier.weight(1f))
+                MediaMetricBadge("Pending", snapshot.metric("Pending")?.value ?: "0", Modifier.weight(1f))
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                MediaMetricBadge("Approved", snapshot.metric("Approved")?.value ?: "0", Color(0xFF59A5FF), Modifier.weight(1f))
-                MediaMetricBadge("Available", snapshot.metric("Available")?.value ?: "0", Color(0xFF3BCB5A), Modifier.weight(1f))
+                MediaMetricBadge("Approved", snapshot.metric("Approved")?.value ?: "0", Modifier.weight(1f))
+                MediaMetricBadge("Available", snapshot.metric("Available")?.value ?: "0", Modifier.weight(1f))
             }
 
             val approvePending = snapshot.actions.contains(MediaArrAction.JELLYSEERR_APPROVE_PENDING)
@@ -2134,17 +1666,15 @@ private fun JellyseerrOverviewCard(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     if (approvePending) {
-                        MediaActionPillButton(
+                        MediaActionButton(
                             label = actionLabel(MediaArrAction.JELLYSEERR_APPROVE_PENDING),
-                            accent = accent,
                             enabled = enabled,
                             modifier = Modifier.weight(1f)
                         ) { onAction(MediaArrAction.JELLYSEERR_APPROVE_PENDING) }
                     }
                     if (declinePending) {
-                        MediaActionPillButton(
+                        MediaActionButton(
                             label = actionLabel(MediaArrAction.JELLYSEERR_DECLINE_PENDING),
-                            accent = accent,
                             enabled = enabled,
                             modifier = Modifier.weight(1f)
                         ) { onAction(MediaArrAction.JELLYSEERR_DECLINE_PENDING) }
@@ -2156,15 +1686,13 @@ private fun JellyseerrOverviewCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                MediaActionPillButton(
+                MediaActionButton(
                     label = actionCompactLabel(MediaArrAction.JELLYSEERR_RUN_RECENT_SCAN),
-                    accent = accent,
                     enabled = enabled,
                     modifier = Modifier.weight(1f)
                 ) { onAction(MediaArrAction.JELLYSEERR_RUN_RECENT_SCAN) }
-                MediaActionPillButton(
+                MediaActionButton(
                     label = actionCompactLabel(MediaArrAction.JELLYSEERR_RUN_FULL_SCAN),
-                    accent = accent,
                     enabled = enabled,
                     modifier = Modifier.weight(1f)
                 ) { onAction(MediaArrAction.JELLYSEERR_RUN_FULL_SCAN) }
@@ -2179,7 +1707,7 @@ private fun ProwlarrOverviewCard(
     enabled: Boolean,
     onAction: (MediaArrAction) -> Unit
 ) {
-    MediaAccentSection(accent = accent, modifier = Modifier.fillMaxWidth()) {
+    MediaSection {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -2187,22 +1715,10 @@ private fun ProwlarrOverviewCard(
             ) {
                 Text(
                     text = localizedMetricLabel("Indexers"),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleMedium
                 )
                 snapshot.version?.let { version ->
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
-                    ) {
-                        Text(
-                            text = "v$version",
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                    Tag("v$version")
                 }
             }
 
@@ -2210,32 +1726,29 @@ private fun ProwlarrOverviewCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                MediaMetricBadge("Indexers", snapshot.metric("Indexers")?.value ?: "0", Color(0xFF10E4B0), Modifier.weight(1f))
-                MediaMetricBadge("Apps", snapshot.metric("Applications")?.value ?: snapshot.metric("Apps")?.value ?: "0", Color(0xFF59A5FF), Modifier.weight(1f))
-                MediaMetricBadge("Issues", snapshot.metric("Health")?.value ?: snapshot.metric("Issues")?.value ?: "0", Color(0xFFE0AE2B), Modifier.weight(1f))
+                MediaMetricBadge("Indexers", snapshot.metric("Indexers")?.value ?: "0", Modifier.weight(1f))
+                MediaMetricBadge("Apps", snapshot.metric("Applications")?.value ?: snapshot.metric("Apps")?.value ?: "0", Modifier.weight(1f))
+                MediaMetricBadge("Issues", snapshot.metric("Health")?.value ?: snapshot.metric("Issues")?.value ?: "0", Modifier.weight(1f))
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                MediaActionPillButton(
+                MediaActionButton(
                     label = actionCompactLabel(MediaArrAction.PROWLARR_TEST_INDEXERS),
-                    accent = accent,
                     enabled = enabled,
                     modifier = Modifier.weight(1f)
                 ) { onAction(MediaArrAction.PROWLARR_TEST_INDEXERS) }
-                MediaActionPillButton(
+                MediaActionButton(
                     label = actionCompactLabel(MediaArrAction.PROWLARR_SYNC_APPS),
-                    accent = accent,
                     enabled = enabled,
                     modifier = Modifier.weight(1f)
                 ) { onAction(MediaArrAction.PROWLARR_SYNC_APPS) }
             }
 
-            MediaActionPillButton(
+            MediaActionButton(
                 label = actionCompactLabel(MediaArrAction.PROWLARR_HEALTH_CHECK),
-                accent = accent,
                 enabled = enabled,
                 modifier = Modifier.fillMaxWidth()
             ) { onAction(MediaArrAction.PROWLARR_HEALTH_CHECK) }
@@ -2245,11 +1758,10 @@ private fun ProwlarrOverviewCard(
 @Composable
 private fun BazarrOverviewCard(snapshot: MediaArrSnapshot) {
     val accent = snapshot.serviceType.primaryColor
-    MediaAccentSection(accent = accent, modifier = Modifier.fillMaxWidth()) {
+    MediaSection {
             Text(
                 text = stringResource(R.string.media_subtitles_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.titleMedium
             )
 
             val metrics = snapshot.metrics.filter { it.label in setOf("Movies", "Providers", "Wanted", "Missing", "Health", "Tasks") }
@@ -2262,7 +1774,6 @@ private fun BazarrOverviewCard(snapshot: MediaArrSnapshot) {
                         MediaMetricBadge(
                             label = metric.label,
                             value = localizedMetricValue(metric),
-                            accent = accent,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -2273,7 +1784,7 @@ private fun BazarrOverviewCard(snapshot: MediaArrSnapshot) {
             }
 
             if (snapshot.highlights.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = stringResource(R.string.media_service_title),
                         style = MaterialTheme.typography.titleSmall,
@@ -2291,13 +1802,7 @@ private fun BazarrOverviewCard(snapshot: MediaArrSnapshot) {
 
             if (snapshot.warnings.isNotEmpty()) {
                 snapshot.warnings.take(3).forEach { warning ->
-                    Text(
-                        text = warning,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Notice(StatusTone.Warning, warning)
                 }
             }
 
@@ -2318,41 +1823,21 @@ private fun GluetunOverviewCard(
     enabled: Boolean,
     onAction: (MediaArrAction) -> Unit
 ) {
-    MediaAccentSection(accent = accent, modifier = Modifier.fillMaxWidth()) {
+    MediaSection {
             Text(
                 text = stringResource(R.string.media_vpn_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.titleMedium
             )
 
             val ordered = listOf("Status", "Public IP", "Country", "Server", "Provider", "Forwarded Port")
             ordered.forEach { label ->
                 snapshot.metrics.firstOrNull { it.label.equals(label, ignoreCase = true) }?.let { metric ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        Text(
-                            text = localizedMetricLabel(metric.label),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = localizedMetricValue(metric),
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    KeyValueRow(localizedMetricLabel(metric.label), localizedMetricValue(metric))
                 }
             }
 
-            MediaActionPillButton(
+            MediaActionButton(
                 label = actionLabel(MediaArrAction.GLUETUN_RESTART_VPN),
-                accent = accent,
                 enabled = enabled,
                 modifier = Modifier.fillMaxWidth()
             ) { onAction(MediaArrAction.GLUETUN_RESTART_VPN) }
@@ -2368,7 +1853,7 @@ private fun FlaresolverrOverviewCard(
     onFlaresolverrDestroySession: (String) -> Unit
 ) {
     var sessionsExpanded by rememberSaveable(snapshot.serviceLabel) { mutableStateOf(false) }
-    MediaAccentSection(accent = accent, modifier = Modifier.fillMaxWidth()) {
+    MediaSection {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -2376,34 +1861,19 @@ private fun FlaresolverrOverviewCard(
             ) {
                 Text(
                     text = stringResource(R.string.media_service_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleMedium
                 )
-                OutlinedButton(onClick = { onAction(MediaArrAction.FLARESOLVERR_CREATE_SESSION) }, enabled = enabled) {
+                OutlinedButton(
+                    onClick = { onAction(MediaArrAction.FLARESOLVERR_CREATE_SESSION) },
+                    enabled = enabled,
+                    shape = FieldShape
+                ) {
                     Text(stringResource(R.string.media_action_flaresolverr_create), maxLines = 1)
                 }
             }
 
             snapshot.metrics.forEach { metric ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Text(
-                        text = localizedMetricLabel(metric.label),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        text = localizedMetricValue(metric),
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                KeyValueRow(localizedMetricLabel(metric.label), localizedMetricValue(metric))
             }
 
             if (snapshot.flaresolverrSessions.isNotEmpty()) {
@@ -2428,7 +1898,8 @@ private fun FlaresolverrOverviewCard(
                         )
                         OutlinedButton(
                             onClick = { onFlaresolverrDestroySession(sessionId) },
-                            enabled = enabled
+                            enabled = enabled,
+                            shape = FieldShape
                         ) {
                             Text(stringResource(R.string.delete), maxLines = 1)
                         }
@@ -2446,43 +1917,18 @@ private fun FlaresolverrOverviewCard(
 }
 
 @Composable
-private fun MediaAccentSection(
-    accent: Color,
-    modifier: Modifier = Modifier,
-    shape: RoundedCornerShape = RoundedCornerShape(16.dp),
-    borderAlpha: Float = 0.14f,
-    contentPadding: PaddingValues = PaddingValues(12.dp),
+private fun MediaSection(
+    contentPadding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
-    val brush = remember(accent, isDarkTheme) {
-        Brush.linearGradient(
-            colors = listOf(
-                accent.copy(alpha = if (isDarkTheme) 0.13f else 0.075f),
-                Color.Transparent
-            ),
-            start = Offset(0f, 0f),
-            end = Offset(580f, 520f)
-        )
-    }
-    Surface(
-        shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, accent.copy(alpha = borderAlpha)),
-        modifier = modifier
-    ) {
-        Box(
+    PanelCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(brush)
-                .padding(contentPadding)
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                content = content
-            )
-        }
+                .padding(contentPadding),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = content
+        )
     }
 }
 
@@ -2494,9 +1940,10 @@ private fun MediaServiceFooterCard(
     onOpen: (String) -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
+        border = panelBorder()
     ) {
         if (instance == null) {
             Text(
@@ -2524,13 +1971,15 @@ private fun MediaServiceFooterCard(
                 ) {
                     Button(
                         onClick = { onOpen(instance.url) },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        shape = FieldShape
                     ) {
                         Text(stringResource(R.string.media_open_service), maxLines = 1)
                     }
                     OutlinedButton(
                         onClick = { onCopy(instance.label, instance.url) },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        shape = FieldShape
                     ) {
                         Text(stringResource(R.string.copy), maxLines = 1)
                     }
@@ -2543,14 +1992,16 @@ private fun MediaServiceFooterCard(
                     instance.fallbackUrl?.takeIf { it.isNotBlank() }?.let {
                         OutlinedButton(
                             onClick = { onOpen(it) },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            shape = FieldShape
                         ) {
                             Text(stringResource(R.string.media_open_fallback), maxLines = 1)
                         }
                     }
                     OutlinedButton(
                         onClick = onRefresh,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        shape = FieldShape
                     ) {
                         Text(stringResource(R.string.refresh), maxLines = 1)
                     }
@@ -2562,23 +2013,7 @@ private fun MediaServiceFooterCard(
 
 @Composable
 private fun MediaFooterInfoRow(title: String, value: String) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.Bold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
+    KeyValueRow(title, value)
 }
 
 @Composable
@@ -2593,7 +2028,7 @@ private fun MediaExpandButton(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
                 text = if (expanded) {
@@ -2602,7 +2037,6 @@ private fun MediaExpandButton(
                     stringResource(R.string.media_show_more_count, remaining)
                 },
                 style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
             Icon(
@@ -2621,9 +2055,10 @@ private fun MediaDownloadRow(
     accent: Color
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
+        border = panelBorder()
     ) {
         Column(
             modifier = Modifier
@@ -2644,8 +2079,7 @@ private fun MediaDownloadRow(
                 )
                 Text(
                     text = item.title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.weight(1f),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -2653,23 +2087,14 @@ private fun MediaDownloadRow(
                 item.trailingLabel?.takeIf { it.isNotBlank() }?.let {
                     Text(
                         text = it,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = accent,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelMedium,
                         maxLines = 1
                     )
                 }
             }
 
             item.progress?.let { progress ->
-                LinearProgressIndicator(
-                    progress = { progress.toFloat() },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(6.dp),
-                    color = accent,
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant
-                )
+                Meter(fraction = progress.toFloat(), fill = accent)
             }
 
             Row(
@@ -2703,9 +2128,10 @@ private fun MediaDownloadRow(
 @Composable
 private fun MediaHistoryRow(item: MediaArrHistoryItem) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
+        border = panelBorder()
     ) {
         Column(
             modifier = Modifier
@@ -2715,8 +2141,7 @@ private fun MediaHistoryRow(item: MediaArrHistoryItem) {
         ) {
             Text(
                 text = item.title,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleSmall,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -2752,46 +2177,18 @@ private fun maskedSecret(value: String): String {
 }
 
 @Composable
-private fun MediaMetricGrid(
-    metrics: List<MediaArrMetric>,
-    accent: Color
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+private fun MediaMetricGrid(metrics: List<MediaArrMetric>) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         metrics.chunked(2).forEach { row ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { metric ->
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    val label = localizedMetricLabel(metric.label)
+                    val supporting = metric.supporting?.takeIf { it.isNotBlank() }
+                    MetricTile(
+                        label = if (supporting == null) label else "$label · $supporting",
+                        value = localizedMetricValue(metric),
                         modifier = Modifier.weight(1f)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = localizedMetricLabel(metric.label),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = localizedMetricValue(metric),
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = accent
-                            )
-                            metric.supporting?.takeIf { it.isNotBlank() }?.let { supporting ->
-                                Text(
-                                    text = supporting,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
+                    )
                 }
                 if (row.size == 1) {
                     Spacer(modifier = Modifier.weight(1f))
@@ -2804,57 +2201,24 @@ private fun MediaMetricGrid(
 @Composable
 private fun MediaActionGrid(
     actions: List<MediaArrAction>,
-    accent: Color,
     enabled: Boolean,
     onAction: (MediaArrAction) -> Unit
 ) {
-    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
-    val actionContainer = if (isDarkTheme) {
-        Color.Black.copy(alpha = 0.44f)
-    } else {
-        accent.copy(alpha = 0.08f)
-    }
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            actions.chunked(2).forEach { row ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    row.forEach { action ->
-                        Surface(
-                            onClick = { onAction(action) },
-                            enabled = enabled,
-                            shape = RoundedCornerShape(999.dp),
-                            color = actionContainer,
-                            border = BorderStroke(1.dp, accent.copy(alpha = if (isDarkTheme) 0.12f else 0.20f)),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Box(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = actionCompactLabel(action),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = accent,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-                    if (row.size == 1) {
-                        Spacer(modifier = Modifier.weight(1f))
-                    }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        actions.chunked(2).forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                row.forEach { action ->
+                    MediaActionButton(
+                        label = actionCompactLabel(action),
+                        enabled = enabled,
+                        modifier = Modifier.weight(1f)
+                    ) { onAction(action) }
+                }
+                if (row.size == 1) {
+                    Spacer(modifier = Modifier.weight(1f))
                 }
             }
         }
@@ -2868,135 +2232,18 @@ private fun QbittorrentOverviewSection(snapshot: MediaArrSnapshot) {
     val dhtNodes = snapshot.metric("DHT Nodes")?.let { localizedMetricValue(it) } ?: "0"
     val altSpeed = snapshot.metric("Alt Speed")?.let { localizedMetricValue(it) } ?: stringResource(R.string.no_data)
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = stringResource(R.string.media_connection_label),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Surface(
-                shape = RoundedCornerShape(999.dp),
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
-            ) {
-                Text(
-                    text = snapshot.status?.replaceFirstChar { it.uppercase() } ?: stringResource(R.string.no_data),
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            QbOverviewCard(
-                title = localizedMetricLabel("Download"),
-                value = download,
-                icon = "arrow.down.circle.fill",
-                tint = Color(0xFF3BCB5A),
-                compact = true,
-                modifier = Modifier.weight(1f)
-            )
-            QbOverviewCard(
-                title = localizedMetricLabel("Upload"),
-                value = upload,
-                icon = "arrow.up.circle.fill",
-                tint = Color(0xFF59A5FF),
-                compact = true,
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            QbOverviewCard(
-                title = localizedMetricLabel("DHT Nodes"),
-                value = dhtNodes,
-                icon = "point.3.connected.trianglepath.dotted",
-                tint = Color(0xFF59A5FF),
-                compact = true,
-                modifier = Modifier.weight(1f)
-            )
-            QbOverviewCard(
-                title = localizedMetricLabel("Alt Speed"),
-                value = altSpeed,
-                icon = "gauge.with.needle",
-                tint = Color(0xFF3BCB5A),
-                compact = true,
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-}
-
-@Composable
-private fun QbOverviewCard(
-    title: String,
-    value: String,
-    icon: String,
-    tint: Color,
-    modifier: Modifier = Modifier,
-    compact: Boolean = false
-) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = modifier
+    val accent = ServiceType.QBITTORRENT.primaryColor
+    HomelabPanel(
+        title = stringResource(R.string.media_connection_label),
+        trailing = { Tag(snapshot.status?.replaceFirstChar { it.uppercase() } ?: stringResource(R.string.no_data)) }
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(28.dp)
-                        .background(tint.copy(alpha = 0.16f), RoundedCornerShape(12.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = when (icon) {
-                            "arrow.down.circle.fill" -> "↓"
-                            "arrow.up.circle.fill" -> "↑"
-                            "point.3.connected.trianglepath.dotted" -> "⟟"
-                            else -> "◴"
-                        },
-                        color = tint,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Text(
-                text = value,
-                style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
-                color = tint,
-                fontWeight = FontWeight.Bold
-            )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MetricTile(localizedMetricLabel("Download"), download, Modifier.weight(1f), Icons.Default.ArrowDownward, accent)
+            MetricTile(localizedMetricLabel("Upload"), upload, Modifier.weight(1f), Icons.Default.ArrowUpward, StatusPurple)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MetricTile(localizedMetricLabel("DHT Nodes"), dhtNodes, Modifier.weight(1f))
+            MetricTile(localizedMetricLabel("Alt Speed"), altSpeed, Modifier.weight(1f))
         }
     }
 }
@@ -3006,42 +2253,13 @@ private fun QbittorrentFilterBar(
     selectedFilter: QbTorrentFilter,
     onSelect: (QbTorrentFilter) -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(999.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(5.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            QbTorrentFilter.values().forEach { filter ->
-                Surface(
-                    onClick = { onSelect(filter) },
-                    shape = RoundedCornerShape(999.dp),
-                    color = if (selectedFilter == filter) {
-                        MaterialTheme.colorScheme.secondaryContainer
-                    } else {
-                        Color.Transparent
-                    },
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Box(
-                        modifier = Modifier.padding(vertical = 7.dp, horizontal = 2.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = qbFilterLabel(filter),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(QbTorrentFilter.values()) { filter ->
+            FilterChip(
+                selected = selectedFilter == filter,
+                onClick = { onSelect(filter) },
+                label = { Text(qbFilterLabel(filter)) }
+            )
         }
     }
 }
@@ -3049,28 +2267,12 @@ private fun QbittorrentFilterBar(
 @Composable
 private fun QbActionIconButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    tint: Color,
+    label: String,
     onClick: () -> Unit,
     enabled: Boolean
 ) {
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        shape = RoundedCornerShape(999.dp),
-        color = tint.copy(alpha = 0.16f)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = tint,
-                modifier = Modifier.size(18.dp)
-            )
-        }
+    IconButton(onClick = onClick, enabled = enabled) {
+        Icon(imageVector = icon, contentDescription = label)
     }
 }
 
@@ -3085,15 +2287,16 @@ private fun MediaContentSearchResultRow(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
+        shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
+        border = panelBorder()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.Top
         ) {
             MediaSearchArtwork(
@@ -3107,32 +2310,19 @@ private fun MediaContentSearchResultRow(
 
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(verticalAlignment = Alignment.Top) {
                     Text(
                         text = result.title,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.titleSmall,
                         modifier = Modifier.weight(1f),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     result.status?.takeIf { it.isNotBlank() }?.let { status ->
                         Spacer(modifier = Modifier.width(8.dp))
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-                        ) {
-                            Text(
-                                text = localizedSearchStatus(status),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                        Tag(localizedSearchStatus(status))
                     }
                 }
 
@@ -3245,9 +2435,9 @@ private fun MediaContentSearchResultDialog(
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.Top
                 ) {
                     MediaSearchArtwork(
@@ -3261,7 +2451,7 @@ private fun MediaContentSearchResultDialog(
 
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         result.subtitle?.takeIf { it.isNotBlank() }?.let {
                             Text(
@@ -3278,32 +2468,21 @@ private fun MediaContentSearchResultDialog(
                             )
                         }
                         result.status?.takeIf { it.isNotBlank() }?.let {
-                            Surface(
-                                shape = RoundedCornerShape(999.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-                            ) {
-                                Text(
-                                    text = localizedSearchStatus(it),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
+                            Tag(localizedSearchStatus(it))
                         }
                     }
                 }
 
                 if (result.details.isNotEmpty()) {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        modifier = Modifier.fillMaxWidth()
+                        shape = TileShape,
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier.fillMaxWidth(),
+                        border = panelBorder()
                     ) {
                         Column(
-                            modifier = Modifier.padding(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             result.details.take(6).forEach { detail ->
                                 Row(
@@ -3337,7 +2516,8 @@ private fun MediaContentSearchResultDialog(
                                 context.startActivity(Intent(Intent.ACTION_VIEW, result.detailsUrl!!.toUri()))
                             }
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = FieldShape
                     ) {
                         Text(stringResource(R.string.media_content_open_details))
                     }
@@ -3346,7 +2526,7 @@ private fun MediaContentSearchResultDialog(
         },
         confirmButton = {
             if (canRequest) {
-                Button(onClick = onRequest) {
+                Button(onClick = onRequest, shape = FieldShape) {
                     Text(stringResource(R.string.media_content_request_button))
                 }
             }
@@ -3451,7 +2631,8 @@ private fun MediaRequestConfigurationDialog(
                         )
                     )
                 },
-                enabled = canConfirm
+                enabled = canConfirm,
+                shape = FieldShape
             ) {
                 Text(stringResource(R.string.media_content_request_button))
             }
@@ -3474,21 +2655,16 @@ private fun MediaRequestOptionSelector(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold
+            style = MaterialTheme.typography.labelLarge
         )
         options.forEach { option ->
             val isSelected = selected?.key == option.key
             Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = if (isSelected) {
-                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerLow
-                },
+                shape = TileShape,
+                color = MaterialTheme.colorScheme.surfaceContainer,
                 border = BorderStroke(
                     width = 1.dp,
-                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.24f)
+                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -3499,7 +2675,7 @@ private fun MediaRequestOptionSelector(
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
                         text = option.label,
@@ -3530,11 +2706,11 @@ private fun JellyseerrRequestRow(
     onApprove: () -> Unit,
     onDecline: () -> Unit
 ) {
-    val statusColor = jellyseerrStatusColor(status)
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
+        border = panelBorder()
     ) {
         Column(
             modifier = Modifier
@@ -3544,24 +2720,12 @@ private fun JellyseerrRequestRow(
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleSmall,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = statusColor.copy(alpha = 0.14f)
-                ) {
-                    Text(
-                        text = status,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = statusColor,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                StatusBadge(jellyseerrTone(status), status)
                 requestedBy?.takeIf { it.isNotBlank() }?.let {
                     Text(
                         text = it,
@@ -3586,14 +2750,16 @@ private fun JellyseerrRequestRow(
                     FilledTonalButton(
                         onClick = onApprove,
                         modifier = Modifier.weight(1f),
-                        enabled = actionsEnabled
+                        enabled = actionsEnabled,
+                        shape = FieldShape
                     ) {
                         Text(stringResource(R.string.confirm), maxLines = 1)
                     }
                     OutlinedButton(
                         onClick = onDecline,
                         modifier = Modifier.weight(1f),
-                        enabled = actionsEnabled
+                        enabled = actionsEnabled,
+                        shape = FieldShape
                     ) {
                         Text(stringResource(R.string.delete), maxLines = 1)
                     }
@@ -3603,15 +2769,13 @@ private fun JellyseerrRequestRow(
     }
 }
 
-@Composable
-private fun jellyseerrStatusColor(status: String): androidx.compose.ui.graphics.Color {
+private fun jellyseerrTone(status: String): StatusTone {
     val normalized = status.lowercase(Locale.ROOT)
     return when {
-        normalized.contains("pending") -> MaterialTheme.colorScheme.tertiary
-        normalized.contains("approved") || normalized.contains("processing") -> MaterialTheme.colorScheme.secondary
-        normalized.contains("available") -> MaterialTheme.colorScheme.primary
-        normalized.contains("declined") -> MaterialTheme.colorScheme.error
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
+        normalized.contains("pending") -> StatusTone.Warning
+        normalized.contains("approved") || normalized.contains("processing") -> StatusTone.Info
+        normalized.contains("available") -> StatusTone.Ok
+        else -> StatusTone.Unknown
     }
 }
 
@@ -3642,8 +2806,9 @@ private fun qbFilterAndSort(
         .filter { item ->
             when (filter) {
                 QbTorrentFilter.ALL -> true
-                QbTorrentFilter.ACTIVE -> item.isDownloading || item.isUploading
-                QbTorrentFilter.DONE -> item.progress >= 0.999 && !item.isDownloading
+                QbTorrentFilter.ACTIVE -> item.isDownloading || item.isUploading || item.isChecking
+                QbTorrentFilter.DONE -> item.isUploading || item.state.equals("pausedUP", ignoreCase = true) ||
+                    (item.progress >= 1.0 && !item.isError && !item.isChecking)
                 QbTorrentFilter.PAUSED -> item.isPaused
             }
         }
@@ -3677,18 +2842,43 @@ private fun QbTorrentRow(
     onAction: (MediaArrAction) -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
-    val statusColor = when {
-        torrent.isError -> MaterialTheme.colorScheme.error
-        torrent.isPaused -> MaterialTheme.colorScheme.tertiary
-        torrent.isDownloading -> MaterialTheme.colorScheme.primary
-        torrent.isUploading -> MaterialTheme.colorScheme.secondary
-        else -> MaterialTheme.colorScheme.primary
+    var pendingDelete by remember(torrent.hash) { mutableStateOf<MediaArrAction?>(null) }
+    pendingDelete?.let { action ->
+        val label = stringResource(
+            if (action == MediaArrAction.QBITTORRENT_DELETE_TORRENT_WITH_DATA) {
+                R.string.media_action_qb_delete_torrent_with_data
+            } else {
+                R.string.media_action_qb_delete_torrent
+            }
+        )
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text(label) },
+            text = { Text(torrent.name) },
+            confirmButton = {
+                TextButton(enabled = actionsEnabled, onClick = {
+                    pendingDelete = null
+                    onAction(action)
+                }) { Text(label, color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) { Text(stringResource(R.string.cancel)) }
+            }
+        )
+    }
+
+    val tone = when {
+        torrent.isError -> StatusTone.Error
+        torrent.isPaused -> StatusTone.Unknown
+        torrent.isChecking -> StatusTone.Info
+        else -> StatusTone.Ok
     }
 
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
+        border = panelBorder()
     ) {
         Column(
             modifier = Modifier
@@ -3697,16 +2887,9 @@ private fun QbTorrentRow(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(10.dp)
-                        .background(statusColor, RoundedCornerShape(5.dp))
-                )
-                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = torrent.name,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.weight(1f),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -3770,7 +2953,7 @@ private fun QbTorrentRow(
                             enabled = actionsEnabled,
                             onClick = {
                                 menuExpanded = false
-                                onAction(MediaArrAction.QBITTORRENT_DELETE_TORRENT)
+                                pendingDelete = MediaArrAction.QBITTORRENT_DELETE_TORRENT
                             }
                         )
                         DropdownMenuItem(
@@ -3779,27 +2962,32 @@ private fun QbTorrentRow(
                             enabled = actionsEnabled,
                             onClick = {
                                 menuExpanded = false
-                                onAction(MediaArrAction.QBITTORRENT_DELETE_TORRENT_WITH_DATA)
+                                pendingDelete = MediaArrAction.QBITTORRENT_DELETE_TORRENT_WITH_DATA
                             }
                         )
                     }
                 }
             }
 
-            Text(
-                text = qbStateLabel(torrent.state),
-                style = MaterialTheme.typography.labelSmall,
-                color = statusColor,
-                fontWeight = FontWeight.Bold
-            )
+            if (tone == StatusTone.Ok) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    StatusDot(tone)
+                    Text(qbStateLabel(torrent.state), style = MaterialTheme.typography.labelMedium)
+                }
+            } else {
+                StatusBadge(tone, qbStateLabel(torrent.state))
+            }
 
-            LinearProgressIndicator(
-                progress = { torrent.progress.coerceIn(0.0, 1.0).toFloat() },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp),
-                color = statusColor,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant
+            Meter(
+                fraction = torrent.progress.coerceIn(0.0, 1.0).toFloat(),
+                fill = when {
+                    torrent.isError -> StatusTone.Error.color
+                    torrent.isPaused -> MaterialTheme.colorScheme.outline
+                    else -> ServiceType.QBITTORRENT.primaryColor
+                }
             )
 
             Row(
@@ -3868,19 +3056,9 @@ private fun QbTorrentRow(
             }
 
             if (!torrent.category.isNullOrBlank() || !torrent.tags.isNullOrBlank()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     torrent.category?.takeIf { it.isNotBlank() }?.let {
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-                        ) {
-                            Text(
-                                text = it,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
+                        Tag(it)
                     }
                     torrent.tags?.takeIf { it.isNotBlank() }?.let {
                         Text(
@@ -3903,20 +3081,24 @@ private val QbittorrentTorrentItem.stateRank: Int
         isError -> 0
         isDownloading -> 1
         isUploading -> 2
-        isPaused -> 3
-        else -> 4
+        isChecking -> 3
+        isPaused -> 4
+        else -> 5
     }
+
+private val QbittorrentTorrentItem.isChecking: Boolean
+    get() = state.contains("checking", ignoreCase = true) || state.equals("allocating", ignoreCase = true)
 
 private val QbittorrentTorrentItem.isDownloading: Boolean
     get() {
         val normalized = state.lowercase(Locale.ROOT)
-        return normalized.contains("downloading") || normalized in setOf("forceddl", "metadl", "stalleddl", "queueddl")
+        return normalized in setOf("downloading", "forceddl", "metadl", "stalleddl", "queueddl")
     }
 
 private val QbittorrentTorrentItem.isUploading: Boolean
     get() {
         val normalized = state.lowercase(Locale.ROOT)
-        return normalized.contains("upload") || normalized in setOf("forcedup", "stalledup", "queuedup")
+        return normalized in setOf("uploading", "forcedup", "stalledup", "queuedup")
     }
 
 private val QbittorrentTorrentItem.isPaused: Boolean
@@ -3928,7 +3110,7 @@ private val QbittorrentTorrentItem.isPaused: Boolean
 private val QbittorrentTorrentItem.isError: Boolean
     get() {
         val normalized = state.lowercase(Locale.ROOT)
-        return normalized.contains("error") || normalized.contains("missingfiles")
+        return normalized.contains("error") || normalized == "missingfiles"
     }
 
 @Composable
@@ -4121,7 +3303,7 @@ private fun actionResultLabel(result: MediaArrActionResult): String {
 }
 
 @Composable
-private fun localizedMetricLabel(label: String): String {
+internal fun localizedMetricLabel(label: String): String {
     return when (label) {
         "Torrents" -> stringResource(R.string.media_metric_torrents)
         "Downloading" -> stringResource(R.string.media_metric_downloading)
@@ -4175,7 +3357,7 @@ private fun localizedMetricLabel(label: String): String {
 }
 
 @Composable
-private fun localizedMetricValue(metric: MediaArrMetric): String {
+internal fun localizedMetricValue(metric: MediaArrMetric): String {
     if (metric.label == "Alt Speed") {
         return when (metric.value.uppercase()) {
             "ON" -> "ON"

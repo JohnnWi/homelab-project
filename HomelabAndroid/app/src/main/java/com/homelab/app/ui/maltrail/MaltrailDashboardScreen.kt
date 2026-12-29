@@ -1,12 +1,12 @@
 package com.homelab.app.ui.maltrail
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -28,9 +27,9 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,13 +47,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -65,11 +60,26 @@ import com.homelab.app.data.repository.MaltrailDashboardData
 import com.homelab.app.data.repository.MaltrailEvent
 import com.homelab.app.domain.model.ServiceInstance
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.common.StateMessage
+import com.homelab.app.ui.components.IconTile
+import com.homelab.app.ui.components.Meter
+import com.homelab.app.ui.components.MetricTile
+import com.homelab.app.ui.components.PanelCard
+import com.homelab.app.ui.components.SectionHeader
 import com.homelab.app.ui.components.ServiceIcon
 import com.homelab.app.ui.components.ServiceInstancePicker
-import com.homelab.app.ui.theme.StatusOrange
-import com.homelab.app.ui.theme.StatusRed
+import com.homelab.app.ui.components.StatusBadge
+import com.homelab.app.ui.components.Tag
+import com.homelab.app.ui.theme.FieldShape
+import com.homelab.app.ui.theme.PanelShape
+import com.homelab.app.ui.theme.StatusTone
+import com.homelab.app.ui.theme.TileShape
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
+import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.servicePageBrush
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import java.text.NumberFormat
@@ -95,7 +105,6 @@ fun MaltrailDashboardScreen(
                     Text(
                         text = stringResource(R.string.service_maltrail),
                         style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -114,7 +123,7 @@ fun MaltrailDashboardScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         },
         containerColor = MaterialTheme.colorScheme.background
@@ -122,14 +131,12 @@ fun MaltrailDashboardScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(maltrailPageBrush(accent))
+                .background(servicePageBrush(isThemeDark(), accent))
                 .padding(paddingValues)
         ) {
             when (val state = uiState) {
                 UiState.Loading, UiState.Idle -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = accent)
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Error -> {
                     ErrorScreen(
@@ -166,7 +173,7 @@ fun MaltrailDashboardScreen(
         ModalBottomSheet(onDismissRequest = { selectedEvent = null }) {
             MaltrailEventSheet(
                 event = event,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
         }
     }
@@ -184,8 +191,8 @@ private fun MaltrailContent(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
             ServiceInstancePicker(
@@ -229,20 +236,17 @@ private fun MaltrailContent(
 @Composable
 private fun MaltrailHero(data: MaltrailDashboardData) {
     val accent = ServiceType.MALTRAIL.primaryColor
-    DashboardCard(
-        borderColor = accent.copy(alpha = 0.22f)
-    ) {
+    DashboardCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ServiceIcon(type = ServiceType.MALTRAIL, size = 58.dp, iconSize = 38.dp, cornerRadius = 16.dp)
+            ServiceIcon(type = ServiceType.MALTRAIL, size = 48.dp, iconSize = 32.dp, cornerRadius = 12.dp)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.service_maltrail),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleLarge
                 )
                 Text(
                     text = stringResource(R.string.service_maltrail_desc),
@@ -256,26 +260,26 @@ private fun MaltrailHero(data: MaltrailDashboardData) {
 
         Spacer(modifier = Modifier.height(18.dp))
 
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            MaltrailMetric(
-                icon = Icons.Default.Warning,
-                value = formatNumber(data.latestCount),
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            MetricTile(
                 label = stringResource(R.string.maltrail_latest_day),
-                color = accent,
+                value = formatNumber(data.latestCount),
+                icon = Icons.Default.Warning,
+                tint = accent,
                 modifier = Modifier.weight(1f)
             )
-            MaltrailMetric(
-                icon = Icons.Default.Security,
-                value = formatNumber(data.totalFindings),
+            MetricTile(
                 label = stringResource(R.string.maltrail_total_findings),
-                color = StatusRed,
+                value = formatNumber(data.totalFindings),
+                icon = Icons.Default.Security,
+                tint = accent,
                 modifier = Modifier.weight(1f)
             )
-            MaltrailMetric(
-                icon = Icons.Default.Dns,
-                value = formatNumber(data.events.size),
+            MetricTile(
                 label = stringResource(R.string.maltrail_events),
-                color = StatusOrange,
+                value = formatNumber(data.events.size),
+                icon = Icons.Default.Dns,
+                tint = accent,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -311,20 +315,10 @@ private fun MaltrailCountsCard(
                 contentPadding = PaddingValues(horizontal = 2.dp)
             ) {
                 items(counts.take(14), key = { it.timestamp }) { point ->
-                    AssistChip(
+                    FilterChip(
+                        selected = point.apiDate == selectedDate,
                         onClick = { onDateSelected(point.apiDate) },
-                        label = {
-                            Text(
-                                text = point.displayDate,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        },
-                        leadingIcon = if (point.apiDate == selectedDate) {
-                            { Icon(Icons.Default.Warning, contentDescription = null, modifier = Modifier.size(18.dp)) }
-                        } else {
-                            null
-                        }
+                        label = { Text(point.displayDate, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     )
                 }
             }
@@ -353,74 +347,43 @@ private fun MaltrailCountRow(
     accent: Color,
     onClick: () -> Unit
 ) {
-    val surface = if (selected) accent.copy(alpha = 0.10f).compositeOver(MaterialTheme.colorScheme.surface) else Color.Transparent
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
-        color = surface
+        shape = TileShape,
+        color = if (selected) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent
     ) {
         Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = point.displayDate,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    style = if (selected) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = formatNumber(point.count),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleSmall
                 )
             }
             Spacer(modifier = Modifier.height(7.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(7.dp)
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f), RoundedCornerShape(50))
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth((point.count.toFloat() / maxCount.toFloat()).coerceIn(0.04f, 1f))
-                        .height(7.dp)
-                        .background(accent, RoundedCornerShape(50))
-                )
-            }
+            Meter((point.count.toFloat() / maxCount.toFloat()).coerceIn(0.04f, 1f), accent, height = 8.dp)
         }
     }
 }
 
 @Composable
 private fun MaltrailEventCard(event: MaltrailEvent, onClick: () -> Unit) {
-    val accent = severityColor(event)
-    DashboardCard(
-        modifier = Modifier.clickable(onClick = onClick),
-        borderColor = accent.copy(alpha = 0.22f)
-    ) {
+    val accent = severityTone(event).color
+    DashboardCard(onClick = onClick) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = accent.copy(alpha = 0.14f).compositeOver(MaterialTheme.colorScheme.surface)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Warning,
-                    contentDescription = null,
-                    tint = accent,
-                    modifier = Modifier
-                        .padding(10.dp)
-                        .size(22.dp)
-                )
-            }
+            IconTile(Icons.Default.Warning, tint = accent, size = 42.dp)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(
                     text = event.title,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -433,10 +396,10 @@ private fun MaltrailEventCard(event: MaltrailEvent, onClick: () -> Unit) {
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    event.protocolName?.takeIf { it.isNotBlank() }?.let { TinyChip(it) }
-                    event.severity?.takeIf { it.isNotBlank() }?.let { TinyChip(it) }
-                    event.sensor?.takeIf { it.isNotBlank() }?.let { TinyChip(it) }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    event.protocolName?.takeIf { it.isNotBlank() }?.let { Tag(it) }
+                    event.severity?.takeIf { it.isNotBlank() }?.let { StatusBadge(severityTone(event), it) }
+                    event.sensor?.takeIf { it.isNotBlank() }?.let { Tag(it) }
                 }
             }
         }
@@ -455,8 +418,7 @@ private fun MaltrailEventSheet(event: MaltrailEvent, modifier: Modifier = Modifi
         item {
             Text(
                 text = stringResource(R.string.maltrail_event_details),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.titleLarge
             )
             Text(
                 text = event.title,
@@ -478,7 +440,6 @@ private fun MaltrailEventSheet(event: MaltrailEvent, modifier: Modifier = Modifi
                 Text(
                     text = stringResource(R.string.maltrail_raw_fields),
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(top = 12.dp)
                 )
             }
@@ -501,8 +462,7 @@ private fun DetailRow(label: String, value: String?) {
         SelectionContainer {
             Text(
                 text = value,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium
+                style = MaterialTheme.typography.labelLarge
             )
         }
     }
@@ -515,7 +475,6 @@ private fun SectionHeader(icon: ImageVector, title: String, count: Int) {
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
             modifier = Modifier.weight(1f)
         )
         Text(
@@ -527,112 +486,19 @@ private fun SectionHeader(icon: ImageVector, title: String, count: Int) {
 }
 
 @Composable
-private fun MaltrailMetric(
-    icon: ImageVector,
-    value: String,
-    label: String,
-    color: Color,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier,
-        color = color.copy(alpha = 0.11f).compositeOver(MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, color.copy(alpha = 0.18f))
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@Composable
-private fun TinyChip(text: String) {
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-        )
-    }
-}
-
-@Composable
 private fun EmptyMaltrailCard() {
-    DashboardCard {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(
-                text = stringResource(R.string.maltrail_no_events),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
+    StateMessage(icon = Icons.Default.Info, title = stringResource(R.string.maltrail_no_events))
 }
 
 @Composable
-private fun DashboardCard(
-    modifier: Modifier = Modifier,
-    borderColor: Color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) 0.92f else 0.98f),
-        border = BorderStroke(1.dp, borderColor),
-        tonalElevation = 1.dp
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            content = content
-        )
-    }
+private fun DashboardCard(onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    PanelCard(onClick = onClick) { Column(modifier = Modifier.padding(16.dp), content = content) }
 }
 
-@Composable
-private fun maltrailPageBrush(accent: Color): Brush {
-    val background = MaterialTheme.colorScheme.background
-    return Brush.verticalGradient(
-        colors = listOf(
-            accent.copy(alpha = if (background.luminance() < 0.5f) 0.18f else 0.10f).compositeOver(background),
-            background,
-            background
-        )
-    )
-}
-
-@Composable
-private fun severityColor(event: MaltrailEvent): Color {
-    return when {
-        event.normalizedSeverity.contains("high") || event.normalizedSeverity.contains("critical") -> StatusRed
-        event.normalizedSeverity.contains("medium") || event.normalizedSeverity.contains("warn") -> StatusOrange
-        else -> ServiceType.MALTRAIL.primaryColor
-    }
+private fun severityTone(event: MaltrailEvent): StatusTone = when {
+    event.normalizedSeverity.contains("high") || event.normalizedSeverity.contains("critical") -> StatusTone.Error
+    event.normalizedSeverity.contains("medium") || event.normalizedSeverity.contains("warn") -> StatusTone.Warning
+    else -> StatusTone.Info
 }
 
 private fun formatNumber(value: Int): String = NumberFormat.getInstance().format(value)

@@ -57,24 +57,11 @@ struct AdGuardHomeFiltersView: View {
     var body: some View {
         Group {
             if isLoading {
-                ProgressView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                SkeletonList()
             } else if let error {
-                VStack(spacing: 12) {
-                    Image(systemName: "exclamationmark.triangle")
-                        .font(.largeTitle)
-                        .foregroundStyle(AppTheme.stopped)
-                        .accessibilityHidden(true)
-                    Text(error.localizedDescription)
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .multilineTextAlignment(.center)
-                    Button(localizer.t.retry) {
-                        Task { await fetchStatus() }
-                    }
-                    .buttonStyle(.bordered)
+                RetryMessage(message: error.localizedDescription) {
+                    await fetchStatus()
                 }
-                .padding()
             } else {
                 ScrollView {
                     LazyVStack(spacing: AppTheme.gridSpacing) {
@@ -127,8 +114,7 @@ struct AdGuardHomeFiltersView: View {
         let enabledCount = status.filters.filter { $0.enabled }.count
         return VStack(alignment: .leading, spacing: 10) {
             Text(localizer.t.adguardFilters.sentenceCased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             LazyVGrid(columns: twoColumnGrid, spacing: 10) {
                 summaryCard(icon: "line.3.horizontal.decrease.circle", iconBg: AppTheme.info, value: "\(status.filters.count)", label: localizer.t.adguardBlocklists)
@@ -140,45 +126,18 @@ struct AdGuardHomeFiltersView: View {
     }
 
     private func summaryCard(icon: String, iconBg: Color, value: String, label: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Image(systemName: icon)
-                .font(.body)
-                .foregroundStyle(iconBg)
-                .frame(width: 36, height: 36)
-                .background(iconBg.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-
-            Text(value)
-                .font(.title3.bold())
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            Text(label)
-                .font(.caption)
-                .foregroundStyle(AppTheme.textMuted)
-                .lineLimit(1)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .glassCard()
+        MetricTile(label: label, value: value, icon: icon, tint: iconBg)
     }
 
     private func filterSection(title: String, filters: [AdGuardFilter], isWhitelist: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(title.sentenceCased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
-
+        HomelabPanel(title: title.sentenceCased()) {
+            HeaderCount(value: filters.count)
+        } content: {
             if filters.isEmpty {
-                Text(localizer.t.noData)
-                    .font(.subheadline)
-                    .foregroundStyle(AppTheme.textMuted)
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .glassCard()
+                PanelNote(localizer.t.noData)
             } else {
-                VStack(spacing: 10) {
-                    ForEach(filters) { filter in
-                        filterRow(filter, isWhitelist: isWhitelist)
-                    }
+                PanelRows(filters) { filter in
+                    filterRow(filter, isWhitelist: isWhitelist)
                 }
             }
         }
@@ -186,58 +145,39 @@ struct AdGuardHomeFiltersView: View {
 
     private func filterRow(_ filter: AdGuardFilter, isWhitelist: Bool) -> some View {
         let isUpdating = updatingIds.contains(filter.id)
-        return HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(filter.name)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                if !filter.url.isEmpty {
-                    Text(filter.url)
-                        .font(.caption2)
-                        .foregroundStyle(AppTheme.textMuted)
-                        .lineLimit(1)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-            .onTapGesture {
-                guard !isUpdating else { return }
-                beginEdit(filter, isWhitelist: isWhitelist)
-            }
+        let rules = "\(Formatters.formatNumber(filter.rulesCount)) \(localizer.t.adguardRules)"
 
-            VStack(alignment: .trailing, spacing: 6) {
-                Text(filter.enabled ? localizer.t.adguardEnabled : localizer.t.adguardDisabled)
-                    .font(.caption.bold())
-                    .foregroundStyle(filter.enabled ? AppTheme.running : AppTheme.stopped)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(
-                        (filter.enabled ? AppTheme.running : AppTheme.stopped).opacity(0.1),
-                        in: Capsule()
-                    )
-                HStack(spacing: 8) {
-                    if isUpdating {
-                        ProgressView()
-                            .scaleEffect(0.8)
-                    } else {
-                        Toggle("", isOn: Binding(
-                            get: { filter.enabled },
-                            set: { newValue in
-                                Task { await updateFilterEnabled(filter, enabled: newValue, isWhitelist: isWhitelist) }
-                            }
-                        ))
-                        .labelsHidden()
-                        .toggleStyle(SwitchToggleStyle(tint: AppTheme.running))
-                    }
+        return HStack(spacing: AppTheme.innerPadding) {
+            PanelRow(title: filter.name, detail: filter.url.isEmpty ? rules : "\(rules) · \(filter.url)", detailLines: 1)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    guard !isUpdating else { return }
+                    beginEdit(filter, isWhitelist: isWhitelist)
                 }
-                Text("\(Formatters.formatNumber(filter.rulesCount)) \(localizer.t.adguardRules)")
-                    .font(.caption2)
-                    .foregroundStyle(AppTheme.textMuted)
+                .accessibilityAddTraits(.isButton)
+
+            if isUpdating {
+                ProgressView()
+                    .controlSize(.small)
+            } else {
+                Toggle(filter.name, isOn: Binding(
+                    get: { filter.enabled },
+                    set: { newValue in
+                        Task { await updateFilterEnabled(filter, enabled: newValue, isWhitelist: isWhitelist) }
+                    }
+                ))
+                .labelsHidden()
+                .tint(AppTheme.accent)
             }
         }
-        .padding(12)
-        .glassCard()
+        .contextMenu {
+            Button(role: .destructive) {
+                pendingRemoval = filter
+                pendingRemovalWhitelist = isWhitelist
+            } label: {
+                Label(localizer.t.delete, systemImage: "trash")
+            }
+        }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button(role: .destructive) {
                 pendingRemoval = filter
@@ -388,22 +328,19 @@ struct AdGuardHomeFiltersView: View {
                             .foregroundStyle(AppTheme.textMuted)
                         VStack(alignment: .leading, spacing: 10) {
                             Text(localizer.t.adguardCustomListHint)
-                                .font(.caption)
-                                .foregroundStyle(AppTheme.textMuted)
+                                .sectionLabel()
                             TextField(localizer.t.adguardListName, text: $newFilterName)
                                 .textInputAutocapitalization(.words)
                                 .disableAutocorrection(true)
-                                .padding(12)
-                                .glassCard()
+                                .fieldSurface()
                             TextField(localizer.t.adguardListUrl, text: $newFilterURL)
                                 .keyboardType(.URL)
                                 .textInputAutocapitalization(.never)
                                 .disableAutocorrection(true)
-                                .padding(12)
-                                .glassCard()
+                                .fieldSurface()
                         }
-                        .padding(12)
-                        .glassCard()
+                        .padding(AppTheme.innerPadding)
+                        .panelSurface()
                     }
 
                     VStack(alignment: .leading, spacing: 8) {
@@ -422,10 +359,11 @@ struct AdGuardHomeFiltersView: View {
                                             HStack {
                                                 Text(preset.name)
                                                     .font(.subheadline.weight(.semibold))
-                                                    .foregroundStyle(.primary)
+                                                    .foregroundStyle(AppTheme.text)
                                                     .lineLimit(2)
                                                 Spacer()
-                                                Image(systemName: "plus.circle.fill")
+                                                Image(systemName: "plus")
+                                                .font(.subheadline.weight(.medium))
                                                     .foregroundStyle(AppTheme.accent)
                                             }
                                             Text(preset.url)
@@ -435,8 +373,8 @@ struct AdGuardHomeFiltersView: View {
                                         }
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                         .frame(minHeight: 96, alignment: .topLeading)
-                                        .padding(12)
-                                        .glassCard()
+                                        .padding(AppTheme.innerPadding)
+                                        .panelSurface()
                                     }
                                     .buttonStyle(.plain)
                                 }
@@ -445,14 +383,14 @@ struct AdGuardHomeFiltersView: View {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(localizer.t.noData)
                                     .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(.primary)
+                                    .foregroundStyle(AppTheme.text)
                                 Text(localizer.t.adguardAllowlistHint)
                                     .font(.caption)
                                     .foregroundStyle(AppTheme.textMuted)
                             }
-                            .padding(12)
+                            .padding(AppTheme.innerPadding)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .glassCard()
+                            .panelSurface()
                         }
                     }
                 }
@@ -485,8 +423,7 @@ struct AdGuardHomeFiltersView: View {
                         TextField(localizer.t.adguardListName, text: $editFilterName)
                             .textInputAutocapitalization(.words)
                             .disableAutocorrection(true)
-                            .padding(12)
-                            .glassCard()
+                            .fieldSurface()
                     }
 
                     VStack(alignment: .leading, spacing: 8) {
@@ -497,14 +434,13 @@ struct AdGuardHomeFiltersView: View {
                             .keyboardType(.URL)
                             .textInputAutocapitalization(.never)
                             .disableAutocorrection(true)
-                            .padding(12)
-                            .glassCard()
+                            .fieldSurface()
                     }
 
                     Toggle(localizer.t.adguardFiltersEnabled, isOn: $editFilterEnabled)
                         .toggleStyle(SwitchToggleStyle(tint: AppTheme.running))
-                        .padding(12)
-                        .glassCard()
+                        .padding(AppTheme.innerPadding)
+                        .panelSurface()
                 }
                 .padding(AppTheme.padding)
             }

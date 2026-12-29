@@ -27,6 +27,12 @@ class MediaServiceDashboardViewModel @Inject constructor(
     private val serviceInstancesRepository: ServiceInstancesRepository
 ) : ViewModel() {
 
+    internal suspend fun bazarrPage(instance: ServiceInstance, route: String) =
+        mediaArrRepository.bazarrPage(instance, route)
+
+    internal suspend fun bazarrAction(instance: ServiceInstance, action: com.homelab.app.data.repository.BazarrAction) =
+        mediaArrRepository.bazarrAction(instance, action)
+
     data class PendingRequestConfiguration(
         val item: MediaArrSearchResultItem,
         val configuration: MediaArrRequestConfiguration

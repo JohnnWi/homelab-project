@@ -19,13 +19,6 @@ interface TechnitiumApi {
         @Header("X-Homelab-Allow-Self-Signed") allowSelfSigned: String = "false"
     ): JsonObject
 
-    @GET("api/user/session/get")
-    suspend fun getSession(
-        @Query("token") token: String,
-        @Header("X-Homelab-Service") service: String = "Technitium",
-        @Header("X-Homelab-Instance-Id") instanceId: String
-    ): JsonObject
-
     @GET("api/dashboard/stats/get")
     suspend fun getDashboardStats(
         @Query("token") token: String,

@@ -26,12 +26,11 @@ struct SettingsView: View {
                 AppTheme.background.ignoresSafeArea()
 
                 ScrollView {
-                    GlassGroup(spacing: 24) {
+                    Group {
                         VStack(spacing: 24) {
                             // Title
                             HStack {
-                                Text(localizer.t.tabSettings)
-                                    .font(.system(size: 32, weight: .bold))
+                                Text(localizer.t.tabSettings).font(.largeTitle.weight(.semibold)).foregroundStyle(AppTheme.text).accessibilityAddTraits(.isHeader)
                                 Spacer()
                             }
                             .padding(.top, 8)
@@ -105,80 +104,56 @@ struct SettingsView: View {
     @ViewBuilder
     private var updateBannerSection: some View {
         if let latest = settingsStore.availableUpdateVersion {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) {
-                    Image(systemName: "arrow.down.circle.fill")
-                        .font(.title3)
-                        .foregroundStyle(AppTheme.accent)
-                    Text(localizer.t.settingsUpdateBannerTitle)
-                        .font(.headline.weight(.bold))
-                        .foregroundStyle(AppTheme.accent)
-                    Spacer()
-                }
-
+            HomelabPanel(title: localizer.t.settingsUpdateBannerTitle, icon: "arrow.down.circle", spacing: AppTheme.innerPadding) {
                 Text(String(format: localizer.t.settingsUpdateBannerBody, latest, appVersion))
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
-
-                HStack(spacing: 10) {
+                    .foregroundStyle(AppTheme.textMuted)
+                HStack(spacing: AppTheme.tileSpacing) {
                     Button {
                         if let urlString = settingsStore.availableUpdateURL,
                            let url = URL(string: urlString) {
                             UIApplication.shared.open(url)
                         }
                     } label: {
-                        Label(localizer.t.settingsUpdateAction, systemImage: "arrow.up.right.circle.fill")
-                            .font(.subheadline.weight(.semibold))
+                        Text(localizer.t.settingsUpdateAction).frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(AppTheme.accent)
-
+                    .buttonStyle(.filled)
                     Button {
                         settingsStore.dismissUpdateBanner()
                     } label: {
                         Text(localizer.t.settingsUpdateDismiss)
-                            .font(.subheadline.weight(.semibold))
+                            .font(.body.weight(.medium))
+                            .foregroundStyle(AppTheme.accent)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.tile)
                 }
             }
-            .padding(16)
-            .glassCard(tint: AppTheme.accent.opacity(0.08))
+        }
+    }
+
+    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: AppTheme.tileSpacing) {
+            Text(title.sentenceCased()).sectionLabel()
+            VStack(spacing: 0, content: content).padding(.horizontal, AppTheme.padding).padding(.vertical, 4).panelSurface()
         }
     }
 
     private var themeSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(localizer.t.settingsTheme.sentenceCased())
-                .font(.caption2)
-                .fontWeight(.bold)
-                .foregroundStyle(AppTheme.accent)
-                .padding(.leading, 8)
-
-            HStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: AppTheme.tileSpacing) {
+            Text(localizer.t.settingsTheme.sentenceCased()).sectionLabel()
+            Picker(localizer.t.settingsTheme, selection: Binding(
+                get: { settingsStore.theme },
+                set: { mode in
+                    settingsStore.theme = mode
+                    HapticManager.light()
+                }
+            )) {
                 ForEach(ThemeMode.allCases, id: \.self) { mode in
-                    Button {
-                        settingsStore.theme = mode
-                        HapticManager.light()
-                    } label: {
-                        Text(themeLabel(mode))
-                            .font(.subheadline)
-                            .fontWeight(settingsStore.theme == mode ? .bold : .regular)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                            .padding(.horizontal, 4)
-                            .background(
-                                settingsStore.theme == mode ? AppTheme.accent.opacity(0.2) : Color.clear,
-                                in: RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            )
-                            .foregroundStyle(settingsStore.theme == mode ? AppTheme.accent : .primary)
-                    }
-                    .buttonStyle(.plain)
+                    Text(themeLabel(mode)).tag(mode)
                 }
             }
-            .padding(4)
-            .glassCard(cornerRadius: 12)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .pickerStyle(.segmented)
+            .labelsHidden()
         }
     }
 
@@ -186,99 +161,48 @@ struct SettingsView: View {
     @ViewBuilder
     private var appIconSection: some View {
         if UIApplication.shared.supportsAlternateIcons {
-            let columns = [
-                GridItem(.flexible(), spacing: 10),
-                GridItem(.flexible(), spacing: 10),
-                GridItem(.flexible(), spacing: 10)
-            ]
-            VStack(alignment: .leading, spacing: 8) {
-                Text(localizer.t.settingsAppIcon.sentenceCased())
-                    .font(.caption2)
-                    .fontWeight(.bold)
-                    .foregroundStyle(AppTheme.accent)
-                    .padding(.leading, 8)
-
-                LazyVGrid(columns: columns, spacing: 10) {
+            section(localizer.t.settingsAppIcon) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: AppTheme.tileSpacing), count: 3), spacing: AppTheme.tileSpacing) {
                     ForEach(AppIconOption.allCases, id: \.self) { iconOption in
                         let selected = settingsStore.appIcon == iconOption
                         Button {
                             settingsStore.setAppIcon(iconOption)
                             HapticManager.light()
                         } label: {
-                            VStack(spacing: 0) {
-                                ZStack(alignment: .topTrailing) {
-                                    appIconPreview(for: iconOption)
-                                        .frame(width: 56, height: 56)
-
-                                    if selected {
-                                        Image(systemName: "checkmark.circle.fill")
-                                            .font(.caption.weight(.bold))
-                                            .foregroundStyle(AppTheme.accent)
-                                            .offset(x: 4, y: -4)
-                                    }
-                                }
-                            }
-                            .frame(maxWidth: .infinity)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 14)
-                            .background(
-                                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .fill(selected ? AppTheme.accent.opacity(0.12) : Color.clear)
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .stroke(
-                                        selected ? AppTheme.accent.opacity(0.45) : Color.primary.opacity(0.08),
-                                        lineWidth: 1
-                                    )
-                            )
+                            appIconPreview(for: iconOption).frame(width: 56, height: 56).frame(maxWidth: .infinity).padding(.vertical, AppTheme.innerPadding).selectionOutline(selected).contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(label(for: iconOption))
                         .accessibilityAddTraits(selected ? .isSelected : [])
                     }
                 }
-                .padding(10)
-                .glassCard(cornerRadius: 14)
+                .padding(.vertical, AppTheme.tileSpacing)
             }
         }
     }
 
     private var languageSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(localizer.t.settingsLanguage.sentenceCased())
-                .font(.caption2)
-                .fontWeight(.bold)
-                .foregroundStyle(AppTheme.accent)
-                .padding(.leading, 8)
-
-            HStack(spacing: 20) {
+        section(localizer.t.settingsLanguage) {
+            HStack(spacing: AppTheme.tileSpacing) {
                 ForEach(Language.allCases, id: \.self) { lang in
+                    let selected = settingsStore.language == lang
                     Button {
                         settingsStore.language = lang
                         localizer.language = lang
                         HapticManager.light()
                     } label: {
                         Text(lang.flagEmoji)
-                            .font(.system(size: 32))
-                            .frame(width: 56, height: 56)
-                            .background(settingsStore.language == lang ? AppTheme.accent.opacity(0.2) : Color(.tertiarySystemFill))
-                            .clipShape(Circle())
-                            .overlay(
-                                Circle()
-                                    .stroke(
-                                        settingsStore.language == lang ? AppTheme.accent.opacity(0.35) : .clear,
-                                        lineWidth: 1
-                                    )
-                            )
-                            .opacity(settingsStore.language == lang ? 1.0 : 0.6)
+                            .font(.title)
+                            .frame(maxWidth: .infinity, minHeight: 52)
+                            .selectionOutline(selected)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(lang.displayName)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 8)
-            .glassCard(cornerRadius: 16)
+            .padding(.vertical, AppTheme.tileSpacing)
         }
     }
 
@@ -300,40 +224,27 @@ struct SettingsView: View {
     }
 
     private var contactsSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(localizer.t.settingsContacts.sentenceCased())
-                .font(.caption2)
-                .fontWeight(.bold)
-                .foregroundStyle(AppTheme.accent)
-                .padding(.leading, 8)
-                .padding(.top, 16)
-
-            VStack(spacing: 0) {
-                ContactRow(
-                    title: localizer.t.settingsContactTelegram,
-                    iconUrl: "https://cdn.jsdelivr.net/gh/selfhst/icons/png/telegram.png",
-                    fallbackSystemName: "paperplane.fill",
-                    url: "https://t.me/finalyxre",
-                    color: Color(hex: "#26A5E4")
-                )
-                Divider().padding(.horizontal, 16)
-                ContactRow(
-                    title: localizer.t.settingsContactReddit,
-                    iconUrl: "https://cdn.jsdelivr.net/gh/selfhst/icons/png/reddit.png",
-                    fallbackSystemName: "bubble.left.and.bubble.right.fill",
-                    url: "https://www.reddit.com/user/finalyxre/",
-                    color: Color(hex: "#FF4500")
-                )
-                Divider().padding(.horizontal, 16)
-                ContactRow(
-                    title: localizer.t.settingsContactLinuxUpdate,
-                    iconUrl: "https://cdn.jsdelivr.net/gh/selfhst/icons/png/github.png",
-                    fallbackSystemName: "chevron.left.slash.chevron.right",
-                    url: "https://github.com/JohnnWi/homelab-project",
-                    color: Color(hex: "#24292F")
-                )
-            }
-            .glassCard()
+        section(localizer.t.settingsContacts) {
+            ContactRow(
+                title: localizer.t.settingsContactTelegram,
+                iconUrl: "https://cdn.jsdelivr.net/gh/selfhst/icons/png/telegram.png",
+                fallbackSystemName: "paperplane",
+                url: "https://t.me/finalyxre"
+            )
+            Hairline()
+            ContactRow(
+                title: localizer.t.settingsContactReddit,
+                iconUrl: "https://cdn.jsdelivr.net/gh/selfhst/icons/png/reddit.png",
+                fallbackSystemName: "bubble.left.and.bubble.right",
+                url: "https://www.reddit.com/user/finalyxre/"
+            )
+            Hairline()
+            ContactRow(
+                title: localizer.t.settingsContactLinuxUpdate,
+                iconUrl: "https://cdn.jsdelivr.net/gh/selfhst/icons/png/github.png",
+                fallbackSystemName: "chevron.left.forwardslash.chevron.right",
+                url: "https://github.com/JohnnWi/homelab-project"
+            )
         }
     }
 
@@ -346,132 +257,65 @@ struct SettingsView: View {
                 .scaledToFit()
         } else {
             Image(systemName: settingsStore.appIcon == icon ? "app.badge.fill" : "app")
-                .font(.system(size: 30, weight: .semibold))
+                .font(.title2.weight(.semibold).monospacedDigit())
                 .foregroundStyle(settingsStore.appIcon == icon ? AppTheme.accent : AppTheme.textMuted)
         }
     }
 
     private var versionSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(localizer.t.settingsVersion.sentenceCased())
-                .font(.caption2)
-                .fontWeight(.bold)
-                .foregroundStyle(AppTheme.accent)
-                .padding(.leading, 8)
-                .padding(.top, 16)
-
-            HStack(spacing: 12) {
-                Image(systemName: "app.badge")
-                    .font(.title3)
-                    .foregroundStyle(AppTheme.accent)
-                    .frame(width: 32, height: 32)
-                    .background(AppTheme.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-
-                Text(appVersion)
-                    .font(.system(.body, design: .monospaced).weight(.semibold))
-                    .foregroundStyle(.primary)
-
-                Spacer()
+        section(localizer.t.settingsVersion) {
+            PanelRow(title: appVersion) {
+                IconTile(icon: "app.badge")
+            } trailing: {
+                EmptyView()
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .glassCard(tint: AppTheme.accent.opacity(0.05))
-
         }
     }
 
 
     private var servicesSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(localizer.t.settingsConfiguredServices.sentenceCased())
-                .font(.caption2)
-                .fontWeight(.bold)
-                .foregroundStyle(AppTheme.accent)
-                .padding(.leading, 8)
-                .padding(.top, 16)
-
-            VStack(spacing: 0) {
-                NavigationLink {
-                    AuthGatedConfiguredServicesView()
-                } label: {
-                    HStack(spacing: 16) {
-                        Image(systemName: "server.rack")
-                            .font(.title3)
-                            .foregroundStyle(AppTheme.accent)
-                            .frame(width: 40, height: 40)
-                            .background(AppTheme.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-
-                        Text(localizer.t.settingsConfiguredServices)
-                            .font(.body.weight(.medium))
-                            .foregroundStyle(.primary)
-
-                        Spacer()
-
-                        if settingsStore.isPinSet {
-                            Image(systemName: "lock.fill")
-                                .font(.caption2)
-                                .foregroundStyle(AppTheme.textMuted)
-                        }
-
-                        Image(systemName: "chevron.right")
-                            .font(.caption.bold())
+        section(localizer.t.settingsServices) {
+            NavigationLink {
+                AuthGatedConfiguredServicesView()
+            } label: {
+                PanelRow(title: localizer.t.settingsConfiguredServices) {
+                    IconTile(icon: "server.rack")
+                } trailing: {
+                    if settingsStore.isPinSet {
+                        Image(systemName: "lock")
+                            .font(.caption)
                             .foregroundStyle(AppTheme.textMuted)
                             .accessibilityHidden(true)
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                    .contentShape(Rectangle())
+                    chevron
                 }
-                .buttonStyle(.plain)
+                .contentShape(Rectangle())
             }
-            .glassCard()
+            .buttonStyle(.plain)
         }
+    }
+
+    private var chevron: some View {
+        Image(systemName: "chevron.right")
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(AppTheme.textMuted)
+            .accessibilityHidden(true)
     }
 
 
     private var debugSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(localizer.t.settingsDebug.sentenceCased())
-                .font(.caption2)
-                .fontWeight(.bold)
-                .foregroundStyle(AppTheme.accent)
-                .padding(.leading, 8)
-                .padding(.top, 16)
-
-            VStack(spacing: 0) {
-                Button {
-                    HapticManager.light()
-                    if settingsStore.isPinSet {
-                        showDebugAuthPin = true
-                    } else {
-                        showDebugLogs = true
-                    }
-                } label: {
-                    HStack(spacing: 16) {
-                        Image(systemName: "terminal.fill")
-                            .font(.title3)
-                            .foregroundStyle(AppTheme.accent)
-                            .frame(width: 40, height: 40)
-                            .background(AppTheme.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-
-                        Text(localizer.t.settingsDebugLogs)
-                            .font(.body.weight(.medium))
-                            .foregroundStyle(.primary)
-
-                        Spacer()
-
-                        Image(systemName: "chevron.right")
-                            .font(.caption.bold())
-                            .foregroundStyle(AppTheme.textMuted)
-                            .accessibilityHidden(true)
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                    .contentShape(Rectangle())
+        section(localizer.t.settingsDebug) {
+            Button {
+                HapticManager.light()
+                if settingsStore.isPinSet {
+                    showDebugAuthPin = true
+                } else {
+                    showDebugLogs = true
                 }
-                .buttonStyle(.plain)
+            } label: {
+                NavigationRow(icon: "terminal", title: localizer.t.settingsDebugLogs)
             }
-            .glassCard()
+            .buttonStyle(.plain)
         }
     }
 
@@ -479,142 +323,53 @@ struct SettingsView: View {
     // MARK: - Security Section
 
     private var securitySection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(localizer.t.securityTitle.sentenceCased())
-                .font(.caption2)
-                .fontWeight(.bold)
-                .foregroundStyle(AppTheme.accent)
-                .padding(.leading, 8)
-                .padding(.top, 16)
+        section(localizer.t.securityTitle) {
+            if settingsStore.isPinSet {
+                biometricRow
 
-            VStack(spacing: 0) {
-                // Biometric toggle
-                if settingsStore.isPinSet {
-                    let context = LAContext()
-                    let canUseBiometric = context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
-                    let biometricLabel = context.biometryType == .faceID ? localizer.t.securityFaceId : localizer.t.securityTouchId
-
-                    if canUseBiometric {
-                        HStack {
-                            Image(systemName: context.biometryType == .faceID ? "faceid" : "touchid")
-                                .font(.title3)
-                                .foregroundStyle(AppTheme.accent)
-                                .frame(width: 32, height: 32)
-                                .accessibilityHidden(true)
-
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(biometricLabel)
-                                    .font(.body.weight(.medium))
-                                Text(localizer.t.securityBiometricDesc)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-
-                            Spacer()
-
-                            Toggle("", isOn: Binding(
-                                get: { settingsStore.biometricEnabled },
-                                set: { settingsStore.biometricEnabled = $0 }
-                            ))
-                            .labelsHidden()
-                            .tint(AppTheme.accent)
-                        }
-                        .padding(16)
-
-                        Divider().padding(.horizontal, 16)
-                    }
-
-                    // Change PIN
-                    Button {
-                        changePinStep = .currentPin
-                        currentPinInput = ""
-                        newPinInput = ""
-                        confirmPinInput = ""
-                        changePinError = nil
-                        showChangePinFlow = true
-                    } label: {
-                        HStack {
-                            Image(systemName: "key.fill")
-                                .font(.title3)
-                                .foregroundStyle(AppTheme.accent)
-                                .frame(width: 32, height: 32)
-
-                            Text(localizer.t.securityChangePin)
-                                .font(.body.weight(.medium))
-                                .foregroundStyle(.primary)
-
-                            Spacer()
-
-                            Image(systemName: "chevron.right")
-                                .font(.caption.bold())
-                                .foregroundStyle(AppTheme.textMuted)
-                                .accessibilityHidden(true)
-                        }
-                        .padding(16)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-
-                    Divider().padding(.horizontal, 16)
-
-                    // Disable security
-                    Button {
-                        showDisableSecurityAlert = true
-                    } label: {
-                        HStack {
-                            Image(systemName: "lock.slash.fill")
-                                .font(.title3)
-                                .foregroundStyle(AppTheme.danger)
-                                .frame(width: 32, height: 32)
-
-                            Text(localizer.t.securityDisable)
-                                .font(.body.weight(.medium))
-                                .foregroundStyle(AppTheme.danger)
-
-                            Spacer()
-                        }
-                        .padding(16)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                } else {
-                    // No PIN set — offer to set up
-                    Button {
-                        changePinStep = .newPin
-                        currentPinInput = ""
-                        newPinInput = ""
-                        confirmPinInput = ""
-                        changePinError = nil
-                        showChangePinFlow = true
-                        HapticManager.light()
-                    } label: {
-                        HStack {
-                            Image(systemName: "lock.open.fill")
-                                .font(.title3)
-                                .foregroundStyle(AppTheme.accent)
-                                .frame(width: 32, height: 32)
-                                .accessibilityHidden(true)
-
-                            Text(localizer.t.securitySetupPin)
-                                .font(.body.weight(.medium))
-                                .foregroundStyle(.primary)
-
-                            Spacer()
-
-                            Image(systemName: "chevron.right")
-                                .font(.caption.bold())
-                                .foregroundStyle(AppTheme.textMuted)
-                                .accessibilityHidden(true)
-                        }
-                        .padding(16)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
+                Button {
+                    changePinStep = .currentPin
+                    currentPinInput = ""
+                    newPinInput = ""
+                    confirmPinInput = ""
+                    changePinError = nil
+                    showChangePinFlow = true
+                } label: {
+                    NavigationRow(icon: "key", title: localizer.t.securityChangePin)
                 }
+                .buttonStyle(.plain)
+                Hairline()
+
+                Button {
+                    showDisableSecurityAlert = true
+                } label: {
+                    HStack(spacing: AppTheme.innerPadding) {
+                        IconTile(icon: "lock.slash", tint: AppTheme.danger)
+                        Text(localizer.t.securityDisable)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(AppTheme.danger)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(minHeight: AppTheme.minTarget)
+                    .padding(.vertical, 4)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            } else {
+                Button {
+                    changePinStep = .newPin
+                    currentPinInput = ""
+                    newPinInput = ""
+                    confirmPinInput = ""
+                    changePinError = nil
+                    showChangePinFlow = true
+                    HapticManager.light()
+                } label: {
+                    NavigationRow(icon: "lock.open", title: localizer.t.securitySetupPin)
+                }
+                .buttonStyle(.plain)
             }
-            .glassCard()
-        }
-        .alert(localizer.t.securityDisableConfirm, isPresented: $showDisableSecurityAlert) {
+        }.alert(localizer.t.securityDisableConfirm, isPresented: $showDisableSecurityAlert) {
             Button(localizer.t.cancel, role: .cancel) { }
             Button(localizer.t.securityDisable, role: .destructive) {
                 settingsStore.clearSecurity()
@@ -622,52 +377,37 @@ struct SettingsView: View {
             }
         } message: {
             Text(localizer.t.securityDisableMessage)
-        }
-        .fullScreenCover(isPresented: $showChangePinFlow) {
+        }.fullScreenCover(isPresented: $showChangePinFlow) {
             changePinView
+        }
+    }
+
+    @ViewBuilder
+    private var biometricRow: some View {
+        let context = LAContext()
+        let canUseBiometric = context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
+        let biometricLabel = context.biometryType == .faceID ? localizer.t.securityFaceId : localizer.t.securityTouchId
+        if canUseBiometric {
+            PanelRow(title: biometricLabel, detail: localizer.t.securityBiometricDesc) {
+                IconTile(icon: context.biometryType == .faceID ? "faceid" : "touchid")
+            } trailing: {
+                Toggle(biometricLabel, isOn: Binding(
+                    get: { settingsStore.biometricEnabled },
+                    set: { settingsStore.biometricEnabled = $0 }
+                )).labelsHidden().tint(AppTheme.accent)
+            }
+            Hairline()
         }
     }
 
     // MARK: - Backup Section
 
     private var backupSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(localizer.t.backupTitle.uppercased())
-                .font(.caption2)
-                .fontWeight(.bold)
-                .foregroundStyle(AppTheme.accent)
-                .padding(.leading, 8)
-
+        section(localizer.t.backupTitle) {
             NavigationLink(destination: BackupView()) {
-                HStack(spacing: 16) {
-                    Image(systemName: "arrow.triangle.2.circlepath")
-                        .font(.title3)
-                        .foregroundStyle(AppTheme.accent)
-                        .frame(width: 40, height: 40)
-                        .background(AppTheme.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(localizer.t.backupTitle)
-                            .font(.body.weight(.medium))
-                            .foregroundStyle(.primary)
-                        Text(localizer.t.backupInfoDesc)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-
-                    Spacer()
-
-                    Image(systemName: "chevron.right")
-                        .font(.caption.bold())
-                        .foregroundStyle(AppTheme.textMuted)
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
-                .contentShape(Rectangle())
+                NavigationRow(icon: "arrow.triangle.2.circlepath", title: localizer.t.backupTitle, detail: localizer.t.backupInfoDesc)
             }
             .buttonStyle(.plain)
-            .glassCard()
         }
     }
 
@@ -683,10 +423,7 @@ struct SettingsView: View {
                     Button {
                         showChangePinFlow = false
                     } label: {
-                        Image(systemName: "xmark")
-                            .font(.title3)
-                            .foregroundStyle(.primary)
-                            .padding(12)
+                        Image(systemName: "xmark").font(.body.weight(.semibold)).foregroundStyle(AppTheme.text).frame(width: AppTheme.minTarget, height: AppTheme.minTarget).contentShape(Rectangle())
                     }
                     .accessibilityLabel(localizer.t.close)
                     .buttonStyle(.plain)
@@ -739,7 +476,12 @@ struct SettingsView: View {
                         errorMessage: changePinError,
                         onComplete: { pin in
                             if pin == newPinInput {
-                                settingsStore.savePin(pin)
+                                do {
+                                    try settingsStore.savePin(pin)
+                                } catch {
+                                    changePinError = error.localizedDescription
+                                    return
+                                }
                                 HapticManager.success()
                                 showChangePinFlow = false
                             } else {
@@ -791,45 +533,21 @@ enum ChangePinStep {
 
 // MARK: - Subviews
 
+private extension View {
+    /// One choice of a small set of pictures: the chosen one is outlined in the accent.
+    func selectionOutline(_ selected: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
+        return background(selected ? AppTheme.accent.opacity(0.12) : Color.clear, in: shape).overlay {
+            shape.strokeBorder(selected ? AppTheme.accent : AppTheme.border, lineWidth: 1)
+        }
+    }
+}
+
 struct ContactRow: View {
     let title: String
     let iconUrl: String
     let fallbackSystemName: String
     let url: String
-    let color: Color
-
-    private var iconAsset: some View {
-        guard let url = URL(string: iconUrl) else {
-            return AnyView(
-                Image(systemName: fallbackSystemName)
-                    .font(.title3)
-                    .foregroundStyle(color)
-            )
-        }
-
-        return AnyView(
-            AsyncImage(url: url) { phase in
-                switch phase {
-                case .empty:
-                    ProgressView()
-                        .tint(color)
-                case .success(let image):
-                    image
-                        .resizable()
-                        .renderingMode(.original)
-                        .scaledToFit()
-                case .failure:
-                    Image(systemName: fallbackSystemName)
-                        .font(.title3)
-                        .foregroundStyle(color)
-                @unknown default:
-                    Image(systemName: fallbackSystemName)
-                        .font(.title3)
-                        .foregroundStyle(color)
-                }
-            }
-        )
-    }
 
     var body: some View {
         Button {
@@ -838,28 +556,26 @@ struct ContactRow: View {
                 UIApplication.shared.open(url)
             }
         } label: {
-            HStack(spacing: 16) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(color.opacity(0.1))
-                    iconAsset
-                        .frame(width: 22, height: 22)
+            PanelRow(title: title) {
+                AsyncImage(url: URL(string: iconUrl)) { phase in
+                    if let image = phase.image {
+                        image.resizable().renderingMode(.original).scaledToFit()
+                    } else {
+                        Image(systemName: fallbackSystemName)
+                            .font(.body)
+                            .foregroundStyle(AppTheme.textMuted)
+                    }
                 }
+                .frame(width: 24, height: 24)
                 .frame(width: 40, height: 40)
-
-                Text(title)
-                    .font(.body.weight(.medium))
-                    .foregroundStyle(.primary)
-
-                Spacer()
-
-                Image(systemName: "chevron.right")
-                    .font(.caption.bold())
+                .iconTileBackground()
+                .accessibilityHidden(true)
+            } trailing: {
+                Image(systemName: "arrow.up.right")
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(AppTheme.textMuted)
                     .accessibilityHidden(true)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -871,15 +587,13 @@ struct ToastView: View {
 
     var body: some View {
         Text(message)
-            .font(.subheadline)
-            .fontWeight(.medium)
-            .foregroundStyle(.white)
-            .padding(.horizontal, 20)
-            .padding(.vertical, 12)
-            .background(Color.black.opacity(0.8))
-            .clipShape(Capsule())
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(AppTheme.background)
+            .padding(.horizontal, AppTheme.padding)
+            .padding(.vertical, AppTheme.innerPadding)
+            .background(AppTheme.text, in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous))
+            .padding(.horizontal, AppTheme.padding)
             .padding(.bottom, 24)
-            .shadow(radius: 10)
     }
 }
 
@@ -926,55 +640,36 @@ struct DebugLogsView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                AppTheme.premiumGradient().ignoresSafeArea()
+                AppTheme.background.ignoresSafeArea()
 
                 VStack(spacing: 0) {
                     // Filter section (animated)
                     if showFilters {
                         filterSection
-                            .transition(.move(edge: .top).combined(with: .opacity))
+                            .transition(.opacity)
                     }
 
                     // Count badge — always visible when there are logs
                     if !logStore.entries.isEmpty {
                         let filtered = filteredEntries
-                        HStack {
-                            Text("\(filtered.count) / \(logStore.entries.count)")
-                                .font(.system(.caption2, design: .monospaced, weight: .semibold))
-                                .foregroundStyle(AppTheme.textMuted)
-                            Spacer()
-                        }
-                        .padding(.horizontal, 24)
-                        .padding(.vertical, 4)
+                        Text("\(filtered.count) / \(logStore.entries.count)")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(AppTheme.textMuted)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, AppTheme.padding)
+                            .padding(.vertical, 4)
                     }
 
                     // Empty state — no logs at all
                     if logStore.entries.isEmpty {
                         Spacer()
-                        VStack(spacing: 12) {
-                            Image(systemName: "doc.text.magnifyingglass")
-                                .font(.system(size: 40, weight: .light))
-                                .foregroundStyle(AppTheme.textMuted)
-                            Text(localizer.t.debugLogsEmpty)
-                                .font(.subheadline)
-                                .foregroundStyle(AppTheme.textSecondary)
-                        }
-                        .padding(32)
+                        StateMessage(icon: "doc.text", title: localizer.t.debugLogsEmpty)
                         Spacer()
                     }
                     // Empty state — filters too strict
                     else if filteredEntries.isEmpty {
                         Spacer()
-                        VStack(spacing: 12) {
-                            Image(systemName: "line.3.horizontal.decrease.circle")
-                                .font(.system(size: 40, weight: .light))
-                                .foregroundStyle(AppTheme.textMuted)
-                            Text(localizer.t.debugLogsNoResults)
-                                .font(.subheadline)
-                                .foregroundStyle(AppTheme.textSecondary)
-                                .multilineTextAlignment(.center)
-                        }
-                        .padding(32)
+                        StateMessage(icon: "line.3.horizontal.decrease.circle", title: localizer.t.debugLogsNoResults)
                         Spacer()
                     }
                     // Log list
@@ -982,15 +677,11 @@ struct DebugLogsView: View {
                         ScrollViewReader { proxy in
                             List {
                                 ForEach(filteredEntries) { entry in
-                                    logRow(entry)
-                                        .listRowBackground(Color.clear)
-                                        .listRowSeparator(.hidden)
-                                        .listRowInsets(EdgeInsets(top: 2, leading: 12, bottom: 2, trailing: 12))
-                                        .id(entry.id)
+                                    logRow(entry).listRowBackground(Color.clear).listRowSeparatorTint(AppTheme.border).listRowInsets(EdgeInsets(top: 0, leading: AppTheme.padding, bottom: 0, trailing: AppTheme.padding)).id(entry.id)
                                 }
                             }
                             .listStyle(.plain)
-                            .background(Color.clear)
+                            .scrollContentBackground(.hidden)
                             .onAppear { scrollProxy = proxy }
                         }
                     }
@@ -1000,15 +691,7 @@ struct DebugLogsView: View {
                 if showCopiedBanner {
                     VStack {
                         Spacer()
-                        Text(localizer.t.debugLogsCopied)
-                            .font(.subheadline.bold())
-                            .foregroundStyle(.white)
-                            .padding(.vertical, 12)
-                            .padding(.horizontal, 24)
-                            .background(AppTheme.accent.opacity(0.9), in: Capsule())
-                            .shadow(radius: 10)
-                            .padding(.bottom, 40)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                        ToastView(message: localizer.t.debugLogsCopied).padding(.bottom, AppTheme.padding).transition(.opacity)
                     }
                     .ignoresSafeArea()
                     .zIndex(1)
@@ -1026,7 +709,7 @@ struct DebugLogsView: View {
                         // Scroll to newest
                         Button {
                             if let first = filteredEntries.first {
-                                withAnimation(.snappy(duration: 0.3)) {
+                                withAnimation(AppTheme.motion) {
                                     scrollProxy?.scrollTo(first.id, anchor: .top)
                                 }
                             }
@@ -1037,7 +720,7 @@ struct DebugLogsView: View {
 
                         // Toggle filters
                         Button {
-                            withAnimation(.snappy(duration: 0.25)) {
+                            withAnimation(AppTheme.motion) {
                                 showFilters.toggle()
                             }
                             HapticManager.light()
@@ -1058,7 +741,7 @@ struct DebugLogsView: View {
                             HapticManager.light()
                         } label: {
                             Image(systemName: "trash")
-                                .foregroundStyle(.red)
+                                .foregroundStyle(AppTheme.danger)
                         }
                     }
                 }
@@ -1069,67 +752,38 @@ struct DebugLogsView: View {
     // MARK: - Filter Section
 
     private var filterSection: some View {
-        VStack(spacing: 10) {
-            // Search bar
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass")
-                    .font(.subheadline)
-                    .foregroundStyle(AppTheme.textMuted)
-                TextField(localizer.t.debugLogsSearchPlaceholder, text: $searchText)
-                    .font(.subheadline)
-                    .textFieldStyle(.plain)
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-                if !searchText.isEmpty {
-                    Button {
-                        withAnimation(.snappy(duration: 0.2)) {
-                            searchText = ""
-                        }
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.subheadline)
-                            .foregroundStyle(AppTheme.textMuted)
-                    }
-                }
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .glassCard(cornerRadius: AppTheme.smallRadius)
+        VStack(spacing: AppTheme.tileSpacing) {
+            SearchField(prompt: localizer.t.debugLogsSearchPlaceholder, text: $searchText).padding(.horizontal, AppTheme.padding)
 
-            // Level chips
-            GlassEffectContainer(spacing: 6) {
-                HStack(spacing: 6) {
-                    ForEach(LogStore.LogLevel.allCases, id: \.rawValue) { level in
-                        levelChip(level)
-                    }
+            chipRow {
+                ForEach(LogStore.LogLevel.allCases, id: \.rawValue) { level in
+                    levelChip(level)
                 }
             }
 
-            // Source chips (only show if there are multiple sources)
             if availableSources.count > 1 {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    GlassEffectContainer(spacing: 6) {
-                        HStack(spacing: 6) {
-                            ForEach(availableSources, id: \.self) { source in
-                                sourceChip(source)
-                            }
-                        }
+                chipRow {
+                    ForEach(availableSources, id: \.self) { source in
+                        sourceChip(source)
                     }
                 }
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        .padding(.vertical, AppTheme.tileSpacing)
+    }
+
+    private func chipRow<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: AppTheme.tileSpacing, content: content).padding(.horizontal, AppTheme.padding)
+        }
     }
 
     // MARK: - Level chip
 
     private func levelChip(_ level: LogStore.LogLevel) -> some View {
         let isSelected = selectedLevels.contains(level)
-        let tint = colorForLevel(level)
-
-        return Button {
-            withAnimation(.snappy(duration: 0.2)) {
+        return FilterChip(title: level.rawValue, icon: level.icon, iconTint: colorForLevel(level), selected: isSelected) {
+            withAnimation(AppTheme.motion) {
                 if isSelected {
                     selectedLevels.remove(level)
                 } else {
@@ -1137,30 +791,15 @@ struct DebugLogsView: View {
                 }
             }
             HapticManager.light()
-        } label: {
-            HStack(spacing: 5) {
-                Image(systemName: level.icon)
-                    .font(.system(size: 10, weight: .semibold))
-                Text(level.rawValue)
-                    .font(.system(.caption2, design: .monospaced, weight: .bold))
-            }
-            .foregroundStyle(isSelected ? tint : AppTheme.textMuted)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 7)
-            .glassCard(cornerRadius: AppTheme.pillRadius, tint: isSelected ? tint.opacity(0.15) : nil)
-            .opacity(isSelected ? 1.0 : 0.5)
         }
-        .buttonStyle(.plain)
     }
 
     // MARK: - Source chip
 
     private func sourceChip(_ source: String) -> some View {
         let isSelected = selectedSources.contains(source)
-        let showAll = selectedSources.isEmpty
-
-        return Button {
-            withAnimation(.snappy(duration: 0.2)) {
+        return FilterChip(title: source, selected: isSelected) {
+            withAnimation(AppTheme.motion) {
                 if isSelected {
                     selectedSources.remove(source)
                 } else {
@@ -1168,72 +807,45 @@ struct DebugLogsView: View {
                 }
             }
             HapticManager.light()
-        } label: {
-            Text(source)
-                .font(.system(.caption2, design: .rounded, weight: .semibold))
-                .foregroundStyle(isSelected ? AppTheme.accent : (showAll ? .primary : AppTheme.textMuted))
-                .padding(.horizontal, 10)
-                .padding(.vertical, 7)
-                .glassCard(cornerRadius: AppTheme.pillRadius, tint: isSelected ? AppTheme.accent.opacity(0.15) : nil)
-                .opacity(isSelected || showAll ? 1.0 : 0.5)
         }
-        .buttonStyle(.plain)
     }
 
     // MARK: - Log Row
 
     private func logRow(_ entry: LogStore.LogEntry) -> some View {
-        HStack(spacing: 0) {
-            // Color accent strip
-            RoundedRectangle(cornerRadius: 2)
-                .fill(colorForLevel(entry.level))
-                .frame(width: 3)
-                .padding(.vertical, 4)
-
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    Image(systemName: entry.level.icon)
-                        .font(.caption2)
-                        .foregroundStyle(colorForLevel(entry.level))
-
-                    Text(entry.formattedTime)
-                        .font(.system(.caption2, design: .monospaced))
-                        .foregroundStyle(.secondary)
-
-                    Text(entry.level.rawValue)
-                        .font(.system(.caption2, design: .monospaced, weight: .bold))
-                        .foregroundStyle(colorForLevel(entry.level))
-
-                    Spacer()
-
-                    Text(entry.source)
-                        .font(.system(.caption2, design: .rounded, weight: .medium))
-                        .foregroundStyle(AppTheme.accent.opacity(0.8))
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(AppTheme.accent.opacity(0.08), in: Capsule())
-                }
-
-                Text(entry.message)
-                    .font(.system(.caption, design: .monospaced))
-                    .foregroundStyle(.primary)
-                    .textSelection(.enabled)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                Image(systemName: entry.level.icon)
+                    .font(.caption)
+                    .foregroundStyle(colorForLevel(entry.level))
+                    .accessibilityHidden(true)
+                Text(entry.level.rawValue)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.text)
+                Text(entry.formattedTime)
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(AppTheme.textMuted)
+                Spacer(minLength: 0)
+                Tag(entry.source)
             }
-            .padding(.vertical, 8)
-            .padding(.horizontal, 10)
+            Text(entry.message)
+                .font(.caption.monospaced())
+                .foregroundStyle(AppTheme.text)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 10))
+        .padding(.vertical, 10)
     }
 
     // MARK: - Helpers
 
     private func colorForLevel(_ level: LogStore.LogLevel) -> Color {
         switch level {
-        case .debug: return .secondary
-        case .info: return .blue
-        case .warn: return .orange
-        case .error: return .red
-        case .network: return .purple
+        case .debug: return AppTheme.textMuted
+        case .info: return AppTheme.info
+        case .warn: return AppTheme.warning
+        case .error: return AppTheme.danger
+        case .network: return AppTheme.violet
         }
     }
 

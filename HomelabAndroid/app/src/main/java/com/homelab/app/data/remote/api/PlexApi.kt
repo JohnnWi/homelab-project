@@ -8,13 +8,6 @@ import retrofit2.http.Query
 
 interface PlexApi {
 
-    @GET("identity")
-    suspend fun getIdentity(
-        @Header("X-Homelab-Service") service: String = "Plex",
-        @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Header("Accept") accept: String = "application/json"
-    ): JsonObject
-
     @GET("/")
     suspend fun getServerInfo(
         @Header("X-Homelab-Service") service: String = "Plex",

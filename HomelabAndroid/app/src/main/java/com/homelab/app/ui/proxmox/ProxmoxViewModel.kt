@@ -14,7 +14,7 @@ import com.homelab.app.domain.model.ServiceInstance
 import com.homelab.app.util.UiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.*
 import javax.inject.Inject
 
 @HiltViewModel
@@ -22,7 +22,7 @@ class ProxmoxViewModel @Inject constructor(
     application: Application,
     private val proxmoxRepository: ProxmoxRepository,
     private val servicesRepository: ServicesRepository,
-    savedStateHandle: SavedStateHandle
+    private val savedStateHandle: SavedStateHandle
 ) : AndroidViewModel(application) {
 
     private fun resolvedMessage(error: Throwable?): String {
@@ -64,8 +64,15 @@ class ProxmoxViewModel @Inject constructor(
     val guestDetailState: StateFlow<UiState<ProxmoxGuestDetailData>> = _guestDetailState.asStateFlow()
 
     // Storage Content State
-    private val _storageContentState = MutableStateFlow<UiState<List<ProxmoxStorageContent>>>(UiState.Idle)
-    val storageContentState: StateFlow<UiState<List<ProxmoxStorageContent>>> = _storageContentState.asStateFlow()
+    data class StorageSelection(
+        val node: String,
+        val storage: String,
+        val content: UiState<List<ProxmoxStorageContent>> = UiState.Loading
+    )
+
+    private var storageJob: Job? = null
+    private val _storageContentState = MutableStateFlow<StorageSelection?>(null)
+    val storageContentState = _storageContentState.asStateFlow()
 
     // Task Log State
     private val _taskLogState = MutableStateFlow<UiState<List<ProxmoxTaskLogEntry>>>(UiState.Idle)
@@ -92,6 +99,12 @@ class ProxmoxViewModel @Inject constructor(
     // APT Updates State
     private val _aptUpdatesState = MutableStateFlow<UiState<List<ProxmoxAptPackage>>>(UiState.Idle)
     val aptUpdatesState: StateFlow<UiState<List<ProxmoxAptPackage>>> = _aptUpdatesState.asStateFlow()
+
+    // Node services
+    private val _nodeServicesState = MutableStateFlow<UiState<List<ProxmoxNodeService>>>(UiState.Idle)
+    val nodeServicesState: StateFlow<UiState<List<ProxmoxNodeService>>> = _nodeServicesState.asStateFlow()
+    private val _refreshingServices = MutableStateFlow(false)
+    val refreshingServices = _refreshingServices.asStateFlow()
 
     // HA Resources State
     private val _haResourcesState = MutableStateFlow<UiState<List<ProxmoxHAResource>>>(UiState.Idle)
@@ -182,17 +195,21 @@ class ProxmoxViewModel @Inject constructor(
         return id in _favoriteIds.value
     }
 
-    fun fetchAll() {
-        viewModelScope.launch {
-            fetchAllInternal()
-        }
-    }
+    private var dashboardJob: Job? = null
 
-    fun pullToRefresh() {
-        viewModelScope.launch {
-            _isRefreshing.value = true
-            fetchAllInternal()
-            _isRefreshing.value = false
+    fun fetchAll() = refreshDashboard(false)
+
+    fun pullToRefresh() = refreshDashboard(true)
+
+    private fun refreshDashboard(refreshing: Boolean) {
+        dashboardJob?.cancel()
+        dashboardJob = viewModelScope.launch {
+            _isRefreshing.value = refreshing
+            try {
+                fetchAllInternal()
+            } finally {
+                if (isActive) _isRefreshing.value = false
+            }
         }
     }
 
@@ -200,30 +217,18 @@ class ProxmoxViewModel @Inject constructor(
         _uiState.value = UiState.Loading
         try {
             val version = proxmoxRepository.getVersion(instanceId)
-            val nodes = proxmoxRepository.getNodes(instanceId)
-            val vmsByNode = mutableMapOf<String, List<ProxmoxVM>>()
-            val lxcsByNode = mutableMapOf<String, List<ProxmoxLXC>>()
-            val storageByNode = mutableMapOf<String, List<ProxmoxStorage>>()
-
-            nodes.forEach { node ->
-                try { vmsByNode[node.node] = proxmoxRepository.getVMs(instanceId, node.node) } catch (_: Exception) {}
-                try { lxcsByNode[node.node] = proxmoxRepository.getLXCs(instanceId, node.node) } catch (_: Exception) {}
-                try { storageByNode[node.node] = proxmoxRepository.getStorage(instanceId, node.node) } catch (_: Exception) {}
-            }
-
+            val inventory = proxmoxRepository.loadInventory(instanceId)
             val pools = try { proxmoxRepository.getPools(instanceId) } catch (_: Exception) { emptyList() }
 
+            currentCoroutineContext().ensureActive()
             _uiState.value = UiState.Success(
                 ProxmoxDashboardData(
-                    version = version,
-                    nodes = nodes,
-                    vmsByNode = vmsByNode,
-                    lxcsByNode = lxcsByNode,
-                    storageByNode = storageByNode,
-                    pools = pools
+                    version, inventory.nodes, inventory.vms, inventory.lxcs,
+                    inventory.storage, pools, inventory.missing
                 )
             )
         } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
             _uiState.value = UiState.Error(resolvedMessage(e)) { fetchAll() }
         }
     }
@@ -261,34 +266,43 @@ class ProxmoxViewModel @Inject constructor(
         }
     }
 
+    private var guestJob: Job? = null
+
     fun fetchGuestDetail(node: String, vmid: Int, isQemu: Boolean) {
-        viewModelScope.launch {
+        guestJob?.cancel()
+        guestJob = viewModelScope.launch {
             _guestDetailState.value = UiState.Loading
             try {
                 if (isQemu) {
                     val vm = proxmoxRepository.getVMStatus(instanceId, node, vmid)
                     val snaps = try { proxmoxRepository.getVMSnapshots(instanceId, node, vmid) } catch (_: Exception) { emptyList() }
+                    ensureActive()
                     _guestDetailState.value = UiState.Success(ProxmoxGuestDetailData(status = vm, snapshots = snaps))
                 } else {
                     val lxc = proxmoxRepository.getLXCStatus(instanceId, node, vmid)
                     val snaps = try { proxmoxRepository.getLXCSnapshots(instanceId, node, vmid) } catch (_: Exception) { emptyList() }
+                    ensureActive()
                     _guestDetailState.value = UiState.Success(ProxmoxGuestDetailData(lxcStatus = lxc, snapshots = snaps))
                 }
             } catch (e: Exception) {
+                ensureActive()
                 _guestDetailState.value = UiState.Error(resolvedMessage(e))
             }
         }
     }
 
     fun fetchStorageContent(node: String, storage: String) {
-        viewModelScope.launch {
-            _storageContentState.value = UiState.Loading
-            try {
-                val content = proxmoxRepository.getStorageContent(instanceId, node, storage)
-                _storageContentState.value = UiState.Success(content)
+        storageJob?.cancel()
+        val selection = StorageSelection(node, storage)
+        _storageContentState.value = selection
+        storageJob = viewModelScope.launch {
+            val result = try {
+                UiState.Success(proxmoxRepository.getStorageContent(instanceId, node, storage))
             } catch (e: Exception) {
-                _storageContentState.value = UiState.Error(resolvedMessage(e))
+                UiState.Error(resolvedMessage(e))
             }
+            ensureActive()
+            _storageContentState.value = selection.copy(content = result)
         }
     }
 
@@ -363,13 +377,30 @@ class ProxmoxViewModel @Inject constructor(
         }
     }
 
-    fun triggerBackupJob(jobId: String) {
+    private val _jobLoadingIds = MutableStateFlow<Set<String>>(emptySet())
+    val jobLoadingIds = _jobLoadingIds.asStateFlow()
+
+    // Guest IDs are cluster-wide, and two jobs can target the same guest.
+    fun backupKeys(job: ProxmoxBackupJob): Set<String> = buildSet {
+        add("job:${job.id}")
+        job.vmid?.split(",")?.forEach { id ->
+            id.trim().toIntOrNull()?.let { add("guest:$it") }
+        }
+    }
+
+    fun triggerBackupJob(job: ProxmoxBackupJob) {
+        val jobId = job.id ?: return
+        val keys = backupKeys(job)
+        if (keys.any { it in _jobLoadingIds.value }) return
+        _jobLoadingIds.value += keys
         viewModelScope.launch {
             try {
                 proxmoxRepository.triggerBackupJob(instanceId, jobId)
                 fetchBackupJobs()
             } catch (e: Exception) {
                 _backupJobsState.value = UiState.Error(e.message ?: "Backup trigger failed") { fetchBackupJobs() }
+            } finally {
+                _jobLoadingIds.value -= keys
             }
         }
     }
@@ -377,13 +408,21 @@ class ProxmoxViewModel @Inject constructor(
     // MARK: - Storage Content Actions
 
     fun deleteStorageContent(node: String, storage: String, volume: String, onSuccess: () -> Unit = {}) {
+        val selection = _storageContentState.value ?: return
+        if (selection.node != node || selection.storage != storage) return
+        val request = storageJob
         viewModelScope.launch {
             try {
                 proxmoxRepository.deleteStorageContent(instanceId, node, storage, volume)
+                if (request !== storageJob) return@launch
                 fetchStorageContent(node, storage)
                 onSuccess()
             } catch (e: Exception) {
-                _storageContentState.value = UiState.Error(e.message ?: "Delete failed") { fetchStorageContent(node, storage) }
+                ensureActive()
+                if (request !== storageJob) return@launch
+                _storageContentState.value = selection.copy(content = UiState.Error(resolvedMessage(e)) {
+                    fetchStorageContent(node, storage)
+                })
             }
         }
     }
@@ -477,14 +516,16 @@ class ProxmoxViewModel @Inject constructor(
         viewModelScope.launch {
             _vncTicketState.value = UiState.Loading
             try {
-                val ticketData = proxmoxRepository.getVncTicket(instanceId, node, vmid, isQemu)
-                val instance = instances.value.find { it.id == instanceId }
-                val baseUrl = instance?.url?.trimEnd('/') ?: ""
+                val instance = servicesRepository.instancesByType.first()
+                    .getValue(com.homelab.app.util.ServiceType.PROXMOX)
+                    .first { it.id == instanceId }
+                require(instance.apiKey.isNullOrBlank() && instance.token.isNotBlank()) {
+                    "Console access requires a Proxmox login ticket"
+                }
                 _vncTicketState.value = UiState.Success(
                     ProxmoxVncTicketData(
-                        ticket = ticketData.ticket,
-                        port = ticketData.port,
-                        baseUrl = baseUrl,
+                        ticket = instance.token,
+                        baseUrl = instance.url.trimEnd('/'),
                         node = node,
                         vmid = vmid,
                         isQemu = isQemu
@@ -523,6 +564,27 @@ class ProxmoxViewModel @Inject constructor(
                 onSuccess()
             } catch (e: Exception) {
                 _guestConfigState.value = UiState.Error(e.message ?: "Failed to update config")
+            }
+        }
+    }
+
+    fun fetchNodeServices(node: String) {
+        if (_refreshingServices.value || _nodeServicesState.value is UiState.Loading) return
+        if (_nodeServicesState.value is UiState.Success) {
+            _refreshingServices.value = true
+        } else {
+            _nodeServicesState.value = UiState.Loading
+        }
+        viewModelScope.launch {
+            try {
+                val services = proxmoxRepository.getNodeServices(instanceId, node)
+                _nodeServicesState.value = UiState.Success(services.sortedBy { it.service })
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _nodeServicesState.value = UiState.Error(resolvedMessage(e)) { fetchNodeServices(node) }
+            } finally {
+                _refreshingServices.value = false
             }
         }
     }
@@ -657,44 +719,52 @@ class ProxmoxViewModel @Inject constructor(
         }
     }
 
-    fun migrateVM(
-        node: String,
-        vmid: Int,
-        targetNode: String,
-        online: Boolean = false,
-        onSuccess: () -> Unit = {}
-    ) {
-        viewModelScope.launch {
-            _actionResultState.value = UiState.Loading
-            try {
-                val body = mutableMapOf(
-                    "target" to targetNode,
-                    "online" to if (online) "1" else "0"
-                )
-                val upid = proxmoxRepository.migrateVM(instanceId, node, vmid, body)
-                _actionResultState.value = UiState.Success(upid)
-                onSuccess()
-            } catch (e: Exception) {
-                _actionResultState.value = UiState.Error(e.message ?: "Migration failed")
-            }
-        }
+    val resolvedNode = savedStateHandle.getStateFlow<String?>("resolvedNode", null)
+    private val _migration = MutableStateFlow<UiState<String>>(UiState.Idle)
+    val migration = _migration.asStateFlow()
+
+    fun clearMigration() {
+        if (_migration.value !is UiState.Loading) _migration.value = UiState.Idle
     }
 
-    fun migrateLXC(
-        node: String,
-        vmid: Int,
-        targetNode: String,
-        onSuccess: () -> Unit = {}
-    ) {
+    fun migrateGuest(node: String, vmid: Int, target: String, isQemu: Boolean, online: Boolean) {
+        if (_migration.value is UiState.Loading) return
+        _migration.value = UiState.Loading
         viewModelScope.launch {
-            _actionResultState.value = UiState.Loading
+            val unknown = "Migration completion unknown. Check tasks on $node before trying again."
             try {
-                val body = mutableMapOf("target" to targetNode)
-                val upid = proxmoxRepository.migrateLXC(instanceId, node, vmid, body)
-                _actionResultState.value = UiState.Success(upid)
-                onSuccess()
+                val body = mutableMapOf("target" to target)
+                val upid = if (isQemu) {
+                    body["online"] = if (online) "1" else "0"
+                    proxmoxRepository.migrateVM(instanceId, node, vmid, body)
+                } else {
+                    proxmoxRepository.migrateLXC(instanceId, node, vmid, body)
+                }
+                check(upid.startsWith("UPID:"))
+                val exit = withTimeoutOrNull(300_000L) {
+                    var result: String? = null
+                    while (result == null) {
+                        val task = proxmoxRepository.getTaskStatus(instanceId, node, upid)
+                        if (task.status == "stopped") {
+                            result = task.exitstatus?.takeIf { it.isNotBlank() }
+                        }
+                        if (result == null) delay(2_000L)
+                    }
+                    result
+                }
+                ensureActive()
+                _migration.value = when (exit) {
+                    null -> UiState.Error(unknown)
+                    "OK" -> {
+                        savedStateHandle["resolvedNode"] = target
+                        UiState.Success(target)
+                    }
+                    else -> UiState.Error("Migration failed: $exit")
+                }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _actionResultState.value = UiState.Error(e.message ?: "Migration failed")
+                _migration.value = UiState.Error("$unknown ${resolvedMessage(e)}")
             }
         }
     }
@@ -715,11 +785,11 @@ class ProxmoxViewModel @Inject constructor(
 
     // MARK: - Journal
 
-    fun fetchJournal(node: String, since: Long? = null, limit: Int = 100) {
+    fun fetchJournal(node: String, lastentries: Int = 100) {
         viewModelScope.launch {
             _journalState.value = UiState.Loading
             try {
-                val journal = proxmoxRepository.getJournal(instanceId, node, since, limit)
+                val journal = proxmoxRepository.getJournal(instanceId, node, lastentries)
                 _journalState.value = UiState.Success(journal)
             } catch (e: Exception) {
                 _journalState.value = UiState.Error(e.message ?: "Failed to fetch journal")
@@ -747,12 +817,16 @@ class ProxmoxViewModel @Inject constructor(
         node: String,
         isQemu: Boolean,
         body: Map<String, String>,
+        templateId: Int? = null,
         onSuccess: () -> Unit = {}
     ) {
         viewModelScope.launch {
             _guestCreateResultState.value = UiState.Loading
             try {
-                val upid = if (isQemu) {
+                val upid = if (templateId != null) {
+                    if (isQemu) proxmoxRepository.cloneVM(instanceId, node, templateId, body)
+                    else proxmoxRepository.cloneLXC(instanceId, node, templateId, body)
+                } else if (isQemu) {
                     proxmoxRepository.createVM(instanceId, node, body)
                 } else {
                     proxmoxRepository.createLXC(instanceId, node, body)
@@ -860,8 +934,18 @@ data class ProxmoxDashboardData(
     val vmsByNode: Map<String, List<ProxmoxVM>>,
     val lxcsByNode: Map<String, List<ProxmoxLXC>>,
     val storageByNode: Map<String, List<ProxmoxStorage>>,
-    val pools: List<ProxmoxPool>
+    val pools: List<ProxmoxPool>,
+    val missing: List<String>
 ) {
+    // Collapse capacity only when every presentation explicitly agrees it is shared.
+    val capacityRows = storageByNode.flatMap { (node, disks) -> disks.map { node to it } }
+        .groupBy { it.second.storage }
+        .values.flatMap { rows ->
+            if (rows.all { it.second.shared == 1 }) {
+                listOf(rows.firstOrNull { it.second.isActive && it.second.total != null } ?: rows.first())
+            } else rows
+        }
+
     val totalVMs: Int get() = vmsByNode.values.sumOf { it.size }
     val runningVMs: Int get() = vmsByNode.values.sumOf { it.count { vm -> vm.isRunning } }
     val totalLXCs: Int get() = lxcsByNode.values.sumOf { it.size }
@@ -906,7 +990,6 @@ data class ProxmoxGuestDetailData(
 
 data class ProxmoxVncTicketData(
     val ticket: String,
-    val port: Int?,
     val baseUrl: String,
     val node: String,
     val vmid: Int,

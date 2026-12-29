@@ -35,9 +35,9 @@ struct UniFiDashboard: View {
             serviceType: .unifiNetwork,
             instanceId: selectedInstanceId,
             state: state,
+            onSelectInstance: selectInstance,
             onRefresh: { await fetchDashboard(forceLoading: false) }
         ) {
-            instancePicker
 
             if let data {
                 let scoped = data.scoped(to: selectedSiteId)
@@ -94,47 +94,10 @@ struct UniFiDashboard: View {
         }
     }
 
-    // MARK: - Instance Picker
-
-    private var instancePicker: some View {
-        let instances = servicesStore.instances(for: .unifiNetwork)
-        return Group {
-            if instances.count > 1 {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(localizer.t.dashboardInstances.sentenceCased())
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-
-                    ForEach(instances) { instance in
-                        Button {
-                            HapticManager.light()
-                            selectedInstanceId = instance.id
-                            servicesStore.setPreferredInstance(id: instance.id, for: .unifiNetwork)
-                            data = nil
-                        } label: {
-                            HStack(spacing: 10) {
-                                Circle()
-                                    .fill(instance.id == selectedInstanceId ? color : AppTheme.textMuted.opacity(0.4))
-                                    .frame(width: 10, height: 10)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(instance.displayLabel)
-                                        .font(.subheadline.weight(.semibold))
-                                        .foregroundStyle(.primary)
-                                    Text(instance.url)
-                                        .font(.caption)
-                                        .foregroundStyle(AppTheme.textMuted)
-                                        .lineLimit(1)
-                                }
-                                Spacer()
-                            }
-                            .padding(14)
-                            .glassCard(tint: instance.id == selectedInstanceId ? color.opacity(0.1) : nil)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
+    private func selectInstance(_ id: UUID) {
+        selectedInstanceId = id
+        servicesStore.setPreferredInstance(id: id, for: .unifiNetwork)
+        data = nil
     }
 
     // MARK: - Site Filter
@@ -167,26 +130,10 @@ struct UniFiDashboard: View {
     }
 
     private func siteChip(title: String, subtitle: String, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button {
+        FilterChip(title: subtitle.isEmpty ? title : "\(title) · \(subtitle)", selected: selected, tint: color) {
             HapticManager.light()
             action()
-        } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.caption.bold())
-                    .foregroundStyle(selected ? .white : .primary)
-                Text(subtitle)
-                    .font(.caption2)
-                    .foregroundStyle(selected ? Color.white.opacity(0.8) : AppTheme.textMuted)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 9)
-            .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(selected ? color : color.opacity(colorScheme == .dark ? 0.14 : 0.09))
-            )
         }
-        .buttonStyle(.plain)
     }
 
     // MARK: - Hero Card
@@ -194,61 +141,45 @@ struct UniFiDashboard: View {
     private func heroCard(_ data: UniFiDashboardData, totalSiteCount: Int) -> some View {
         let currentSite = data.primarySite
         let latestWAN = data.latestWAN?.wan
-
-        return VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top, spacing: 14) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .fill(color.opacity(colorScheme == .dark ? 0.24 : 0.12))
-                    ServiceIconView(type: .unifiNetwork, size: 34)
-                }
-                .frame(width: 62, height: 62)
-
-                VStack(alignment: .leading, spacing: 5) {
+        return HomelabPanel(spacing: AppTheme.gridSpacing) {
+            HStack(alignment: .top, spacing: AppTheme.gridSpacing) {
+                ServiceIconTile(type: .unifiNetwork, size: 60)
+                VStack(alignment: .leading, spacing: 4) {
                     Text(heroTitle(data, totalSiteCount: totalSiteCount))
-                        .font(.title2.bold())
-                        .foregroundStyle(.primary)
+                        .font(.title2.weight(.semibold))
+                        .foregroundStyle(AppTheme.text)
+                        .lineLimit(2)
                     Text(data.mode == .siteManager ? localizer.t.unifiSiteManager : localizer.t.unifiLocalNetwork)
                         .font(.subheadline)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                     if let isp = data.primarySite?.ispName ?? data.latestWAN?.wan?.ispName {
                         Text(isp)
-                            .font(.caption.bold())
-                            .foregroundStyle(color)
+                            .font(.subheadline)
+                            .foregroundStyle(AppTheme.textMuted)
                             .lineLimit(1)
                     }
                 }
-
-                Spacer()
-
-                statusPill(data.offlineDevices == 0 && data.criticalAlerts == 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-
+            statusPill(data.offlineDevices == 0 && data.criticalAlerts == 0)
             if let currentSite {
-                heroContextRow(site: currentSite, mode: data.mode)
+                heroContextRow(site: currentSite)
             }
-
-            Divider().opacity(0.35)
-
-            HStack(spacing: 0) {
-                miniMetric(localizer.t.unifiDevices, value: "\(data.onlineDevices)/\(max(data.totalDevices, data.onlineDevices))", icon: "antenna.radiowaves.left.and.right")
-                Divider().frame(height: 36).opacity(0.35)
-                miniMetric(localizer.t.unifiClients, value: "\(data.totalClients)", icon: "person.2.fill")
-                Divider().frame(height: 36).opacity(0.35)
-                miniMetric(localizer.t.unifiSites, value: "\(data.sites.count)", icon: "square.grid.2x2.fill")
+            HStack(alignment: .top, spacing: AppTheme.tileSpacing) {
+                miniMetric(localizer.t.unifiDevices, value: "\(data.onlineDevices)/\(max(data.totalDevices, data.onlineDevices))", icon: "server.rack")
+                miniMetric(localizer.t.unifiClients, value: "\(data.totalClients)", icon: "person.2")
+                miniMetric(localizer.t.unifiSites, value: "\(data.sites.count)", icon: "building.2")
             }
-
+            .fixedSize(horizontal: false, vertical: true)
             if let latestWAN {
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                    heroTelemetryTile(localizer.t.unifiLatency, value: formatMilliseconds(latestWAN.avgLatency), tint: color)
-                    heroTelemetryTile(localizer.t.unifiUptime, value: formatPercent(latestWAN.uptime), tint: AppTheme.running)
-                    heroTelemetryTile(localizer.t.unifiDownload, value: formatMbps(latestWAN.downloadKbps), tint: AppTheme.running)
-                    heroTelemetryTile(localizer.t.unifiUpload, value: formatMbps(latestWAN.uploadKbps), tint: color)
+                LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
+                    MetricTile(label: localizer.t.unifiLatency, value: formatMilliseconds(latestWAN.avgLatency))
+                    MetricTile(label: localizer.t.unifiUptime, value: formatPercent(latestWAN.uptime))
+                    MetricTile(label: localizer.t.unifiDownload, value: formatMbps(latestWAN.downloadKbps))
+                    MetricTile(label: localizer.t.unifiUpload, value: formatMbps(latestWAN.uploadKbps))
                 }
             }
         }
-        .padding(18)
-        .glassCard(tint: color.opacity(colorScheme == .dark ? 0.13 : 0.07))
     }
 
     private func heroTitle(_ data: UniFiDashboardData, totalSiteCount: Int) -> String {
@@ -266,83 +197,31 @@ struct UniFiDashboard: View {
     @ViewBuilder
     private func alertsRow(_ data: UniFiDashboardData) -> some View {
         if data.pendingUpdates > 0 || data.criticalAlerts > 0 || data.unauthorizedGuests > 0 {
-            HStack(spacing: 10) {
-                if data.pendingUpdates > 0 {
-                    alertChip(String(format: localizer.t.unifiPendingUpdatesFormat, data.pendingUpdates),
-                              icon: "arrow.up.circle.fill", color: AppTheme.info)
-                }
+            VStack(alignment: .leading, spacing: AppTheme.tileSpacing) {
                 if data.criticalAlerts > 0 {
-                    alertChip(String(format: localizer.t.unifiCriticalAlertsFormat, data.criticalAlerts),
-                              icon: "exclamationmark.triangle.fill", color: AppTheme.warning)
+                    Notice(tone: .warning, text: String(format: localizer.t.unifiCriticalAlertsFormat, data.criticalAlerts))
                 }
                 if data.unauthorizedGuests > 0 {
-                    alertChip(String(format: localizer.t.unifiUnauthorizedGuestsFormat, data.unauthorizedGuests),
-                              icon: "person.badge.clock.fill", color: AppTheme.warning)
+                    Notice(tone: .warning, text: String(format: localizer.t.unifiUnauthorizedGuestsFormat, data.unauthorizedGuests))
                 }
-                Spacer()
+                if data.pendingUpdates > 0 {
+                    Notice(tone: .info, text: String(format: localizer.t.unifiPendingUpdatesFormat, data.pendingUpdates))
+                }
             }
         }
     }
 
-    private func alertChip(_ text: String, icon: String, color: Color) -> some View {
-        HStack(spacing: 5) {
-            Image(systemName: icon)
-                .font(.caption.bold())
-            Text(text)
-                .font(.caption.bold())
-        }
-        .foregroundStyle(color)
-        .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(color.opacity(0.12), in: Capsule())
-    }
-
-    private func heroContextRow(site: UniFiSite, mode: UniFiAuthMode) -> some View {
+    private func heroContextRow(site: UniFiSite) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            HStack(spacing: AppTheme.tileSpacing) {
                 if let gateway = site.gatewayName {
-                    heroMetaPill(icon: "router.fill", text: gateway, tint: color)
+                    FeatureTag(icon: "wifi.router", label: gateway)
                 }
                 if let timezone = site.meta?.timezone {
-                    heroMetaPill(icon: "clock.fill", text: timezone, tint: AppTheme.info)
+                    FeatureTag(icon: "clock", label: timezone)
                 }
-                heroMetaPill(
-                    icon: mode == .siteManager ? "building.2.fill" : "network",
-                    text: mode == .siteManager ? localizer.t.unifiSiteManager : localizer.t.unifiLocalNetwork,
-                    tint: AppTheme.textSecondary
-                )
             }
         }
-    }
-
-    private func heroMetaPill(icon: String, text: String, tint: Color) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: icon)
-                .font(.caption2.bold())
-            Text(text)
-                .font(.caption.bold())
-                .lineLimit(1)
-        }
-        .foregroundStyle(tint)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(tint.opacity(colorScheme == .dark ? 0.12 : 0.08), in: Capsule())
-    }
-
-    private func heroTelemetryTile(_ title: String, value: String, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(value)
-                .font(.subheadline.bold())
-                .foregroundStyle(tint)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            Text(title)
-                .font(.caption2)
-                .foregroundStyle(AppTheme.textMuted)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(10)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     // MARK: - Operations Board
@@ -357,65 +236,43 @@ struct UniFiDashboard: View {
         let wirelessQuality = averageInt(data.clients.compactMap(\.wifiExperience))
         let attentionCount = data.offlineDevices + data.pendingUpdates + data.criticalAlerts + data.unauthorizedGuests
 
-        return VStack(alignment: .leading, spacing: 10) {
-            Text(localizer.t.unifiOperations.uppercased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
-
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .top, spacing: 10) {
-                    operationTile(
-                        title: localizer.t.unifiWan,
-                        value: latestWAN.map { formatMilliseconds($0.avgLatency) } ?? data.primarySite?.statistics?.percentages?.wanUptime.map { formatPercent($0) } ?? localizer.t.notAvailable,
-                        subtitle: latestWAN.map { "\(localizer.t.unifiPacketLoss): \(formatPercent($0.packetLoss))" } ?? localizer.t.unifiInternetHealth,
-                        icon: "network",
-                        tint: (latestWAN?.packetLoss ?? 0) > 0 ? AppTheme.warning : color
-                    )
-
-                    operationTile(
-                        title: localizer.t.unifiDevices,
-                        value: "\(data.onlineDevices)/\(max(data.totalDevices, data.onlineDevices))",
-                        subtitle: data.pendingUpdates > 0 ? String(format: localizer.t.unifiPendingUpdatesFormat, data.pendingUpdates) : localizer.t.statusOnline,
-                        icon: "server.rack",
-                        tint: data.offlineDevices > 0 ? AppTheme.warning : AppTheme.running
-                    )
-                }
-
-                HStack(alignment: .top, spacing: 10) {
-                    operationTile(
-                        title: localizer.t.unifiClients,
-                        value: "\(data.totalClients)",
-                        subtitle: "\(data.wirelessClients) \(localizer.t.unifiWifiClients.lowercased())  •  \(data.wiredClients) \(localizer.t.unifiWiredClients.lowercased())",
-                        icon: "person.2.wave.2.fill",
-                        tint: wirelessQuality.map(qualityTint(for:)) ?? AppTheme.info
-                    )
-
-                    operationTile(
-                        title: localizer.t.unifiLan,
-                        value: data.mode == .localNetwork ? "\(activePorts)" : "\(data.hosts.count)",
-                        subtitle: data.mode == .localNetwork ? "\(data.networks.count) \(localizer.t.unifiNetworks.lowercased())  •  \(poeDraw > 0 ? String(format: "%.1f W PoE", poeDraw) : rateString(liveTraffic))" : "\(data.sites.count) \(localizer.t.unifiSites.lowercased())",
-                        icon: "point.3.connected.trianglepath.dotted",
-                        tint: AppTheme.info
-                    )
-                }
-
-                if attentionCount > 0 {
-                    HStack(spacing: 8) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .font(.caption.bold())
-                            .foregroundStyle(AppTheme.warning)
-                        Text("\(attentionCount) \(localizer.t.unifiNeedsAttention.lowercased())")
-                            .font(.caption.bold())
-                            .foregroundStyle(AppTheme.warning)
-                        Spacer()
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 9)
-                    .background(AppTheme.warning.opacity(colorScheme == .dark ? 0.13 : 0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                }
+        return VStack(alignment: .leading, spacing: AppTheme.tileSpacing) {
+            Text(localizer.t.unifiOperations).sectionLabel()
+            LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
+                MetricTile(
+                    label: localizer.t.unifiWan,
+                    value: latestWAN.map { formatMilliseconds($0.avgLatency) } ?? data.primarySite?.statistics?.percentages?.wanUptime.map { formatPercent($0) } ?? "—",
+                    detail: latestWAN.map { "\(localizer.t.unifiPacketLoss): \(formatPercent($0.packetLoss))" } ?? localizer.t.unifiInternetHealth,
+                    icon: "network",
+                    tint: (latestWAN?.packetLoss ?? 0) > 0 ? AppTheme.warning : color
+                )
+                MetricTile(
+                    label: localizer.t.unifiDevices,
+                    value: "\(data.onlineDevices)/\(max(data.totalDevices, data.onlineDevices))",
+                    detail: data.pendingUpdates > 0 ? String(format: localizer.t.unifiPendingUpdatesFormat, data.pendingUpdates) : localizer.t.statusOnline,
+                    icon: "server.rack",
+                    tint: data.offlineDevices > 0 ? AppTheme.warning : color
+                )
+                MetricTile(
+                    label: localizer.t.unifiClients,
+                    value: "\(data.totalClients)",
+                    detail: "\(data.wirelessClients) \(localizer.t.unifiWifiClients.lowercased()) · \(data.wiredClients) \(localizer.t.unifiWiredClients.lowercased())",
+                    icon: "person.2",
+                    tint: wirelessQuality.map(qualityTint(for:)) ?? color
+                )
+                MetricTile(
+                    label: localizer.t.unifiLan,
+                    value: data.mode == .localNetwork ? "\(activePorts)" : "\(data.hosts.count)",
+                    detail: data.mode == .localNetwork
+                        ? "\(data.networks.count) \(localizer.t.unifiNetworks.lowercased()) · \(poeDraw > 0 ? String(format: "%.1f W PoE", poeDraw) : rateString(liveTraffic))"
+                        : "\(data.sites.count) \(localizer.t.unifiSites.lowercased())",
+                    icon: "point.3.connected.trianglepath.dotted",
+                    tint: color
+                )
             }
-            .padding(16)
-            .glassCard(tint: color.opacity(colorScheme == .dark ? 0.08 : 0.05))
+            if attentionCount > 0 {
+                ToneBadge(tone: .warning, label: "\(attentionCount) \(localizer.t.unifiNeedsAttention.lowercased())")
+            }
         }
     }
 
@@ -425,99 +282,37 @@ struct UniFiDashboard: View {
         let aps = data.devices.filter { UniFiDeviceClassifier.isAP($0) }.count
         let switches = data.devices.filter { UniFiDeviceClassifier.isSwitch($0) }.count
         let gateways = data.devices.filter { UniFiDeviceClassifier.isGateway($0) }.count
+        let clientTotal = Double(max(data.totalClients, 1))
 
-        return VStack(alignment: .leading, spacing: 10) {
-            Text(localizer.t.summaryTitle.uppercased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
-
-            VStack(alignment: .leading, spacing: 16) {
-                ViewThatFits(in: .vertical) {
-                    HStack(spacing: 12) {
-                        overviewPanel(title: localizer.t.unifiClients, icon: "person.3.fill") {
-                            overviewSplitRow(
-                                label: localizer.t.unifiWifiClients,
-                                value: data.wirelessClients,
-                                total: max(data.totalClients, 1),
-                                tint: color
-                            )
-                            overviewSplitRow(
-                                label: localizer.t.unifiWiredClients,
-                                value: data.wiredClients,
-                                total: max(data.totalClients, 1),
-                                tint: AppTheme.running
-                            )
-                        }
-
-                        overviewPanel(title: localizer.t.unifiDevices, icon: "switch.2") {
-                            overviewStatRow(label: localizer.t.unifiAPs, value: aps, tint: Color(hex: "#2563EB"))
-                            overviewStatRow(label: localizer.t.unifiSwitches, value: switches, tint: AppTheme.info)
-                            overviewStatRow(label: localizer.t.unifiGateways, value: gateways, tint: color)
-                        }
-                    }
-
-                    VStack(spacing: 12) {
-                        overviewPanel(title: localizer.t.unifiClients, icon: "person.3.fill") {
-                            overviewSplitRow(
-                                label: localizer.t.unifiWifiClients,
-                                value: data.wirelessClients,
-                                total: max(data.totalClients, 1),
-                                tint: color
-                            )
-                            overviewSplitRow(
-                                label: localizer.t.unifiWiredClients,
-                                value: data.wiredClients,
-                                total: max(data.totalClients, 1),
-                                tint: AppTheme.running
-                            )
-                        }
-
-                        overviewPanel(title: localizer.t.unifiDevices, icon: "switch.2") {
-                            overviewStatRow(label: localizer.t.unifiAPs, value: aps, tint: Color(hex: "#2563EB"))
-                            overviewStatRow(label: localizer.t.unifiSwitches, value: switches, tint: AppTheme.info)
-                            overviewStatRow(label: localizer.t.unifiGateways, value: gateways, tint: color)
-                        }
-                    }
+        return VStack(alignment: .leading, spacing: AppTheme.gridSpacing) {
+            HomelabPanel(title: localizer.t.unifiClients, icon: "person.2", accent: color, spacing: 4) {
+                ShareRow(
+                    label: localizer.t.unifiWifiClients,
+                    value: "\(data.wirelessClients)",
+                    percent: Double(data.wirelessClients) / clientTotal * 100,
+                    icon: "wifi",
+                    tint: color
+                )
+                ShareRow(
+                    label: localizer.t.unifiWiredClients,
+                    value: "\(data.wiredClients)",
+                    percent: Double(data.wiredClients) / clientTotal * 100,
+                    icon: "cable.connector",
+                    tint: AppTheme.info
+                )
+            }
+            HomelabPanel(title: localizer.t.summaryTitle, icon: "square.stack.3d.up", accent: color, spacing: 0) {
+                KeyValueRow(label: localizer.t.unifiAPs, value: "\(aps)")
+                KeyValueRow(label: localizer.t.unifiSwitches, value: "\(switches)")
+                KeyValueRow(label: localizer.t.unifiGateways, value: "\(gateways)")
+                KeyValueRow(label: localizer.t.unifiSites, value: "\(data.sites.count)")
+                if data.mode == .localNetwork {
+                    KeyValueRow(label: localizer.t.unifiNetworks, value: "\(data.networks.count)")
                 }
-
-                if data.pendingUpdates > 0 || data.criticalAlerts > 0 || data.unauthorizedGuests > 0 {
-                    HStack(spacing: 8) {
-                        if data.pendingUpdates > 0 {
-                            alertChip(
-                                String(format: localizer.t.unifiPendingUpdatesFormat, data.pendingUpdates),
-                                icon: "arrow.up.circle.fill",
-                                color: AppTheme.info
-                            )
-                        }
-                        if data.criticalAlerts > 0 {
-                            alertChip(
-                                String(format: localizer.t.unifiCriticalAlertsFormat, data.criticalAlerts),
-                                icon: "exclamationmark.triangle.fill",
-                                color: AppTheme.warning
-                            )
-                        }
-                        if data.unauthorizedGuests > 0 {
-                            alertChip(
-                                String(format: localizer.t.unifiUnauthorizedGuestsFormat, data.unauthorizedGuests),
-                                icon: "person.badge.clock.fill",
-                                color: AppTheme.warning
-                            )
-                        }
-                    }
-                }
-
-                HStack(spacing: 10) {
-                    statCapsule("\(data.sites.count)", label: localizer.t.unifiSites, tint: color)
-                    if data.mode == .localNetwork {
-                        statCapsule("\(data.networks.count)", label: localizer.t.unifiNetworks, tint: AppTheme.running)
-                    }
-                    if !data.hosts.isEmpty {
-                        statCapsule("\(data.hosts.count)", label: localizer.t.unifiHosts, tint: AppTheme.info)
-                    }
+                if !data.hosts.isEmpty {
+                    KeyValueRow(label: localizer.t.unifiHosts, value: "\(data.hosts.count)")
                 }
             }
-            .padding(16)
-            .glassCard(tint: color.opacity(colorScheme == .dark ? 0.08 : 0.05))
         }
     }
 
@@ -537,70 +332,33 @@ struct UniFiDashboard: View {
         let fastestUplink = uplinks.compactMap(\.speedMbps).max()
         let uplinkTraffic = uplinks.compactMap(\.liveTrafficBytesPerSecond).reduce(0, +)
 
-        return VStack(alignment: .leading, spacing: 10) {
-            Text(localizer.t.unifiFabric.uppercased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
-
-            ViewThatFits(in: .vertical) {
-                HStack(spacing: 12) {
-                    fabricPanel(
-                        title: localizer.t.unifiCoverage,
-                        value: averageQuality.map { "\($0)%" } ?? localizer.t.notAvailable,
-                        subtitle: "\(apCount) \(localizer.t.unifiAPs)  •  \(radios.count) \(localizer.t.unifiWifiRadios.lowercased())",
-                        tint: qualityTint(for: averageQuality),
-                        icon: "wifi",
-                        progress: averageQuality.map { Double($0) / 100.0 }
-                    )
-
-                    fabricPanel(
-                        title: "PoE",
-                        value: poeDraw > 0 ? String(format: "%.1f W", poeDraw) : localizer.t.notAvailable,
-                        subtitle: "\(poePorts.count) / \(max(poeCapablePorts.count, poePorts.count)) \(localizer.t.unifiPorts.lowercased())",
-                        tint: Color(hex: "#F59E0B"),
-                        icon: "bolt.fill",
-                        progress: poeCapablePorts.isEmpty ? nil : Double(poePorts.count) / Double(max(poeCapablePorts.count, 1))
-                    )
-
-                    fabricPanel(
-                        title: localizer.t.unifiUplinks,
-                        value: "\(activeUplinks.count)",
-                        subtitle: "\(formatLinkSpeed(fastestUplink))  •  \(uplinkTraffic > 0 ? rateString(uplinkTraffic) : localizer.t.unifiThroughput.lowercased())",
-                        tint: AppTheme.info,
-                        icon: "point.topleft.down.curvedto.point.bottomright.up.fill",
-                        progress: nil
-                    )
-                }
-
-                VStack(spacing: 12) {
-                    fabricPanel(
-                        title: localizer.t.unifiCoverage,
-                        value: averageQuality.map { "\($0)%" } ?? localizer.t.notAvailable,
-                        subtitle: "\(apCount) \(localizer.t.unifiAPs)  •  \(radios.count) \(localizer.t.unifiWifiRadios.lowercased())",
-                        tint: qualityTint(for: averageQuality),
-                        icon: "wifi",
-                        progress: averageQuality.map { Double($0) / 100.0 }
-                    )
-
-                    fabricPanel(
-                        title: "PoE",
-                        value: poeDraw > 0 ? String(format: "%.1f W", poeDraw) : localizer.t.notAvailable,
-                        subtitle: "\(poePorts.count) / \(max(poeCapablePorts.count, poePorts.count)) \(localizer.t.unifiPorts.lowercased())",
-                        tint: Color(hex: "#F59E0B"),
-                        icon: "bolt.fill",
-                        progress: poeCapablePorts.isEmpty ? nil : Double(poePorts.count) / Double(max(poeCapablePorts.count, 1))
-                    )
-
-                    fabricPanel(
-                        title: localizer.t.unifiUplinks,
-                        value: "\(activeUplinks.count)",
-                        subtitle: "\(formatLinkSpeed(fastestUplink))  •  \(uplinkTraffic > 0 ? rateString(uplinkTraffic) : localizer.t.unifiThroughput.lowercased())",
-                        tint: AppTheme.info,
-                        icon: "point.topleft.down.curvedto.point.bottomright.up.fill",
-                        progress: nil
-                    )
-                }
-            }
+        return HomelabPanel(title: localizer.t.unifiFabric, icon: "point.3.filled.connected.trianglepath.dotted", accent: color, spacing: AppTheme.innerPadding) {
+            fabricRow(
+                title: localizer.t.unifiCoverage,
+                value: averageQuality.map { Formatters.formatPercent(Double($0)) } ?? "—",
+                subtitle: "\(apCount) \(localizer.t.unifiAPs) · \(radios.count) \(localizer.t.unifiWifiRadios.lowercased())",
+                tint: qualityTint(for: averageQuality),
+                icon: "wifi",
+                progress: averageQuality.map { Double($0) / 100.0 }
+            )
+            Hairline()
+            fabricRow(
+                title: "PoE",
+                value: poeDraw > 0 ? String(format: "%.1f W", poeDraw) : "—",
+                subtitle: "\(poePorts.count) / \(max(poeCapablePorts.count, poePorts.count)) \(localizer.t.unifiPorts.lowercased())",
+                tint: color,
+                icon: "bolt",
+                progress: poeCapablePorts.isEmpty ? nil : Double(poePorts.count) / Double(max(poeCapablePorts.count, 1))
+            )
+            Hairline()
+            fabricRow(
+                title: localizer.t.unifiUplinks,
+                value: "\(activeUplinks.count)",
+                subtitle: "\(formatLinkSpeed(fastestUplink)) · \(uplinkTraffic > 0 ? rateString(uplinkTraffic) : localizer.t.unifiThroughput.lowercased())",
+                tint: color,
+                icon: "arrow.up.to.line",
+                progress: nil
+            )
         }
     }
 
@@ -633,176 +391,96 @@ struct UniFiDashboard: View {
             }
         let totalGuests = data.clients.filter(\.isGuestUnauthorized).count
 
-        return VStack(alignment: .leading, spacing: 10) {
-            Text(localizer.t.unifiClientExperience.uppercased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
-
-            VStack(alignment: .leading, spacing: 16) {
-                ViewThatFits(in: .vertical) {
-                    HStack(spacing: 12) {
-                        fabricPanel(
-                            title: localizer.t.unifiQuality,
-                            value: averageExperience.map { "\($0)%" } ?? localizer.t.notAvailable,
-                            subtitle: "\(wirelessClients.count) \(localizer.t.unifiWifiClients.lowercased())  •  \(totalGuests) \(localizer.t.unifiGuestUnauthorized.lowercased())",
-                            tint: qualityTint(for: averageExperience),
-                            icon: "wifi.circle.fill",
-                            progress: averageExperience.map { Double($0) / 100.0 }
-                        )
-
-                        fabricPanel(
-                            title: localizer.t.unifiSignal,
-                            value: averageSignal.map { "\($0) dBm" } ?? localizer.t.notAvailable,
-                            subtitle: rankedAPs.first.map { "\($0.displayName)  •  \(($0.clientCount ?? $0.radios.compactMap(\.clientCount).reduce(0, +))) \(localizer.t.unifiClients.lowercased())" } ?? localizer.t.unifiNoClients,
-                            tint: signalTint(for: averageSignal),
-                            icon: "dot.radiowaves.left.and.right",
-                            progress: signalProgress(for: averageSignal)
-                        )
-                    }
-
-                    VStack(spacing: 12) {
-                        fabricPanel(
-                            title: localizer.t.unifiQuality,
-                            value: averageExperience.map { "\($0)%" } ?? localizer.t.notAvailable,
-                            subtitle: "\(wirelessClients.count) \(localizer.t.unifiWifiClients.lowercased())  •  \(totalGuests) \(localizer.t.unifiGuestUnauthorized.lowercased())",
-                            tint: qualityTint(for: averageExperience),
-                            icon: "wifi.circle.fill",
-                            progress: averageExperience.map { Double($0) / 100.0 }
-                        )
-
-                        fabricPanel(
-                            title: localizer.t.unifiSignal,
-                            value: averageSignal.map { "\($0) dBm" } ?? localizer.t.notAvailable,
-                            subtitle: rankedAPs.first.map { "\($0.displayName)  •  \(($0.clientCount ?? $0.radios.compactMap(\.clientCount).reduce(0, +))) \(localizer.t.unifiClients.lowercased())" } ?? localizer.t.unifiNoClients,
-                            tint: signalTint(for: averageSignal),
-                            icon: "dot.radiowaves.left.and.right",
-                            progress: signalProgress(for: averageSignal)
-                        )
-                    }
-                }
-
-                if let busiestClient {
-                    HStack(spacing: 12) {
-                        iconBox("bolt.horizontal.circle.fill", tint: color)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(busiestClient.0.displayName)
-                                .font(.subheadline.bold())
-                                .lineLimit(1)
-                            let details = [busiestClient.0.accessPointName, busiestClient.0.networkName]
-                                .compactMap { value -> String? in
-                                    let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines)
-                                    guard let trimmed, !trimmed.isEmpty else { return nil }
-                                    return trimmed
-                                }
-                                .joined(separator: "  •  ")
-                            if !details.isEmpty {
-                                Text(details)
-                                    .font(.caption)
-                                    .foregroundStyle(AppTheme.textSecondary)
-                                    .lineLimit(1)
-                            }
-                        }
-                        Spacer()
-                        VStack(alignment: .trailing, spacing: 4) {
-                            Text(rateString(busiestClient.1))
-                                .font(.subheadline.bold())
-                                .foregroundStyle(color)
-                            if let experience = busiestClient.0.wifiExperience {
-                                Text("\(Int(experience.rounded()))% \(localizer.t.unifiQuality.lowercased())")
-                                    .font(.caption)
-                                    .foregroundStyle(AppTheme.textMuted)
-                            }
-                        }
-                    }
-                    .padding(14)
-                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                }
-
-                if !rankedAPs.isEmpty {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(localizer.t.unifiWifiRadios)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(AppTheme.textMuted)
-
-                        ForEach(Array(rankedAPs.prefix(3))) { accessPoint in
-                            accessPointQualityRow(accessPoint)
+        return HomelabPanel(title: localizer.t.unifiClientExperience, icon: "wifi", accent: color, spacing: AppTheme.innerPadding) {
+            fabricRow(
+                title: localizer.t.unifiQuality,
+                value: averageExperience.map { Formatters.formatPercent(Double($0)) } ?? "—",
+                subtitle: "\(wirelessClients.count) \(localizer.t.unifiWifiClients.lowercased()) · \(totalGuests) \(localizer.t.unifiGuestUnauthorized.lowercased())",
+                tint: qualityTint(for: averageExperience),
+                icon: "gauge.with.dots.needle.67percent",
+                progress: averageExperience.map { Double($0) / 100.0 }
+            )
+            Hairline()
+            fabricRow(
+                title: localizer.t.unifiSignal,
+                value: averageSignal.map { "\($0) dBm" } ?? "—",
+                subtitle: rankedAPs.first.map { "\($0.displayName) · \(($0.clientCount ?? $0.radios.compactMap(\.clientCount).reduce(0, +))) \(localizer.t.unifiClients.lowercased())" } ?? localizer.t.unifiNoClients,
+                tint: signalTint(for: averageSignal),
+                icon: "dot.radiowaves.left.and.right",
+                progress: signalProgress(for: averageSignal)
+            )
+            if let busiestClient {
+                Hairline()
+                PanelRow(
+                    title: busiestClient.0.displayName,
+                    detail: joined([busiestClient.0.accessPointName, busiestClient.0.networkName])
+                ) {
+                    iconBox("arrow.up.arrow.down", tint: color)
+                } trailing: {
+                    VStack(alignment: .trailing, spacing: 2) {
+                        rateLabel(busiestClient.1)
+                        if let experience = busiestClient.0.wifiExperience {
+                            Text("\(Int(experience.rounded()))% \(localizer.t.unifiQuality.lowercased())")
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(AppTheme.textMuted)
                         }
                     }
                 }
             }
-            .padding(16)
-            .glassCard(tint: color.opacity(colorScheme == .dark ? 0.08 : 0.05))
+            if !rankedAPs.isEmpty {
+                Hairline()
+                Text(localizer.t.unifiWifiRadios).sectionLabel()
+                ForEach(Array(rankedAPs.prefix(3))) { accessPoint in
+                    accessPointQualityRow(accessPoint)
+                }
+            }
         }
     }
 
     // MARK: - Site Distribution
 
     private func siteDistributionCard(_ sites: [UniFiSite]) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(localizer.t.unifiSites.uppercased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+        HomelabPanel(title: localizer.t.unifiSiteDistribution, icon: "chart.bar", accent: color, spacing: AppTheme.innerPadding) {
+            HeaderCount(value: sites.count)
+        } content: {
+            Chart(sites) { site in
+                BarMark(
+                    x: .value(localizer.t.unifiSites, site.displayName),
+                    y: .value(localizer.t.unifiClients, site.totalClients)
+                )
+                .foregroundStyle(color)
+                .position(by: .value("Metric", localizer.t.unifiClients))
+                .cornerRadius(AppTheme.markRadius)
 
-            VStack(alignment: .leading, spacing: 14) {
-                HStack {
-                    Text(localizer.t.unifiSiteDistribution)
-                        .font(.headline.bold())
-                    Spacer()
-                    Text("\(sites.count)")
-                        .font(.caption.bold())
-                        .foregroundStyle(color)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 5)
-                        .background(color.opacity(0.12), in: Capsule())
-                }
+                BarMark(
+                    x: .value(localizer.t.unifiSites, site.displayName),
+                    y: .value(localizer.t.unifiDevices, max((site.counts.totalDevice ?? 0) - site.offlineDevices, 0))
+                )
+                .foregroundStyle(AppTheme.info)
+                .position(by: .value("Metric", localizer.t.unifiDevices))
+                .cornerRadius(AppTheme.markRadius)
+            }
+            .frame(height: 180)
+            .chartYAxis { AxisMarks(position: .leading) }
 
-                Chart(sites) { site in
-                    BarMark(
-                        x: .value(localizer.t.unifiSites, site.displayName),
-                        y: .value(localizer.t.unifiClients, site.totalClients)
-                    )
-                    .foregroundStyle(color.gradient)
-                    .position(by: .value("Metric", localizer.t.unifiClients))
-                    .cornerRadius(6)
+            ChartLegend(items: [(localizer.t.unifiClients, color), (localizer.t.unifiDevices, AppTheme.info)])
 
-                    BarMark(
-                        x: .value(localizer.t.unifiSites, site.displayName),
-                        y: .value(localizer.t.unifiDevices, max((site.counts.totalDevice ?? 0) - site.offlineDevices, 0))
-                    )
-                    .foregroundStyle(AppTheme.running.gradient)
-                    .position(by: .value("Metric", localizer.t.unifiDevices))
-                    .cornerRadius(6)
-                }
-                .frame(height: 180)
-                .chartYAxis { AxisMarks(position: .leading) }
-
-                VStack(spacing: 10) {
-                    ForEach(sites) { site in
-                        HStack(spacing: 10) {
-                            iconBox("building.2.fill", tint: selectedSiteId == site.siteId ? color : AppTheme.info)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(site.displayName)
-                                    .font(.subheadline.weight(.semibold))
-                                Text("\(site.totalClients) \(localizer.t.unifiClients.lowercased())  •  \(site.counts.totalDevice ?? 0) \(localizer.t.unifiDevices.lowercased())")
-                                    .font(.caption)
-                                    .foregroundStyle(AppTheme.textMuted)
-                            }
-                            Spacer()
-                            if site.statistics?.percentages?.wanUptime != nil {
-                                Text(Formatters.formatPercent(site.statistics?.percentages?.wanUptime ?? 0))
-                                    .font(.caption.bold())
-                                    .foregroundStyle(AppTheme.running)
-                            } else if site.offlineDevices > 0 {
-                                Text("\(site.offlineDevices)")
-                                    .font(.caption.bold())
-                                    .foregroundStyle(AppTheme.warning)
-                            }
-                        }
+            PanelRows(sites) { site in
+                PanelRow(
+                    title: site.displayName,
+                    detail: "\(site.totalClients) \(localizer.t.unifiClients.lowercased()) · \(site.counts.totalDevice ?? 0) \(localizer.t.unifiDevices.lowercased())"
+                ) {
+                    iconBox("building.2", tint: selectedSiteId == site.siteId ? AppTheme.accent : color)
+                } trailing: {
+                    if let uptime = site.statistics?.percentages?.wanUptime {
+                        Text(Formatters.formatPercent(uptime))
+                            .font(.subheadline.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(AppTheme.text)
+                    } else if site.offlineDevices > 0 {
+                        ToneBadge(tone: .warning, label: "\(site.offlineDevices)")
                     }
                 }
             }
-            .padding(16)
-            .glassCard(tint: color.opacity(colorScheme == .dark ? 0.08 : 0.05))
         }
     }
 
@@ -825,42 +503,24 @@ struct UniFiDashboard: View {
         let topClients = Array(rankedClients.prefix(4))
         let aggregateTraffic = topDevices.map(\.1).reduce(0, +) + topClients.map(\.1).reduce(0, +)
 
-        return VStack(alignment: .leading, spacing: 10) {
-            Text(localizer.t.unifiThroughput.uppercased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
-
-            VStack(alignment: .leading, spacing: 14) {
-                cardHeader(localizer.t.unifiTrafficNow, icon: "bolt.horizontal.circle.fill")
-
-                if aggregateTraffic > 0 {
-                    HStack(spacing: 8) {
-                        statCapsule(rateString(aggregateTraffic), label: localizer.t.unifiThroughput, tint: color)
-                        statCapsule("\(topDevices.count)", label: localizer.t.unifiDevices, tint: AppTheme.info)
-                        if !topClients.isEmpty {
-                            statCapsule("\(topClients.count)", label: localizer.t.unifiClients, tint: AppTheme.running)
-                        }
-                    }
-                }
-
-                if !topDevices.isEmpty {
-                    trafficLaneSection(title: localizer.t.unifiDevices, tint: color) {
-                        ForEach(topDevices, id: \.0.id) { lane in
-                            trafficDeviceRow(device: lane.0, value: lane.1, maximum: topDevices.first?.1 ?? lane.1)
-                        }
-                    }
-                }
-
-                if !topClients.isEmpty {
-                    trafficLaneSection(title: localizer.t.unifiClients, tint: AppTheme.running) {
-                        ForEach(topClients, id: \.0.id) { lane in
-                            trafficClientRow(client: lane.0, value: lane.1, maximum: topClients.first?.1 ?? lane.1)
-                        }
-                    }
+        return HomelabPanel(title: localizer.t.unifiTrafficNow, icon: "arrow.up.arrow.down", accent: color, spacing: AppTheme.innerPadding) {
+            if aggregateTraffic > 0 {
+                rateLabel(aggregateTraffic)
+            }
+        } content: {
+            if !topDevices.isEmpty {
+                Text(localizer.t.unifiDevices).sectionLabel()
+                ForEach(topDevices, id: \.0.id) { lane in
+                    trafficDeviceRow(device: lane.0, value: lane.1, maximum: topDevices.first?.1 ?? lane.1)
                 }
             }
-            .padding(16)
-            .glassCard(tint: color.opacity(colorScheme == .dark ? 0.08 : 0.05))
+            if !topClients.isEmpty {
+                if !topDevices.isEmpty { Hairline() }
+                Text(localizer.t.unifiClients).sectionLabel()
+                ForEach(topClients, id: \.0.id) { lane in
+                    trafficClientRow(client: lane.0, value: lane.1, maximum: topClients.first?.1 ?? lane.1)
+                }
+            }
         }
     }
 
@@ -869,113 +529,77 @@ struct UniFiDashboard: View {
     private func topologyPreviewCard(_ data: UniFiDashboardData) -> some View {
         let gateway = data.devices.first(where: { UniFiDeviceClassifier.isGateway($0) }) ?? data.devices.first
         let children = topologyChildren(for: gateway, in: data.devices)
+        let aggregateTraffic = data.devices.compactMap(\.liveTrafficBytesPerSecond).reduce(0, +).nilIfZero
 
-        return VStack(alignment: .leading, spacing: 10) {
-            Text(localizer.t.unifiTopology.uppercased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+        return HomelabPanel(title: localizer.t.unifiTopology, icon: "point.3.connected.trianglepath.dotted", accent: color, spacing: AppTheme.innerPadding) {
+            if let aggregateTraffic {
+                rateLabel(aggregateTraffic)
+            }
+        } content: {
+            if let gateway {
+                topologyNode(gateway, emphasis: true)
+                    .frame(maxWidth: .infinity)
 
-            VStack(alignment: .leading, spacing: 14) {
-                cardHeader(localizer.t.unifiTopology, icon: "point.3.connected.trianglepath.dotted")
+                if !children.isEmpty {
+                    GeometryReader { geometry in
+                        let segment = geometry.size.width / CGFloat(children.count)
 
-                if let gateway {
-                    VStack(spacing: 18) {
-                        topologyNode(gateway, emphasis: true)
-                            .frame(maxWidth: .infinity)
+                        ZStack(alignment: .topLeading) {
+                            ForEach(Array(children.enumerated()), id: \.element.id) { index, child in
+                                let x = segment * (CGFloat(index) + 0.5)
 
-                        GeometryReader { geometry in
-                            let nodeCount = max(children.count, 1)
-                            let segment = geometry.size.width / CGFloat(nodeCount)
-
-                            ZStack(alignment: .topLeading) {
-                                ForEach(Array(children.enumerated()), id: \.element.id) { index, child in
-                                    let x = segment * (CGFloat(index) + 0.5)
-
-                                    Path { path in
-                                        path.move(to: CGPoint(x: geometry.size.width / 2, y: 8))
-                                        path.addLine(to: CGPoint(x: x, y: 62))
-                                    }
-                                    .stroke(
-                                        child.liveTrafficBytesPerSecond != nil ? color.opacity(0.45) : AppTheme.textMuted.opacity(0.22),
-                                        style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: child.liveTrafficBytesPerSecond != nil ? [] : [5, 5])
-                                    )
-
-                                    topologyNode(child)
-                                        .frame(width: min(110, segment - 8))
-                                        .position(x: x, y: 88)
+                                Path { path in
+                                    path.move(to: CGPoint(x: geometry.size.width / 2, y: 0))
+                                    path.addLine(to: CGPoint(x: x, y: 48))
                                 }
-                            }
-                        }
-                        .frame(height: children.isEmpty ? 0 : 132)
+                                .stroke(
+                                    child.liveTrafficBytesPerSecond != nil ? color : AppTheme.outline,
+                                    style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: child.liveTrafficBytesPerSecond != nil ? [] : [5, 5])
+                                )
 
-                        HStack(spacing: 10) {
-                            statCapsule("\(data.onlineDevices)", label: localizer.t.unifiDevices, tint: AppTheme.running)
-                            statCapsule("\(data.totalClients)", label: localizer.t.unifiClients, tint: color)
-                            if let aggregateTraffic = data.devices.compactMap(\.liveTrafficBytesPerSecond).reduce(0, +).nilIfZero {
-                                statCapsule(rateString(aggregateTraffic), label: localizer.t.unifiThroughput, tint: AppTheme.info)
-                            }
-                        }
-
-                        if !children.isEmpty {
-                            VStack(alignment: .leading, spacing: 10) {
-                                ForEach(children) { child in
-                                    topologyLinkRow(child)
-                                }
+                                topologyNode(child)
+                                    .frame(width: min(110, segment - 8))
+                                    .position(x: x, y: 96)
                             }
                         }
                     }
+                    .frame(height: 146)
+
+                    Hairline()
+                    PanelRows(children) { child in
+                        topologyLinkRow(child)
+                    }
                 }
             }
-            .padding(16)
-            .glassCard(tint: color.opacity(colorScheme == .dark ? 0.08 : 0.05))
         }
     }
 
     // MARK: - Devices Nav Card
 
     private func devicesNavCard(_ data: UniFiDashboardData, sites: [UniFiSite]) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(localizer.t.unifiDevices.uppercased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
-
+        VStack(alignment: .leading, spacing: AppTheme.tileSpacing) {
+            Text(localizer.t.unifiDevices)
+                .sectionLabel()
             NavigationLink(destination: UniFiDevicesView(instanceId: selectedInstanceId, initialDevices: data.devices, sites: sites, selectedSiteId: selectedSiteId)) {
-                HStack(spacing: 14) {
-                    ServiceIconView(type: .unifiNetwork, size: 24)
-                        .frame(width: 44, height: 44)
-                        .background(color.opacity(colorScheme == .dark ? 0.18 : 0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-
-                    VStack(alignment: .leading, spacing: 5) {
-                        HStack(spacing: 6) {
-                            Text("\(data.onlineDevices) online")
-                                .font(.headline.bold())
-                                .foregroundStyle(AppTheme.running)
-                            Text("/ \(max(data.totalDevices, data.onlineDevices))")
-                                .font(.headline)
-                                .foregroundStyle(AppTheme.textMuted)
-                        }
+                HStack(spacing: AppTheme.innerPadding) {
+                    ServiceIconTile(type: .unifiNetwork)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("\(data.onlineDevices) / \(max(data.totalDevices, data.onlineDevices)) \(localizer.t.statusOnline)")
+                            .font(.headline.monospacedDigit())
+                            .foregroundStyle(AppTheme.text)
                         deviceTypeSummary(data.devices)
                     }
-
-                    Spacer()
-
-                    HStack(spacing: 8) {
-                        if data.pendingUpdates > 0 {
-                            Text(String(format: localizer.t.unifiPendingUpdatesFormat, data.pendingUpdates))
-                                .font(.caption2.bold())
-                                .foregroundStyle(AppTheme.info)
-                                .padding(.horizontal, 7)
-                                .padding(.vertical, 3)
-                                .background(AppTheme.info.opacity(0.12), in: Capsule())
-                        }
-                        Image(systemName: "chevron.right")
-                            .font(.caption.bold())
-                            .foregroundStyle(AppTheme.textMuted)
+                    Spacer(minLength: 0)
+                    if data.pendingUpdates > 0 {
+                        ToneBadge(tone: .info, label: String(format: localizer.t.unifiPendingUpdatesFormat, data.pendingUpdates))
                     }
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AppTheme.textMuted)
+                        .accessibilityHidden(true)
                 }
-                .padding(16)
-                .glassCard()
-                .contentShape(Rectangle())
+                .padding(AppTheme.padding)
+                .panelSurface()
             }
             .buttonStyle(.plain)
         }
@@ -1001,47 +625,31 @@ struct UniFiDashboard: View {
     // MARK: - Clients Nav Card
 
     private func clientsNavCard(_ data: UniFiDashboardData, sites: [UniFiSite]) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(localizer.t.unifiClients.uppercased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
-
-            NavigationLink(destination: UniFiClientsView(instanceId: selectedInstanceId, initialClients: data.clients, sites: sites, selectedSiteId: selectedSiteId)) {
-                HStack(spacing: 14) {
-                    Image(systemName: "person.2.fill")
-                        .font(.body.bold())
-                        .foregroundStyle(color)
-                        .frame(width: 44, height: 44)
-                        .background(color.opacity(colorScheme == .dark ? 0.18 : 0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-
-                    VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: AppTheme.tileSpacing) {
+            Text(localizer.t.unifiClients)
+                .sectionLabel()
+            NavigationLink(destination: UniFiClientsView(instanceId: selectedInstanceId, initialClients: data.clients, sites: sites, selectedSiteId: selectedSiteId, onRefresh: { self.data = $0 })) {
+                HStack(spacing: AppTheme.innerPadding) {
+                    IconTile(icon: "person.2", tint: color)
+                    VStack(alignment: .leading, spacing: 4) {
                         Text("\(data.totalClients) \(localizer.t.unifiClients)")
-                            .font(.headline.bold())
-                            .foregroundStyle(.primary)
-                        Text("\(data.wirelessClients) \(localizer.t.unifiWifiClients)  •  \(data.wiredClients) \(localizer.t.unifiWiredClients)")
-                            .font(.caption)
+                            .font(.headline.monospacedDigit())
+                            .foregroundStyle(AppTheme.text)
+                        Text("\(data.wirelessClients) \(localizer.t.unifiWifiClients) · \(data.wiredClients) \(localizer.t.unifiWiredClients)")
+                            .font(.caption.monospacedDigit())
                             .foregroundStyle(AppTheme.textMuted)
                     }
-
-                    Spacer()
-
-                    HStack(spacing: 8) {
-                        if data.unauthorizedGuests > 0 {
-                            Text("\(data.unauthorizedGuests) \(localizer.t.unifiGuest)")
-                                .font(.caption2.bold())
-                                .foregroundStyle(AppTheme.warning)
-                                .padding(.horizontal, 7)
-                                .padding(.vertical, 3)
-                                .background(AppTheme.warning.opacity(0.12), in: Capsule())
-                        }
-                        Image(systemName: "chevron.right")
-                            .font(.caption.bold())
-                            .foregroundStyle(AppTheme.textMuted)
+                    Spacer(minLength: 0)
+                    if data.unauthorizedGuests > 0 {
+                        ToneBadge(tone: .warning, label: "\(data.unauthorizedGuests) \(localizer.t.unifiGuest)")
                     }
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AppTheme.textMuted)
+                        .accessibilityHidden(true)
                 }
-                .padding(16)
-                .glassCard()
-                .contentShape(Rectangle())
+                .padding(AppTheme.padding)
+                .panelSurface()
             }
             .buttonStyle(.plain)
         }
@@ -1055,102 +663,51 @@ struct UniFiDashboard: View {
         let hasThroughput = points.contains { $0.wan?.downloadKbps != nil || $0.wan?.uploadKbps != nil }
         let selectedPoint = wanSelection(in: pointsArray)
 
-        return VStack(alignment: .leading, spacing: 14) {
-            Text(localizer.t.unifiInternetHealth.uppercased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
-
-            VStack(alignment: .leading, spacing: 16) {
-                cardHeader(localizer.t.unifiInternetHealth, icon: "waveform.path.ecg")
-
-                if let latest = (selectedPoint ?? data.latestWAN)?.wan {
-                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                        wanMetricTile(localizer.t.unifiLatency, value: formatMilliseconds(latest.avgLatency), icon: "speedometer", color: color)
-                        wanMetricTile(localizer.t.unifiPacketLoss, value: formatPercent(latest.packetLoss), icon: "exclamationmark.triangle", color: AppTheme.warning)
-                        wanMetricTile(localizer.t.unifiUptime, value: formatPercent(latest.uptime), icon: "checkmark.circle", color: AppTheme.running)
-                    }
-
+        return HomelabPanel(title: localizer.t.unifiInternetHealth, icon: "waveform.path.ecg", accent: color, spacing: AppTheme.padding) {
+            if let selectedPoint {
+                Text(selectedPoint.date.formatted(.dateTime.hour().minute()))
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(AppTheme.textMuted)
+            }
+        } content: {
+            if let latest = (selectedPoint ?? data.latestWAN)?.wan {
+                VStack(spacing: 0) {
+                    KeyValueRow(label: localizer.t.unifiLatency, value: formatMilliseconds(latest.avgLatency))
+                    KeyValueRow(label: localizer.t.unifiPacketLoss, value: formatPercent(latest.packetLoss))
+                    KeyValueRow(label: localizer.t.unifiUptime, value: formatPercent(latest.uptime))
                     if hasThroughput {
-                        HStack(spacing: 24) {
-                            throughputTile("↓ \(localizer.t.unifiDownload)", value: formatMbps(latest.downloadKbps), color: AppTheme.running)
-                            throughputTile("↑ \(localizer.t.unifiUpload)", value: formatMbps(latest.uploadKbps), color: color)
-                            Spacer()
-                        }
+                        KeyValueRow(label: localizer.t.unifiDownload, value: formatMbps(latest.downloadKbps))
+                        KeyValueRow(label: localizer.t.unifiUpload, value: formatMbps(latest.uploadKbps))
                     }
-                }
-
-                latencyChart(pointsArray, selectedPoint: selectedPoint)
-
-                if hasThroughput {
-                    Divider().opacity(0.35)
-                    throughputChart(pointsArray, selectedPoint: selectedPoint)
                 }
             }
-            .padding(16)
-            .glassCard(tint: color.opacity(0.05))
-        }
-    }
-
-    private func wanMetricTile(_ label: String, value: String, icon: String, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Image(systemName: icon)
-                .font(.caption.bold())
-                .foregroundStyle(color)
-            Text(value)
-                .font(.subheadline.bold())
-                .foregroundStyle(.primary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            Text(label)
-                .font(.caption2)
-                .foregroundStyle(AppTheme.textMuted)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(10)
-        .background(color.opacity(colorScheme == .dark ? 0.1 : 0.06), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-    }
-
-    private func throughputTile(_ label: String, value: String, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(value)
-                .font(.headline.bold())
-                .foregroundStyle(color)
-            Text(label)
-                .font(.caption2)
-                .foregroundStyle(AppTheme.textMuted)
+            latencyChart(pointsArray, selectedPoint: selectedPoint)
+            if hasThroughput {
+                Hairline()
+                throughputChart(pointsArray, selectedPoint: selectedPoint)
+            }
         }
     }
 
     private func latencyChart(_ points: [UniFiISPMetricPoint], selectedPoint: UniFiISPMetricPoint?) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(localizer.t.unifiLatency)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
-                Spacer()
-                if let selected = selectedPoint {
-                    Text(selected.date.formatted(.dateTime.hour().minute()))
-                        .font(.caption2)
-                        .foregroundStyle(AppTheme.textMuted)
-                }
-            }
+        VStack(alignment: .leading, spacing: AppTheme.tileSpacing) {
+            Text(localizer.t.unifiLatency).sectionLabel()
 
             Chart(points) { point in
                 if let latency = point.wan?.avgLatency {
-                    LineMark(x: .value(localizer.t.unifiTime, point.date),
-                             y: .value(localizer.t.unifiLatency, latency))
+                    AreaMark(x: .value(localizer.t.unifiTime, point.date), y: .value(localizer.t.unifiLatency, latency))
+                        .foregroundStyle(color.chartFill)
+                        .interpolationMethod(.monotone)
+                    LineMark(x: .value(localizer.t.unifiTime, point.date), y: .value(localizer.t.unifiLatency, latency))
                         .foregroundStyle(color)
-                        .interpolationMethod(.catmullRom)
-                    AreaMark(x: .value(localizer.t.unifiTime, point.date),
-                             y: .value(localizer.t.unifiLatency, latency))
-                        .foregroundStyle(color.opacity(0.15).gradient)
-                        .interpolationMethod(.catmullRom)
+                        .lineStyle(StrokeStyle(lineWidth: 2))
+                        .interpolationMethod(.monotone)
                 }
+
                 if selectedPoint?.id == point.id, let latency = point.wan?.avgLatency {
                     RuleMark(x: .value(localizer.t.unifiTime, point.date))
-                        .foregroundStyle(Color.white.opacity(0.35))
-                    PointMark(x: .value(localizer.t.unifiTime, point.date),
-                              y: .value(localizer.t.unifiLatency, latency))
+                        .foregroundStyle(AppTheme.outline)
+                    PointMark(x: .value(localizer.t.unifiTime, point.date), y: .value(localizer.t.unifiLatency, latency))
                         .foregroundStyle(color)
                         .symbolSize(54)
                 }
@@ -1158,235 +715,125 @@ struct UniFiDashboard: View {
             .chartXAxis(.hidden)
             .chartYAxis { AxisMarks(position: .leading) }
             .transaction { $0.animation = nil }
-            .chartOverlay { proxy in
-                GeometryReader { geometry in
-                    Rectangle()
-                        .fill(.clear)
-                        .contentShape(Rectangle())
-                        .gesture(
-                            DragGesture(minimumDistance: 6)
-                                .onChanged { value in
-                                    updateWANSelection(at: value.location, proxy: proxy, geometry: geometry, points: points)
-                                }
-                                .onEnded { _ in
-                                    selectedWANDate = nil
-                                }
-                        )
-                }
-            }
-            .frame(height: 100)
+            .chartOverlay { wanScrubber($0, points: points) }
+            .frame(height: 120)
+        }
+    }
+
+    private func wanScrubber(_ proxy: ChartProxy, points: [UniFiISPMetricPoint]) -> some View {
+        GeometryReader { geometry in
+            Rectangle()
+                .fill(.clear)
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 6)
+                        .onChanged { value in
+                            updateWANSelection(at: value.location, proxy: proxy, geometry: geometry, points: points)
+                        }
+                        .onEnded { _ in
+                            selectedWANDate = nil
+                        }
+                )
         }
     }
 
     private func throughputChart(_ points: [UniFiISPMetricPoint], selectedPoint: UniFiISPMetricPoint?) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 14) {
-                Text(localizer.t.unifiThroughput)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
-                Spacer()
-                HStack(spacing: 10) {
-                    legendDot(AppTheme.running, label: localizer.t.unifiDownload)
-                    legendDot(color, label: localizer.t.unifiUpload)
-                }
-            }
+        VStack(alignment: .leading, spacing: AppTheme.tileSpacing) {
+            Text(localizer.t.unifiThroughput).sectionLabel()
 
             Chart(points) { point in
-                if let dl = point.wan?.downloadKbps {
-                    AreaMark(x: .value(localizer.t.unifiTime, point.date),
-                             y: .value(localizer.t.unifiDownload, dl / 1000))
-                        .foregroundStyle(AppTheme.running.opacity(0.25).gradient)
-                        .interpolationMethod(.catmullRom)
-                    LineMark(x: .value(localizer.t.unifiTime, point.date),
-                             y: .value(localizer.t.unifiDownload, dl / 1000))
-                        .foregroundStyle(AppTheme.running)
-                        .interpolationMethod(.catmullRom)
+                if let download = point.wan?.downloadKbps {
+                    LineMark(
+                        x: .value(localizer.t.unifiTime, point.date),
+                        y: .value(localizer.t.unifiThroughput, download / 1000),
+                        series: .value("Series", "download")
+                    )
+                    .foregroundStyle(color)
+                    .lineStyle(StrokeStyle(lineWidth: 2))
+                    .interpolationMethod(.monotone)
                 }
-                if let ul = point.wan?.uploadKbps {
-                    AreaMark(x: .value(localizer.t.unifiTime, point.date),
-                             y: .value(localizer.t.unifiUpload, ul / 1000))
-                        .foregroundStyle(color.opacity(0.2).gradient)
-                        .interpolationMethod(.catmullRom)
-                    LineMark(x: .value(localizer.t.unifiTime, point.date),
-                             y: .value(localizer.t.unifiUpload, ul / 1000))
-                        .foregroundStyle(color)
-                        .interpolationMethod(.catmullRom)
+                if let upload = point.wan?.uploadKbps {
+                    LineMark(
+                        x: .value(localizer.t.unifiTime, point.date),
+                        y: .value(localizer.t.unifiThroughput, upload / 1000),
+                        series: .value("Series", "upload")
+                    )
+                    .foregroundStyle(AppTheme.violet)
+                    .lineStyle(StrokeStyle(lineWidth: 2))
+                    .interpolationMethod(.monotone)
                 }
                 if selectedPoint?.id == point.id {
                     RuleMark(x: .value(localizer.t.unifiTime, point.date))
-                        .foregroundStyle(Color.white.opacity(0.35))
+                        .foregroundStyle(AppTheme.outline)
                 }
             }
             .chartXAxis(.hidden)
             .chartYAxis { AxisMarks(position: .leading) }
             .transaction { $0.animation = nil }
-            .chartOverlay { proxy in
-                GeometryReader { geometry in
-                    Rectangle()
-                        .fill(.clear)
-                        .contentShape(Rectangle())
-                        .gesture(
-                            DragGesture(minimumDistance: 6)
-                                .onChanged { value in
-                                    updateWANSelection(at: value.location, proxy: proxy, geometry: geometry, points: points)
-                                }
-                                .onEnded { _ in
-                                    selectedWANDate = nil
-                                }
-                        )
-                }
-            }
-            .frame(height: 100)
-        }
-    }
+            .chartOverlay { wanScrubber($0, points: points) }
+            .frame(height: 120)
 
-    private func legendDot(_ color: Color, label: String) -> some View {
-        HStack(spacing: 4) {
-            Circle().fill(color).frame(width: 7, height: 7)
-            Text(label).font(.caption2).foregroundStyle(AppTheme.textMuted)
+            ChartLegend(items: [(localizer.t.unifiDownload, color), (localizer.t.unifiUpload, AppTheme.violet)])
         }
     }
 
     // MARK: - Sites Section
 
     private func sitesSection(_ sites: [UniFiSite]) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(localizer.t.unifiSites.uppercased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
-
-            VStack(spacing: 0) {
-                ForEach(sites) { site in
-                    HStack(spacing: 12) {
-                        iconBox("building.2.fill", tint: color)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(site.displayName)
-                                .font(.subheadline.bold())
-                            let meta = [site.gatewayName, site.meta?.timezone].compactMap { $0 }.joined(separator: "  •  ")
-                            if !meta.isEmpty {
-                                Text(meta)
-                                    .font(.caption)
-                                    .foregroundStyle(AppTheme.textSecondary)
-                                    .lineLimit(1)
-                            }
-                        }
-                        Spacer()
-                        VStack(alignment: .trailing, spacing: 3) {
-                            Text("\(site.totalClients)")
-                                .font(.headline.bold())
-                            Text(localizer.t.unifiClients)
-                                .font(.caption2)
-                                .foregroundStyle(AppTheme.textMuted)
-                        }
-                        if site.offlineDevices > 0 {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .font(.caption)
-                                .foregroundStyle(AppTheme.warning)
-                        }
+        HomelabPanel(title: localizer.t.unifiSites, icon: "building.2", accent: color) {
+            HeaderCount(value: sites.count)
+        } content: {
+            PanelRows(sites) { site in
+                PanelRow(title: site.displayName, detail: joined([site.gatewayName, site.meta?.timezone])) {
+                    if site.offlineDevices > 0 {
+                        ToneBadge(tone: .warning, label: "\(site.offlineDevices)")
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 13)
-                    if site.id != sites.last?.id {
-                        Divider().padding(.leading, 62).opacity(0.4)
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(site.totalClients, format: .number)
+                            .font(.subheadline.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(AppTheme.text)
+                        Text(localizer.t.unifiClients)
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.textMuted)
                     }
                 }
             }
-            .glassCard()
         }
     }
 
     // MARK: - Networks Section
 
     private func networksSection(_ networks: [UniFiNetwork]) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(localizer.t.unifiNetworks.uppercased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
-
-            VStack(spacing: 0) {
-                ForEach(networks) { network in
-                    HStack(spacing: 12) {
-                        iconBox(network.isGuestNetwork ? "person.badge.clock.fill" : "network",
-                                tint: network.isGuestNetwork ? AppTheme.warning : color)
-                        VStack(alignment: .leading, spacing: 3) {
-                            HStack(spacing: 6) {
-                                Text(network.displayName)
-                                    .font(.subheadline.bold())
-                                if network.isGuestNetwork {
-                                    Text(localizer.t.unifiGuest)
-                                        .font(.caption2.bold())
-                                        .foregroundStyle(AppTheme.warning)
-                                        .padding(.horizontal, 6)
-                                        .padding(.vertical, 2)
-                                        .background(AppTheme.warning.opacity(0.12), in: Capsule())
-                                }
-                            }
-                            let sub = [network.ipSubnet, network.vlanId.map { "\(localizer.t.unifiVlan) \($0)" }]
-                                .compactMap { $0 }.joined(separator:  "  •  ")
-                            if !sub.isEmpty {
-                                Text(sub)
-                                    .font(.caption)
-                                    .foregroundStyle(AppTheme.textSecondary)
-                                    .lineLimit(1)
-                            }
-                        }
-                        Spacer()
-                        if network.dhcpEnabled == true {
-                            Text(localizer.t.unifiDhcp)
-                                .font(.caption2.bold())
-                                .foregroundStyle(AppTheme.running)
-                                .padding(.horizontal, 7)
-                                .padding(.vertical, 3)
-                                .background(AppTheme.running.opacity(0.1), in: Capsule())
-                        }
+        HomelabPanel(title: localizer.t.unifiNetworks, icon: "network", accent: color) {
+            HeaderCount(value: networks.count)
+        } content: {
+            PanelRows(networks) { network in
+                PanelRow(
+                    title: network.displayName,
+                    detail: joined([network.ipSubnet, network.vlanId.map { "\(localizer.t.unifiVlan) \($0)" }])
+                ) {
+                    if network.isGuestNetwork {
+                        ToneBadge(tone: .info, label: localizer.t.unifiGuest)
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 13)
-                    if network.id != networks.last?.id {
-                        Divider().padding(.leading, 62).opacity(0.4)
+                    if network.dhcpEnabled == true {
+                        Tag(localizer.t.unifiDhcp)
                     }
                 }
             }
-            .glassCard()
         }
     }
 
     // MARK: - Hosts Section
 
     private func hostsSection(_ hosts: [UniFiHost]) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(localizer.t.unifiHosts.uppercased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
-
-            VStack(spacing: 0) {
-                ForEach(hosts) { host in
-                    HStack(spacing: 12) {
-                        iconBox(host.isConnected ? "checkmark.circle.fill" : "xmark.circle.fill",
-                                tint: host.isConnected ? AppTheme.running : AppTheme.danger)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(host.displayName)
-                                .font(.subheadline.bold())
-                            let detail = [host.ipAddress, host.reportedState?.version].compactMap { $0 }.joined(separator: "  •  ")
-                            if !detail.isEmpty {
-                                Text(detail)
-                                    .font(.caption)
-                                    .foregroundStyle(AppTheme.textSecondary)
-                            }
-                        }
-                        Spacer()
-                        Text(host.state.capitalized)
-                            .font(.caption.bold())
-                            .foregroundStyle(host.isConnected ? AppTheme.running : AppTheme.warning)
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 13)
-                    if host.id != hosts.last?.id {
-                        Divider().padding(.leading, 62).opacity(0.4)
-                    }
+        HomelabPanel(title: localizer.t.unifiHosts, icon: "server.rack", accent: color) {
+            HeaderCount(value: hosts.count)
+        } content: {
+            PanelRows(hosts) { host in
+                PanelRow(title: host.displayName, detail: joined([host.ipAddress, host.reportedState?.version])) {
+                    StatusMark(tone: host.isConnected ? .ok : .warning, label: host.state.capitalized)
                 }
             }
-            .glassCard()
         }
     }
 
@@ -1408,302 +855,107 @@ struct UniFiDashboard: View {
         currentAuthMode == .localNetwork ? 30 : 75
     }
 
-    private func cardHeader(_ title: String, icon: String) -> some View {
-        HStack(spacing: 10) {
-            iconBox(icon, tint: color)
-            Text(title)
-                .font(.headline.bold())
-            Spacer()
-        }
-    }
-
     private func iconBox(_ systemName: String, tint: Color) -> some View {
-        Image(systemName: systemName)
-            .font(.subheadline.bold())
-            .foregroundStyle(tint)
-            .frame(width: 34, height: 34)
-            .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        IconTile(icon: systemName, tint: tint, size: 36)
     }
 
     private func statusPill(_ ok: Bool) -> some View {
-        Text(ok ? localizer.t.statusOnline : localizer.t.unifiNeedsAttention)
-            .font(.caption.bold())
-            .foregroundStyle(ok ? AppTheme.running : AppTheme.warning)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background((ok ? AppTheme.running : AppTheme.warning).opacity(0.12), in: Capsule())
+        ToneBadge(tone: ok ? .ok : .warning, label: ok ? localizer.t.statusOnline : localizer.t.unifiNeedsAttention)
     }
 
     private func miniMetric(_ title: String, value: String, icon: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Image(systemName: icon)
-                .font(.caption.bold())
-                .foregroundStyle(color)
-            Text(value)
-                .font(.headline.bold())
-            Text(title)
-                .font(.caption2)
-                .foregroundStyle(AppTheme.textMuted)
-                .lineLimit(1)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
+        MetricTile(label: title, value: value, icon: icon, tint: color)
     }
 
-    private func operationTile(title: String, value: String, subtitle: String, icon: String, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
+    /// Figure of the network with its context, and a meter when it is a share of something.
+    private func fabricRow(title: String, value: String, subtitle: String, tint: Color, icon: String, progress: Double?) -> some View {
+        VStack(alignment: .leading, spacing: AppTheme.tileSpacing) {
+            HStack(spacing: AppTheme.innerPadding) {
                 Image(systemName: icon)
-                    .font(.caption.bold())
+                    .font(.body)
                     .foregroundStyle(tint)
-                Text(title)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .lineLimit(1)
-                Spacer(minLength: 0)
-            }
-
-            Text(value)
-                .font(.title3.bold())
-                .foregroundStyle(tint)
-                .lineLimit(1)
-                .minimumScaleFactor(0.65)
-
-            Text(subtitle)
-                .font(.caption)
-                .foregroundStyle(AppTheme.textMuted)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
-        .padding(14)
-        .background(tint.opacity(colorScheme == .dark ? 0.11 : 0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-    }
-
-    private func overviewPanel<Content: View>(title: String, icon: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                Image(systemName: icon)
-                    .font(.caption.bold())
-                    .foregroundStyle(color)
-                Text(title)
-                    .font(.subheadline.bold())
-                    .foregroundStyle(.primary)
-            }
-
-            content()
-        }
-        .frame(maxWidth: .infinity, minHeight: 148, alignment: .topLeading)
-        .padding(14)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-    }
-
-    private func overviewSplitRow(label: String, value: Int, total: Int, tint: Color) -> some View {
-        let ratio = total > 0 ? Double(value) / Double(total) : 0
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(label)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(AppTheme.textSecondary)
-                Spacer()
-                Text("\(value)")
-                    .font(.caption.bold())
-                    .foregroundStyle(tint)
-            }
-
-            GeometryReader { geometry in
-                RoundedRectangle(cornerRadius: 999, style: .continuous)
-                    .fill(AppTheme.textMuted.opacity(0.12))
-                    .overlay(alignment: .leading) {
-                        RoundedRectangle(cornerRadius: 999, style: .continuous)
-                            .fill(tint.gradient)
-                            .frame(width: max(10, geometry.size.width * ratio))
-                    }
-            }
-            .frame(height: 8)
-        }
-    }
-
-    private func overviewStatRow(label: String, value: Int, tint: Color) -> some View {
-        HStack(spacing: 8) {
-            Circle()
-                .fill(tint)
-                .frame(width: 8, height: 8)
-            Text(label)
-                .font(.caption.weight(.medium))
-                .foregroundStyle(AppTheme.textSecondary)
-            Spacer()
-            Text("\(value)")
-                .font(.caption.bold())
-                .foregroundStyle(.primary)
-        }
-    }
-
-    private func fabricPanel(title: String, value: String, subtitle: String, tint: Color, icon: String, progress: Double?) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                Image(systemName: icon)
-                    .font(.caption.bold())
-                    .foregroundStyle(tint)
-                Text(title)
-                    .font(.subheadline.bold())
-                    .foregroundStyle(.primary)
-            }
-
-            Text(value)
-                .font(.title3.bold())
-                .foregroundStyle(tint)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-
-            Text(subtitle)
-                .font(.caption)
-                .foregroundStyle(AppTheme.textSecondary)
-                .lineLimit(2)
-
-            if let progress {
-                GeometryReader { geometry in
-                    RoundedRectangle(cornerRadius: 999, style: .continuous)
-                        .fill(AppTheme.textMuted.opacity(0.12))
-                        .overlay(alignment: .leading) {
-                            RoundedRectangle(cornerRadius: 999, style: .continuous)
-                                .fill(tint.gradient)
-                                .frame(width: max(10, geometry.size.width * min(max(progress, 0), 1)))
-                        }
+                    .frame(width: 24)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppTheme.text)
+                    Text(subtitle)
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(AppTheme.textMuted)
+                        .lineLimit(2)
                 }
-                .frame(height: 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Text(value)
+                    .font(.title3.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(AppTheme.text)
+                    .lineLimit(1)
+                    .contentTransition(.numericText())
+            }
+            if let progress {
+                Meter(percent: min(max(progress, 0), 1) * 100, fill: tint)
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 138, alignment: .topLeading)
-        .padding(14)
-        .glassCard(tint: tint.opacity(colorScheme == .dark ? 0.09 : 0.05))
+        .accessibilityElement(children: .combine)
+    }
+
+    private func joined(_ values: [String?]) -> String {
+        values
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
+    }
+
+    private func rateLabel(_ value: Double) -> some View {
+        Text(rateString(value))
+            .font(.subheadline.weight(.semibold).monospacedDigit())
+            .foregroundStyle(AppTheme.text)
+            .contentTransition(.numericText())
     }
 
     private func accessPointQualityRow(_ device: UniFiDevice) -> some View {
         let quality = averageInt(device.radios.compactMap(\.satisfaction))
         let load = device.clientCount ?? device.radios.compactMap(\.clientCount).reduce(0, +)
-        let progress = quality.map { Double($0) / 100.0 } ?? 0
 
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 10) {
+        return VStack(alignment: .leading, spacing: 4) {
+            PanelRow(title: device.displayName, detail: "\(load) \(localizer.t.unifiClients.lowercased())") {
                 UniFiDeviceGlyph(device: device, size: 18, compact: true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(device.displayName)
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
-                    Text("\(load) \(localizer.t.unifiClients.lowercased())")
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
-                }
-                Spacer()
-                Text(quality.map { "\($0)%" } ?? localizer.t.notAvailable)
-                    .font(.caption.bold())
-                    .foregroundStyle(qualityTint(for: quality))
+            } trailing: {
+                Text(quality.map { Formatters.formatPercent(Double($0)) } ?? "—")
+                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(AppTheme.text)
             }
-
-            GeometryReader { geometry in
-                RoundedRectangle(cornerRadius: 999, style: .continuous)
-                    .fill(AppTheme.textMuted.opacity(0.12))
-                    .overlay(alignment: .leading) {
-                        RoundedRectangle(cornerRadius: 999, style: .continuous)
-                            .fill(qualityTint(for: quality).gradient)
-                            .frame(width: max(14, geometry.size.width * progress))
-                    }
+            if let quality {
+                Meter(percent: Double(quality), fill: qualityTint(for: quality), height: 4)
             }
-            .frame(height: 8)
         }
-        .padding(12)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-    }
-
-    private func trafficLaneSection<Content: View>(title: String, tint: Color, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text(title)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
-                Spacer()
-                Circle()
-                    .fill(tint)
-                    .frame(width: 8, height: 8)
-            }
-            content()
-        }
+        .accessibilityElement(children: .combine)
     }
 
     private func trafficDeviceRow(device: UniFiDevice, value: Double, maximum: Double) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 10) {
+        VStack(alignment: .leading, spacing: 4) {
+            PanelRow(title: device.displayName, detail: device.model ?? device.kindLabel) {
                 UniFiDeviceGlyph(device: device, size: 18, compact: true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(device.displayName)
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
-                    Text(device.model ?? device.kindLabel)
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .lineLimit(1)
-                }
-                Spacer()
-                Text(rateString(value))
-                    .font(.caption.bold())
-                    .foregroundStyle(color)
+            } trailing: {
+                rateLabel(value)
             }
             trafficBar(value: value, maximum: maximum, tint: color)
         }
     }
 
     private func trafficClientRow(client: UniFiClient, value: Double, maximum: Double) -> some View {
-        let subtitle = [client.accessPointName, client.networkName]
-            .compactMap { value -> String? in
-                let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines)
-                guard let trimmed, !trimmed.isEmpty else { return nil }
-                return trimmed
+        VStack(alignment: .leading, spacing: 4) {
+            PanelRow(title: client.displayName, detail: joined([client.accessPointName, client.networkName])) {
+                iconBox("iphone", tint: AppTheme.info)
+            } trailing: {
+                rateLabel(value)
             }
-            .joined(separator: "  •  ")
-
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 10) {
-                iconBox("iphone.gen3", tint: AppTheme.running)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(client.displayName)
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
-                    if !subtitle.isEmpty {
-                        Text(subtitle)
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.textSecondary)
-                            .lineLimit(1)
-                    }
-                }
-                Spacer()
-                Text(rateString(value))
-                    .font(.caption.bold())
-                    .foregroundStyle(AppTheme.running)
-            }
-            trafficBar(value: value, maximum: maximum, tint: AppTheme.running)
+            trafficBar(value: value, maximum: maximum, tint: AppTheme.info)
         }
     }
 
     private func trafficBar(value: Double, maximum: Double, tint: Color) -> some View {
-        let share = maximum > 0 ? min(max(value / maximum, 0), 1) : 0
-        return GeometryReader { geometry in
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(tint.opacity(0.12))
-                .overlay(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [tint, tint.opacity(0.55)],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
-                        .frame(width: max(24, geometry.size.width * share))
-                }
-        }
-        .frame(height: 10)
+        Meter(percent: maximum > 0 ? min(max(value / maximum, 0), 1) * 100 : 0, fill: tint, height: 4)
     }
 
     // MARK: - Formatters
@@ -1715,7 +967,7 @@ struct UniFiDashboard: View {
 
     private func formatPercent(_ value: Double?) -> String {
         guard let value else { return localizer.t.notAvailable }
-        return String(format: "%.1f%%", value)
+        return Formatters.formatPercent(value)
     }
 
     private func formatMbps(_ kbps: Double?) -> String {
@@ -1782,81 +1034,39 @@ struct UniFiDashboard: View {
     }
 
     private func topologyNode(_ device: UniFiDevice, emphasis: Bool = false) -> some View {
-        VStack(spacing: 8) {
+        VStack(spacing: AppTheme.tileSpacing) {
             UniFiDeviceGlyph(
                 device: device,
                 size: emphasis ? 24 : 18,
                 compact: !emphasis,
                 boxSize: emphasis ? 72 : 48
             )
-            .overlay {
-                if device.liveTrafficBytesPerSecond != nil {
-                    RoundedRectangle(cornerRadius: emphasis ? 20 : 14, style: .continuous)
-                        .stroke(color.opacity(0.35), lineWidth: 1)
-                        .padding(-4)
-                }
-            }
 
             VStack(spacing: 2) {
                 Text(device.displayName)
-                    .font(emphasis ? .subheadline.bold() : .caption.bold())
-                    .foregroundStyle(.primary)
+                    .font(emphasis ? .subheadline.weight(.semibold) : .caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.text)
                     .lineLimit(1)
                 Text(device.model ?? device.kindLabel)
-                    .font(.caption2)
+                    .font(.caption)
                     .foregroundStyle(AppTheme.textMuted)
                     .lineLimit(1)
             }
         }
+        .accessibilityElement(children: .combine)
     }
 
     private func topologyLinkRow(_ device: UniFiDevice) -> some View {
-        let uplinkSpeed = device.uplink?.speedMbps ?? device.ports.first(where: { $0.isUplink == true })?.speedMbps
-        let portName = device.ports.first(where: { $0.isUplink == true })?.displayName
+        let uplink = device.ports.first(where: { $0.isUplink == true })
+        let uplinkSpeed = device.uplink?.speedMbps ?? uplink?.speedMbps
 
-        return HStack(spacing: 12) {
+        return PanelRow(title: device.displayName, detail: joined([uplink?.displayName, formatLinkSpeed(uplinkSpeed)])) {
             UniFiDeviceGlyph(device: device, size: 18, compact: true)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(device.displayName)
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-                let detail = [portName, formatLinkSpeed(uplinkSpeed)]
-                    .compactMap { value -> String? in
-                        let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines)
-                        guard let trimmed, !trimmed.isEmpty else { return nil }
-                        return trimmed
-                    }
-                    .joined(separator: "  •  ")
-                if !detail.isEmpty {
-                    Text(detail)
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .lineLimit(1)
-                }
-            }
-            Spacer()
+        } trailing: {
             if let traffic = device.liveTrafficBytesPerSecond {
-                Text(rateString(traffic))
-                    .font(.caption.bold())
-                    .foregroundStyle(color)
+                rateLabel(traffic)
             }
         }
-        .padding(12)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-    }
-
-    private func statCapsule(_ value: String, label: String, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(value)
-                .font(.subheadline.bold())
-                .foregroundStyle(tint)
-            Text(label)
-                .font(.caption2)
-                .foregroundStyle(AppTheme.textMuted)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
-        .background(tint.opacity(colorScheme == .dark ? 0.12 : 0.07), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private func averageInt(_ values: [Double]) -> Int? {
@@ -1865,7 +1075,7 @@ struct UniFiDashboard: View {
     }
 
     private func qualityTint(for value: Int?) -> Color {
-        guard let value else { return AppTheme.textSecondary }
+        guard let value else { return AppTheme.textMuted }
         switch value {
         case 90...: return AppTheme.running
         case 75..<90: return color
@@ -1875,7 +1085,7 @@ struct UniFiDashboard: View {
     }
 
     private func signalTint(for dbm: Int?) -> Color {
-        guard let dbm else { return AppTheme.textSecondary }
+        guard let dbm else { return AppTheme.textMuted }
         switch dbm {
         case (-55)...: return AppTheme.running
         case (-67)..<(-55): return color

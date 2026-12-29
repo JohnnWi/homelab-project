@@ -21,11 +21,21 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class JellystatRepositoryTest {
+
+    @Test
+    fun `parseDate returns null for an unexpected date format`() {
+        val repository = JellystatRepository(mockk(), mockk())
+        val parseDate = JellystatRepository::class.java.getDeclaredMethod("parseDate", String::class.java)
+        parseDate.isAccessible = true
+
+        assertNull(parseDate.invoke(repository, "not-a-date"))
+    }
 
     @Test
     fun `getWatchSummary parses payload and aggregates correctly`() = runTest {

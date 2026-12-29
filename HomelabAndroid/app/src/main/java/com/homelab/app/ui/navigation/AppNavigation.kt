@@ -4,22 +4,13 @@ import android.net.Uri
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Home
@@ -29,20 +20,17 @@ import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -62,6 +50,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.homelab.app.ui.security.LockScreen
 import com.homelab.app.util.ServiceType
+import androidx.compose.ui.text.style.TextOverflow
 
 sealed class Screen(
     val route: String,
@@ -100,6 +89,16 @@ private fun dashboardRoute(type: ServiceType, instanceId: String): String {
         ServiceType.PLEX -> "plex/$instanceId/dashboard"
         ServiceType.PROXMOX -> "proxmox/$instanceId/dashboard"
         ServiceType.TRUENAS -> "truenas/$instanceId/dashboard"
+        ServiceType.HOME_ASSISTANT -> "homeassistant/$instanceId/dashboard"
+        ServiceType.IMMICH -> "immich/$instanceId/dashboard"
+        ServiceType.MINIFLUX -> "miniflux/$instanceId/dashboard"
+        ServiceType.LINKDING -> "linkding/$instanceId/dashboard"
+        ServiceType.GOTIFY -> "gotify/$instanceId/dashboard"
+        ServiceType.MEALIE -> "mealie/$instanceId/dashboard"
+        ServiceType.AUDIOBOOKSHELF -> "audiobookshelf/$instanceId/dashboard"
+        ServiceType.PAPERLESS -> "paperless/$instanceId/dashboard"
+        ServiceType.JELLYFIN -> "jellyfin/$instanceId/dashboard"
+        ServiceType.UNRAID -> "unraid/$instanceId/dashboard"
         ServiceType.PTERODACTYL -> "pterodactyl/$instanceId/dashboard"
         ServiceType.CALAGOPUS -> "calagopus/$instanceId/dashboard"
         ServiceType.RADARR,
@@ -142,74 +141,55 @@ fun AppNavigation() {
             val isServiceChild = currentDestination?.route?.contains("/") == true
             val isMediaChild = currentDestination?.route?.startsWith("media/") == true
 
-            Surface(
-                color = MaterialTheme.colorScheme.background,
-                tonalElevation = 0.dp,
-                shadowElevation = 8.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
-                        .padding(vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
+            Column {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                ShortNavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
                 ) {
                     items.forEach { screen ->
                         val selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true ||
                             (screen.route == Screen.Home.route && isServiceChild && !isMediaChild) ||
                             (screen.route == Screen.Media.route && isMediaChild)
-                        val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                        val label = stringResource(screen.titleResId)
 
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null
-                                ) {
-                                    // Avoid navigating if the user taps the tab for the screen they're already on
-                                    if (currentDestination?.route == screen.route) return@clickable
+                        ShortNavigationBarItem(
+                            selected = selected,
+                            onClick = onTap@{
+                                // Avoid navigating if the user taps the tab for the screen they're already on
+                                if (currentDestination?.route == screen.route) return@onTap
 
-                                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                                    if (screen == Screen.Settings && isServiceChild) {
-                                        navController.navigate(screen.route) {
-                                            launchSingleTop = true
-                                        }
-                                    } else if (screen == Screen.Home && currentDestination?.route == Screen.Settings.route) {
-                                        // If Settings was opened from a service dashboard, return there instead of resetting to main Home.
-                                        if (navController.popBackStack()) return@clickable
-                                    } else {
-                                        navController.navigate(screen.route) {
-                                            popUpTo(navController.graph.findStartDestination().id) {
-                                                saveState = false
-                                            }
-                                            launchSingleTop = true
-                                            restoreState = false
-                                        }
+                                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                if (screen == Screen.Settings && isServiceChild) {
+                                    navController.navigate(screen.route) {
+                                        launchSingleTop = true
                                     }
-                                },
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                imageVector = if (selected) screen.activeIcon else screen.inactiveIcon,
-                                contentDescription = label,
-                                tint = color,
-                                modifier = Modifier.size(if (selected) 28.dp else 26.dp)
-                            )
-
-                            Spacer(modifier = Modifier.height(4.dp))
-
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                color = color,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                            )
-                        }
+                                } else if (screen == Screen.Home && currentDestination?.route == Screen.Settings.route) {
+                                    // If Settings was opened from a service dashboard, return there instead of resetting to main Home.
+                                    if (navController.popBackStack()) return@onTap
+                                } else {
+                                    navController.navigate(screen.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) {
+                                            saveState = false
+                                        }
+                                        launchSingleTop = true
+                                        restoreState = false
+                                    }
+                                }
+                            },
+                            icon = {
+                                Icon(
+                                    imageVector = if (selected) screen.activeIcon else screen.inactiveIcon,
+                                    contentDescription = null
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = stringResource(screen.titleResId),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        )
                     }
                 }
             }
@@ -219,10 +199,10 @@ fun AppNavigation() {
             navController = navController,
             startDestination = Screen.Home.route,
             modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
-            enterTransition = { fadeIn(animationSpec = tween(300)) },
-            exitTransition = { fadeOut(animationSpec = tween(300)) },
-            popEnterTransition = { fadeIn(animationSpec = tween(300)) },
-            popExitTransition = { fadeOut(animationSpec = tween(300)) }
+            enterTransition = { fadeIn(animationSpec = tween(200)) },
+            exitTransition = { fadeOut(animationSpec = tween(200)) },
+            popEnterTransition = { fadeIn(animationSpec = tween(200)) },
+            popExitTransition = { fadeOut(animationSpec = tween(200)) }
         ) {
             composable(Screen.Home.route) {
                 HomeScreen(
@@ -280,6 +260,8 @@ fun AppNavigation() {
                     LockScreen(
                         biometricEnabled = biometricEnabled,
                         onUnlock = { configuredServicesUnlocked = true },
+                        lockoutSeconds = settingsVm.lockoutSeconds,
+                        resetAttempts = settingsVm::resetPinAttempts,
                         onVerifyPin = { settingsVm.verifyPin(it) }
                     )
                 } else {
@@ -1051,6 +1033,175 @@ fun AppNavigation() {
             }
 
             composable(
+                route = "homeassistant/{instanceId}/dashboard",
+                arguments = listOf(androidx.navigation.navArgument("instanceId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val instanceId = backStackEntry.arguments?.getString("instanceId") ?: return@composable
+                com.homelab.app.ui.homeassistant.HomeAssistantDashboardScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToInstance = { newInstanceId ->
+                        if (newInstanceId != instanceId) {
+                            navController.navigate(dashboardRoute(ServiceType.HOME_ASSISTANT, newInstanceId)) {
+                                popUpTo("homeassistant/$instanceId/dashboard") { inclusive = true }
+                            }
+                        }
+                    }
+                )
+            }
+
+            composable(
+                route = "immich/{instanceId}/dashboard",
+                arguments = listOf(androidx.navigation.navArgument("instanceId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val instanceId = backStackEntry.arguments?.getString("instanceId") ?: return@composable
+                com.homelab.app.ui.immich.ImmichDashboardScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToInstance = { newInstanceId ->
+                        if (newInstanceId != instanceId) {
+                            navController.navigate(dashboardRoute(ServiceType.IMMICH, newInstanceId)) {
+                                popUpTo("immich/$instanceId/dashboard") { inclusive = true }
+                            }
+                        }
+                    }
+                )
+            }
+
+            composable(
+                route = "miniflux/{instanceId}/dashboard",
+                arguments = listOf(androidx.navigation.navArgument("instanceId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val instanceId = backStackEntry.arguments?.getString("instanceId") ?: return@composable
+                com.homelab.app.ui.miniflux.MinifluxDashboardScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToInstance = { newInstanceId ->
+                        if (newInstanceId != instanceId) {
+                            navController.navigate(dashboardRoute(ServiceType.MINIFLUX, newInstanceId)) {
+                                popUpTo("miniflux/$instanceId/dashboard") { inclusive = true }
+                            }
+                        }
+                    }
+                )
+            }
+            composable(
+                route = "linkding/{instanceId}/dashboard",
+                arguments = listOf(androidx.navigation.navArgument("instanceId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val instanceId = backStackEntry.arguments?.getString("instanceId") ?: return@composable
+                com.homelab.app.ui.linkding.LinkdingDashboardScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToInstance = { newInstanceId ->
+                        if (newInstanceId != instanceId) {
+                            navController.navigate(dashboardRoute(ServiceType.LINKDING, newInstanceId)) {
+                                popUpTo("linkding/$instanceId/dashboard") { inclusive = true }
+                            }
+                        }
+                    }
+                )
+            }
+
+            composable(
+                route = "gotify/{instanceId}/dashboard",
+                arguments = listOf(androidx.navigation.navArgument("instanceId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val instanceId = backStackEntry.arguments?.getString("instanceId") ?: return@composable
+                com.homelab.app.ui.gotify.GotifyDashboardScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToInstance = { newInstanceId ->
+                        if (newInstanceId != instanceId) {
+                            navController.navigate(dashboardRoute(ServiceType.GOTIFY, newInstanceId)) {
+                                popUpTo("gotify/$instanceId/dashboard") { inclusive = true }
+                            }
+                        }
+                    }
+                )
+            }
+
+            composable(
+                route = "mealie/{instanceId}/dashboard",
+                arguments = listOf(androidx.navigation.navArgument("instanceId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val instanceId = backStackEntry.arguments?.getString("instanceId") ?: return@composable
+                com.homelab.app.ui.mealie.MealieDashboardScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToInstance = { newInstanceId ->
+                        if (newInstanceId != instanceId) {
+                            navController.navigate(dashboardRoute(ServiceType.MEALIE, newInstanceId)) {
+                                popUpTo("mealie/$instanceId/dashboard") { inclusive = true }
+                            }
+                        }
+                    }
+                )
+            }
+
+            composable(
+                route = "audiobookshelf/{instanceId}/dashboard",
+                arguments = listOf(androidx.navigation.navArgument("instanceId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val instanceId = backStackEntry.arguments?.getString("instanceId") ?: return@composable
+                com.homelab.app.ui.audiobookshelf.AudiobookshelfDashboardScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToInstance = { newInstanceId ->
+                        if (newInstanceId != instanceId) {
+                            navController.navigate(dashboardRoute(ServiceType.AUDIOBOOKSHELF, newInstanceId)) {
+                                popUpTo("audiobookshelf/$instanceId/dashboard") { inclusive = true }
+                            }
+                        }
+                    }
+                )
+            }
+
+            composable(
+                route = "paperless/{instanceId}/dashboard",
+                arguments = listOf(androidx.navigation.navArgument("instanceId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val instanceId = backStackEntry.arguments?.getString("instanceId") ?: return@composable
+                com.homelab.app.ui.paperless.PaperlessDashboardScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToInstance = { newInstanceId ->
+                        if (newInstanceId != instanceId) {
+                            navController.navigate(dashboardRoute(ServiceType.PAPERLESS, newInstanceId)) {
+                                popUpTo("paperless/$instanceId/dashboard") { inclusive = true }
+                            }
+                        }
+                    }
+                )
+            }
+
+            composable(
+                route = "jellyfin/{instanceId}/dashboard",
+                arguments = listOf(androidx.navigation.navArgument("instanceId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val instanceId = backStackEntry.arguments?.getString("instanceId") ?: return@composable
+                com.homelab.app.ui.jellyfin.JellyfinDashboardScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToInstance = { newInstanceId ->
+                        if (newInstanceId != instanceId) {
+                            navController.navigate(dashboardRoute(ServiceType.JELLYFIN, newInstanceId)) {
+                                popUpTo("jellyfin/$instanceId/dashboard") { inclusive = true }
+                            }
+                        }
+                    }
+                )
+            }
+
+            composable(
+                route = "unraid/{instanceId}/dashboard",
+                arguments = listOf(androidx.navigation.navArgument("instanceId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val instanceId = backStackEntry.arguments?.getString("instanceId") ?: return@composable
+                com.homelab.app.ui.unraid.UnraidDashboardScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToInstance = { newInstanceId ->
+                        if (newInstanceId != instanceId) {
+                            navController.navigate(dashboardRoute(ServiceType.UNRAID, newInstanceId)) {
+                                popUpTo("unraid/$instanceId/dashboard") { inclusive = true }
+                            }
+                        }
+                    }
+                )
+            }
+
+            composable(
                 route = "proxmox/{instanceId}/node/{node}",
                 arguments = listOf(
                     androidx.navigation.navArgument("instanceId") { type = NavType.StringType },
@@ -1070,6 +1221,9 @@ fun AppNavigation() {
                     },
                     onNavigateToCeph = { nodeName ->
                         navController.navigate("proxmox/$instanceId/ceph/$nodeName")
+                    },
+                    onNavigateToServices = { nodeName ->
+                        navController.navigate("proxmox/$instanceId/services/$nodeName")
                     },
                     onNavigateToJournal = { nodeName ->
                         navController.navigate("proxmox/$instanceId/journal/$nodeName")
@@ -1094,7 +1248,7 @@ fun AppNavigation() {
                 val vmid = backStackEntry.arguments?.getInt("vmid") ?: return@composable
                 val isQemu = backStackEntry.arguments?.getBoolean("isQemu") ?: true
                 com.homelab.app.ui.proxmox.ProxmoxGuestDetailScreen(
-                    node = node,
+                    initialNode = node,
                     vmid = vmid,
                     isQemu = isQemu,
                     onNavigateBack = { navController.popBackStack() },
@@ -1319,6 +1473,20 @@ fun AppNavigation() {
                     onNavigateToJournal = { nodeName ->
                         navController.navigate("proxmox/$instanceId/journal/$nodeName")
                     }
+                )
+            }
+
+            composable(
+                route = "proxmox/{instanceId}/services/{node}",
+                arguments = listOf(
+                    androidx.navigation.navArgument("instanceId") { type = NavType.StringType },
+                    androidx.navigation.navArgument("node") { type = NavType.StringType }
+                )
+            ) { backStackEntry ->
+                val node = backStackEntry.arguments?.getString("node") ?: return@composable
+                com.homelab.app.ui.proxmox.ProxmoxServicesScreen(
+                    node = node,
+                    onNavigateBack = { navController.popBackStack() }
                 )
             }
 

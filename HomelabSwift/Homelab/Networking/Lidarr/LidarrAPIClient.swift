@@ -98,20 +98,16 @@ actor LidarrAPIClient {
         )
     }
 
-    func getHealthMessages() async -> [String] {
-        do {
-            let data = try await engine.requestData(
-                baseURL: baseURL,
-                fallbackURL: fallbackURL,
-                path: "/api/v1/health",
-                headers: authHeaders()
-            )
-            guard let rows = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return [] }
-            return rows.compactMap { row in
-                stringValue(row["message"]) ?? stringValue(row["type"]) ?? stringValue(row["source"])
-            }
-        } catch {
-            return []
+    func getHealthMessages() async throws -> [String] {
+        let data = try await engine.requestData(
+            baseURL: baseURL,
+            fallbackURL: fallbackURL,
+            path: "/api/v1/health",
+            headers: authHeaders()
+        )
+        guard let rows = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return [] }
+        return rows.compactMap { row in
+            stringValue(row["message"]) ?? stringValue(row["type"]) ?? stringValue(row["source"])
         }
     }
 
@@ -123,27 +119,23 @@ actor LidarrAPIClient {
         return formatter
     }()
 
-    func getUpcomingTitles(limit: Int = 8) async -> [String] {
+    func getUpcomingTitles(limit: Int = 8) async throws -> [String] {
         let now = Date()
         let end = Calendar.current.date(byAdding: .day, value: 14, to: now) ?? now
         let path = "/api/v1/calendar?start=\(Self.dateFormatter.string(from: now))&end=\(Self.dateFormatter.string(from: end))"
 
-        do {
-            let data = try await engine.requestData(
-                baseURL: baseURL,
-                fallbackURL: fallbackURL,
-                path: path,
-                headers: authHeaders()
-            )
-            guard let rows = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return [] }
-            return rows.compactMap { row in
-                stringValue(row["title"]) ?? stringValue(row["albumTitle"])
-            }
-            .prefix(limit)
-            .map { $0 }
-        } catch {
-            return []
+        let data = try await engine.requestData(
+            baseURL: baseURL,
+            fallbackURL: fallbackURL,
+            path: path,
+            headers: authHeaders()
+        )
+        guard let rows = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return [] }
+        return rows.compactMap { row in
+            stringValue(row["title"]) ?? stringValue(row["albumTitle"])
         }
+        .prefix(limit)
+        .map { $0 }
     }
 
     func triggerAlbumSearch() async throws {
@@ -323,7 +315,7 @@ actor LidarrAPIClient {
     }
 
     private static func encodeQuery(_ value: String) -> String {
-        value.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? value
+        value.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? value
     }
 
     private func firstId(path: String) async throws -> Int? {

@@ -1,6 +1,8 @@
 package com.homelab.app.data.remote
 
 import com.homelab.app.util.Logger
+import com.homelab.app.util.ServiceType
+import com.homelab.app.util.forLogging
 import okhttp3.Interceptor
 import okhttp3.Response
 import javax.inject.Inject
@@ -11,6 +13,10 @@ class HtmlDetectionInterceptor @Inject constructor() : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
         val response = chain.proceed(request)
+        // Preserve Crafty auth statuses even when a proxy returns an HTML error page.
+        if ((response.code == 401 || response.code == 403) &&
+            request.tag(ServiceType::class.java) == ServiceType.CRAFTY_CONTROLLER
+        ) return response
 
         val contentType = response.header("Content-Type")?.lowercase()
         val isHtmlContentType = contentType?.contains("text/html") == true ||
@@ -28,10 +34,10 @@ class HtmlDetectionInterceptor @Inject constructor() : Interceptor {
 
         if (isHtmlContentType || (looksLikeHtml && !isJsonContentType)) {
             val tag = extractServiceTag(request.url.host)
-            Logger.w(tag, "HTML response detected for ${request.method} ${request.url}")
+            Logger.w(tag, "HTML response detected for ${request.method} ${request.url.forLogging()}")
             response.close()
             throw HtmlResponseException(
-                url = request.url.toString(),
+                url = request.url.forLogging(),
                 statusCode = response.code,
                 contentType = contentType,
                 snippet = snippet

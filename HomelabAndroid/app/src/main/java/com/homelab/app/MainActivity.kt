@@ -1,6 +1,10 @@
 package com.homelab.app
 
 import android.os.Bundle
+import android.view.WindowManager
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -28,7 +32,6 @@ import javax.inject.Inject
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,7 +59,9 @@ class MainActivity : AppCompatActivity() {
     lateinit var appIconManager: AppIconManager
 
     private var isUnlocked by mutableStateOf(false)
-    private var needsSetup by mutableStateOf(true)
+    private var needsSetup by mutableStateOf(false)
+    private var startupFailed by mutableStateOf(true)
+    private var initialPinSet = true
     private var servicesReady by mutableStateOf(false)
     private var lastBackgroundTime: Long = 0L
 
@@ -69,10 +74,10 @@ class MainActivity : AppCompatActivity() {
             try {
                 // Safety timeout: if any DataStore read or DB call hangs (e.g. corrupted
                 // storage, MIUI restrictions), the splash screen must still dismiss within 10s.
-                withTimeoutOrNull(10_000L) {
-                    val languageMode = preferencesRepository.languageMode.first()
-                    AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(languageMode.code))
-                    val selectedIcon = preferencesRepository.appIcon.first()
+                val loaded = withTimeoutOrNull(10_000L) {
+                    val prefs = preferencesRepository.startupPreferences()
+                    AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(prefs.language.code))
+                    val selectedIcon = prefs.icon
                     // Isolate icon switching: on MIUI/Xiaomi the PackageManager can throw
                     // SecurityException or NameNotFoundException for component aliases.
                     runCatching {
@@ -82,17 +87,21 @@ class MainActivity : AppCompatActivity() {
                     }
                     servicesRepository.initialize()
 
-                    val hasCompletedOnboarding = preferencesRepository.hasCompletedOnboarding.first()
-                    needsSetup = !hasCompletedOnboarding
-                    if (needsSetup) isUnlocked = false
+                    val setup = !prefs.onboardingCompleted && !prefs.pinSet &&
+                        servicesRepository.allInstances.first().isEmpty()
+                    prefs.pinSet to setup
+                }
+                if (loaded != null) {
+                    initialPinSet = loaded.first
+                    needsSetup = loaded.second
+                    startupFailed = false
                 }
             } catch (e: CancellationException) {
                 // Re-throw so the coroutine lifecycle is properly cancelled when the
                 // Activity is destroyed before init completes.
                 throw e
             } catch (_: Exception) {
-                // Any other error (DataStore IO, Room exception, etc.) — continue with
-                // safe defaults so the app is still usable.
+                startupFailed = true
             } finally {
                 // Always unblock the splash screen, no matter what happened above.
                 servicesReady = true
@@ -104,9 +113,18 @@ class MainActivity : AppCompatActivity() {
         NotificationHelper.createChannels(this)
 
         setContent {
+            if (!servicesReady) return@setContent
+            if (startupFailed) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Button(onClick = { recreate() }) {
+                        Text(stringResource(R.string.startup_failed_retry))
+                    }
+                }
+                return@setContent
+            }
             val themeMode by preferencesRepository.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
             val biometricEnabled by preferencesRepository.biometricEnabled.collectAsState(initial = false)
-            val isPinSet by preferencesRepository.appPin.collectAsState(initial = null)
+            val isPinSet by preferencesRepository.isPinSet.collectAsState(initial = initialPinSet)
 
             val darkTheme = when (themeMode) {
                 ThemeMode.LIGHT -> false
@@ -120,18 +138,18 @@ class MainActivity : AppCompatActivity() {
                 controller.isAppearanceLightNavigationBars = !darkTheme
             }
 
+            SideEffect {
+                if (isPinSet) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+            }
+
             val securityVm = ViewModelProvider(this)[SecurityViewModel::class.java]
 
             HomelabTheme(darkTheme = darkTheme) {
                 when {
-                    !servicesReady -> {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator()
-                        }
-                    }
                     needsSetup -> {
                         PinSetupScreen(
                             onComplete = {
@@ -149,10 +167,12 @@ class MainActivity : AppCompatActivity() {
                             }
                         )
                     }
-                    isPinSet != null && !isUnlocked -> {
+                    isPinSet && !isUnlocked -> {
                         LockScreen(
                             biometricEnabled = biometricEnabled,
                             onUnlock = { isUnlocked = true },
+                            lockoutSeconds = securityVm.lockoutSeconds,
+                            resetAttempts = securityVm::resetPinAttempts,
                             onVerifyPin = { pin -> securityVm.verifyPin(pin) }
                         )
                     }
@@ -192,16 +212,7 @@ class MainActivity : AppCompatActivity() {
             val elapsed = System.currentTimeMillis() - lastBackgroundTime
             val gracePeriodMs = 60_000L // 1 minute
             if (elapsed > gracePeriodMs) {
-                lifecycleScope.launch {
-                    try {
-                        val pin = preferencesRepository.appPin.first()
-                        if (pin != null) {
-                            isUnlocked = false
-                        }
-                    } catch (_: Exception) {
-                        // If DataStore fails, leave the current unlock state unchanged.
-                    }
-                }
+                isUnlocked = false
             }
             lastBackgroundTime = 0L
         }

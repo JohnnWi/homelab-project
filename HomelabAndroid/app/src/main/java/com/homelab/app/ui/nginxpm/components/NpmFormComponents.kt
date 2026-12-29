@@ -1,7 +1,6 @@
 package com.homelab.app.ui.nginxpm.components
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -16,6 +15,8 @@ import androidx.compose.ui.unit.dp
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.nginxpm.NpmAccessList
 import com.homelab.app.data.remote.dto.nginxpm.NpmCertificate
+import com.homelab.app.ui.theme.FieldShape
+import com.homelab.app.ui.theme.color
 
 @Composable
 fun DomainNamesInput(
@@ -42,7 +43,7 @@ fun DomainNamesInput(
                 placeholder = { Text(stringResource(R.string.npm_domain_names_hint)) },
                 singleLine = true,
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(12.dp)
+                shape = FieldShape
             )
             FilledIconButton(
                 onClick = {
@@ -59,8 +60,8 @@ fun DomainNamesInput(
         if (domains.isNotEmpty()) {
             Spacer(modifier = Modifier.height(8.dp))
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 for (domain in domains) {
                     InputChip(
@@ -113,7 +114,7 @@ fun SchemeDropdown(
             label = { Text(stringResource(R.string.npm_forward_scheme)) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true).fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp)
+            shape = FieldShape
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             for (scheme in options) {
@@ -146,7 +147,7 @@ fun CertificateDropdown(
             label = { Text(stringResource(R.string.npm_certificate)) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true).fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp)
+            shape = FieldShape
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(
@@ -183,7 +184,7 @@ fun AccessListDropdown(
             label = { Text(stringResource(R.string.npm_access_list)) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true).fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp)
+            shape = FieldShape
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(
@@ -214,6 +215,6 @@ fun PortTextField(
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp)
+        shape = FieldShape
     )
 }

@@ -5,23 +5,16 @@ struct PatchmonDashboard: View {
 
     @Environment(ServicesStore.self) private var servicesStore
     @Environment(Localizer.self) private var localizer
-    @Environment(\.colorScheme) private var colorScheme
+
 
     @State private var selectedInstanceId: UUID
     @State private var hosts: [PatchmonHost] = []
     @State private var hostGroups: [String] = []
     @State private var selectedGroup: String? = nil
     @State private var state: LoadableState<Void> = .idle
-    @State private var animateCriticalPulse = false
-    @Namespace private var groupChipNamespace
+
 
     private let patchmonColor = ServiceType.patchmon.colors.primary
-    private var summaryTint: Color {
-        colorScheme == .dark ? patchmonColor.opacity(0.11) : patchmonColor.opacity(0.055)
-    }
-    private var hostCardTint: Color {
-        colorScheme == .dark ? AppTheme.surface.opacity(0.26) : AppTheme.surface.opacity(0.12)
-    }
 
     init(instanceId: UUID) {
         self.instanceId = instanceId
@@ -33,19 +26,18 @@ struct PatchmonDashboard: View {
             serviceType: .patchmon,
             instanceId: selectedInstanceId,
             state: state,
+            onSelectInstance: selectInstance,
             onRefresh: fetchHosts
         ) {
-            instancePicker
             overviewCard
             hostGroupFilter
 
             if hosts.isEmpty && !state.isLoading {
                 emptyState
             } else {
-                ForEach(Array(hosts.enumerated()), id: \.element.id) { index, host in
+                ForEach(hosts) { host in
                     hostCard(host)
-                        .transition(.asymmetric(insertion: .opacity.combined(with: .scale(scale: 0.98)), removal: .opacity))
-                        .animation(.spring(response: 0.42, dampingFraction: 0.86).delay(Double(index) * 0.02), value: hosts)
+                        .transition(.opacity)
                 }
             }
         }
@@ -53,9 +45,7 @@ struct PatchmonDashboard: View {
         .task(id: selectedInstanceId) {
             await fetchHosts(showLoading: hosts.isEmpty)
         }
-        .onAppear {
-            animateCriticalPulse = true
-        }
+
         .navigationDestination(for: PatchmonHostRoute.self) { route in
             PatchmonHostDetailView(
                 instanceId: route.instanceId,
@@ -68,296 +58,118 @@ struct PatchmonDashboard: View {
         }
     }
 
-    private var instancePicker: some View {
-        let instances = servicesStore.instances(for: .patchmon)
-        return Group {
-            if instances.count > 1 {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(localizer.t.dashboardInstances)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-                        .textCase(.uppercase)
-
-                    ForEach(instances) { instance in
-                        Button {
-                            HapticManager.light()
-                            selectedInstanceId = instance.id
-                            servicesStore.setPreferredInstance(id: instance.id, for: .patchmon)
-                            selectedGroup = nil
-                            hostGroups = []
-                            hosts = []
-                        } label: {
-                            HStack(spacing: 10) {
-                                Circle()
-                                    .fill(instance.id == selectedInstanceId ? patchmonColor : AppTheme.textMuted.opacity(0.4))
-                                    .frame(width: 10, height: 10)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(instance.displayLabel)
-                                        .font(.subheadline.weight(.semibold))
-                                    Text(instance.url)
-                                        .font(.caption)
-                                        .foregroundStyle(AppTheme.textMuted)
-                                        .lineLimit(1)
-                                }
-                                Spacer()
-                            }
-                            .padding(14)
-                            .glassCard(tint: instance.id == selectedInstanceId ? patchmonColor.opacity(0.1) : nil)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
+    private func selectInstance(_ id: UUID) {
+        selectedInstanceId = id
+        servicesStore.setPreferredInstance(id: id, for: .patchmon)
+        selectedGroup = nil
+        hostGroups = []
+        hosts = []
     }
 
     private var overviewCard: some View {
         let securityTotal = hosts.reduce(0) { $0 + $1.securityUpdatesCount }
         let updatesTotal = hosts.reduce(0) { $0 + $1.updatesCount }
-
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Image(systemName: "shield.lefthalf.filled")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(securityTotal > 0 ? AppTheme.danger : patchmonColor)
-                    .scaleEffect(securityTotal > 0 && animateCriticalPulse ? 1.06 : 1.0)
-                    .animation(
-                        securityTotal > 0
-                            ? .easeInOut(duration: 1.1).repeatForever(autoreverses: true)
-                            : .default,
-                        value: animateCriticalPulse
-                    )
-                Text(localizer.t.patchmonHosts)
-                    .font(.subheadline)
-                    .foregroundStyle(AppTheme.textSecondary)
-                Spacer()
-                Text("\(hosts.count)")
-                    .font(.system(size: 30, weight: .bold))
-                    .contentTransition(.numericText())
-            }
-
-            HStack(spacing: 12) {
-                miniStat(
-                    value: "\(securityTotal)",
-                    label: localizer.t.patchmonSecurity,
-                    color: AppTheme.danger
-                )
-                miniStat(
-                    value: "\(updatesTotal)",
-                    label: localizer.t.patchmonUpdates,
-                    color: AppTheme.warning
-                )
-                miniStat(
-                    value: "\(hosts.filter(\.needsReboot).count)",
-                    label: localizer.t.patchmonReboot,
-                    color: patchmonColor
-                )
-            }
+        let rebootTotal = hosts.filter(\.needsReboot).count
+        return LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
+            MetricTile(label: localizer.t.patchmonHosts, value: "\(hosts.count)", icon: "server.rack", tint: patchmonColor)
+            MetricTile(
+                label: localizer.t.patchmonSecurity,
+                value: "\(securityTotal)",
+                icon: "shield.lefthalf.filled",
+                tint: securityTotal > 0 ? AppTheme.danger : AppTheme.running
+            )
+            MetricTile(
+                label: localizer.t.patchmonUpdates,
+                value: "\(updatesTotal)",
+                icon: "arrow.up.circle",
+                tint: updatesTotal > 0 ? AppTheme.info : AppTheme.running
+            )
+            MetricTile(
+                label: localizer.t.patchmonReboot,
+                value: "\(rebootTotal)",
+                icon: "arrow.clockwise",
+                tint: rebootTotal > 0 ? AppTheme.warning : AppTheme.running
+            )
         }
-        .padding(18)
-        .glassCard(tint: summaryTint)
     }
 
     private var hostGroupFilter: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text(localizer.t.patchmonHostGroups)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
-                    .textCase(.uppercase)
-                Spacer()
-                if let selectedGroup {
-                    Text(selectedGroup)
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(patchmonColor)
-                        .lineLimit(1)
-                }
-            }
-
+        VStack(alignment: .leading, spacing: AppTheme.tileSpacing) {
+            Text(localizer.t.patchmonHostGroups).sectionLabel()
             ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                groupChip(title: localizer.t.patchmonAllGroups, value: nil)
-                ForEach(hostGroups, id: \.self) { group in
-                    groupChip(title: group, value: group)
+                HStack(spacing: AppTheme.tileSpacing) {
+                    groupChip(title: localizer.t.patchmonAllGroups, value: nil)
+                    ForEach(hostGroups, id: \.self) { group in
+                        groupChip(title: group, value: group)
+                    }
                 }
-                }
-                .padding(.vertical, 2)
             }
         }
-        .padding(16)
-        .glassCard()
     }
 
     private func groupChip(title: String, value: String?) -> some View {
-        let isSelected = selectedGroup == value
-        return Button {
+        FilterChip(title: title, selected: selectedGroup == value, tint: patchmonColor) {
             guard selectedGroup != value else { return }
             HapticManager.light()
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+            withAnimation(AppTheme.motion) {
                 selectedGroup = value
             }
             Task { await fetchHosts(showLoading: false) }
-        } label: {
-            Text(title)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(isSelected ? .white : AppTheme.textSecondary)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background {
-                    if isSelected {
-                        Capsule(style: .continuous)
-                            .fill(patchmonColor)
-                            .matchedGeometryEffect(id: "patchmon-group-chip", in: groupChipNamespace)
-                    } else {
-                        Capsule(style: .continuous)
-                            .fill(AppTheme.surface.opacity(0.75))
-                    }
-                }
         }
-        .buttonStyle(.plain)
-    }
-
-    private func miniStat(value: String, label: String, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(value)
-                .font(.title3.bold())
-                .foregroundStyle(color)
-                .contentTransition(.numericText())
-            Text(label)
-                .font(.caption)
-                .foregroundStyle(AppTheme.textSecondary)
-                .lineLimit(2)
-                .minimumScaleFactor(0.82)
-        }
-        .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
-        .padding(12)
-        .background(
-            AppTheme.surface.opacity(colorScheme == .dark ? 0.72 : 0.88),
-            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .stroke(color.opacity(0.22), lineWidth: 1)
-        )
     }
 
     private func hostCard(_ host: PatchmonHost) -> some View {
         NavigationLink(value: PatchmonHostRoute(instanceId: selectedInstanceId, host: host)) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(host.displayName)
-                        .font(.headline)
-                        .lineLimit(1)
-                    Spacer()
-                    if host.securityUpdatesCount > 0 {
-                        badge("\(host.securityUpdatesCount)", color: AppTheme.danger)
-                    }
-                    if host.updatesCount > 0 {
-                        badge("\(host.updatesCount)", color: AppTheme.warning)
-                    }
-                }
-
-                Text(hostSummary(host))
-                    .font(.subheadline)
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .lineLimit(2)
-
-                VStack(spacing: 8) {
-                    HStack(spacing: 8) {
-                        infoCell(
-                            label: localizer.t.patchmonSecurity,
-                            value: "\(host.securityUpdatesCount)",
-                            color: AppTheme.danger
-                        )
-                        infoCell(
-                            label: localizer.t.patchmonUpdates,
-                            value: "\(host.updatesCount)",
-                            color: AppTheme.warning
-                        )
-                    }
-                    HStack(spacing: 8) {
-                        statusIndicator(host)
-                        infoCell(
-                            label: localizer.t.patchmonPackages,
-                            value: "\(host.totalPackages)",
-                            color: patchmonColor
-                        )
-                    }
-                }
-
-                HStack(spacing: 8) {
-                    Image(systemName: "arrow.forward.circle.fill")
-                        .font(.footnote)
-                        .foregroundStyle(patchmonColor)
-                    Text(localizer.t.patchmonOpenDetails)
+            HomelabPanel(spacing: AppTheme.innerPadding) {
+                PanelRow(title: host.displayName, detail: hostSummary(host)) {
+                    StatusMark(tone: host.isActive ? .ok : .warning, label: statusText(host.status))
+                    Image(systemName: "chevron.right")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textSecondary)
-                    Spacer()
-                    if let lastUpdate = host.lastUpdate, !lastUpdate.isEmpty {
-                        Text("\(localizer.t.patchmonLastUpdate): \(Formatters.formatDate(lastUpdate))")
-                            .font(.caption2)
-                            .foregroundStyle(AppTheme.textMuted)
-                            .lineLimit(1)
+                        .foregroundStyle(AppTheme.textMuted)
+                        .accessibilityHidden(true)
+                }
+
+                HStack(alignment: .top, spacing: AppTheme.tileSpacing) {
+                    infoCell(label: localizer.t.patchmonSecurity, value: "\(host.securityUpdatesCount)")
+                    infoCell(label: localizer.t.patchmonUpdates, value: "\(host.updatesCount)")
+                    infoCell(label: localizer.t.patchmonPackages, value: "\(host.totalPackages)")
+                }
+
+                if host.securityUpdatesCount > 0 || host.needsReboot {
+                    HStack(spacing: AppTheme.tileSpacing) {
+                        if host.securityUpdatesCount > 0 {
+                            ToneBadge(tone: .error, label: localizer.t.patchmonSecurity)
+                        }
+                        if host.needsReboot {
+                            ToneBadge(tone: .warning, label: localizer.t.patchmonReboot)
+                        }
                     }
+                }
+
+                if let lastUpdate = host.lastUpdate, !lastUpdate.isEmpty {
+                    Text("\(localizer.t.patchmonLastUpdate): \(Formatters.formatDate(lastUpdate))")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(AppTheme.textMuted)
+                        .lineLimit(1)
                 }
             }
-            .padding(16)
-            .glassCard(tint: hostCardTint)
         }
         .buttonStyle(.plain)
+        .accessibilityHint(localizer.t.patchmonOpenDetails)
     }
 
-    private func infoCell(label: String, value: String, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+    private func infoCell(label: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
             Text(value)
-                .font(.subheadline.bold())
-                .foregroundStyle(color)
+                .font(.headline.monospacedDigit())
+                .foregroundStyle(AppTheme.text)
             Text(label)
-                .font(.caption2)
+                .font(.caption)
                 .foregroundStyle(AppTheme.textMuted)
                 .lineLimit(2)
-                .minimumScaleFactor(0.82)
         }
-        .frame(maxWidth: .infinity, minHeight: 64, alignment: .topLeading)
-        .padding(10)
-        .background(AppTheme.surface.opacity(0.7), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-    }
-
-    private func statusIndicator(_ host: PatchmonHost) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                Circle()
-                    .fill(host.isActive ? AppTheme.running : AppTheme.warning)
-                    .frame(width: 8, height: 8)
-                Text(statusText(host.status))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textSecondary)
-                Spacer(minLength: 0)
-            }
-            if host.needsReboot {
-                Text(localizer.t.patchmonReboot)
-                    .font(.caption2.bold())
-                    .foregroundStyle(AppTheme.danger)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 4)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.82)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .background(AppTheme.danger.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            }
-        }
-        .frame(maxWidth: .infinity, minHeight: 64, alignment: .topLeading)
-        .padding(10)
-        .background(AppTheme.surface.opacity(0.7), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-    }
-
-    private func badge(_ text: String, color: Color) -> some View {
-        Text(text)
-            .font(.caption2.bold())
-            .foregroundStyle(.white)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(color, in: Capsule())
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .accessibilityElement(children: .combine)
     }
 
     private func hostSummary(_ host: PatchmonHost) -> String {
@@ -372,7 +184,7 @@ struct PatchmonDashboard: View {
         if !os.isEmpty {
             parts.append(os)
         }
-        return parts.isEmpty ? host.hostname : parts.joined(separator: " • ")
+        return parts.isEmpty ? host.hostname : parts.joined(separator: " · ")
     }
 
     private func statusText(_ value: String) -> String {
@@ -387,17 +199,10 @@ struct PatchmonDashboard: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "shippingbox")
-                .font(.system(size: 48))
-                .foregroundStyle(AppTheme.textMuted)
-                .accessibilityHidden(true)
-            Text(selectedGroup == nil ? localizer.t.patchmonNoHosts : localizer.t.patchmonNoHostsInGroup)
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.textSecondary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 60)
+        StateMessage(
+            icon: "shippingbox",
+            title: selectedGroup == nil ? localizer.t.patchmonNoHosts : localizer.t.patchmonNoHostsInGroup
+        )
     }
 
     private func fetchHosts() async {
@@ -456,7 +261,7 @@ struct PatchmonDashboard: View {
         }
 
         if animated {
-            withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) {
+            withAnimation(AppTheme.motion) {
                 update()
             }
         } else {

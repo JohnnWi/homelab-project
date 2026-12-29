@@ -75,6 +75,10 @@ struct TrueNASDashboardSnapshot: Equatable, Sendable {
     let services: [TrueNASServiceStatus]
     let shareSummary: TrueNASShareSummary
     let workloadSummary: TrueNASWorkloadSummary
+    let poolsFailed: Bool
+    let disksFailed: Bool
+    let alertsFailed: Bool
+    let servicesFailed: Bool
 
     var healthyPoolCount: Int {
         pools.filter(\.healthy).count

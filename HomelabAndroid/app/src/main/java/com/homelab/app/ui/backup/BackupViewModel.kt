@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.homelab.app.R
+import com.homelab.app.util.BackupCrypto
 import com.homelab.app.data.repository.LocalPreferencesRepository
 import com.homelab.app.data.repository.ServiceInstancesRepository
 import com.homelab.app.data.repository.ServicesRepository
@@ -109,6 +110,10 @@ class BackupViewModel @Inject constructor(
         _exportDataEvent.value = null
     }
 
+    fun onDocumentError(messageId: Int) {
+        _uiState.value = BackupUiState.Error(context.getString(messageId))
+    }
+
     fun dismissError() {
         _uiState.value = BackupUiState.Main
     }
@@ -202,6 +207,8 @@ class BackupViewModel @Inject constructor(
                 val info = withContext(Dispatchers.IO) { backupManager.decryptAndPreview(data, password) }
                 _selectedImportTypes.value = availableImportTypes(info)
                 _uiState.value = BackupUiState.ImportPreview(info)
+            } catch (e: BackupCrypto.UnsupportedVersionException) {
+                _uiState.value = BackupUiState.Error(context.getString(R.string.backupUnsupportedVersion))
             } catch (e: Exception) {
                 _uiState.value = BackupUiState.Error(context.getString(R.string.backupDecryptError))
             }

@@ -67,9 +67,32 @@ struct ServiceLoginView: View {
             || serviceType == .prowlarr
             || serviceType == .bazarr
             || serviceType == .wakapi
+            || serviceType == .unraid
             || serviceType == .truenas
+            || serviceType == .homeAssistant
+            || serviceType == .immich
+            || serviceType == .paperless
+            || serviceType == .linkding
+            || serviceType == .audiobookshelf
+            || serviceType == .miniflux
+            || serviceType == .gotify
+            || serviceType == .mealie
+            || serviceType == .jellyfin
             || serviceType == .pterodactyl
             || serviceType == .calagopus
+    }
+
+    private var apiKeyPlaceholder: String {
+        switch serviceType {
+        case .homeAssistant: return localizer.t.haToken
+        case .paperless:     return localizer.t.paperlessToken
+        case .linkding:     return localizer.t.linkdingToken
+        case .audiobookshelf:     return localizer.t.audiobookshelfToken
+        case .miniflux:     return localizer.t.loginApiKey
+        case .gotify:     return localizer.t.gotifyToken
+        case .mealie:     return localizer.t.mealieToken
+        default:             return localizer.t.loginApiKey
+        }
     }
 
     private var usesKomodoAuth: Bool {
@@ -125,22 +148,17 @@ struct ServiceLoginView: View {
                     headerSection
                     formSection
                 }
-                .padding(.horizontal, 24)
+                .padding(.horizontal, AppTheme.padding)
                 .padding(.bottom, 40)
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(AppTheme.background)
-            .onTapGesture { endEditing() }
+            .pageBackground().onTapGesture { endEditing() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button {
                         dismiss()
                     } label: {
                         Image(systemName: "xmark")
-                            .font(.system(size: 14, weight: .bold))
-                            .foregroundStyle(Color(uiColor: .secondaryLabel))
-                            .padding(8)
-                            .background(Color(uiColor: .tertiarySystemFill), in: Circle())
                     }
                     .accessibilityLabel(localizer.t.close)
                 }
@@ -190,61 +208,28 @@ struct ServiceLoginView: View {
     }
 
     private var headerSection: some View {
-        VStack(spacing: 16) {
-            ServiceIconView(type: serviceType, size: 46)
-                .frame(width: 80, height: 80)
-                .background(serviceType.colors.bg, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-
+        VStack(spacing: AppTheme.innerPadding) {
+            ServiceIconTile(type: serviceType, size: 72)
             Text(isEditing ? String(format: localizer.t.loginEditTitle, serviceType.displayName) : serviceType.displayName)
-                .font(.title.bold())
-                .foregroundStyle(.primary)
-
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(AppTheme.text)
+                .accessibilityAddTraits(.isHeader)
             Text(isEditing ? localizer.t.loginEditSubtitle : (supportsCredentiallessAuth ? localizer.t.loginUrlOnlySubtitle : localizer.t.loginSubtitle))
                 .font(.subheadline)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
         }
+        .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
-        .padding(.top, 20)
-        .padding(.bottom, 36)
+        .padding(.top, AppTheme.padding)
+        .padding(.bottom, 24)
     }
 
     private var formSection: some View {
         VStack(spacing: 14) {
             if let hint = loginHint {
-                VStack(spacing: 8) {
-                    HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: "info.circle.fill")
-                            .foregroundStyle(AppTheme.info)
-                            .font(.subheadline)
-                        Text(hint)
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.info)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(14)
-                    .background(AppTheme.info.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .stroke(AppTheme.info.opacity(0.2), lineWidth: 1)
-                    )
-
-                    if serviceType == .nginxProxyManager {
-                        HStack(alignment: .top, spacing: 10) {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .foregroundStyle(AppTheme.danger)
-                                .font(.subheadline)
-                            Text(localizer.t.loginHintNpm2FAWarning)
-                                .font(.caption)
-                                .foregroundStyle(AppTheme.danger)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(14)
-                        .background(AppTheme.danger.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .stroke(AppTheme.danger.opacity(0.2), lineWidth: 1)
-                        )
-                    }
+                Notice(tone: .info, text: hint)
+                if serviceType == .nginxProxyManager {
+                    Notice(tone: .warning, text: localizer.t.loginHintNpm2FAWarning)
                 }
             }
 
@@ -253,20 +238,7 @@ struct ServiceLoginView: View {
             }
 
             if let errorMessage {
-                HStack(spacing: 10) {
-                    Image(systemName: "exclamationmark.circle.fill")
-                        .foregroundStyle(AppTheme.danger)
-                    Text(errorMessage)
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.danger)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(14)
-                .background(AppTheme.danger.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .stroke(AppTheme.danger.opacity(0.2), lineWidth: 1)
-                )
+                Notice(tone: .error, text: errorMessage)
             }
 
             InputField(
@@ -297,7 +269,7 @@ struct ServiceLoginView: View {
                 unifiAuthSection
             }
 
-            if supportsOptionalApiKey {
+            if supportsOptionalApiKey || serviceType == .qbittorrent {
                 InputField(
                     icon: "key.fill",
                     placeholder: localizer.t.loginApiKey,
@@ -335,7 +307,7 @@ struct ServiceLoginView: View {
             } else if usesApiKeyAuth {
                 InputField(
                     icon: "key.fill",
-                    placeholder: localizer.t.loginApiKey,
+                    placeholder: apiKeyPlaceholder,
                     text: $apiKey,
                     isSecure: !showPassword,
                     showToggle: true,
@@ -352,7 +324,7 @@ struct ServiceLoginView: View {
                         onSubmit: handleSave
                     )
                 }
-            } else if !supportsCredentiallessAuth {
+            } else if !supportsCredentiallessAuth && (serviceType != .qbittorrent || normalizedOptional(apiKey) == nil) {
                 if needsUsername {
                     let isEmailField = serviceType == .beszel || serviceType == .nginxProxyManager
                     InputField(
@@ -388,55 +360,33 @@ struct ServiceLoginView: View {
             }
 
             // TLS validation toggle
-            HStack(spacing: 12) {
-                Image(systemName: allowSelfSigned ? "lock.open.fill" : "lock.fill")
-                    .font(.title3)
-                    .foregroundStyle(allowSelfSigned ? AppTheme.warning : AppTheme.running)
-                    .frame(width: 32, height: 32)
-                    .background(
-                        (allowSelfSigned ? AppTheme.warning : AppTheme.running).opacity(0.1),
-                        in: RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    )
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(allowSelfSigned ? localizer.t.loginAllowSelfSigned : localizer.t.loginRequireValidTLS)
-                        .font(.body.weight(.medium))
-                    Text(localizer.t.loginTLSDesc)
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
-                }
-
-                Spacer()
-
-                Toggle("", isOn: $allowSelfSigned)
+            PanelRow(title: allowSelfSigned ? localizer.t.loginAllowSelfSigned : localizer.t.loginRequireValidTLS, detail: localizer.t.loginTLSDesc, detailLines: 4) {
+                IconTile(icon: allowSelfSigned ? "lock.open" : "lock", tint: allowSelfSigned ? AppTheme.warning : AppTheme.running)
+            } trailing: {
+                Toggle(localizer.t.loginAllowSelfSigned, isOn: $allowSelfSigned)
                     .labelsHidden()
                     .tint(AppTheme.accent)
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
-            .glassCard()
+            .padding(.horizontal, AppTheme.padding)
+            .padding(.vertical, 4)
+            .panelSurface()
 
             Button(action: handleSave) {
                 Group {
                     if isLoading {
                         ProgressView()
-                            .tint(.white)
                     } else {
                         Text(isEditing ? localizer.t.save : localizer.t.loginConnect)
-                            .fontWeight(.semibold)
                             .lineLimit(2)
                             .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 16)
+                .padding(.vertical, 4)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(serviceColor)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .buttonStyle(.filled)
             .disabled(isLoading || !canSubmit)
-            .padding(.top, 6)
+            .padding(.top, 4)
 
             if serviceType == .unifiNetwork {
                 Button {
@@ -444,16 +394,14 @@ struct ServiceLoginView: View {
                     showUniFiDemo = true
                 } label: {
                     Text(localizer.t.unifiOpenDemo)
-                        .fontWeight(.semibold)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(AppTheme.accent)
                 }
-                .buttonStyle(.bordered)
-                .tint(serviceColor)
+                .buttonStyle(.tile)
 
                 Text(localizer.t.unifiDemoInfo)
                     .font(.caption)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
@@ -488,7 +436,17 @@ struct ServiceLoginView: View {
                                  return localizer.t.loginHintFlaresolverr
         case .wakapi:            return localizer.t.loginHintWakapi
         case .proxmox:           return localizer.t.loginHintProxmox
+        case .unraid:           return localizer.t.loginHintUnraid
         case .truenas:           return localizer.t.loginHintTruenas
+        case .homeAssistant:     return localizer.t.loginHintHomeAssistant
+        case .immich:            return localizer.t.loginHintImmich
+        case .paperless:         return localizer.t.loginHintPaperless
+        case .linkding:    return localizer.t.loginHintLinkding
+        case .audiobookshelf:    return localizer.t.loginHintAudiobookshelf
+        case .miniflux:    return localizer.t.loginHintMiniflux
+        case .gotify:    return localizer.t.loginHintGotify
+        case .mealie:    return localizer.t.loginHintMealie
+        case .jellyfin:          return localizer.t.loginHintJellyfin
         case .pterodactyl:       return localizer.t.loginHintPterodactyl
         case .calagopus:         return localizer.t.loginHintCalagopus
         case .qbittorrent, .radarr, .sonarr, .lidarr, .jellyseerr, .prowlarr, .bazarr:
@@ -499,25 +457,21 @@ struct ServiceLoginView: View {
 
     private var healthchecksApiKeyBanner: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "key.fill")
-                .foregroundStyle(serviceColor)
-                .font(.subheadline)
-                .frame(width: 24, height: 24)
-                .background(serviceColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            IconTile(icon: "key", tint: serviceColor)
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(localizer.t.healthchecksApiKeyBannerTitle)
-                    .font(.subheadline.bold())
-                    .foregroundStyle(.primary)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.text)
                 Text(localizer.t.healthchecksApiKeyBannerBody)
                     .font(.caption)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer()
         }
-        .padding(14)
-        .glassCard(tint: serviceColor.opacity(0.08))
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private var unifiAuthSection: some View {
@@ -530,11 +484,11 @@ struct ServiceLoginView: View {
 
             Text(unifiAuthMode == .siteManager ? localizer.t.unifiSiteManagerHelp : localizer.t.unifiLocalNetworkHelp)
                 .font(.caption)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(14)
-        .glassCard(tint: serviceColor.opacity(0.06))
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func prefillIfNeeded() {
@@ -603,7 +557,7 @@ struct ServiceLoginView: View {
         Task {
             do {
                 let instance = try await buildInstance(label: cleanLabel, url: cleanUrl, fallbackUrl: cleanFallback)
-                await servicesStore.saveInstance(instance, refreshPiHoleAuth: false)
+                try await servicesStore.saveInstance(instance, refreshPiHoleAuth: false).get()
                 HapticManager.success()
                 dismiss()
             } catch {
@@ -743,6 +697,186 @@ struct ServiceLoginView: View {
                 allowSelfSigned: allowSelfSigned
             )
 
+        case .homeAssistant:
+            let token = normalizedOptional(apiKey) ?? existingInstance?.apiKey
+            guard let token, !token.isEmpty else {
+                throw APIError.custom(localizer.t.haTokenRequired)
+            }
+            let client = HomeAssistantAPIClient(instanceId: existingInstanceId ?? UUID())
+            await client.configure(url: url, token: token, fallbackUrl: fallbackUrl, allowSelfSigned: allowSelfSigned)
+            try await client.authenticate()
+            return ServiceInstance(
+                id: existingInstanceId ?? UUID(),
+                type: .homeAssistant,
+                label: label,
+                url: url,
+                token: "",
+                username: existingInstance?.username,
+                apiKey: token,
+                fallbackUrl: fallbackUrl,
+                allowSelfSigned: allowSelfSigned
+            )
+
+        case .immich:
+            let key = normalizedOptional(apiKey) ?? existingInstance?.apiKey
+            guard let key, !key.isEmpty else {
+                throw APIError.custom(localizer.t.loginErrorCredentials)
+            }
+            let client = ImmichAPIClient(instanceId: existingInstanceId ?? UUID())
+            await client.configure(url: url, apiKey: key, fallbackUrl: fallbackUrl, allowSelfSigned: allowSelfSigned)
+            try await client.authenticate()
+            return ServiceInstance(
+                id: existingInstanceId ?? UUID(),
+                type: .immich,
+                label: label,
+                url: url,
+                token: "",
+                username: existingInstance?.username,
+                apiKey: key,
+                fallbackUrl: fallbackUrl,
+                allowSelfSigned: allowSelfSigned
+            )
+
+        case .paperless:
+            let token = normalizedOptional(apiKey) ?? existingInstance?.apiKey
+            guard let token, !token.isEmpty else {
+                throw APIError.custom(localizer.t.paperlessTokenRequired)
+            }
+            let client = PaperlessAPIClient(instanceId: existingInstanceId ?? UUID())
+            await client.configure(url: url, token: token, fallbackUrl: fallbackUrl, allowSelfSigned: allowSelfSigned)
+            try await client.authenticate()
+            return ServiceInstance(
+                id: existingInstanceId ?? UUID(),
+                type: .paperless,
+                label: label,
+                url: url,
+                token: "",
+                username: existingInstance?.username,
+                apiKey: token,
+                fallbackUrl: fallbackUrl,
+                allowSelfSigned: allowSelfSigned
+            )
+
+        case .linkding:
+            let token = normalizedOptional(apiKey) ?? existingInstance?.apiKey
+            guard let token, !token.isEmpty else {
+                throw APIError.custom(localizer.t.linkdingTokenRequired)
+            }
+            let client = LinkdingAPIClient(instanceId: existingInstanceId ?? UUID())
+            await client.configure(url: url, token: token, fallbackUrl: fallbackUrl, allowSelfSigned: allowSelfSigned)
+            try await client.authenticate()
+            return ServiceInstance(
+                id: existingInstanceId ?? UUID(),
+                type: .linkding,
+                label: label,
+                url: url,
+                token: "",
+                username: existingInstance?.username,
+                apiKey: token,
+                fallbackUrl: fallbackUrl,
+                allowSelfSigned: allowSelfSigned
+            )
+
+        case .audiobookshelf:
+            let token = normalizedOptional(apiKey) ?? existingInstance?.apiKey
+            guard let token, !token.isEmpty else {
+                throw APIError.custom(localizer.t.audiobookshelfTokenRequired)
+            }
+            let client = AudiobookshelfAPIClient(instanceId: existingInstanceId ?? UUID())
+            await client.configure(url: url, token: token, fallbackUrl: fallbackUrl, allowSelfSigned: allowSelfSigned)
+            try await client.authenticate()
+            return ServiceInstance(
+                id: existingInstanceId ?? UUID(),
+                type: .audiobookshelf,
+                label: label,
+                url: url,
+                token: "",
+                username: existingInstance?.username,
+                apiKey: token,
+                fallbackUrl: fallbackUrl,
+                allowSelfSigned: allowSelfSigned
+            )
+
+        case .miniflux:
+            let token = normalizedOptional(apiKey) ?? existingInstance?.apiKey
+            guard let token, !token.isEmpty else {
+                throw APIError.custom(localizer.t.loginHintMiniflux)
+            }
+            let client = MinifluxAPIClient(instanceId: existingInstanceId ?? UUID())
+            await client.configure(url: url, token: token, fallbackUrl: fallbackUrl, allowSelfSigned: allowSelfSigned)
+            try await client.authenticate()
+            return ServiceInstance(
+                id: existingInstanceId ?? UUID(),
+                type: .miniflux,
+                label: label,
+                url: url,
+                token: "",
+                username: existingInstance?.username,
+                apiKey: token,
+                fallbackUrl: fallbackUrl,
+                allowSelfSigned: allowSelfSigned
+            )
+
+        case .gotify:
+            let token = normalizedOptional(apiKey) ?? existingInstance?.apiKey
+            guard let token, !token.isEmpty else {
+                throw APIError.custom(localizer.t.gotifyTokenRequired)
+            }
+            let client = GotifyAPIClient(instanceId: existingInstanceId ?? UUID())
+            await client.configure(url: url, token: token, fallbackUrl: fallbackUrl, allowSelfSigned: allowSelfSigned)
+            try await client.authenticate()
+            return ServiceInstance(
+                id: existingInstanceId ?? UUID(),
+                type: .gotify,
+                label: label,
+                url: url,
+                token: "",
+                username: existingInstance?.username,
+                apiKey: token,
+                fallbackUrl: fallbackUrl,
+                allowSelfSigned: allowSelfSigned
+            )
+
+        case .mealie:
+            let token = normalizedOptional(apiKey) ?? existingInstance?.apiKey
+            guard let token, !token.isEmpty else {
+                throw APIError.custom(localizer.t.mealieTokenRequired)
+            }
+            let client = MealieAPIClient(instanceId: existingInstanceId ?? UUID())
+            await client.configure(url: url, token: token, fallbackUrl: fallbackUrl, allowSelfSigned: allowSelfSigned)
+            try await client.authenticate()
+            return ServiceInstance(
+                id: existingInstanceId ?? UUID(),
+                type: .mealie,
+                label: label,
+                url: url,
+                token: "",
+                username: existingInstance?.username,
+                apiKey: token,
+                fallbackUrl: fallbackUrl,
+                allowSelfSigned: allowSelfSigned
+            )
+
+        case .jellyfin:
+            let key = normalizedOptional(apiKey) ?? existingInstance?.apiKey
+            guard let key, !key.isEmpty else {
+                throw APIError.custom(localizer.t.loginErrorCredentials)
+            }
+            let client = JellyfinAPIClient(instanceId: existingInstanceId ?? UUID())
+            await client.configure(url: url, apiKey: key, fallbackUrl: fallbackUrl, allowSelfSigned: allowSelfSigned)
+            try await client.authenticate()
+            return ServiceInstance(
+                id: existingInstanceId ?? UUID(),
+                type: .jellyfin,
+                label: label,
+                url: url,
+                token: "",
+                username: existingInstance?.username,
+                apiKey: key,
+                fallbackUrl: fallbackUrl,
+                allowSelfSigned: allowSelfSigned
+            )
+
         case .pterodactyl:
             let key = normalizedOptional(apiKey) ?? existingInstance?.apiKey
             guard let key, !key.isEmpty else {
@@ -774,6 +908,26 @@ struct ServiceLoginView: View {
             return ServiceInstance(
                 id: existingInstanceId ?? UUID(),
                 type: .calagopus,
+                label: label,
+                url: url,
+                token: "",
+                username: existingInstance?.username,
+                apiKey: key,
+                fallbackUrl: fallbackUrl,
+                allowSelfSigned: allowSelfSigned
+            )
+
+        case .unraid:
+            let key = normalizedOptional(apiKey) ?? existingInstance?.apiKey
+            guard let key, !key.isEmpty else {
+                throw APIError.custom(localizer.t.loginErrorCredentials)
+            }
+            let client = UnraidAPIClient(instanceId: existingInstanceId ?? UUID())
+            await client.configure(url: url, apiKey: key, fallbackUrl: fallbackUrl, allowSelfSigned: allowSelfSigned)
+            try await client.authenticate()
+            return ServiceInstance(
+                id: existingInstanceId ?? UUID(),
+                type: .unraid,
                 label: label,
                 url: url,
                 token: "",
@@ -1377,8 +1531,23 @@ struct ServiceLoginView: View {
                 fallbackUrl: fallbackUrl,
                 allowSelfSigned: allowSelfSigned
             )
-        
+
         case .qbittorrent:
+            let client = QbittorrentAPIClient(instanceId: existingInstanceId ?? UUID())
+            if let key = normalizedOptional(apiKey) {
+                await client.configure(url: url, sid: "", apiKey: key, fallbackUrl: fallbackUrl, allowSelfSigned: allowSelfSigned)
+                _ = try await client.getTransferInfo()
+                return ServiceInstance(
+                    id: existingInstanceId ?? UUID(),
+                    type: .qbittorrent,
+                    label: label,
+                    url: url,
+                    token: "",
+                    apiKey: key,
+                    fallbackUrl: fallbackUrl,
+                    allowSelfSigned: allowSelfSigned
+                )
+            }
             let identity = normalizedOptional(username) ?? existingInstance?.username
             let secret = normalizedOptional(password) ?? existingInstance?.password
             guard let identity, !identity.isEmpty, let secret, !secret.isEmpty else {
@@ -1387,7 +1556,6 @@ struct ServiceLoginView: View {
             if existingInstance != nil && url != existingInstance?.url && normalizedOptional(password) == nil {
                 throw APIError.custom(localizer.t.loginErrorPasswordRequired)
             }
-            let client = QbittorrentAPIClient(instanceId: existingInstanceId ?? UUID())
             await client.configure(
                 url: url,
                 sid: existingInstance?.token ?? "",
@@ -1408,7 +1576,7 @@ struct ServiceLoginView: View {
                 allowSelfSigned: allowSelfSigned,
                 password: secret
             )
-            
+
         case .radarr:
             let key = normalizedOptional(apiKey) ?? existingInstance?.apiKey
             guard let key, !key.isEmpty else {
@@ -1427,7 +1595,7 @@ struct ServiceLoginView: View {
                 fallbackUrl: fallbackUrl,
                 allowSelfSigned: allowSelfSigned
             )
-            
+
         case .sonarr:
             let key = normalizedOptional(apiKey) ?? existingInstance?.apiKey
             guard let key, !key.isEmpty else {
@@ -1446,7 +1614,7 @@ struct ServiceLoginView: View {
                 fallbackUrl: fallbackUrl,
                 allowSelfSigned: allowSelfSigned
             )
-            
+
         case .lidarr:
             let key = normalizedOptional(apiKey) ?? existingInstance?.apiKey
             guard let key, !key.isEmpty else {
@@ -1465,7 +1633,7 @@ struct ServiceLoginView: View {
                 fallbackUrl: fallbackUrl,
                 allowSelfSigned: allowSelfSigned
             )
-            
+
         case .jellyseerr, .prowlarr, .bazarr:
             let key = normalizedOptional(apiKey) ?? existingInstance?.apiKey
             guard let key, !key.isEmpty else {
@@ -1617,7 +1785,7 @@ struct ServiceLoginView: View {
     private func showError(_ message: String) {
         errorMessage = message
         HapticManager.error()
-        let shake = Animation.easeInOut(duration: 0.06)
+        let shake = AppTheme.motion
         withAnimation(shake) { shakeOffset = 8 }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
             withAnimation(shake) { shakeOffset = -8 }
@@ -1626,11 +1794,14 @@ struct ServiceLoginView: View {
             withAnimation(shake) { shakeOffset = 8 }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-            withAnimation(.spring(response: 0.2, dampingFraction: 0.75)) { shakeOffset = 0 }
+            withAnimation(AppTheme.motion) { shakeOffset = 0 }
         }
     }
 
     private func resolveErrorMessage(_ error: Error) -> String {
+        if serviceType == .jellystat && JellystatAPIClient.statsNotFound(error) {
+            return localizer.t.jellystatV1Required
+        }
         let message = error.localizedDescription.lowercased()
         if message.contains("webauthn") || message.contains("u2f") || message.contains("tfa-challenge") {
             return localizer.t.proxmoxCredentialsHint
@@ -1664,39 +1835,38 @@ struct ServiceLoginView: View {
     }
 
     private func proxmoxInfoCard(icon: String, title: String, body: String, tint: Color) -> some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .top, spacing: AppTheme.innerPadding) {
             Image(systemName: icon)
-                .font(.subheadline.bold())
+                .font(.body)
                 .foregroundStyle(tint)
-                .frame(width: 28, height: 28)
-                .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-
+                .frame(width: 24)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
-                    .font(.subheadline.bold())
-                    .foregroundStyle(.primary)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.text)
                 Text(body)
                     .font(.caption)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
-
-            Spacer()
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(14)
-        .glassCard(tint: tint.opacity(0.06))
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func proxmoxInlineNotice(icon: String, message: String, tint: Color) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: icon)
-                .font(.caption.bold())
+                .font(.subheadline)
                 .foregroundStyle(tint)
-                .frame(width: 18, height: 18)
+                .frame(width: 20)
+                .accessibilityHidden(true)
 
             Text(message)
                 .font(.caption)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
                 .fixedSize(horizontal: false, vertical: true)
 
             Spacer(minLength: 0)
@@ -1713,33 +1883,18 @@ struct ServiceLoginView: View {
             )
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+                HStack(spacing: AppTheme.tileSpacing) {
                     ForEach(proxmoxRealmSuggestions, id: \.self) { suggestion in
-                        Button {
+                        FilterChip(title: suggestion, selected: realm.wrappedValue.caseInsensitiveCompare(suggestion) == .orderedSame) {
                             HapticManager.light()
                             realm.wrappedValue = suggestion
-                        } label: {
-                            Text(suggestion.uppercased())
-                                .font(.caption.bold())
-                                .foregroundStyle(realm.wrappedValue.caseInsensitiveCompare(suggestion) == .orderedSame ? .white : serviceColor)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 7)
-                                .background(
-                                    realm.wrappedValue.caseInsensitiveCompare(suggestion) == .orderedSame
-                                    ? AnyShapeStyle(serviceColor)
-                                    : AnyShapeStyle(serviceColor.opacity(0.08)),
-                                    in: Capsule()
-                                )
                         }
-                        .buttonStyle(.plain)
                     }
                 }
-                .padding(.horizontal, 2)
             }
 
             Text(localizer.t.proxmoxCustomRealmHint)
-                .font(.caption2)
-                .foregroundStyle(AppTheme.textMuted)
+                .font(.caption).foregroundStyle(AppTheme.textMuted)
         }
     }
 
@@ -1749,8 +1904,7 @@ struct ServiceLoginView: View {
     private var proxmoxAuthSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(localizer.t.proxmoxAuthMode.sentenceCased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             Picker(localizer.t.proxmoxAuthMode, selection: $proxmoxAuthMode) {
                 Text(localizer.t.proxmoxCredentialsMode).tag(0)
@@ -1768,8 +1922,7 @@ struct ServiceLoginView: View {
                 )
 
                 Text(localizer.t.proxmoxApiTokenMode.sentenceCased())
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
+                    .sectionLabel()
                     .padding(.horizontal, 2)
 
                 Picker(localizer.t.proxmoxApiTokenMode, selection: $proxmoxApiTokenEntryMode) {
@@ -1819,12 +1972,11 @@ struct ServiceLoginView: View {
                 proxmoxInlineNotice(
                     icon: "terminal.fill",
                     message: localizer.t.proxmoxConsoleCredentialsOnly,
-                    tint: .orange
+                    tint: AppTheme.warning
                 )
 
                 Text(localizer.t.proxmoxApiTokenHint)
-                    .font(.caption2)
-                    .foregroundStyle(AppTheme.textMuted)
+                    .font(.caption).foregroundStyle(AppTheme.textMuted)
                     .padding(.horizontal, 2)
             } else {
                 proxmoxInfoCard(
@@ -1861,8 +2013,7 @@ struct ServiceLoginView: View {
                 )
 
                 Text(localizer.t.proxmoxOtpRecoveryHint)
-                    .font(.caption2)
-                    .foregroundStyle(AppTheme.textMuted)
+                    .font(.caption).foregroundStyle(AppTheme.textMuted)
                     .padding(.horizontal, 2)
             }
         }
@@ -1880,29 +2031,31 @@ private struct InputField: View {
     var showPassword: Bool = false
     var onSubmit: (() -> Void)? = nil
     @Environment(Localizer.self) private var localizer
+    @FocusState private var isFocused: Bool
 
     var body: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: AppTheme.innerPadding) {
             Image(systemName: icon)
                 .font(.subheadline)
-                .foregroundStyle(AppTheme.textMuted)
-                .frame(width: 40)
-                .padding(.leading, 4)
+                .foregroundStyle(isFocused ? AppTheme.accent : AppTheme.textMuted)
+                .frame(width: 20)
+                .accessibilityHidden(true)
 
-            if isSecure {
-                SecureField(placeholder, text: $text)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .submitLabel(.go)
-                    .onSubmit { onSubmit?() }
-            } else {
-                TextField(placeholder, text: $text)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .keyboardType(keyboardType)
-                    .submitLabel(onSubmit != nil ? .go : .next)
-                    .onSubmit { onSubmit?() }
+            Group {
+                if isSecure {
+                    SecureField(placeholder, text: $text).submitLabel(.go)
+                } else {
+                    TextField(placeholder, text: $text)
+                        .keyboardType(keyboardType)
+                        .submitLabel(onSubmit != nil ? .go : .next)
+                }
             }
+            .font(.body)
+            .foregroundStyle(AppTheme.text)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .focused($isFocused)
+            .onSubmit { onSubmit?() }
 
             if showToggle {
                 Button {
@@ -1912,17 +2065,14 @@ private struct InputField: View {
                     Image(systemName: showPassword ? "eye.slash" : "eye")
                         .font(.subheadline)
                         .foregroundStyle(AppTheme.textMuted)
+                        .frame(width: AppTheme.minTarget, height: AppTheme.minTarget)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(showPassword ? localizer.t.loginHidePassword : localizer.t.loginShowPassword)
-                .padding(.horizontal, 14)
+                .padding(.trailing, -AppTheme.innerPadding)
             }
         }
-        .padding(.vertical, 16)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(Color(.separator), lineWidth: 1)
-        )
+        .fieldSurface(isFocused: isFocused)
     }
 }

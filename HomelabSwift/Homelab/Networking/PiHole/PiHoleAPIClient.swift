@@ -87,7 +87,7 @@ actor PiHoleAPIClient {
     }
 
     private func authorizedPath(_ path: String) -> String {
-        if authMode == .session {
+        if authMode != .legacy {
             return path
         }
         guard !sid.isEmpty, !path.contains("auth=") else { return path }
@@ -127,8 +127,12 @@ actor PiHoleAPIClient {
                 headers: ["Content-Type": "application/json"],
                 body: body
             )
+            guard response.session.valid, !response.session.sid.isEmpty else {
+                throw APIError.unauthorized
+            }
             return response.session.sid
         } catch {
+            guard let apiError = error as? APIError, case .httpError(404, _) = apiError else { throw error }
             authError = error
         }
 
@@ -146,6 +150,7 @@ actor PiHoleAPIClient {
             do {
                 return try await engine.request(baseURL: baseURL, fallbackURL: fallbackURL, path: authorizedPath("/api/stats/summary"), headers: authHeaders())
             } catch {
+                guard authMode == .legacy, !isAuthError(error) else { throw error }
                 // Legacy fallback (Pi-hole v5)
                 let data = try await engine.requestData(
                     baseURL: baseURL,
@@ -166,6 +171,7 @@ actor PiHoleAPIClient {
             do {
                 return try await engine.request(baseURL: baseURL, fallbackURL: fallbackURL, path: authorizedPath("/api/dns/blocking"), headers: authHeaders())
             } catch {
+                guard authMode == .legacy, !isAuthError(error) else { throw error }
                 // Legacy fallback (Pi-hole v5)
                 let data = try await engine.requestData(
                     baseURL: baseURL,
@@ -192,6 +198,7 @@ actor PiHoleAPIClient {
                 let body = try BlockBody(blocking: enabled, timer: timer).toJSONData()
                 try await engine.requestVoid(baseURL: baseURL, fallbackURL: fallbackURL, path: authorizedPath("/api/dns/blocking"), method: "POST", headers: authHeaders(), body: body)
             } catch {
+                guard authMode == .legacy, !isAuthError(error) else { throw error }
                 // Legacy fallback (Pi-hole v5)
                 let query: String
                 if enabled {
@@ -223,6 +230,7 @@ actor PiHoleAPIClient {
                 )
                 return response.domains
             } catch {
+                guard authMode == .legacy, !isAuthError(error) else { throw error }
                 // Legacy fallback (Pi-hole v5)
                 let encodedSid = encodeSIDForQuery()
                 let data = try await engine.requestData(
@@ -254,6 +262,7 @@ actor PiHoleAPIClient {
                     body: body
                 )
             } catch {
+                guard authMode == .legacy, !isAuthError(error) else { throw error }
                 // Legacy fallback (Pi-hole v5)
                 let encodedDomain = domain.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? domain
                 let encodedSid = encodeSIDForQuery()
@@ -264,12 +273,13 @@ actor PiHoleAPIClient {
         }
     }
     
-    func removeDomain(domain: String, from list: PiholeDomainListType) async throws {
-        let encodedDomain = domain.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? domain
+    func removeDomain(domain: String, from list: PiholeDomainListType, kind: String) async throws {
+        guard kind == "exact" || kind == "regex" else { throw APIError.invalidURL }
+        let allowed = CharacterSet.urlPathAllowed.subtracting(CharacterSet(charactersIn: "/%"))
+        guard let encodedDomain = domain.addingPercentEncoding(withAllowedCharacters: allowed) else { throw APIError.invalidURL }
         try await withAuthRetry {
             do {
-                // v6 API for exact domains
-                let path = authorizedPath("/api/domains/\(list.rawValue)/exact/\(encodedDomain)")
+                let path = authorizedPath("/api/domains/\(list.rawValue)/\(kind)/\(encodedDomain)")
                 try await engine.requestVoid(
                     baseURL: baseURL,
                     fallbackURL: fallbackURL,
@@ -278,6 +288,7 @@ actor PiHoleAPIClient {
                     headers: authHeaders()
                 )
             } catch {
+                guard authMode == .legacy, !isAuthError(error) else { throw error }
                 // Legacy fallback (Pi-hole v5)
                 let queryDomain = domain.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? domain
                 let encodedSid = encodeSIDForQuery()
@@ -296,6 +307,7 @@ actor PiHoleAPIClient {
                 let raw = try await requestRaw(path: "/api/stats/top_domains?count=\(count)")
                 return parseTopItems(from: raw, rootKeys: ["top_domains", "top_queries", "domains", "queries"])
             } catch {
+                guard authMode == .legacy, !isAuthError(error) else { throw error }
                 let raw = try await requestRaw(path: "/api/stats/top_queries?count=\(count)")
                 return parseTopItems(from: raw, rootKeys: ["top_domains", "top_queries", "domains", "queries"])
             }
@@ -305,11 +317,12 @@ actor PiHoleAPIClient {
     func getTopBlocked(count: Int = 10) async throws -> [PiholeTopItem] {
         try await withAuthRetry {
             do {
-                let raw = try await requestRaw(path: "/api/stats/top_blocked?count=\(count)")
-                return parseTopItems(from: raw, rootKeys: ["top_blocked", "top_ads", "blocked", "ads"])
+                let raw = try await requestRaw(path: "/api/stats/top_domains?blocked=true&count=\(count)")
+                return parseTopItems(from: raw, rootKeys: ["domains", "top_blocked", "top_ads", "blocked", "ads"])
             } catch {
+                guard authMode == .legacy, !isAuthError(error) else { throw error }
                 let raw = try await requestRaw(path: "/api/stats/top_ads?count=\(count)")
-                return parseTopItems(from: raw, rootKeys: ["top_blocked", "top_ads", "blocked", "ads"])
+                return parseTopItems(from: raw, rootKeys: ["domains", "top_blocked", "top_ads", "blocked", "ads"])
             }
         }
     }
@@ -320,6 +333,7 @@ actor PiHoleAPIClient {
                 let raw = try await requestRaw(path: "/api/stats/top_clients?count=\(count)")
                 return parseTopClients(from: raw)
             } catch {
+                guard authMode == .legacy, !isAuthError(error) else { throw error }
                 let raw = try await requestRaw(path: "/api/stats/top_sources?count=\(count)")
                 return parseTopClients(from: raw)
             }
@@ -331,6 +345,7 @@ actor PiHoleAPIClient {
             do {
                 return try await engine.request(baseURL: baseURL, fallbackURL: fallbackURL, path: authorizedPath("/api/history"), headers: authHeaders())
             } catch {
+                guard authMode == .legacy, !isAuthError(error) else { throw error }
                 let data = try await engine.requestData(
                     baseURL: baseURL,
                     fallbackURL: fallbackURL,
@@ -355,10 +370,11 @@ actor PiHoleAPIClient {
             do {
                 let any = try await requestAny(path: "/api/queries?from=\(fromTs)&until=\(untilTs)")
                 let parsed = parseQueryEntries(from: any)
-                if !parsed.isEmpty {
+                if authMode != .legacy || !parsed.isEmpty {
                     return parsed.sorted { $0.timestamp > $1.timestamp }
                 }
             } catch {
+                guard authMode == .legacy, !isAuthError(error) else { throw error }
                 // Continue with legacy fallback.
             }
 
@@ -497,7 +513,7 @@ actor PiHoleAPIClient {
     }
 
     private func parseQueryDictionary(_ dict: [String: Any]) -> PiholeQueryLogEntry? {
-        var timestamp = 0
+        var timestamp = 0.0
         for key in ["timestamp", "time", "t", "date"] {
             if let parsed = parseTimestamp(dict[key]) {
                 timestamp = parsed
@@ -534,8 +550,9 @@ actor PiHoleAPIClient {
         }
 
         let status = normalizeStatus(statusRaw)
-        let id = "\(timestamp)|\(domain)|\(client)|\(status)"
-        return PiholeQueryLogEntry(id: id, timestamp: timestamp, domain: domain, client: client, status: status)
+        let type = parseString(dict["type"]) ?? "unknown"
+        let id = "\(timestamp)|\(domain)|\(client)|\(status)|\(type)"
+        return PiholeQueryLogEntry(id: id, timestamp: Int(timestamp), domain: domain, client: client, status: status)
     }
 
     private func parseLegacyQueryArray(_ entry: [Any]) -> PiholeQueryLogEntry? {
@@ -555,8 +572,9 @@ actor PiHoleAPIClient {
         }
         let status = normalizeStatus(statusSource)
 
-        let id = "\(timestamp)|\(domain)|\(client)|\(status)"
-        return PiholeQueryLogEntry(id: id, timestamp: timestamp, domain: domain, client: client, status: status)
+        let type = parseString(entry[safe: 1]) ?? "unknown"
+        let id = "\(timestamp)|\(domain)|\(client)|\(status)|\(type)"
+        return PiholeQueryLogEntry(id: id, timestamp: Int(timestamp), domain: domain, client: client, status: status)
     }
 
     private func parseString(_ value: Any?) -> String? {
@@ -584,20 +602,10 @@ actor PiHoleAPIClient {
         return nil
     }
 
-    private func parseTimestamp(_ value: Any?) -> Int? {
-        if let int = value as? Int {
-            return int
-        }
-
-        if let dbl = value as? Double {
-            return Int(dbl)
-        }
-
-        if let str = value as? String, let int = Int(str) {
-            return int
-        }
-
-        return nil
+    private func parseTimestamp(_ value: Any?) -> Double? {
+        let seconds = (value as? NSNumber)?.doubleValue ?? (value as? String).flatMap { Double($0) }
+        guard let seconds, Int(exactly: seconds.rounded(.towardZero)) != nil else { return nil }
+        return seconds
     }
 
     private func normalizeStatus(_ raw: String) -> String {
@@ -679,7 +687,7 @@ actor PiHoleAPIClient {
 
         let allKeys = Set(totals.keys).union(blocked.keys)
         let entries = allKeys.compactMap { key -> PiholeHistoryEntry? in
-            guard let timestamp = Int(key) else { return nil }
+            guard let timestamp = Double(key) else { return nil }
             return PiholeHistoryEntry(
                 timestamp: timestamp,
                 total: totals[key] ?? 0,

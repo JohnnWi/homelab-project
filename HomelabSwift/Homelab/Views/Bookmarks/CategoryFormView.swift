@@ -15,7 +15,7 @@ struct CategoryFormView: View {
     
     var body: some View {
         NavigationStack {
-            Form {
+            HomelabForm {
                 Section {
                     TextField(localizer.t.categoryName, text: $name)
                     TextField(localizer.t.categorySymbolPlaceholder, text: $icon)

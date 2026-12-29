@@ -1,6 +1,6 @@
 import SwiftUI
 
-private let beszelColor = Color(hex: "#0EA5E9")
+private let beszelColor = ServiceType.beszel.colors.primary
 
 // MARK: - Extra Metrics Section
 
@@ -9,37 +9,31 @@ struct ExtraMetricsSection: View {
     let localizer: Localizer
     @Binding var expandedMetric: ExtraMetricType?
 
-    private let columns = [GridItem(.flexible()), GridItem(.flexible())]
-
     var body: some View {
         let chips = availableChips
         let swap = swapInfo
         if !chips.isEmpty || swap != nil {
-            VStack(alignment: .leading, spacing: 12) {
-                BeszelSectionHeader(icon: "chart.bar.xaxis", title: localizer.t.beszelExtraMetrics, color: beszelColor)
-
+            VStack(alignment: .leading, spacing: AppTheme.gridSpacing) {
+                BeszelSectionHeader(title: localizer.t.beszelExtraMetrics)
                 if let swap {
-                    SwapUsageCard(
-                        used: swap.used,
-                        total: swap.total,
-                        percent: swap.percent,
-                        color: swap.color,
-                        localizer: localizer
-                    )
-                    .onTapGesture { expandedMetric = .swap }
+                    Button { expandedMetric = .swap } label: {
+                        SwapUsageCard(used: swap.used, total: swap.total, percent: swap.percent, localizer: localizer)
+                    }
+                    .buttonStyle(.plain)
                 }
-
                 if !chips.isEmpty {
-                    LazyVGrid(columns: columns, spacing: 10) {
+                    LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
                         ForEach(chips, id: \.type) { chip in
-                            ExtraMetricChip(
-                                icon: chip.icon,
-                                label: chip.label,
-                                value: chip.value,
-                                color: chip.color,
-                                progress: chip.progress
-                            )
-                            .onTapGesture { expandedMetric = chip.type }
+                            Button { expandedMetric = chip.type } label: {
+                                ExtraMetricChip(
+                                    icon: chip.icon,
+                                    label: chip.label,
+                                    value: chip.value,
+                                    detail: chip.detail,
+                                    color: chip.color
+                                )
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
                 }
@@ -52,55 +46,81 @@ struct ExtraMetricsSection: View {
         let icon: String
         let label: String
         let value: String
-        let color: Color
-        let progress: Double?
+        var detail: String? = nil
+        var color: Color = beszelColor
     }
 
     private struct SwapUsageInfo {
         let used: Double
         let total: Double
         let percent: Double
-        let color: Color
     }
 
     private var swapInfo: SwapUsageInfo? {
         guard let swapTotal = stats.swapTotalGb, swapTotal > 0 else { return nil }
         let used = stats.swapUsedGb ?? 0
         let pct = max(0, min((used / swapTotal) * 100, 100))
-        let color: Color = pct > 80 ? .red : pct > 50 ? .orange : .green
-        return SwapUsageInfo(used: used, total: swapTotal, percent: pct, color: color)
+        return SwapUsageInfo(used: used, total: swapTotal, percent: pct)
     }
 
     private var availableChips: [ChipData] {
         var result: [ChipData] = []
+
         if let temp = stats.maxTempCelsius {
-            result.append(ChipData(type: .temperature, icon: "thermometer", label: localizer.t.beszelTemperature,
-                                   value: "\(Int(temp))°C", color: temp > 80 ? .red : temp > 60 ? .orange : .green, progress: nil))
+            result.append(ChipData(
+                type: .temperature,
+                icon: "thermometer.medium",
+                label: localizer.t.beszelTemperature,
+                value: "\(Int(temp))°C",
+                color: temp > 80 ? AppTheme.danger : temp > 60 ? AppTheme.warning : beszelColor
+            ))
         }
+
         if !stats.loadAvgValues.isEmpty {
             let la1 = stats.loadAvgValues[0]
-            result.append(ChipData(type: .load, icon: "gauge", label: localizer.t.beszelLoadAverage,
-                                   value: String(format: "%.2f", la1), color: la1 > 4 ? .red : la1 > 2 ? .orange : .green, progress: nil))
+            result.append(ChipData(
+                type: .load,
+                icon: "gauge.medium",
+                label: localizer.t.beszelLoadAverage,
+                value: String(format: "%.2f", la1),
+                color: la1 > 4 ? AppTheme.danger : la1 > 2 ? AppTheme.warning : beszelColor
+            ))
         }
+
         if stats.bandwidthUpBytesPerSec != nil || stats.bandwidthDownBytesPerSec != nil {
             let up = stats.bandwidthUpBytesPerSec ?? 0
             let down = stats.bandwidthDownBytesPerSec ?? 0
-            result.append(ChipData(type: .network, icon: "network", label: localizer.t.beszelNetworkTraffic,
-                                   value: "\(BeszelFormatters.formatBytesRate(up)) / \(BeszelFormatters.formatBytesRate(down))",
-                                   color: beszelColor, progress: nil))
+            result.append(ChipData(
+                type: .network,
+                icon: "network",
+                label: "\(localizer.t.beszelNetworkTraffic) · \(localizer.t.beszelDownload)",
+                value: BeszelFormatters.formatBytesRate(down),
+                detail: "\(localizer.t.beszelUpload): \(BeszelFormatters.formatBytesRate(up))"
+            ))
         }
+
         if stats.diskReadBytesPerSec != nil {
             let r = stats.diskReadBytesPerSec ?? 0
             let w = stats.diskWriteBytesPerSec ?? 0
-            result.append(ChipData(type: .diskIO, icon: "internaldrive", label: localizer.t.beszelDiskIO,
-                                   value: "\(BeszelFormatters.formatBytesRate(r)) / \(BeszelFormatters.formatBytesRate(w))",
-                                   color: .orange, progress: nil))
+            result.append(ChipData(
+                type: .diskIO,
+                icon: "internaldrive",
+                label: "\(localizer.t.beszelDiskIO) · \(localizer.t.beszelRead)",
+                value: BeszelFormatters.formatBytesRate(r),
+                detail: "\(localizer.t.beszelWrite): \(BeszelFormatters.formatBytesRate(w))"
+            ))
         }
+
         if let level = stats.batteryLevel {
-            result.append(ChipData(type: .battery, icon: "battery.100", label: localizer.t.beszelBattery,
-                                   value: "\(level)%", color: level < 20 ? .red : level < 50 ? .orange : .green,
-                                   progress: Double(level) / 100.0))
+            result.append(ChipData(
+                type: .battery,
+                icon: level < 20 ? "battery.25percent" : "battery.100percent",
+                label: localizer.t.beszelBattery,
+                value: Formatters.formatPercent(Double(level)),
+                color: level < 20 ? AppTheme.danger : level < 50 ? AppTheme.warning : beszelColor
+            ))
         }
+
         return result
     }
 }
@@ -109,54 +129,22 @@ private struct SwapUsageCard: View {
     let used: Double
     let total: Double
     let percent: Double
-    let color: Color
     let localizer: Localizer
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
-                Image(systemName: "arrow.triangle.2.circlepath")
-                    .font(.title3)
-                    .foregroundStyle(color)
-                    .frame(width: 36, height: 36)
-                    .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-
-                Text(localizer.t.beszelSwap)
-                    .font(.subheadline.bold())
-                    .lineLimit(1)
-
-                Spacer()
-
-                Text(Formatters.formatPercent(percent))
-                    .font(.title3.bold())
-                    .foregroundStyle(color)
-            }
-
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(.white.opacity(0.08))
-                        .frame(height: 8)
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(color.gradient)
-                        .frame(width: geo.size.width * CGFloat(min(percent, 100)) / 100, height: 8)
-                        .animation(.spring(response: 0.6, dampingFraction: 0.8), value: percent)
-                }
-            }
-            .frame(height: 8)
-
-            HStack {
-                Text("\(BeszelFormatters.formatGB(used)) used")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Text("\(BeszelFormatters.formatGB(total)) total")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
+        HomelabPanel(title: localizer.t.beszelSwap, icon: "arrow.triangle.2.circlepath", accent: beszelColor) {
+            Image(systemName: "chevron.right")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(AppTheme.textMuted)
+                .accessibilityHidden(true)
+        } content: {
+            CapacityFigures(
+                used: BeszelFormatters.formatGB(used),
+                total: BeszelFormatters.formatGB(total),
+                percent: percent,
+                accent: beszelColor
+            )
         }
-        .padding(14)
-        .glassCard()
     }
 }
 
@@ -169,77 +157,80 @@ struct GpuMetricsSection: View {
 
     var body: some View {
         let entries = stats.gpuEntries
-        if entries.isEmpty { return AnyView(EmptyView()) }
-        return AnyView(
-            VStack(alignment: .leading, spacing: 12) {
-                BeszelSectionHeader(icon: "gpu", title: localizer.t.beszelGpu, color: .green)
-
+        if !entries.isEmpty {
+            VStack(alignment: .leading, spacing: AppTheme.gridSpacing) {
+                BeszelSectionHeader(title: localizer.t.beszelGpu)
                 ForEach(entries, id: \.key) { entry in
                     gpuCard(gpuKey: entry.key, gpu: entry.gpu)
                 }
             }
-        )
+        }
     }
 
-    @ViewBuilder
     private func gpuCard(gpuKey: String, gpu: BeszelGpuEntry) -> some View {
-        VStack(spacing: 0) {
-            Text(gpu.n)
-                .font(.caption.bold())
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 16)
-                .padding(.top, 12)
-
+        HomelabPanel(title: gpu.n, icon: "cpu", accent: beszelColor) {
             if let usage = gpu.u {
-                metricRow(icon: "gauge.medium", label: localizer.t.beszelGpuUsage, value: String(format: "%.1f%%", usage),
-                          progress: usage / 100.0, color: usageColor(usage))
-                .onTapGesture { expandedGpuMetric = .usage(gpuKey: gpuKey) }
+                metricRow(
+                    icon: "gauge.medium",
+                    label: localizer.t.beszelGpuUsage,
+                    value: Formatters.formatPercent(usage),
+                    progress: usage,
+                    metric: .usage(gpuKey: gpuKey)
+                )
             }
             if let power = gpu.p {
-                Divider().padding(.leading, 52)
-                metricRow(icon: "bolt", label: localizer.t.beszelGpuPower, value: String(format: "%.0fW", power),
-                          progress: nil, color: .orange)
-                .onTapGesture { expandedGpuMetric = .power(gpuKey: gpuKey) }
+                if gpu.u != nil { Hairline() }
+                metricRow(
+                    icon: "bolt",
+                    label: localizer.t.beszelGpuPower,
+                    value: String(format: "%.0f W", power),
+                    progress: nil,
+                    metric: .power(gpuKey: gpuKey)
+                )
             }
             if let vramPct = gpu.memUsagePercent {
-                Divider().padding(.leading, 52)
-                metricRow(icon: "memorychip", label: localizer.t.beszelGpuVram,
-                          value: String(format: "%.0f / %.0f MB (%.0f%%)", gpu.memUsedMb, gpu.memTotalMb, vramPct),
-                          progress: vramPct / 100.0, color: usageColor(vramPct))
-                .onTapGesture { expandedGpuMetric = .vram(gpuKey: gpuKey) }
+                if gpu.u != nil || gpu.p != nil { Hairline() }
+                metricRow(
+                    icon: "memorychip",
+                    label: localizer.t.beszelGpuVram,
+                    value: String(format: "%.0f / %.0f MB (%@)", gpu.memUsedMb, gpu.memTotalMb, Formatters.formatPercent(vramPct)),
+                    progress: vramPct,
+                    metric: .vram(gpuKey: gpuKey)
+                )
             }
         }
-        .padding(.bottom, 12)
-        .glassCard()
     }
 
-    private func metricRow(icon: String, label: String, value: String, progress: Double?, color: Color) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: icon)
-                .font(.caption)
-                .foregroundStyle(color)
-                .frame(width: 28, height: 28)
-                .background(color.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(label).font(.caption).foregroundStyle(.secondary)
-                Text(value).font(.subheadline.weight(.medium))
+    private func metricRow(icon: String, label: String, value: String, progress: Double?, metric: GpuMetricType) -> some View {
+        Button { expandedGpuMetric = metric } label: {
+            VStack(alignment: .leading, spacing: AppTheme.tileSpacing) {
+                HStack(spacing: AppTheme.tileSpacing) {
+                    Image(systemName: icon)
+                        .font(.subheadline)
+                        .foregroundStyle(beszelColor)
+                        .frame(width: 24)
+                        .accessibilityHidden(true)
+                    Text(label)
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.textMuted)
+                    Spacer(minLength: AppTheme.tileSpacing)
+                    Text(value)
+                        .font(.subheadline.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(AppTheme.text)
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AppTheme.textMuted)
+                        .accessibilityHidden(true)
+                }
+                if let progress {
+                    Meter(percent: progress, fill: AppTheme.loadColor(progress, normal: beszelColor))
+                }
             }
-
-            Spacer()
-
-            if let p = progress {
-                CircularProgress(progress: p, color: color, size: 28)
-            }
+            .frame(minHeight: AppTheme.minTarget)
+            .contentShape(Rectangle())
+            .accessibilityElement(children: .combine)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .contentShape(Rectangle())
-    }
-
-    private func usageColor(_ v: Double) -> Color {
-        v > 90 ? .red : v > 70 ? .orange : .green
+        .buttonStyle(.plain)
     }
 }
 
@@ -252,60 +243,39 @@ struct SmartDevicesSection: View {
 
     var body: some View {
         if !devices.isEmpty {
-            VStack(alignment: .leading, spacing: 12) {
-                BeszelSectionHeader(icon: "internaldrive", title: localizer.t.beszelSmartDevices, color: .orange)
-
-                VStack(spacing: 0) {
-                    ForEach(Array(devices.enumerated()), id: \.element.id) { index, device in
-                        Button { expandedDevice = device } label: {
-                            HStack(spacing: 10) {
-                                Image(systemName: "internaldrive")
-                                    .font(.caption)
-                                    .foregroundStyle(.orange)
-                                    .frame(width: 28, height: 28)
-                                    .background(Color.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
-
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(device.device).font(.subheadline.weight(.medium))
-                                    if let model = device.model {
-                                        Text(model).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                                    }
-                                }
-
-                                Spacer()
-
-                                let statusRaw = device.status.uppercased()
-                                let isPassed = statusRaw == "PASSED"
-                                let isFailing = statusRaw == "FAILED" || statusRaw == "FAILING"
-                                let statusLabel = isPassed ? localizer.t.beszelPassed : (isFailing ? localizer.t.beszelFailing : device.status)
-
-                                // Status badge
-                                Text(statusLabel)
-                                    .font(.caption2.bold())
-                                    .foregroundStyle(isPassed ? .green : (isFailing ? .red : .secondary))
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 3)
-                                    .background(
-                                        (isPassed ? Color.green : (isFailing ? .red : .gray)).opacity(0.1),
-                                        in: RoundedRectangle(cornerRadius: 6)
-                                    )
-
-                                Image(systemName: "chevron.right")
-                                    .font(.caption2)
-                                    .foregroundStyle(.tertiary)
-                            }
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 12)
+            HomelabPanel(title: localizer.t.beszelSmartDevices, icon: "internaldrive", accent: beszelColor) {
+                HeaderCount(value: devices.count)
+            } content: {
+                PanelRows(devices) { device in
+                    Button { expandedDevice = device } label: {
+                        PanelRow(title: device.device, detail: device.model, detailLines: 1) {
+                            StatusMark(tone: tone(device.status), label: label(device.status))
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(AppTheme.textMuted)
+                                .accessibilityHidden(true)
                         }
-                        .buttonStyle(.plain)
-
-                        if index < devices.count - 1 {
-                            Divider().padding(.leading, 52)
-                        }
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
                 }
-                .glassCard()
             }
+        }
+    }
+
+    private func tone(_ status: String) -> StatusTone {
+        switch status.uppercased() {
+        case "PASSED": return .ok
+        case "FAILED", "FAILING": return .error
+        default: return .unknown
+        }
+    }
+
+    private func label(_ status: String) -> String {
+        switch tone(status) {
+        case .ok: return localizer.t.beszelPassed
+        case .error: return localizer.t.beszelFailing
+        default: return status
         }
     }
 }
@@ -321,54 +291,36 @@ struct DockerMetricsSection: View {
     let onNetworkClick: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            BeszelSectionHeader(icon: "shippingbox", title: localizer.t.beszelDocker, color: beszelColor)
-
-            HStack(spacing: 10) {
+        VStack(alignment: .leading, spacing: AppTheme.gridSpacing) {
+            BeszelSectionHeader(title: localizer.t.beszelDocker)
+            LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
                 miniStat(
                     icon: "cpu",
                     label: localizer.t.beszelDockerCpuUsage,
-                    value: String(format: "%.1f%%", summary.cpuPercent),
-                    color: beszelColor,
+                    value: Formatters.formatPercent(summary.cpuPercent),
                     onTap: onCpuClick
                 )
                 miniStat(
                     icon: "memorychip",
                     label: localizer.t.beszelDockerMemoryUsage,
                     value: BeszelFormatters.formatMB(summary.memoryUsedMb),
-                    color: .purple,
                     onTap: onMemoryClick
                 )
-                if hasNetwork, let up = summary.uploadRate, let down = summary.downloadRate {
-                    miniStat(
-                        icon: "arrow.up.arrow.down",
-                        label: localizer.t.beszelDockerNetworkIO,
-                        value: "\(BeszelFormatters.formatBytesRate(up))/\(BeszelFormatters.formatBytesRate(down))",
-                        color: .green,
-                        onTap: onNetworkClick
-                    )
-                }
+            }
+            if hasNetwork, let up = summary.uploadRate, let down = summary.downloadRate {
+                miniStat(
+                    icon: "arrow.up.arrow.down",
+                    label: localizer.t.beszelDockerNetworkIO,
+                    value: "↑ \(BeszelFormatters.formatBytesRate(up)) · ↓ \(BeszelFormatters.formatBytesRate(down))",
+                    onTap: onNetworkClick
+                )
             }
         }
     }
 
-    private func miniStat(icon: String, label: String, value: String, color: Color, onTap: @escaping () -> Void) -> some View {
+    private func miniStat(icon: String, label: String, value: String, onTap: @escaping () -> Void) -> some View {
         Button(action: onTap) {
-            VStack(spacing: 6) {
-                Image(systemName: icon)
-                    .font(.caption)
-                    .foregroundStyle(color)
-                Text(value)
-                    .font(.caption.bold())
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                Text(label)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(12)
-            .glassCard()
+            MetricTile(label: label, value: value, icon: icon, tint: beszelColor)
         }
         .buttonStyle(.plain)
     }
@@ -384,47 +336,38 @@ struct PerCoreCpuSection: View {
         if !cores.isEmpty {
             let average = cores.reduce(0, +) / Double(cores.count)
             let peak = cores.max() ?? 0
-            VStack(alignment: .leading, spacing: 12) {
-                BeszelSectionHeader(icon: "cpu", title: localizer.t.beszelPerCoreCpu, color: beszelColor)
 
-                Text(String(format: localizer.t.beszelPerCoreSummary, cores.count, average, peak))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-
+            HomelabPanel(title: localizer.t.beszelPerCoreCpu, icon: "cpu", accent: beszelColor) {
+                Text(String(format: localizer.t.beszelPerCoreSummary, cores.count, Formatters.formatPercent(average), Formatters.formatPercent(peak)))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(AppTheme.textMuted)
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
+                    HStack(spacing: AppTheme.tileSpacing) {
                         ForEach(Array(cores.enumerated()), id: \.offset) { index, usage in
-                            VStack(spacing: 6) {
-                                Text(String(format: localizer.t.beszelCpuCoreLabel, index + 1))
-                                    .font(.caption2.bold())
-                                    .foregroundStyle(.secondary)
-
-                                ZStack(alignment: .bottom) {
-                                    RoundedRectangle(cornerRadius: 3)
-                                        .fill(.white.opacity(0.05))
-                                        .frame(width: 20, height: 50)
-
-                                    RoundedRectangle(cornerRadius: 3)
-                                        .fill(coreColor(usage).gradient)
-                                        .frame(width: 20, height: max(2, CGFloat(min(usage, 100)) / 100.0 * 50))
-                                }
-
-                                Text(String(format: "%.0f%%", usage))
-                                    .font(.system(size: 9, weight: .bold))
-                                    .foregroundStyle(coreColor(usage))
-                            }
+                            coreColumn(index: index, usage: usage)
                         }
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
                 }
-                .glassCard()
             }
         }
     }
 
-    private func coreColor(_ v: Double) -> Color {
-        v > 90 ? .red : v > 70 ? .orange : .green
+    private func coreColumn(index: Int, usage: Double) -> some View {
+        VStack(spacing: 6) {
+            Text(Formatters.formatPercent(usage))
+                .font(.caption2.weight(.semibold).monospacedDigit())
+                .foregroundStyle(AppTheme.text)
+            RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous).fill(AppTheme.track).frame(width: 20, height: 56).overlay(alignment: .bottom) {
+                RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
+                    .fill(AppTheme.loadColor(usage, normal: beszelColor))
+                    .frame(height: max(2, CGFloat(min(max(usage, 0), 100)) / 100 * 56))
+            }
+            Text(String(format: localizer.t.beszelCpuCoreLabel, index + 1))
+                .font(.caption2)
+                .foregroundStyle(AppTheme.textMuted)
+        }
+        .frame(minWidth: 36)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -434,61 +377,22 @@ struct ExtraMetricChip: View {
     let icon: String
     let label: String
     let value: String
-    let color: Color
-    var progress: Double? = nil
+    var detail: String? = nil
+    var color: Color = ServiceType.beszel.colors.primary
 
     var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(.caption)
-                .foregroundStyle(color)
-                .frame(width: 24, height: 24)
-                .background(color.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
-
-            VStack(alignment: .leading, spacing: 1) {
-                Text(label).font(.caption2).foregroundStyle(.secondary)
-                Text(value).font(.caption.bold()).lineLimit(1).minimumScaleFactor(0.7)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(10)
-        .glassCard()
-        .contentShape(Rectangle())
-    }
-}
-
-struct CircularProgress: View {
-    let progress: Double
-    let color: Color
-    var size: CGFloat = 28
-
-    var body: some View {
-        ZStack {
-            Circle()
-                .stroke(.white.opacity(0.1), lineWidth: 3)
-            Circle()
-                .trim(from: 0, to: min(progress, 1))
-                .stroke(color, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-        }
-        .frame(width: size, height: size)
+        MetricTile(label: label, value: value, detail: detail, icon: icon, tint: color)
     }
 }
 
 struct BeszelSectionHeader: View {
-    let icon: String
     let title: String
-    var color: Color = Color(hex: "#0EA5E9")
 
     var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(.subheadline)
-                .foregroundStyle(color)
-            Text(title)
-                .font(.subheadline.bold())
-        }
-        .padding(.horizontal, 4)
+        Text(title)
+            .sectionLabel()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, AppTheme.tileSpacing)
     }
 }
 

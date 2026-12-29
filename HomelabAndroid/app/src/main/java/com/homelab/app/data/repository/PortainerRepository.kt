@@ -96,7 +96,9 @@ class PortainerRepository @Inject constructor(
     }
 
     suspend fun updateStackFile(instanceId: String, stackId: Int, endpointId: Int, stackFileContent: String) {
-        val req = UpdateStackRequest(stackFileContent = stackFileContent)
+        val env = getStacks(instanceId, endpointId).singleOrNull { it.id == stackId }?.env
+            ?: error("Cannot update stack because its current environment is unavailable.")
+        val req = UpdateStackRequest(stackFileContent = stackFileContent, env = env)
         api.updateStackFile(instanceId = instanceId, stackId = stackId, endpointId = endpointId, request = req)
     }
 }

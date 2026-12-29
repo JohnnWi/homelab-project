@@ -33,97 +33,52 @@ struct NpmCertificateCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: certificate.isLetsEncrypt ? "lock.shield.fill" : "lock.fill")
-                    .font(.title3)
-                    .foregroundStyle(npmColor)
-                    .frame(width: 32, height: 32)
-                    .background(npmColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(certificate.niceName.isEmpty ? certificate.primaryDomain : certificate.niceName)
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
-
-                    Text(providerLabel)
-                        .font(.caption2)
-                        .foregroundStyle(AppTheme.textMuted)
-                        .lineLimit(1)
-                }
-
-                Spacer()
-
+        HomelabPanel {
+            PanelRow(title: certificate.niceName.isEmpty ? certificate.primaryDomain : certificate.niceName, detail: providerLabel) {
+                IconTile(icon: "lock.shield", tint: npmColor)
+            } trailing: {
                 if inUse {
-                    Text("In Use")
-                        .font(.caption2.bold())
-                        .foregroundStyle(AppTheme.running)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(AppTheme.running.opacity(0.12), in: Capsule())
+                    StatusMark(tone: .ok, label: t.npmInUse)
                 }
             }
 
             if !certificate.domainNames.isEmpty {
                 Text(certificate.domainNames.joined(separator: ", "))
-                    .font(.caption)
+                    .font(.subheadline)
                     .foregroundStyle(AppTheme.textMuted)
                     .lineLimit(2)
-                    .padding(.top, 4)
             }
 
-            HStack {
+            HStack(spacing: AppTheme.tileSpacing) {
                 if certificate.isExpired {
-                    HStack(spacing: 4) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .font(.caption2)
-                        Text(t.npmExpired)
-                            .font(.caption.bold())
-                    }
-                    .foregroundStyle(AppTheme.danger)
+                    ToneBadge(tone: .error, label: t.npmExpired)
                 } else if let expiry = formattedExpiry {
                     Text(String(format: t.npmExpires, expiry))
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.running)
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(AppTheme.text)
                 }
-
                 Spacer()
-
                 if certificate.isLetsEncrypt, let onRenew {
-                    Button {
-                        onRenew()
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "arrow.clockwise")
-                                .font(.caption2)
-                            Text(t.npmRenew)
-                                .font(.caption.weight(.semibold))
-                        }
-                        .foregroundStyle(npmColor)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(npmColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    Button(action: onRenew) {
+                        Label(t.npmRenew, systemImage: "arrow.clockwise")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(minHeight: AppTheme.minTarget)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.borderless)
+                    .tint(AppTheme.accent)
                 }
-
                 if let onDelete {
-                    Button(role: .destructive) {
-                        onDelete()
-                    } label: {
+                    Button(role: .destructive, action: onDelete) {
                         Image(systemName: "trash")
-                            .font(.caption)
+                            .font(.body)
                             .foregroundStyle(AppTheme.danger)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(AppTheme.danger.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .frame(width: AppTheme.minTarget, height: AppTheme.minTarget)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(t.delete)
                 }
             }
-            .padding(.top, 10)
         }
-        .padding(14)
-        .glassCard()
     }
 }

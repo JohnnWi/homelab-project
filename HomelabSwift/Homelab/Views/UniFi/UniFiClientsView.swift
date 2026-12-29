@@ -2,6 +2,7 @@ import SwiftUI
 
 struct UniFiClientsView: View {
     let instanceId: UUID
+    let onRefresh: (UniFiDashboardData) -> Void
     let initialClients: [UniFiClient]
     let sites: [UniFiSite]
 
@@ -21,7 +22,8 @@ struct UniFiClientsView: View {
 
     private let color = ServiceType.unifiNetwork.colors.primary
 
-    init(instanceId: UUID, initialClients: [UniFiClient], sites: [UniFiSite] = [], selectedSiteId: String? = nil) {
+    init(instanceId: UUID, initialClients: [UniFiClient], sites: [UniFiSite] = [], selectedSiteId: String? = nil, onRefresh: @escaping (UniFiDashboardData) -> Void) {
+        self.onRefresh = onRefresh
         self.instanceId = instanceId
         self.initialClients = initialClients
         self.sites = sites
@@ -128,49 +130,36 @@ struct UniFiClientsView: View {
     }
 
     private func chipButton(_ title: String, active: Bool, action: @escaping () -> Void) -> some View {
-        Button {
+        FilterChip(title: title, selected: active, tint: color) {
             HapticManager.light()
             action()
-        } label: {
-            Text(title)
-                .font(.caption.bold())
-                .foregroundStyle(active ? .white : color)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 7)
-                .background(active ? color : color.opacity(0.12), in: Capsule())
         }
-        .buttonStyle(.plain)
-        .animation(.spring(response: 0.3, dampingFraction: 0.8), value: filter)
+        .animation(AppTheme.motion, value: filter)
     }
 
     // MARK: - Client Row
 
     private func clientRow(_ client: UniFiClient) -> some View {
-        HStack(spacing: 14) {
+        HStack(spacing: AppTheme.innerPadding) {
             clientTypeIcon(client)
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
                     Text(client.displayName)
-                        .font(.subheadline.bold())
-                        .foregroundStyle(.primary)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppTheme.text)
                         .lineLimit(1)
                     if client.isGuestUnauthorized {
-                        Text(localizer.t.unifiGuestUnauthorized)
-                            .font(.caption2.bold())
-                            .foregroundStyle(AppTheme.warning)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(AppTheme.warning.opacity(0.12), in: Capsule())
+                        ToneBadge(tone: .warning, label: localizer.t.unifiGuestUnauthorized)
                     }
                 }
-                Text([client.ipAddress, client.networkName].compactMap(\.self).joined(separator: " • "))
+                Text([client.ipAddress, client.networkName].compactMap(\.self).joined(separator: " · "))
                     .font(.caption)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                     .lineLimit(1)
                 if let live = client.liveTrafficBytesPerSecond {
                     Text(liveRate(client, total: live))
-                        .font(.caption2.weight(.medium))
+                        .font(.caption.monospacedDigit())
                         .foregroundStyle(AppTheme.textMuted)
                         .lineLimit(1)
                 }
@@ -181,7 +170,7 @@ struct UniFiClientsView: View {
             HStack(spacing: 10) {
                 if let usage = formattedUsage(client) {
                     Text(usage)
-                        .font(.caption2.weight(.medium))
+                        .font(.caption.monospacedDigit())
                         .foregroundStyle(AppTheme.textMuted)
                 }
 
@@ -200,8 +189,8 @@ struct UniFiClientsView: View {
                 }
             }
         }
-        .padding(14)
-        .glassCard(tint: client.isGuestUnauthorized ? AppTheme.warning.opacity(0.06) : nil)
+        .padding(AppTheme.padding)
+        .panelSurface(highlight: client.isGuestUnauthorized ? AppTheme.warning.opacity(0.45) : nil)
         .contentShape(Rectangle())
         .onTapGesture {
             HapticManager.light()
@@ -212,14 +201,7 @@ struct UniFiClientsView: View {
     private func clientTypeIcon(_ client: UniFiClient) -> some View {
         let isWifi = client.type?.uppercased() == "WIRELESS"
         let tint: Color = client.isGuestUnauthorized ? AppTheme.warning : color
-        return Image(systemName: isWifi ? "wifi" : "cable.connector")
-            .font(.body.bold())
-            .foregroundStyle(tint)
-            .frame(width: 44, height: 44)
-            .background(
-                tint.opacity(colorScheme == .dark ? 0.18 : 0.1),
-                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-            )
+        return IconTile(icon: isWifi ? "wifi" : "cable.connector", tint: tint, size: 44)
     }
 
     private func authorizeButton(client: UniFiClient, siteId: String) -> some View {
@@ -231,7 +213,7 @@ struct UniFiClientsView: View {
                     .controlSize(.small)
             } else {
                 Image(systemName: "checkmark.shield.fill")
-                    .font(.subheadline.bold())
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(color)
             }
         }
@@ -250,23 +232,14 @@ struct UniFiClientsView: View {
                 .font(.subheadline)
             Spacer()
         }
-        .padding(14)
-        .glassCard(tint: actionTint.opacity(0.08))
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     // MARK: - Empty State
 
     private var emptyState: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "person.2.slash")
-                .font(.system(size: 44))
-                .foregroundStyle(AppTheme.textMuted)
-            Text(localizer.t.unifiNoClients)
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.textSecondary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 60)
+        StateMessage(icon: "person.2.slash", title: localizer.t.unifiNoClients)
     }
 
     // MARK: - Helpers
@@ -299,6 +272,14 @@ struct UniFiClientsView: View {
                 actionMessage = String(format: localizer.t.unifiGuestAuthorizedFormat, client.displayName)
                 clients = clients.map { c in
                     c.id == client.id ? c.withAuthorized() : c
+                }
+                do {
+                    let fresh = try await api.getDashboard()
+                    clients = fresh.clients
+                    onRefresh(fresh)
+                } catch {
+                    actionTint = AppTheme.warning
+                    actionMessage = error.localizedDescription
                 }
                 try? await Task.sleep(for: .seconds(3))
                 actionMessage = nil
@@ -353,37 +334,20 @@ struct UniFiClientDetailSheet: View {
 
     private var headerCard: some View {
         let isWifi = client.type?.uppercased() == "WIRELESS"
-        let tint: Color = client.isGuestUnauthorized ? AppTheme.warning : color
-        return HStack(spacing: 16) {
-            Image(systemName: isWifi ? "wifi" : "cable.connector")
-                .font(.system(size: 26, weight: .bold))
-                .foregroundStyle(tint)
-                .frame(width: 64, height: 64)
-                .background(tint.opacity(colorScheme == .dark ? 0.2 : 0.1), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
 
-            VStack(alignment: .leading, spacing: 5) {
-                Text(client.displayName)
-                    .font(.title3.bold())
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                Text(isWifi ? localizer.t.unifiWifiClients : localizer.t.unifiWiredClients)
-                    .font(.caption.bold())
-                    .foregroundStyle(tint)
-            }
-
-            Spacer()
-
+        return PanelRow(
+            title: client.displayName,
+            detail: isWifi ? localizer.t.unifiWifiClients : localizer.t.unifiWiredClients
+        ) {
+            IconTile(icon: isWifi ? "wifi" : "cable.connector", tint: color, size: 48)
+        } trailing: {
             if client.isGuestUnauthorized {
-                Text(localizer.t.unifiGuestUnauthorized)
-                    .font(.caption.bold())
-                    .foregroundStyle(AppTheme.warning)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(AppTheme.warning.opacity(0.12), in: Capsule())
+                ToneBadge(tone: .warning, label: localizer.t.unifiGuestUnauthorized)
             }
         }
-        .padding(18)
-        .glassCard(tint: tint.opacity(colorScheme == .dark ? 0.12 : 0.06))
+        .padding(.horizontal, AppTheme.padding)
+        .padding(.vertical, AppTheme.tileSpacing)
+        .panelSurface()
     }
 
     // MARK: Info Card
@@ -393,71 +357,38 @@ struct UniFiClientDetailSheet: View {
             guard let rx = client.rxBytes, let tx = client.txBytes, rx + tx > 0 else { return nil }
             return "↓ \(Formatters.formatBytes(Double(rx)))  ↑ \(Formatters.formatBytes(Double(tx)))"
         }()
-
-        let rows: [(String, String)] = [
-            ("IP", client.ipAddress ?? "—"),
-            ("MAC", client.macAddress ?? "—"),
-            (localizer.t.unifiNetworks, client.networkName ?? "—"),
-            (localizer.t.unifiUsage, usage ?? "—")
-        ].filter { $0.1 != "—" }
+        let rows: [(String, String?)] = [
+            ("IP", client.ipAddress),
+            ("MAC", client.macAddress),
+            (localizer.t.unifiNetworks, client.networkName),
+            (localizer.t.unifiUsage, usage)
+        ]
 
         return VStack(spacing: 0) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { idx, row in
-                HStack {
-                    Text(row.0)
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.textSecondary)
-                    Spacer()
-                    Text(row.1)
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 13)
-                if idx < rows.count - 1 {
-                    Divider().padding(.leading, 16)
-                }
+            ForEach(rows.filter { $0.1 != nil }, id: \.0) { row in
+                KeyValueRow(label: row.0, value: row.1 ?? "—")
             }
         }
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     // MARK: Guest Auth Card
 
     private var guestAuthCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 10) {
-                Image(systemName: "person.badge.clock.fill")
-                    .font(.body.bold())
-                    .foregroundStyle(AppTheme.warning)
-                    .frame(width: 36, height: 36)
-                    .background(AppTheme.warning.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(localizer.t.unifiGuest)
-                        .font(.subheadline.bold())
-                    Text(localizer.t.unifiGuestUnauthorized)
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
-                }
-            }
-
+        HomelabPanel(title: localizer.t.unifiGuest, icon: "person.badge.clock", accent: AppTheme.warning, spacing: AppTheme.innerPadding) {
+            Text(localizer.t.unifiGuestUnauthorized)
+                .font(.subheadline)
+                .foregroundStyle(AppTheme.textMuted)
             Button {
                 HapticManager.medium()
                 onAuthorize()
                 dismiss()
             } label: {
-                Label(localizer.t.unifiGuest, systemImage: "checkmark.shield.fill")
-                    .font(.subheadline.bold())
-                    .foregroundStyle(.white)
+                Label(localizer.t.unifiGuest, systemImage: "checkmark.shield")
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 13)
-                    .background(color, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.filled)
         }
-        .padding(16)
-        .glassCard(tint: AppTheme.warning.opacity(0.06))
     }
 }

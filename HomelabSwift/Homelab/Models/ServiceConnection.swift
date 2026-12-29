@@ -122,6 +122,7 @@ struct ServiceInstance: Codable, Identifiable, Equatable, Hashable {
     var piholePassword: String?
     var piholeAuthMode: PiHoleAuthMode?
     var proxmoxAuthMode: ProxmoxAuthMode?
+    var proxmoxCsrfToken: String?
     var proxmoxRealm: String?
     var proxmoxOTP: String?
     var unifiAuthMode: UniFiAuthMode?
@@ -141,6 +142,7 @@ struct ServiceInstance: Codable, Identifiable, Equatable, Hashable {
         piholeAuthMode: PiHoleAuthMode? = nil,
         proxmoxAuthMode: ProxmoxAuthMode? = nil,
         proxmoxRealm: String? = nil,
+        proxmoxCsrfToken: String? = nil,
         proxmoxOTP: String? = nil,
         unifiAuthMode: UniFiAuthMode? = nil,
         fallbackUrl: String? = nil,
@@ -157,6 +159,7 @@ struct ServiceInstance: Codable, Identifiable, Equatable, Hashable {
         self.piholePassword = piholePassword?.trimmedNilIfEmpty
         self.piholeAuthMode = piholeAuthMode
         self.proxmoxAuthMode = proxmoxAuthMode
+        self.proxmoxCsrfToken = proxmoxCsrfToken
         self.proxmoxRealm = proxmoxRealm?.trimmedNilIfEmpty
         self.proxmoxOTP = proxmoxOTP?.trimmedNilIfEmpty
         self.unifiAuthMode = unifiAuthMode
@@ -193,6 +196,7 @@ struct ServiceInstance: Codable, Identifiable, Equatable, Hashable {
             piholeAuthMode: piholeAuthMode ?? self.piholeAuthMode,
             proxmoxAuthMode: proxmoxAuthMode,
             proxmoxRealm: proxmoxRealm,
+            proxmoxCsrfToken: proxmoxCsrfToken,
             proxmoxOTP: proxmoxOTP,
             unifiAuthMode: unifiAuthMode,
             fallbackUrl: fallbackUrl,
@@ -229,6 +233,7 @@ struct ServiceInstance: Codable, Identifiable, Equatable, Hashable {
             piholeAuthMode: piholeAuthMode ?? self.piholeAuthMode,
             proxmoxAuthMode: proxmoxAuthMode ?? self.proxmoxAuthMode,
             proxmoxRealm: proxmoxRealm ?? self.proxmoxRealm,
+            proxmoxCsrfToken: proxmoxCsrfToken,
             proxmoxOTP: proxmoxOTP ?? self.proxmoxOTP,
             unifiAuthMode: unifiAuthMode ?? self.unifiAuthMode,
             fallbackUrl: fallbackUrl ?? self.fallbackUrl,
@@ -293,6 +298,7 @@ struct ServiceInstance: Codable, Identifiable, Equatable, Hashable {
         case piholePassword
         case piholeAuthMode
         case proxmoxAuthMode
+        case proxmoxCsrfToken
         case proxmoxRealm
         case proxmoxOTP
         case unifiAuthMode
@@ -315,6 +321,7 @@ struct ServiceInstance: Codable, Identifiable, Equatable, Hashable {
             piholeAuthMode: try container.decodeIfPresent(PiHoleAuthMode.self, forKey: .piholeAuthMode),
             proxmoxAuthMode: try container.decodeIfPresent(ProxmoxAuthMode.self, forKey: .proxmoxAuthMode),
             proxmoxRealm: try container.decodeIfPresent(String.self, forKey: .proxmoxRealm),
+            proxmoxCsrfToken: try container.decodeIfPresent(String.self, forKey: .proxmoxCsrfToken),
             proxmoxOTP: try container.decodeIfPresent(String.self, forKey: .proxmoxOTP),
             unifiAuthMode: try container.decodeIfPresent(UniFiAuthMode.self, forKey: .unifiAuthMode),
             fallbackUrl: try container.decodeIfPresent(String.self, forKey: .fallbackUrl),

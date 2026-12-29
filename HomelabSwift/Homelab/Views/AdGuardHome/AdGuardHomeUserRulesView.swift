@@ -15,61 +15,42 @@ struct AdGuardHomeUserRulesView: View {
     var body: some View {
         Group {
             if isLoading {
-                ProgressView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                SkeletonList()
             } else if let error {
-                VStack(spacing: 12) {
-                    Image(systemName: "exclamationmark.triangle")
-                        .font(.largeTitle)
-                        .foregroundStyle(AppTheme.stopped)
-                        .accessibilityHidden(true)
-                    Text(error.localizedDescription)
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .multilineTextAlignment(.center)
-                    Button(localizer.t.retry) {
-                        Task { await fetchRules() }
-                    }
-                    .buttonStyle(.bordered)
+                RetryMessage(message: error.localizedDescription) {
+                    await fetchRules()
                 }
-                .padding()
             } else {
-                List {
+                HomelabList {
                     if rules.isEmpty {
                         Text(localizer.t.adguardNoRules)
                             .font(.subheadline)
                             .foregroundStyle(AppTheme.textMuted)
-                            .listRowBackground(Color.clear)
                     } else {
                         ForEach(rules, id: \.self) { rule in
                             let isAllow = rule.hasPrefix("@@")
                             HStack(spacing: 12) {
                                 Image(systemName: isAllow ? "checkmark.seal.fill" : "xmark.seal.fill")
-                                    .foregroundStyle(isAllow ? AppTheme.running : AppTheme.stopped)
+                                    .foregroundStyle(isAllow ? AppTheme.running : AppTheme.danger)
                                     .accessibilityHidden(true)
 
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(cleanRule(rule))
                                         .font(.subheadline.weight(.semibold))
-                                        .foregroundStyle(.primary)
+                                        .foregroundStyle(AppTheme.text)
                                         .lineLimit(2)
                                     Text(isAllow ? localizer.t.adguardFilterAllowed : localizer.t.adguardFilterBlocked)
                                         .font(.caption2)
                                         .foregroundStyle(AppTheme.textMuted)
                                     Text(rule)
                                         .font(.caption2)
-                                        .foregroundStyle(AppTheme.textMuted.opacity(0.7))
+                                        .foregroundStyle(AppTheme.textMuted)
                                         .lineLimit(1)
                                 }
 
                                 Spacer()
                             }
-                            .padding(12)
-                            .glassCard()
                             .contentShape(Rectangle())
-                            .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
                             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                                 Button(role: .destructive) {
                                     Task { await removeRule(rule) }
@@ -80,9 +61,6 @@ struct AdGuardHomeUserRulesView: View {
                         }
                     }
                 }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
-                .listRowSeparator(.hidden)
             }
         }
         .navigationTitle(localizer.t.adguardUserRules)

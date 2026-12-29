@@ -64,14 +64,9 @@ enum UniFiDeviceClassifier {
     static func accent(for device: UniFiDevice) -> Color {
         switch kind(for: device) {
         case .gateway: return ServiceType.unifiNetwork.colors.primary
-        case .switchDevice: return Color(hex: "#3B82F6")
-        case .accessPoint: return Color(hex: "#2563EB")
-        case .camera: return Color(hex: "#8B5CF6")
-        case .storage: return Color(hex: "#14B8A6")
-        case .bridge: return Color(hex: "#F97316")
-        case .access: return Color(hex: "#10B981")
-        case .phone: return Color(hex: "#EC4899")
-        case .other: return ServiceType.unifiNetwork.colors.primary
+        case .camera, .phone: return AppTheme.violet
+        case .storage, .bridge: return AppTheme.info
+        case .switchDevice, .accessPoint, .access, .other: return ServiceType.unifiNetwork.colors.primary
         }
     }
 }
@@ -233,12 +228,8 @@ struct UniFiDeviceGlyph: View {
 
         ZStack(alignment: .topTrailing) {
             if showsTileBackground {
-                RoundedRectangle(cornerRadius: compact ? 12 : 18, style: .continuous)
-                    .fill(
-                        hasProductArt
-                            ? Color(.secondarySystemGroupedBackground)
-                            : tint.opacity(colorScheme == .dark ? 0.16 : 0.09)
-                    )
+                RoundedRectangle(cornerRadius: compact ? AppTheme.chipRadius : AppTheme.smallRadius, style: .continuous)
+                    .fill(AppTheme.surfaceRaised)
             }
 
             if let image = productArt {
@@ -258,7 +249,7 @@ struct UniFiDeviceGlyph: View {
                 Image(systemName: "arrow.up.circle.fill")
                     .font(.system(size: compact ? 10 : 12, weight: .bold))
                     .foregroundStyle(AppTheme.info)
-                    .background(Color(.systemBackground), in: Circle())
+                    .background(AppTheme.background, in: Circle())
                     .offset(x: compact ? 4 : 6, y: compact ? -4 : -6)
             }
         }
@@ -394,19 +385,11 @@ struct UniFiDevicesView: View {
     }
 
     private func filterPill(title: String, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button {
+        FilterChip(title: title, selected: selected, tint: color) {
             HapticManager.light()
             action()
-        } label: {
-            Text(title)
-                .font(.caption.bold())
-                .foregroundStyle(selected ? .white : color)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .background(selected ? color : color.opacity(0.12), in: Capsule())
         }
-        .buttonStyle(.plain)
-        .animation(.spring(response: 0.3, dampingFraction: 0.8), value: selected)
+        .animation(AppTheme.motion, value: selected)
     }
 
     private func label(for filter: DeviceFilter) -> String {
@@ -427,29 +410,24 @@ struct UniFiDevicesView: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
                     Text(device.displayName)
-                        .font(.subheadline.bold())
-                        .foregroundStyle(.primary)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppTheme.text)
                         .lineLimit(1)
                     if let siteName = siteNameById[device.siteId ?? ""], availableSites.count > 1 {
-                        Text(siteName)
-                            .font(.caption2.bold())
-                            .foregroundStyle(color)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(color.opacity(0.12), in: Capsule())
+                        Tag(siteName, color: color)
                     }
                 }
 
                 Text([device.model?.nilIfEmpty, device.ipAddress?.nilIfEmpty]
                     .compactMap { $0 }
-                    .joined(separator: " • "))
+                    .joined(separator: " · "))
                     .font(.caption)
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(AppTheme.textMuted)
                     .lineLimit(1)
 
                 if let metrics = deviceMetricsLine(device) {
                     Text(metrics)
-                        .font(.caption2.weight(.medium))
+                        .font(.caption.monospacedDigit())
                         .foregroundStyle(AppTheme.textMuted)
                         .lineLimit(1)
                 }
@@ -458,22 +436,19 @@ struct UniFiDevicesView: View {
             Spacer(minLength: 10)
 
             VStack(alignment: .trailing, spacing: 7) {
-                Circle()
-                    .fill(device.isOnline ? AppTheme.running : AppTheme.warning)
-                    .frame(width: 9, height: 9)
+                StatusDot(tone: device.isOnline ? .ok : .warning, label: device.isOnline ? localizer.t.statusOnline : localizer.t.unifiNeedsAttention)
                 if let rate = device.liveTrafficBytesPerSecond {
                     Text(rateString(rate))
-                        .font(.caption2.bold())
-                        .foregroundStyle(UniFiDeviceClassifier.accent(for: device))
+                        .font(.caption.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(AppTheme.text)
                 } else if let kind = device.type?.nilIfEmpty ?? device.model?.nilIfEmpty {
-                    Text(String(kind.prefix(4)).uppercased())
-                        .font(.caption2.bold())
-                        .foregroundStyle(AppTheme.textMuted)
+                    Text(String(kind.prefix(4)))
+                        .sectionLabel()
                 }
             }
         }
-        .padding(14)
-        .glassCard(tint: device.isOnline ? nil : AppTheme.warning.opacity(0.04))
+        .padding(AppTheme.padding)
+        .panelSurface(highlight: device.isOnline ? nil : AppTheme.warning.opacity(0.45))
         .contentShape(Rectangle())
     }
 
@@ -492,16 +467,7 @@ struct UniFiDevicesView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "antenna.radiowaves.left.and.right.slash")
-                .font(.system(size: 44))
-                .foregroundStyle(AppTheme.textMuted)
-            Text(localizer.t.noData)
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.textSecondary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 60)
+        StateMessage(icon: "antenna.radiowaves.left.and.right.slash", title: localizer.t.noData)
     }
 
     private func rateString(_ value: Double) -> String {
@@ -582,8 +548,8 @@ struct UniFiDeviceDetailSheet: View {
 
             VStack(spacing: 8) {
                 Text(device.displayName)
-                    .font(.system(size: 32, weight: .bold, design: .rounded))
-                    .foregroundStyle(.primary)
+                    .font(.title.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(AppTheme.text)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
 
@@ -602,251 +568,107 @@ struct UniFiDeviceDetailSheet: View {
     }
 
     private var updateBanner: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "arrow.up.circle.fill")
-                .foregroundStyle(AppTheme.info)
-            Text(String(format: localizer.t.unifiPendingUpdatesFormat, 1))
-                .font(.subheadline.bold())
-                .foregroundStyle(AppTheme.info)
-            Spacer()
-        }
-        .padding(14)
-        .glassCard(tint: AppTheme.info.opacity(0.08))
+        Notice(tone: .info, text: String(format: localizer.t.unifiPendingUpdatesFormat, 1))
     }
 
     private var quickStatsCard: some View {
-        let tiles: [(String, String, Color)] = [
-            (localizer.t.unifiDownload, rateString(device.liveRxRateBytesPerSecond), AppTheme.running),
-            (localizer.t.unifiUpload, rateString(device.liveTxRateBytesPerSecond), color),
-            (localizer.t.unifiClients, device.clientCount.map(String.init) ?? localizer.t.notAvailable, Color(hex: "#A855F7")),
-            (localizer.t.unifiPorts, device.totalPortCount > 0 ? "\(device.activePortCount)/\(device.totalPortCount)" : localizer.t.notAvailable, Color(hex: "#F97316"))
-        ]
-
-        return VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: AppTheme.tileSpacing) {
             Text(localizer.t.unifiTrafficNow)
-                .font(.headline.bold())
-
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                ForEach(Array(tiles.enumerated()), id: \.offset) { _, tile in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(tile.1)
-                            .font(.headline.bold())
-                            .foregroundStyle(tile.2)
-                        Text(tile.0)
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.textMuted)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(12)
-                    .background(tile.2.opacity(colorScheme == .dark ? 0.12 : 0.07), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                }
-            }
-
-            if let poe = device.poePowerWatts {
-                HStack {
-                    Text("PoE")
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(AppTheme.textSecondary)
-                    Spacer()
-                    Text(String(format: "%.1f W", poe))
-                        .font(.subheadline.bold())
-                        .foregroundStyle(Color(hex: "#F59E0B"))
+                .sectionLabel()
+            LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
+                MetricTile(label: localizer.t.unifiDownload, value: rateString(device.liveRxRateBytesPerSecond), icon: "arrow.down", tint: color)
+                MetricTile(label: localizer.t.unifiUpload, value: rateString(device.liveTxRateBytesPerSecond), icon: "arrow.up", tint: AppTheme.info)
+                MetricTile(label: localizer.t.unifiClients, value: device.clientCount.map(String.init) ?? "—", icon: "person.2", tint: color)
+                MetricTile(
+                    label: localizer.t.unifiPorts,
+                    value: device.totalPortCount > 0 ? "\(device.activePortCount)/\(device.totalPortCount)" : "—",
+                    icon: "cable.connector",
+                    tint: color
+                )
+                if let poe = device.poePowerWatts {
+                    MetricTile(label: "PoE", value: String(format: "%.1f W", poe), icon: "bolt", tint: AppTheme.warning)
                 }
             }
         }
-        .padding(16)
-        .glassCard()
     }
 
     private var radiosCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(localizer.t.unifiWifiRadios)
-                .font(.headline.bold())
-
-            ForEach(Array(device.radios.enumerated()), id: \.offset) { _, radio in
-                HStack(alignment: .center, spacing: 12) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .fill(color.opacity(colorScheme == .dark ? 0.16 : 0.08))
-                        VStack(spacing: 2) {
-                            Text(radio.radio ?? "Radio")
-                                .font(.subheadline.bold())
-                                .foregroundStyle(color)
-                            if let channel = radio.channel {
-                                Text("Ch \(channel)")
-                                    .font(.caption2.bold())
+        HomelabPanel(title: localizer.t.unifiWifiRadios, icon: "wifi", accent: color, spacing: AppTheme.innerPadding) {
+            ForEach(Array(device.radios.enumerated()), id: \.offset) { index, radio in
+                if index > 0 { Hairline() }
+                VStack(alignment: .leading, spacing: 4) {
+                    PanelRow(
+                        title: [radio.radio ?? "Radio", radioDetailLine(radio)].filter { $0 != "—" }.joined(separator: " · "),
+                        detail: radioSubtitle(radio)
+                    ) {
+                        if let satisfaction = radio.satisfaction {
+                            VStack(alignment: .trailing, spacing: 2) {
+                                Text(Formatters.formatPercent(satisfaction))
+                                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                                    .foregroundStyle(AppTheme.text)
+                                Text(localizer.t.unifiQuality)
+                                    .font(.caption)
                                     .foregroundStyle(AppTheme.textMuted)
                             }
                         }
                     }
-                    .frame(width: 72, height: 58)
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(radioSubtitle(radio))
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.primary)
-                        Text(radioDetailLine(radio))
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.textMuted)
-                            .lineLimit(2)
-                    }
-
-                    Spacer()
-
                     if let satisfaction = radio.satisfaction {
-                        VStack(alignment: .trailing, spacing: 3) {
-                            Text("\(Int(satisfaction.rounded()))%")
-                                .font(.subheadline.bold())
-                                .foregroundStyle(satisfactionColor(satisfaction))
-                            Text(localizer.t.unifiQuality)
-                                .font(.caption2)
-                                .foregroundStyle(AppTheme.textMuted)
-                        }
+                        Meter(percent: satisfaction, fill: satisfactionColor(satisfaction), height: 4)
                     }
                 }
-                .padding(12)
-                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
         }
-        .padding(16)
-        .glassCard()
     }
 
     private var healthCard: some View {
-        let cpuValue = device.cpuUsagePercent.map { Formatters.formatPercent($0) }
-        let ramValue = device.memoryUsagePercent.map { Formatters.formatPercent($0) }
-        let temperatureValue = device.temperatureCelsius.map { String(format: "%.0f°C", $0) }
-
-        return VStack(alignment: .leading, spacing: 14) {
-            Text(localizer.t.unifiDeviceHealth)
-                .font(.headline.bold())
-
-            if cpuValue != nil || ramValue != nil {
-                HStack(spacing: 12) {
-                    if let cpuValue {
-                        healthTile(label: "CPU", value: cpuValue, tint: color)
-                    }
-                    if let ramValue {
-                        healthTile(label: "RAM", value: ramValue, tint: AppTheme.info)
-                    }
-                }
+        HomelabPanel(title: localizer.t.unifiDeviceHealth, icon: "waveform.path.ecg", accent: color, spacing: AppTheme.innerPadding) {
+            if let cpu = device.cpuUsagePercent {
+                MeterRow(label: "CPU", percent: cpu, icon: "cpu", accent: color)
             }
-
-            if let temperatureValue {
-                HStack(spacing: 12) {
-                    Image(systemName: "thermometer.medium")
-                        .font(.headline.bold())
-                        .foregroundStyle(Color(hex: "#F97316"))
-                        .frame(width: 26)
-
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(temperatureValue)
-                            .font(.headline.bold())
-                            .foregroundStyle(Color(hex: "#F97316"))
-                        Text(localizer.t.unifiTemperature)
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.textMuted)
-                    }
-
-                    Spacer()
-                }
-                .padding(12)
-                .background(Color(hex: "#F97316").opacity(colorScheme == .dark ? 0.12 : 0.07), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            if let ram = device.memoryUsagePercent {
+                MeterRow(label: "RAM", percent: ram, icon: "memorychip", accent: color)
+            }
+            if let temperature = device.temperatureCelsius {
+                KeyValueRow(label: localizer.t.unifiTemperature, value: String(format: "%.0f °C", temperature))
             }
         }
-        .padding(16)
-        .glassCard()
-    }
-
-    private func healthTile(label: String, value: String, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(value)
-                .font(.headline.bold())
-                .foregroundStyle(tint)
-            Text(label)
-                .font(.caption)
-                .foregroundStyle(AppTheme.textMuted)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(tint.opacity(colorScheme == .dark ? 0.12 : 0.07), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private var portsCard: some View {
         let topPorts = Array(activePorts.prefix(6))
-        let maxTraffic = topPorts.compactMap(\.liveTrafficBytesPerSecond).max() ?? 1
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Text(localizer.t.unifiPorts)
-                    .font(.headline.bold())
-                Spacer()
-                if let uplink = activePorts.first(where: { $0.isUplink == true }) {
-                    Text(uplink.displayName)
-                        .font(.caption.bold())
-                        .foregroundStyle(color)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 5)
-                        .background(color.opacity(0.12), in: Capsule())
-                }
+        let maxTraffic = max(topPorts.compactMap(\.liveTrafficBytesPerSecond).max() ?? 1, 1)
+
+        return HomelabPanel(title: localizer.t.unifiPorts, icon: "cable.connector", accent: color, spacing: AppTheme.innerPadding) {
+            if let uplink = activePorts.first(where: { $0.isUplink == true }) {
+                Tag(uplink.displayName, color: color)
             }
-
-            VStack(spacing: 10) {
-                ForEach(topPorts) { port in
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack(spacing: 10) {
-                            portBadge(port)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(port.displayName)
-                                    .font(.subheadline.weight(.semibold))
-                                Text(portSubtitle(port))
-                                    .font(.caption)
-                                    .foregroundStyle(AppTheme.textMuted)
-                            }
-                            Spacer()
-                            if let total = port.liveTrafficBytesPerSecond {
-                                Text(rateString(total))
-                                    .font(.caption.bold())
-                                    .foregroundStyle(color)
-                            }
-                        }
-
+        } content: {
+            ForEach(Array(topPorts.enumerated()), id: \.element.id) { index, port in
+                if index > 0 { Hairline() }
+                VStack(alignment: .leading, spacing: 6) {
+                    PanelRow(title: port.displayName, detail: portSubtitle(port)) {
+                        portBadge(port)
+                    } trailing: {
                         if let total = port.liveTrafficBytesPerSecond {
-                            VStack(spacing: 8) {
-                                GeometryReader { geometry in
-                                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                        .fill(color.opacity(0.08))
-                                        .overlay(alignment: .leading) {
-                                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                                .fill(
-                                                    LinearGradient(
-                                                        colors: [AppTheme.running, color],
-                                                        startPoint: .leading,
-                                                        endPoint: .trailing
-                                                    )
-                                                )
-                                                .frame(width: max(24, geometry.size.width * CGFloat(total / maxTraffic)))
-                                        }
-                                }
-                                .frame(height: 10)
-
-                                HStack(spacing: 14) {
-                                    if let rx = port.rxRateBytesPerSecond {
-                                        portMetric(localizer.t.unifiDownload, value: rateString(rx), tint: AppTheme.running)
-                                    }
-                                    if let tx = port.txRateBytesPerSecond {
-                                        portMetric(localizer.t.unifiUpload, value: rateString(tx), tint: color)
-                                    }
-                                }
+                            Text(rateString(total))
+                                .font(.subheadline.weight(.semibold).monospacedDigit())
+                                .foregroundStyle(AppTheme.text)
+                        }
+                    }
+                    if let total = port.liveTrafficBytesPerSecond {
+                        Meter(percent: total / maxTraffic * 100, fill: color, height: 4)
+                        HStack(spacing: AppTheme.padding) {
+                            if let rx = port.rxRateBytesPerSecond {
+                                portMetric("arrow.down", label: localizer.t.unifiDownload, value: rateString(rx))
+                            }
+                            if let tx = port.txRateBytesPerSecond {
+                                portMetric("arrow.up", label: localizer.t.unifiUpload, value: rateString(tx))
                             }
                         }
                     }
-                    .padding(12)
-                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
             }
         }
-        .padding(16)
-        .glassCard()
     }
 
     private var infoCard: some View {
@@ -861,26 +683,12 @@ struct UniFiDeviceDetailSheet: View {
         appendInfoRow(localizer.t.unifiSites, siteName ?? device.siteId, to: &rows)
 
         return VStack(spacing: 0) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { idx, row in
-                HStack {
-                    Text(row.0)
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.textSecondary)
-                    Spacer()
-                    Text(row.1)
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 13)
-                if idx < rows.count - 1 {
-                    Divider().padding(.leading, 16)
-                }
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                KeyValueRow(label: row.0, value: row.1)
             }
         }
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func appendInfoRow(_ title: String, _ value: String?, to rows: inout [(String, String)]) {
@@ -908,44 +716,37 @@ struct UniFiDeviceDetailSheet: View {
     }
 
     private func statusPill(_ online: Bool) -> some View {
-        Text(online ? localizer.t.statusOnline : localizer.t.unifiNeedsAttention)
-            .font(.caption.bold())
-            .foregroundStyle(online ? AppTheme.running : AppTheme.warning)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background((online ? AppTheme.running : AppTheme.warning).opacity(0.12), in: Capsule())
+        ToneBadge(tone: online ? .ok : .warning, label: online ? localizer.t.statusOnline : localizer.t.unifiNeedsAttention)
     }
 
     private func portBadge(_ port: UniFiDevicePort) -> some View {
-        let tint: Color = port.isUplink == true ? color : (port.up == true ? AppTheme.running : AppTheme.textMuted)
-        return ZStack {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(tint.opacity(colorScheme == .dark ? 0.16 : 0.1))
-            VStack(spacing: 2) {
-                if let idx = port.idx {
-                    Text("\(idx)")
-                        .font(.caption.bold())
-                        .foregroundStyle(tint)
-                }
-                if port.poePowerWatts != nil {
-                    Image(systemName: "bolt.fill")
-                        .font(.caption2.bold())
-                        .foregroundStyle(tint)
-                }
+        let tint: Color = port.isUplink == true ? color : (port.up == true ? AppTheme.running : AppTheme.unknown)
+        return VStack(spacing: 2) {
+            if let idx = port.idx {
+                Text("\(idx)")
+                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(AppTheme.text)
             }
+            Image(systemName: port.poePowerWatts != nil ? "bolt.fill" : "circle.fill")
+                .font(.system(size: port.poePowerWatts != nil ? 11 : 6))
+                .foregroundStyle(tint)
+                .accessibilityHidden(true)
         }
-        .frame(width: 34, height: 34)
+        .frame(width: 36, height: 36)
+        .iconTileBackground()
     }
 
-    private func portMetric(_ label: String, value: String, tint: Color) -> some View {
-        HStack(spacing: 5) {
-            Circle()
-                .fill(tint)
-                .frame(width: 6, height: 6)
-            Text("\(label) \(value)")
-                .font(.caption2.bold())
-                .foregroundStyle(tint)
+    private func portMetric(_ icon: String, label: String, value: String) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: icon)
+                .font(.caption)
+                .foregroundStyle(AppTheme.textMuted)
+                .accessibilityLabel(label)
+            Text(value)
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(AppTheme.textMuted)
         }
+        .accessibilityElement(children: .combine)
     }
 
     private func radioSubtitle(_ radio: UniFiDeviceRadio) -> String {
@@ -973,40 +774,25 @@ struct UniFiDeviceDetailSheet: View {
     private func satisfactionColor(_ value: Double) -> Color {
         switch value {
         case ..<70: return AppTheme.warning
-        case ..<90: return Color(hex: "#F59E0B")
+        case ..<90: return color
         default: return AppTheme.running
         }
     }
 
     private func detailChip(_ text: String, tint: Color, isFilled: Bool = true) -> some View {
-        Text(text)
-            .font(.caption.bold())
-            .foregroundStyle(isFilled ? .white : tint)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(
-                Capsule()
-                    .fill(isFilled ? tint : tint.opacity(colorScheme == .dark ? 0.16 : 0.1))
-            )
+        Tag(text, color: isFilled ? tint : AppTheme.textMuted)
     }
 }
 
 struct UniFiSheetCloseButton: View {
+    @Environment(Localizer.self) private var localizer
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Image(systemName: "xmark")
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(.primary)
-                .frame(width: 34, height: 34)
-                .background(.ultraThinMaterial, in: Circle())
-                .overlay(
-                    Circle()
-                        .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
-                )
         }
-        .buttonStyle(.plain)
+        .accessibilityLabel(localizer.t.close)
     }
 }
 

@@ -2,6 +2,9 @@ package com.homelab.app.data.repository
 
 import com.homelab.app.data.remote.api.ProxmoxApi
 import com.homelab.app.data.remote.dto.proxmox.*
+import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
@@ -145,6 +148,103 @@ class ProxmoxRepository @Inject constructor(
         return api.getVersion(instanceId = instanceId).data
     }
 
+    data class Inventory(
+        val nodes: List<ProxmoxNode>,
+        val vms: Map<String, List<ProxmoxVM>>,
+        val lxcs: Map<String, List<ProxmoxLXC>>,
+        val storage: Map<String, List<ProxmoxStorage>>,
+        val missing: List<String>
+    ) {
+        enum class Coverage { COMPLETE, PARTIAL, EMPTY }
+
+        val coverage = when {
+            missing.isNotEmpty() -> Coverage.PARTIAL
+            vms.isEmpty() && lxcs.isEmpty() -> Coverage.EMPTY
+            else -> Coverage.COMPLETE
+        }
+    }
+
+    suspend fun loadInventory(instanceId: String): Inventory = coroutineScope {
+        val nodes = getNodes(instanceId)
+        val missing = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val vms = mutableMapOf<Int, Pair<String, ProxmoxVM>>()
+        val lxcs = mutableMapOf<Int, Pair<String, ProxmoxLXC>>()
+        val storage = mutableMapOf<Pair<String, String>, ProxmoxStorage>()
+        val rows = try {
+            getClusterResources(instanceId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+
+        if (rows != null) {
+            for (row in rows) {
+                if (row.isTemplate || !(row.isQemu || row.isLXC || row.isStorage)) continue
+                val node = row.node
+                val id = row.vmid ?: row.id?.substringAfterLast('/')?.toIntOrNull()
+                if (node.isNullOrBlank() || (!row.isStorage && id == null)) {
+                    missing += row.id ?: "${row.node}/${row.type}"
+                    continue
+                }
+                with(row) {
+                    when {
+                        isQemu -> vms[requireNotNull(id)] = node to ProxmoxVM(
+                            requireNotNull(id), name, status, cpu, maxcpu, mem, maxmem, disk, maxdisk,
+                            uptime = uptime, tags = tags
+                        )
+                        isLXC -> lxcs[requireNotNull(id)] = node to ProxmoxLXC(
+                            requireNotNull(id), name, status, cpu, maxcpu, mem, maxmem, disk, maxdisk,
+                            uptime = uptime, tags = tags
+                        )
+                        else -> {
+                            val key = row.storage ?: row.id?.substringAfterLast('/')
+                            if (key.isNullOrBlank()) missing += "$node/storage"
+                            else storage[node to key] = ProxmoxStorage(
+                                key, plugintype, disk, maxdisk, active = status?.let { if (it == "available") 1 else 0 },
+                                content = content, shared = shared
+                            )
+                        }
+                    }
+                }
+            }
+        } else {
+            missing += "cluster/resources"
+            val limit = Semaphore(4)
+            suspend fun <T> read(path: String, request: suspend () -> List<T>): List<T> {
+                val result = try {
+                    limit.withPermit { request() }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
+                if (result == null) missing += path
+                return result.orEmpty()
+            }
+            // Collect in node order so duplicate placements resolve deterministically.
+            nodes.filterNot { it.isOnline }.forEach { missing += "${it.node}/offline" }
+            nodes.filter { it.isOnline }.map { host ->
+                async {
+                    val node = host.node
+                    val vm = async { read("$node/qemu") { getVMs(instanceId, node) } }
+                    val ct = async { read("$node/lxc") { getLXCs(instanceId, node) } }
+                    val disks = read("$node/storage") { getStorage(instanceId, node) }
+                    Triple(vm.await(), ct.await(), disks) to node
+                }
+            }.awaitAll().forEach { (items, node) ->
+                items.first.forEach { vms[it.vmid] = node to it }
+                items.second.forEach { lxcs[it.vmid] = node to it }
+                items.third.forEach { storage[node to it.storage] = it }
+            }
+        }
+        Inventory(
+            nodes, vms.values.groupBy({ it.first }, { it.second }),
+            lxcs.values.groupBy({ it.first }, { it.second }),
+            storage.entries.groupBy({ it.key.first }, { it.value }), missing
+        )
+    }
+
     suspend fun getNodes(instanceId: String): List<ProxmoxNode> {
         return api.getNodes(instanceId = instanceId).data
     }
@@ -217,8 +317,35 @@ class ProxmoxRepository @Inject constructor(
         return api.getBackupJobs(instanceId = instanceId).data
     }
 
-    suspend fun triggerBackupJob(instanceId: String, jobId: String): String {
-        return api.triggerBackupJob(instanceId = instanceId, id = jobId).data
+    suspend fun triggerBackupJob(instanceId: String, jobId: String) {
+        val job = getBackupJobs(instanceId).firstOrNull { it.id == jobId }
+            ?: error("Backup job not found")
+        require(!job.vmid.isNullOrBlank()) { "Run now requires explicit guest IDs" }
+        val ids = job.vmid.split(",").map { it.trim().toIntOrNull() ?: error("Invalid guest ID: $it") }
+        val params = buildMap {
+            job.storage?.let { put("storage", it) }
+            job.mode?.let { put("mode", it) }
+            job.compress?.let { put("compress", it) }
+        }
+        val node = job.node?.takeIf { it.isNotBlank() }
+        val nodes = mutableMapOf<Int, String>()
+        if (node == null) {
+            val inventory = loadInventory(instanceId)
+            inventory.vms.forEach { (host, guests) -> guests.forEach { nodes[it.vmid] = host } }
+            inventory.lxcs.forEach { (host, guests) -> guests.forEach { nodes[it.vmid] = host } }
+        }
+        val failures = mutableListOf<String>()
+        for (id in ids.distinct()) {
+            try {
+                val host = node ?: nodes[id] ?: error("Node not found")
+                api.createBackup(instanceId = instanceId, node = host, body = params + ("vmid" to id.toString()))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                failures.add("Guest $id: ${e.message}")
+            }
+        }
+        check(failures.isEmpty()) { failures.joinToString("\n") }
     }
 
     suspend fun getClusterFirewallRules(instanceId: String): List<ProxmoxFirewallRule> {
@@ -240,6 +367,10 @@ class ProxmoxRepository @Inject constructor(
     }
 
     // MARK: - APT Updates
+
+    suspend fun getNodeServices(instanceId: String, node: String): List<ProxmoxNodeService> {
+        return api.getNodeServices(instanceId = instanceId, node = node).data
+    }
 
     suspend fun getAptUpdates(instanceId: String, node: String): List<ProxmoxAptPackage> {
         return api.getAptUpdates(instanceId = instanceId, node = node).data
@@ -267,8 +398,10 @@ class ProxmoxRepository @Inject constructor(
         return api.getReplicationJobs(instanceId = instanceId).data
     }
 
-    suspend fun triggerReplicationJob(instanceId: String, id: String): String {
-        return api.triggerReplicationJob(instanceId = instanceId, id = id).data
+    suspend fun triggerReplicationJob(instanceId: String, id: String) {
+        val source = getReplicationJobs(instanceId).firstOrNull { it.id == id }?.source
+        require(!source.isNullOrBlank()) { "Missing source node for replication job $id" }
+        api.triggerReplicationJob(instanceId = instanceId, node = source, id = id)
     }
 
     // MARK: - Clone & Migrate
@@ -317,16 +450,6 @@ class ProxmoxRepository @Inject constructor(
 
     suspend fun getNodeTasks(instanceId: String, node: String, limit: Int = 20): List<ProxmoxTask> {
         return api.getNodeTasks(instanceId = instanceId, node = node, limit = limit).data
-    }
-
-    // MARK: - VNC Console
-
-    suspend fun getVncTicket(instanceId: String, node: String, vmid: Int, isQemu: Boolean): ProxmoxVncProxyResponse {
-        return if (isQemu) {
-            api.getVMVncTicket(instanceId = instanceId, node = node, vmid = vmid).data
-        } else {
-            api.getLXCvncTicket(instanceId = instanceId, node = node, vmid = vmid).data
-        }
     }
 
     // MARK: - Guest Config
@@ -403,8 +526,8 @@ class ProxmoxRepository @Inject constructor(
         ).data
     }
 
-    suspend fun getJournal(instanceId: String, node: String, since: Long? = null, limit: Int = 100): List<ProxmoxJournalLine> {
-        return api.getNodeJournal(instanceId = instanceId, node = node, since = since, limit = limit).data
+    suspend fun getJournal(instanceId: String, node: String, lastentries: Int = 100): List<ProxmoxJournalLine> {
+        return api.getNodeJournal(instanceId = instanceId, node = node, lastentries = lastentries).data
     }
 
     suspend fun getNextVmid(instanceId: String): String {

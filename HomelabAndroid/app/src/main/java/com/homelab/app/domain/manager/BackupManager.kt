@@ -1,14 +1,22 @@
 package com.homelab.app.domain.manager
 
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import com.homelab.app.BuildConfig
+import com.homelab.app.data.repository.LanguageMode
+import com.homelab.app.data.repository.LocalPreferencesRepository
 import com.homelab.app.data.repository.ServiceInstancesRepository
+import com.homelab.app.data.repository.ThemeMode
 import com.homelab.app.domain.model.BackupEnvelope
 import com.homelab.app.domain.model.BackupServiceTypeMapper
+import com.homelab.app.domain.model.BackupSettings
 import com.homelab.app.domain.model.toBackupEntry
 import com.homelab.app.domain.model.toServiceInstance
 import com.homelab.app.util.BackupCrypto
 import com.homelab.app.util.ServiceType
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.text.SimpleDateFormat
@@ -20,7 +28,8 @@ import javax.inject.Singleton
 
 @Singleton
 class BackupManager @Inject constructor(
-    private val repository: ServiceInstancesRepository
+    private val repository: ServiceInstancesRepository,
+    private val preferences: LocalPreferencesRepository
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -53,7 +62,8 @@ class BackupManager @Inject constructor(
             version = BackupEnvelope.CURRENT_VERSION,
             exportedAt = exportedAt,
             appVersion = BuildConfig.VERSION_NAME,
-            services = entries
+            services = entries,
+            settings = currentSettings()
         )
 
         val jsonString = json.encodeToString(envelope)
@@ -67,6 +77,7 @@ class BackupManager @Inject constructor(
         val jsonString = String(decryptedData, Charsets.UTF_8)
         val envelope = json.decodeFromString<BackupEnvelope>(jsonString)
 
+        if (envelope.version != BackupEnvelope.CURRENT_VERSION) throw BackupCrypto.UnsupportedVersionException()
         val knownCount = envelope.services.count { BackupServiceTypeMapper.serviceType(it.type) != null }
         val unknownCount = envelope.services.size - knownCount
 
@@ -81,6 +92,7 @@ class BackupManager @Inject constructor(
         envelope: BackupEnvelope,
         selectedTypes: Set<ServiceType>
     ): Int {
+        if (envelope.version != BackupEnvelope.CURRENT_VERSION) throw BackupCrypto.UnsupportedVersionException()
         if (selectedTypes.isEmpty()) return 0
 
         val entriesByType = envelope.services
@@ -91,37 +103,38 @@ class BackupManager @Inject constructor(
             }
             .groupBy(keySelector = { it.first.type }, valueTransform = { it })
 
-        val typesToReplace = entriesByType.keys
-        if (typesToReplace.isEmpty()) return 0
+        require(entriesByType.keys == selectedTypes) { "Selected services missing from backup" }
+        val restoredCount = repository.replaceFromBackup(entriesByType)
+        // Settings come after the services are committed and are not part of that transaction:
+        // if writing them fails, the exception reports a restore error while the restored
+        // services stay in place and consistent.
+        envelope.settings?.let { applySettings(it) }
+        return restoredCount
+    }
 
-        // Only replace the selected service types that are present in this backup.
-        val existing = repository.getAllInstances()
-        for (instance in existing) {
-            if (typesToReplace.contains(instance.type)) {
-                repository.deleteInstance(instance.id)
+    private suspend fun currentSettings() = BackupSettings(
+        theme = preferences.themeMode.first().name.lowercase(Locale.ROOT),
+        language = preferences.languageMode.first().code,
+        hiddenServices = preferences.hiddenServices.first().sorted(),
+        serviceOrder = preferences.serviceOrder.first().map { it.name }
+    )
+
+    /** Values this version does not know are skipped, like unknown services. */
+    private suspend fun applySettings(settings: BackupSettings) {
+        ThemeMode.entries.find { it.name.equals(settings.theme, ignoreCase = true) }
+            ?.let { preferences.setThemeMode(it) }
+        settings.hiddenServices?.let { keys ->
+            preferences.setHiddenServices(keys.mapNotNull(BackupServiceTypeMapper::settingsServiceType).toSet())
+        }
+        settings.serviceOrder?.let { keys ->
+            preferences.setServiceOrder(keys.mapNotNull(BackupServiceTypeMapper::settingsServiceType))
+        }
+        // Last, because changing the locale can recreate the activity.
+        LanguageMode.entries.find { it.code.equals(settings.language, ignoreCase = true) }?.let { language ->
+            preferences.setLanguageMode(language)
+            withContext(Dispatchers.Main) {
+                AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(language.code))
             }
         }
-
-        var importedCount = 0
-        for (type in typesToReplace) {
-            val entriesForType = entriesByType[type].orEmpty()
-            var preferredId: String? = null
-
-            for ((instance, isPreferred) in entriesForType) {
-                repository.saveInstance(instance)
-                importedCount += 1
-                if (isPreferred) {
-                    preferredId = instance.id
-                }
-            }
-
-            when {
-                preferredId != null -> repository.setPreferredInstance(type, preferredId)
-                entriesForType.isNotEmpty() -> repository.setPreferredInstance(type, entriesForType.first().first.id)
-                else -> repository.setPreferredInstance(type, null)
-            }
-        }
-
-        return importedCount
     }
 }

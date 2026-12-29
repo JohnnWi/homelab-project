@@ -32,7 +32,7 @@ class PlexRepository @Inject constructor(
             val clean = cleanUrl(url)
             val key = apiKey.trim()
             val request = Request.Builder()
-                .url("$clean/identity")
+                .url("$clean/library/sections")
                 .addHeader("X-Plex-Token", key)
                 .addHeader("Accept", "application/json")
                 .build()

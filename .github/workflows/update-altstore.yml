@@ -1,8 +1,44 @@
+# Update AltStore Sources — v2, due canali (stabile + beta)
+#
+# SOSTITUISCE la update-altstore.yml attuale. Il comportamento sul canale
+# stabile è invariato (stessa logica, 44 run storiche riuscite); le novità:
+#
+#   1. Instradamento per canale: se la release è una PRE-RELEASE aggiorna
+#      la source beta (apps-beta.json + app-version-beta.json); se è una
+#      release normale aggiorna la source stabile (apps.json +
+#      app-version.json), come ha sempre fatto.
+#   2. Trigger aggiuntivo workflow_dispatch con input `tag`: i workflow di
+#      release (beta-release.yml, stable-release.yml) creano le release
+#      con il GITHUB_TOKEN, e gli eventi generati dal token NON fanno
+#      partire altri workflow (regola anti-ricorsione GitHub). Perciò le
+#      release automatiche avviano questo workflow con un dispatch
+#      esplicito. Le release pubblicate A MANO continuano a entrare dal
+#      trigger `release` qui sotto.
+#   3. apps-beta.json viene creato automaticamente alla prima pre-release
+#      (clonato da apps.json, versioni azzerate) e potato alle ultime 30
+#      versioni: al ritmo "una beta a ogni push" la source resterebbe
+#      comunque leggera.
+#   4. Nella source beta la dedup è per (version, buildVersion): due beta
+#      con la stessa base ma build diversa devono coesistere. Sul canale
+#      stabile resta la dedup storica per sola version.
+#
+# I file delle source vivono su `main` (URL raw stabili):
+#   stabile: https://raw.githubusercontent.com/JohnnWi/homelab-project/main/apps.json
+#   beta:    https://raw.githubusercontent.com/JohnnWi/homelab-project/main/apps-beta.json
+# Per questo il job fa checkout di main e vi committa direttamente come
+# github-actions[bot]: la protezione di main deve prevedere il bypass per
+# il bot (vedi DISEGNO.md §7).
 name: Update AltStore Source
 
 on:
   release:
     types: [published, edited]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag della release da riflettere nelle source (es. v1.7.0 o v1.7.1-beta.3)"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -19,10 +55,43 @@ jobs:
         with:
           ref: main
 
-      - name: Update apps.json
+      # Normalizza i dati della release in release.json, sia che si arrivi
+      # dall'evento release sia da un dispatch con solo il tag.
+      - name: Resolve release data
+        id: rel
         env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-          RELEASE_BODY: ${{ github.event.release.body }}
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+          EVENT_RELEASE_JSON: ${{ toJSON(github.event.release) }}
+        run: |
+          if [ -n "$INPUT_TAG" ]; then
+            gh api "repos/${{ github.repository }}/releases/tags/$INPUT_TAG" > release.json
+          else
+            printf '%s' "$EVENT_RELEASE_JSON" > release.json
+          fi
+          TAG="$(jq -r .tag_name release.json)"
+          PRERELEASE="$(jq -r .prerelease release.json)"
+          jq -r '.body // ""' release.json > release-body.txt
+          {
+            echo "RELEASE_TAG=$TAG"
+            echo "RELEASE_PRERELEASE=$PRERELEASE"
+            echo 'RELEASE_BODY<<EOF_RELEASE_BODY'
+            cat release-body.txt
+            echo 'EOF_RELEASE_BODY'
+          } >> "$GITHUB_ENV"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
+          echo "Release $TAG (prerelease: $PRERELEASE)"
+
+      # ----------------------------------------------------------------
+      # CANALE STABILE — logica storica, invariata (sorgente dati: il
+      # file release.json al posto del contesto evento)
+      # ----------------------------------------------------------------
+
+      - name: Update apps.json (stable)
+        if: steps.rel.outputs.prerelease != 'true'
+        env:
+          RELEASE_TAG: ${{ steps.rel.outputs.tag }}
         run: |
           VERSION="${RELEASE_TAG#v}"
           DATE=$(date -u +%Y-%m-%d)
@@ -30,7 +99,7 @@ jobs:
           # Find the IPA asset URL and size
           IPA_URL=""
           IPA_SIZE=0
-          for asset in $(echo '${{ toJSON(github.event.release.assets) }}' | jq -r '.[] | @base64'); do
+          for asset in $(jq -r '.assets[] | @base64' release.json); do
             name=$(echo "$asset" | base64 -d | jq -r '.name')
             if [[ "$name" == *.ipa ]]; then
               IPA_URL=$(echo "$asset" | base64 -d | jq -r '.browser_download_url')
@@ -120,17 +189,17 @@ jobs:
 
           echo "Updated apps.json to version $VERSION"
 
-      - name: Update app-version.json
+      - name: Update app-version.json (stable)
+        if: steps.rel.outputs.prerelease != 'true'
         env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-          RELEASE_BODY: ${{ github.event.release.body }}
+          RELEASE_TAG: ${{ steps.rel.outputs.tag }}
         run: |
           VERSION="${RELEASE_TAG#v}"
 
           # Find direct download URLs for IPA and APK
           IPA_URL=""
           APK_URL=""
-          for asset in $(echo '${{ toJSON(github.event.release.assets) }}' | jq -r '.[] | @base64'); do
+          for asset in $(jq -r '.assets[] | @base64' release.json); do
             name=$(echo "$asset" | base64 -d | jq -r '.name')
             url=$(echo "$asset" | base64 -d | jq -r '.browser_download_url')
             if [[ "$name" == *.ipa ]]; then
@@ -159,12 +228,193 @@ jobs:
           echo "  ios_url: $IPA_URL"
           echo "  android_url: $APK_URL"
 
+      # ----------------------------------------------------------------
+      # CANALE BETA — stessa meccanica, file separati (apps-beta.json,
+      # app-version-beta.json), dedup per (version, buildVersion),
+      # potatura alle ultime 30 versioni, news senza notifiche push
+      # (al ritmo delle beta, le notifiche sarebbero spam)
+      # ----------------------------------------------------------------
+
+      - name: Bootstrap apps-beta.json if missing
+        if: steps.rel.outputs.prerelease == 'true'
+        run: |
+          if [ -f apps-beta.json ]; then
+            echo "apps-beta.json already exists"
+            exit 0
+          fi
+          python3 - <<'PY'
+          import json
+
+          with open("apps.json") as fh:
+              src = json.load(fh)
+
+          src["name"] = "Homelab Dashboard (Beta)"
+          src["subtitle"] = "Beta builds of Homelab Dashboard — fresh from the beta branch, may be unstable"
+          src["description"] = (
+              "Beta channel of Homelab Dashboard. Every push to the beta branch "
+              "becomes a beta build here. For the stable channel, add the stable "
+              "source instead (apps.json in the same repository)."
+          )
+          for app in src.get("apps", []):
+              app["versions"] = []
+          src["news"] = []
+
+          with open("apps-beta.json", "w") as fh:
+              json.dump(src, fh, indent=2, ensure_ascii=False)
+              fh.write("\n")
+          print("Created apps-beta.json from apps.json")
+          PY
+
+      - name: Update apps-beta.json (beta)
+        if: steps.rel.outputs.prerelease == 'true'
+        env:
+          RELEASE_TAG: ${{ steps.rel.outputs.tag }}
+        run: |
+          VERSION="${RELEASE_TAG#v}"
+          DATE=$(date -u +%Y-%m-%d)
+
+          # Find the IPA asset URL and size
+          IPA_URL=""
+          IPA_SIZE=0
+          for asset in $(jq -r '.assets[] | @base64' release.json); do
+            name=$(echo "$asset" | base64 -d | jq -r '.name')
+            if [[ "$name" == *.ipa ]]; then
+              IPA_URL=$(echo "$asset" | base64 -d | jq -r '.browser_download_url')
+              IPA_SIZE=$(echo "$asset" | base64 -d | jq -r '.size')
+              break
+            fi
+          done
+
+          if [ -z "$IPA_URL" ]; then
+            echo "No .ipa file found in release assets, skipping update"
+            exit 0
+          fi
+
+          # Extract buildVersion + minOSVersion from the IPA itself
+          curl -L "$IPA_URL" -o release.ipa
+          APP_METADATA=$(python3 - <<'PY'
+          import fnmatch
+          import json
+          import plistlib
+          import zipfile
+
+          with zipfile.ZipFile("release.ipa") as ipa:
+              info_name = next(
+                  name for name in ipa.namelist()
+                  if fnmatch.fnmatch(name, "Payload/*.app/Info.plist")
+              )
+              with ipa.open(info_name) as fp:
+                  info = plistlib.load(fp)
+
+          print(json.dumps({
+              "buildVersion": str(info["CFBundleVersion"]),
+              "minOSVersion": str(info.get("MinimumOSVersion", "18.0")),
+          }))
+          PY
+          )
+          BUILD_VERSION=$(echo "$APP_METADATA" | jq -r '.buildVersion')
+          MIN_OS_VERSION=$(echo "$APP_METADATA" | jq -r '.minOSVersion')
+
+          NEW_VERSION=$(jq -n \
+            --arg ver "$VERSION" \
+            --arg build "$BUILD_VERSION" \
+            --arg date "$DATE" \
+            --arg desc "$RELEASE_BODY" \
+            --arg url "$IPA_URL" \
+            --arg min_os "$MIN_OS_VERSION" \
+            --argjson size "$IPA_SIZE" \
+            '{
+              version: $ver,
+              buildVersion: $build,
+              date: $date,
+              localizedDescription: $desc,
+              downloadURL: $url,
+              size: $size,
+              minOSVersion: $min_os
+            }')
+
+          # Dedup by (version, buildVersion) — two betas can share the base
+          # version — then prepend and keep only the newest 30 entries
+          jq --argjson new_ver "$NEW_VERSION" \
+            '.apps[0].versions = ([$new_ver] + [.apps[0].versions[] | select(.version != $new_ver.version or .buildVersion != $new_ver.buildVersion)])[0:30]' \
+            apps-beta.json > apps_beta_tmp.json && mv apps_beta_tmp.json apps-beta.json
+
+          CLEAN_TITLE=$(echo "$RELEASE_BODY" | grep -v '^\s*#' | grep -v '^\s*$' | head -1)
+          CLEAN_CAPTION=$(echo "$RELEASE_BODY" | grep -v '^\s*#' | grep -v '^\s*$' | head -3 | tr '\n' ' ' | sed 's/  */ /g' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+          NEW_NEWS=$(jq -n \
+            --arg title "[Beta] $RELEASE_TAG — $CLEAN_TITLE" \
+            --arg id "beta-release-$VERSION" \
+            --arg caption "$CLEAN_CAPTION" \
+            --arg date "$DATE" \
+            --arg url "https://github.com/${{ github.repository }}/releases/tag/$RELEASE_TAG" \
+            '{
+              title: $title,
+              identifier: $id,
+              caption: $caption,
+              date: $date,
+              tintColor: "#E8912D",
+              notify: false,
+              url: $url,
+              appID: "homelab.foreverhomelab"
+            }')
+
+          jq --argjson new_news "$NEW_NEWS" \
+            '.news = ([$new_news] + [.news[] | select(.identifier != $new_news.identifier)])[0:30]' \
+            apps-beta.json > apps_beta_tmp.json && mv apps_beta_tmp.json apps-beta.json
+
+          echo "Updated apps-beta.json to beta $VERSION (build $BUILD_VERSION)"
+
+      - name: Update app-version-beta.json (beta)
+        if: steps.rel.outputs.prerelease == 'true'
+        env:
+          RELEASE_TAG: ${{ steps.rel.outputs.tag }}
+        run: |
+          VERSION="${RELEASE_TAG#v}"
+
+          IPA_URL=""
+          APK_URL=""
+          for asset in $(jq -r '.assets[] | @base64' release.json); do
+            name=$(echo "$asset" | base64 -d | jq -r '.name')
+            url=$(echo "$asset" | base64 -d | jq -r '.browser_download_url')
+            if [[ "$name" == *.ipa ]]; then
+              IPA_URL="$url"
+            elif [[ "$name" == *.apk ]]; then
+              APK_URL="$url"
+            fi
+          done
+
+          RELEASES_URL="https://github.com/${{ github.repository }}/releases/tag/$RELEASE_TAG"
+          [ -z "$IPA_URL" ] && IPA_URL="$RELEASES_URL"
+          [ -z "$APK_URL" ] && APK_URL="$RELEASES_URL"
+
+          CHANGELOG=$(echo "$RELEASE_BODY" | sed 's/^#* *//')
+
+          # Il file nasce alla prima beta: stessa forma di app-version.json
+          if [ ! -f app-version-beta.json ]; then
+            echo '{"latest": "", "changelog": "", "ios_url": "", "android_url": ""}' > app-version-beta.json
+          fi
+
+          jq --arg ver "$VERSION" \
+             --arg cl "$CHANGELOG" \
+             --arg ios "$IPA_URL" \
+             --arg android "$APK_URL" \
+            '.latest = $ver | .changelog = $cl | .ios_url = $ios | .android_url = $android' \
+            app-version-beta.json > app_ver_beta_tmp.json && mv app_ver_beta_tmp.json app-version-beta.json
+
+          echo "Updated app-version-beta.json to beta $VERSION"
+
+      # ----------------------------------------------------------------
+
       - name: Commit and push
+        env:
+          RELEASE_TAG: ${{ steps.rel.outputs.tag }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add apps.json app-version.json
+          for f in apps.json app-version.json apps-beta.json app-version-beta.json; do
+            [ -f "$f" ] && git add "$f"
+          done
           git diff --cached --quiet && echo "No changes" && exit 0
-          git commit -m "Update AltStore source and app-version to ${{ github.event.release.tag_name }}"
+          git commit -m "Update AltStore sources for $RELEASE_TAG"
           git pull --rebase origin main
           git push origin HEAD:main

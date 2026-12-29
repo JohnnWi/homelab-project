@@ -3,7 +3,6 @@ import UniformTypeIdentifiers
 
 struct BookmarksView: View {
     @Environment(Localizer.self) private var localizer
-    @Environment(\.colorScheme) private var colorScheme
     @Bindable private var bookmarkManager = BookmarkManager.shared
 
     @State private var editingCategory: BookmarkCategory?
@@ -23,13 +22,11 @@ struct BookmarksView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                bookmarkPageBackground
-                    .ignoresSafeArea()
+                AppTheme.background.ignoresSafeArea()
 
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 16) {
                         topBar
-                        titleSection
                         searchSection
 
                         if bookmarkManager.categories.isEmpty {
@@ -39,14 +36,11 @@ struct BookmarksView: View {
                             ForEach(bookmarkManager.categories) { category in
                                 let bookmarks = filteredBookmarks(for: category)
 
+                                let isCollapsed = collapsedCategories.contains(category.id)
                                 if !bookmarks.isEmpty || searchText.isEmpty {
-                                    VStack(alignment: .leading, spacing: 8) {
-                                        categoryHeader(
-                                            category,
-                                            visibleCount: bookmarks.count,
-                                            isCollapsed: collapsedCategories.contains(category.id)
-                                        ) {
-                                            withAnimation(.spring(response: 0.34, dampingFraction: 0.9, blendDuration: 0.12)) {
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        categoryHeader(category, visibleCount: bookmarks.count, isCollapsed: isCollapsed) {
+                                            withAnimation(AppTheme.motion) {
                                                 if collapsedCategories.contains(category.id) {
                                                     collapsedCategories.remove(category.id)
                                                 } else {
@@ -55,66 +49,17 @@ struct BookmarksView: View {
                                             }
                                         }
 
-                                        if !bookmarks.isEmpty {
-                                            Group {
-                                                if isGridView {
-                                                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                                                        ForEach(bookmarks) { bookmark in
-                                                            BookmarkRow(bookmark: bookmark, accentColor: category.categoryColor, isGrid: true)
-                                                                .contextMenu {
-                                                                    Button {
-                                                                        editingBookmark = bookmark
-                                                                    } label: {
-                                                                        Label(localizer.t.bookmarkEdit, systemImage: "pencil")
-                                                                    }
-                                                                    Button(role: .destructive) {
-                                                                        bookmarkManager.deleteBookmark(bookmark)
-                                                                    } label: {
-                                                                        Label(localizer.t.delete, systemImage: "trash")
-                                                                    }
-                                                                }
-                                                        }
-                                                    }
-                                                    .padding(.top, 2)
-                                                } else {
-                                                    VStack(spacing: 0) {
-                                                        ForEach(bookmarks) { bookmark in
-                                                            BookmarkRow(bookmark: bookmark, accentColor: category.categoryColor, isGrid: false)
-                                                                .contextMenu {
-                                                                    Button {
-                                                                        editingBookmark = bookmark
-                                                                    } label: {
-                                                                        Label(localizer.t.bookmarkEdit, systemImage: "pencil")
-                                                                    }
-                                                                    Button(role: .destructive) {
-                                                                        bookmarkManager.deleteBookmark(bookmark)
-                                                                    } label: {
-                                                                        Label(localizer.t.delete, systemImage: "trash")
-                                                                    }
-                                                                }
-                                                        }
-                                                    }
-                                                    .padding(.top, 2)
-                                                }
-                                            }
-                                            .frame(maxHeight: collapsedCategories.contains(category.id) ? 0 : nil, alignment: .top)
-                                            .opacity(collapsedCategories.contains(category.id) ? 0 : 1)
-                                            .scaleEffect(
-                                                x: 1,
-                                                y: collapsedCategories.contains(category.id) ? 0.96 : 1,
-                                                anchor: .top
-                                            )
-                                            .clipped()
-                                            .allowsHitTesting(!collapsedCategories.contains(category.id))
+                                        if !bookmarks.isEmpty && !isCollapsed {
+                                            bookmarkList(bookmarks, tint: category.categoryColor)
                                         }
                                     }
                                 }
                             }
                         }
                     }
-                    .padding(.horizontal, 10)
+                    .padding(.horizontal, AppTheme.padding)
                     .padding(.top, 8)
-                    .padding(.bottom, 34)
+                    .padding(.bottom, 32)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
@@ -165,89 +110,62 @@ struct BookmarksView: View {
         }
     }
 
-    private var bookmarkPageBackground: Color {
-        colorScheme == .dark ? .black : Color(.systemGroupedBackground)
-    }
-
     private var topBar: some View {
-        HStack {
-            Button {
-                showingReorderSheet = true
-            } label: {
-                Image(systemName: "arrow.up.arrow.down")
-                    .font(.title3.weight(.semibold))
-                    .frame(width: 52, height: 52)
-            }
-            .buttonStyle(.plain)
-            .glassCard(cornerRadius: 18, tint: nil)
-            .accessibilityLabel(localizer.t.bookmarkReorder)
-
-            Spacer()
-
-            HStack(spacing: 8) {
+        HStack(spacing: AppTheme.tileSpacing) {
+            Text(localizer.t.tabBookmarks)
+                .font(.largeTitle.weight(.semibold))
+                .foregroundStyle(AppTheme.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.72)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityAddTraits(.isHeader)
+            HStack(spacing: 0) {
                 Button {
-                    withAnimation(.spring(duration: 0.25)) {
+                    showingReorderSheet = true
+                } label: {
+                    topBarIcon("arrow.up.arrow.down")
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(localizer.t.bookmarkReorder)
+                Button {
+                    withAnimation(AppTheme.motion) {
                         isGridView.toggle()
                     }
                 } label: {
-                    Image(systemName: isGridView ? "list.bullet" : "square.grid.2x2")
-                        .font(.title3.weight(.semibold))
-                        .frame(width: 44, height: 44)
+                    topBarIcon(isGridView ? "list.bullet" : "square.grid.2x2")
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(localizer.t.bookmarkToggleView)
-
                 Menu {
                     Button {
                         preselectedCategoryIdForNewBookmark = bookmarkManager.categories.first?.id
                         showingAddBookmark = true
                     } label: {
-                        Label(localizer.t.bookmarkAdd, systemImage: "bookmark.fill")
+                        Label(localizer.t.bookmarkAdd, systemImage: "bookmark")
                     }
-
                     Button {
                         showingAddCategory = true
                     } label: {
-                        Label(localizer.t.categoryAdd, systemImage: "folder.fill.badge.plus")
+                        Label(localizer.t.categoryAdd, systemImage: "folder.badge.plus")
                     }
                 } label: {
-                    Image(systemName: "plus")
-                        .font(.title3.weight(.semibold))
-                        .frame(width: 44, height: 44)
+                    topBarIcon("plus")
                 }
                 .accessibilityLabel(localizer.t.bookmarkAdd)
             }
-            .glassCard(cornerRadius: 18, tint: nil)
         }
     }
 
-    private var titleSection: some View {
-        Text(localizer.t.tabBookmarks)
-            .font(.largeTitle)
-            .fontWeight(.heavy)
-            .lineLimit(1)
-            .minimumScaleFactor(0.72)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .foregroundStyle(.primary)
+    private func topBarIcon(_ name: String) -> some View {
+        Image(systemName: name)
+            .font(.body.weight(.medium))
+            .foregroundStyle(AppTheme.accent)
+            .frame(width: AppTheme.minTarget, height: AppTheme.minTarget)
+            .contentShape(Rectangle())
     }
 
     private var searchSection: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass")
-                .font(.title3)
-                .foregroundStyle(AppTheme.textSecondary)
-                .accessibilityHidden(true)
-
-            TextField(localizer.t.bookmarkSearchPrompt, text: $searchText)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .font(.title3.weight(.medium))
-                .accessibilityLabel(localizer.t.bookmarkSearchPrompt)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
-        .frame(maxWidth: .infinity)
-        .glassCard(cornerRadius: 22, tint: nil)
+        SearchField(prompt: localizer.t.bookmarkSearchPrompt, text: $searchText)
     }
 
     private func filteredBookmarks(for category: BookmarkCategory) -> [Bookmark] {
@@ -261,78 +179,74 @@ struct BookmarksView: View {
     }
 
     private var emptyStateView: some View {
-        VStack(spacing: 20) {
-            Image(systemName: "bookmark.slash.fill")
-                .font(.system(size: 56))
-                .foregroundStyle(AppTheme.textMuted)
-                .accessibilityLabel(localizer.t.categoryEmpty)
-
-            Text(localizer.t.categoryEmpty)
-                .font(.headline)
-                .foregroundStyle(AppTheme.textSecondary)
-                .multilineTextAlignment(.center)
-
+        StateMessage(icon: "bookmark", title: localizer.t.categoryEmpty) {
             Button {
                 showingAddCategory = true
             } label: {
                 Label(localizer.t.categoryAdd, systemImage: "folder.badge.plus")
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 14)
-                    .background(AppTheme.primary, in: RoundedRectangle(cornerRadius: 14))
             }
-            .padding(.top, 10)
+            .buttonStyle(.filled)
         }
-        .padding(20)
-        .frame(maxWidth: .infinity)
-        .glassCard(cornerRadius: 20, tint: nil)
+    }
+
+    @ViewBuilder
+    private func bookmarkList(_ bookmarks: [Bookmark], tint: Color) -> some View {
+        if isGridView {
+            LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
+                ForEach(bookmarks) { bookmark in
+                    bookmarkItem(bookmark, tint: tint)
+                }
+            }
+        } else {
+            HomelabPanel {
+                PanelRows(bookmarks) { bookmark in
+                    bookmarkItem(bookmark, tint: tint)
+                }
+            }
+        }
+    }
+
+    private func bookmarkItem(_ bookmark: Bookmark, tint: Color) -> some View {
+        BookmarkRow(bookmark: bookmark, accentColor: tint, isGrid: isGridView).contextMenu {
+            Button {
+                editingBookmark = bookmark
+            } label: {
+                Label(localizer.t.bookmarkEdit, systemImage: "pencil")
+            }
+            Button(role: .destructive) {
+                bookmarkManager.deleteBookmark(bookmark)
+            } label: {
+                Label(localizer.t.delete, systemImage: "trash")
+            }
+        }
     }
 
     private func categoryHeader(_ category: BookmarkCategory, visibleCount: Int, isCollapsed: Bool, onToggle: @escaping () -> Void) -> some View {
-        let visibleCountText = String(visibleCount)
-
-        return HStack(spacing: 10) {
+        HStack(spacing: AppTheme.tileSpacing) {
             Button(action: onToggle) {
-                HStack(spacing: 10) {
-                    RoundedRectangle(cornerRadius: 3)
-                        .fill(category.categoryColor)
-                        .frame(width: 5, height: 22)
-
-                    if let icon = category.icon, !icon.isEmpty {
-                        Image(systemName: icon)
-                            .font(.subheadline)
-                            .foregroundStyle(category.categoryColor)
-                            .frame(width: 28, height: 28)
-                            .accessibilityHidden(true)
-                    }
-
-                    Text(category.name)
-                        .font(.headline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .textCase(nil)
-                        .lineLimit(1)
-
-                    Text(visibleCountText)
-                        .font(.caption.bold())
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(Color(.tertiarySystemFill), in: Capsule())
-
-                    Image(systemName: isCollapsed ? "chevron.down" : "chevron.up")
-                        .font(.caption.bold())
-                        .foregroundStyle(AppTheme.textSecondary)
+                HStack(spacing: AppTheme.tileSpacing) {
+                    Image(systemName: categoryIcon(category))
+                        .font(.subheadline)
+                        .foregroundStyle(category.categoryColor)
+                        .frame(width: 24)
                         .accessibilityHidden(true)
-
-                    Spacer(minLength: 0)
+                    Text(category.name)
+                        .font(.headline)
+                        .foregroundStyle(AppTheme.text)
+                        .lineLimit(1)
+                    HeaderCount(value: visibleCount)
+                    Image(systemName: "chevron.down")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AppTheme.textMuted)
+                        .rotationEffect(.degrees(isCollapsed ? -90 : 0))
+                        .accessibilityHidden(true)
                 }
+                .frame(maxWidth: .infinity, minHeight: AppTheme.minTarget, alignment: .leading)
                 .contentShape(Rectangle())
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(category.name)
-            .accessibilityValue(visibleCountText)
+            .accessibilityValue(String(visibleCount))
             .accessibilityHint(isCollapsed ? localizer.t.bookmarkExpandCategory : localizer.t.bookmarkCollapseCategory)
 
             Menu {
@@ -342,13 +256,11 @@ struct BookmarksView: View {
                 } label: {
                     Label(localizer.t.bookmarkAdd, systemImage: "plus")
                 }
-
                 Button {
                     editingCategory = category
                 } label: {
                     Label(localizer.t.categoryEdit, systemImage: "pencil")
                 }
-
                 Button(role: .destructive) {
                     categoryToDelete = category
                 } label: {
@@ -356,32 +268,26 @@ struct BookmarksView: View {
                 }
             } label: {
                 Image(systemName: "ellipsis")
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .frame(width: 30, height: 30)
-                    .background(Color(.tertiarySystemFill), in: Circle())
+                    .font(.body)
+                    .foregroundStyle(AppTheme.textMuted)
+                    .frame(width: AppTheme.minTarget, height: AppTheme.minTarget)
+                    .contentShape(Rectangle())
             }
             .accessibilityLabel(localizer.t.categoryActions)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity)
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Color(.secondarySystemBackground).opacity(colorScheme == .dark ? 0.78 : 0.92))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16)
-                        .stroke(category.categoryColor.opacity(colorScheme == .dark ? 0.18 : 0.22), lineWidth: 0.7)
-                )
-        )
+    }
+
+    private func categoryIcon(_ category: BookmarkCategory) -> String {
+        guard let icon = category.icon, !icon.isEmpty else { return "folder.fill" }
+        return icon
     }
 }
 
 // MARK: - BookmarkRow
 
 struct BookmarkRow: View {
-    @Environment(\.colorScheme) private var colorScheme
     let bookmark: Bookmark
-    var accentColor: Color = .blue
+    var accentColor: Color = AppTheme.info
     var isGrid: Bool
 
     var body: some View {
@@ -398,83 +304,74 @@ struct BookmarkRow: View {
     }
 
     private var gridLayout: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                iconView
-                    .frame(width: 40, height: 40)
+        VStack(alignment: .leading, spacing: AppTheme.tileSpacing) {
+            HStack(alignment: .top) {
+                iconTile
                 Spacer()
-                Image(systemName: "arrow.up.right")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(AppTheme.textMuted)
-                    .accessibilityHidden(true)
+                openMark
             }
-
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(bookmark.title)
-                    .font(.subheadline.bold())
-                    .foregroundStyle(.primary)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.text)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
-
                 if let domain = bookmark.domain {
                     Text(domain)
-                        .font(.caption2)
-                        .foregroundStyle(accentColor.opacity(0.8))
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textMuted)
                         .lineLimit(1)
                 }
             }
-
             if !bookmark.tags.isEmpty {
                 tagsView
             }
         }
-        .padding(.horizontal, 4)
-        .padding(.vertical, 8)
-        .frame(minHeight: 132, alignment: .topLeading)
-        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .padding(AppTheme.innerPadding)
+        .frame(maxWidth: .infinity, minHeight: 128, alignment: .topLeading)
+        .panelSurface()
         .contentShape(Rectangle())
     }
 
-    private var listLayout: some View {
-        HStack(spacing: 12) {
-            iconView
-                .frame(width: 40, height: 40)
+    private var iconTile: some View {
+        iconView.frame(width: 40, height: 40).iconTileBackground().accessibilityHidden(true)
+    }
 
+    private var openMark: some View {
+        Image(systemName: "arrow.up.right")
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(AppTheme.textMuted)
+            .accessibilityHidden(true)
+    }
+
+    private var listLayout: some View {
+        HStack(spacing: AppTheme.innerPadding) {
+            iconTile
             VStack(alignment: .leading, spacing: 2) {
                 Text(bookmark.title)
-                    .font(.subheadline.bold())
-                    .foregroundStyle(.primary)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.text)
                     .lineLimit(1)
-
                 if let desc = bookmark.description, !desc.isEmpty {
                     Text(desc)
                         .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                         .lineLimit(1)
                 }
-
                 if let domain = bookmark.domain {
                     Text(domain)
-                        .font(.caption2)
-                        .foregroundStyle(accentColor.opacity(0.7))
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textMuted)
                         .lineLimit(1)
                 }
-
                 if !bookmark.tags.isEmpty {
-                    tagsView
-                        .padding(.top, 2)
+                    tagsView.padding(.top, 4)
                 }
             }
-
-            Spacer()
-
-            Image(systemName: "arrow.up.right")
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(AppTheme.textMuted)
-                .accessibilityHidden(true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            openMark
         }
-        .padding(.horizontal, 4)
-        .padding(.vertical, 8)
+        .padding(.vertical, AppTheme.tileSpacing)
         .contentShape(Rectangle())
     }
 
@@ -482,12 +379,7 @@ struct BookmarkRow: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 4) {
                 ForEach(bookmark.tags, id: \.self) { tag in
-                    Text(tag)
-                        .font(.system(size: 9, weight: .semibold))
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Color(.tertiarySystemFill).opacity(colorScheme == .dark ? 0.32 : 0.55), in: Capsule())
-                        .foregroundStyle(AppTheme.textSecondary)
+                    Tag(tag)
                 }
             }
         }
@@ -507,12 +399,11 @@ struct BookmarkRow: View {
                     case .failure:
                         legacySymbolFallback
                     default:
-                        ProgressView()
-                            .scaleEffect(0.6)
+                        Color.clear
                     }
                 }
                 .frame(width: 24, height: 24)
-                .clipShape(RoundedRectangle(cornerRadius: 4))
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous))
             } else {
                 legacySymbolFallback
             }
@@ -530,12 +421,11 @@ struct BookmarkRow: View {
                             .font(.body)
                             .foregroundStyle(accentColor)
                     default:
-                        ProgressView()
-                            .scaleEffect(0.6)
+                        Color.clear
                     }
                 }
                 .frame(width: 24, height: 24)
-                .clipShape(RoundedRectangle(cornerRadius: 4))
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous))
             } else {
                 Image(systemName: "bookmark.fill")
                     .font(.body)
@@ -607,8 +497,7 @@ private struct MultiSourceBookmarkIconView: View {
                             fallbackView
                         }
                     default:
-                        ProgressView()
-                            .scaleEffect(0.6)
+                        Color.clear
                     }
                 }
                 .id(index)
@@ -617,7 +506,7 @@ private struct MultiSourceBookmarkIconView: View {
             }
         }
         .frame(width: 24, height: 24)
-        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous))
     }
 
     private var fallbackView: some View {
@@ -642,27 +531,11 @@ private struct BookmarksReorderView: View {
                     Section {
                         ForEach(bookmarkManager.getBookmarks(for: category.id)) { bookmark in
                             HStack(spacing: 10) {
-                                Circle()
-                                    .fill(category.categoryColor.opacity(0.2))
-                                    .frame(width: 28, height: 28)
-                                    .overlay(
-                                        Image(systemName: "line.3.horizontal")
-                                            .font(.caption2)
-                                            .foregroundStyle(category.categoryColor)
-                                    )
-                                    .accessibilityHidden(true)
-
                                 Text(bookmark.title)
-                                    .lineLimit(1)
                                     .font(.subheadline)
-
-                                Text(localizer.t.bookmarkReorderBookmarkLabel)
-                                    .font(.caption2.weight(.semibold))
-                                    .foregroundStyle(.secondary)
-                                    .padding(.horizontal, 7)
-                                    .padding(.vertical, 3)
-                                    .background(Color(.tertiarySystemFill), in: Capsule())
-
+                                    .foregroundStyle(AppTheme.text)
+                                    .lineLimit(1)
+                                Tag(localizer.t.bookmarkReorderBookmarkLabel)
                                 Spacer()
 
                                 if bookmarkManager.categories.count > 1 {
@@ -675,14 +548,12 @@ private struct BookmarksReorderView: View {
                                             }
                                         }
                                     } label: {
-                                        Image(systemName: "folder.badge.plus")
-                                            .font(.caption)
-                                            .foregroundStyle(AppTheme.textSecondary)
+                                        Image(systemName: "folder.badge.plus").font(.subheadline).foregroundStyle(AppTheme.accent).frame(width: AppTheme.minTarget, height: AppTheme.minTarget).contentShape(Rectangle())
                                     }
                                     .accessibilityLabel(localizer.t.bookmarkMoveToCategory)
                                 }
                             }
-                            .padding(.leading, 14)
+                            .listRowBackground(AppTheme.surface)
                             .onDrag {
                                 draggedBookmarkId = bookmark.id
                                 return NSItemProvider(object: bookmark.id.uuidString as NSString)
@@ -704,12 +575,9 @@ private struct BookmarksReorderView: View {
                                     .foregroundStyle(category.categoryColor)
                             }
                             Text(category.name)
-                            Text(localizer.t.bookmarkReorderCategoryLabel)
-                                .font(.caption2.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                                .padding(.horizontal, 7)
-                                .padding(.vertical, 3)
-                                .background(Color(.tertiarySystemFill), in: Capsule())
+                                .font(.headline)
+                                .foregroundStyle(AppTheme.text)
+                            Tag(localizer.t.bookmarkReorderCategoryLabel)
 
                             Spacer()
 
@@ -717,8 +585,7 @@ private struct BookmarksReorderView: View {
                                 Button {
                                     moveCategory(categoryIndex, by: -1)
                                 } label: {
-                                    Image(systemName: "chevron.up")
-                                        .font(.caption.bold())
+                                    Image(systemName: "chevron.up").font(.subheadline.weight(.semibold)).foregroundStyle(AppTheme.accent).frame(width: 40, height: AppTheme.minTarget).contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityLabel(localizer.t.settingsMoveUp)
@@ -728,8 +595,7 @@ private struct BookmarksReorderView: View {
                                 Button {
                                     moveCategory(categoryIndex, by: 1)
                                 } label: {
-                                    Image(systemName: "chevron.down")
-                                        .font(.caption.bold())
+                                    Image(systemName: "chevron.down").font(.subheadline.weight(.semibold)).foregroundStyle(AppTheme.accent).frame(width: 40, height: AppTheme.minTarget).contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityLabel(localizer.t.settingsMoveDown)
@@ -737,6 +603,7 @@ private struct BookmarksReorderView: View {
                                 .opacity(categoryIndex == bookmarkManager.categories.count - 1 ? 0.3 : 0.85)
                             }
                         }
+                        .textCase(nil)
                         .onDrop(of: [.text], isTargeted: nil) { _ in
                             guard let draggedId = draggedBookmarkId,
                                   let dragged = bookmarkManager.bookmarks.first(where: { $0.id == draggedId }) else { return false }
@@ -750,8 +617,11 @@ private struct BookmarksReorderView: View {
                     bookmarkManager.moveCategory(from: source, to: destination)
                 }
             }
+            .listStyle(.insetGrouped)
+            .pageBackground()
             .environment(\.editMode, $editMode)
             .navigationTitle(localizer.t.bookmarkReorder)
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(localizer.t.close) {

@@ -111,12 +111,11 @@ struct BackupView: View {
             AppTheme.background.ignoresSafeArea()
 
             ScrollView {
-                GlassGroup(spacing: 24) {
+                Group {
                     VStack(spacing: 24) {
                         // Title
                         HStack {
-                            Text(localizer.t.backupTitle)
-                                .font(.system(size: 32, weight: .bold))
+                            Text(localizer.t.backupTitle).font(.largeTitle.weight(.semibold)).foregroundStyle(AppTheme.text).accessibilityAddTraits(.isHeader)
                             Spacer()
                         }
                         .padding(.top, 8)
@@ -179,7 +178,7 @@ struct BackupView: View {
         .overlay(alignment: .bottom) {
             if showExportSuccess {
                 ToastView(message: localizer.t.backupExportSuccess)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .transition(.opacity)
                     .onAppear {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
                             withAnimation { showExportSuccess = false }
@@ -188,7 +187,7 @@ struct BackupView: View {
             }
             if showImportSuccess {
                 ToastView(message: String(format: localizer.t.backupImportSuccess, importedCount))
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .transition(.opacity)
                     .onAppear {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
                             withAnimation { showImportSuccess = false }
@@ -207,84 +206,25 @@ struct BackupView: View {
     // MARK: - Info Section
 
     private var infoSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
-                Image(systemName: "shield.lefthalf.filled")
-                    .font(.title3)
-                    .foregroundStyle(AppTheme.accent)
-                Text(localizer.t.backupInfoTitle)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
-            }
+        HomelabPanel(title: localizer.t.backupInfoTitle, icon: "lock.shield") {
             Text(localizer.t.backupInfoDesc)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineSpacing(2)
+                .font(.subheadline)
+                .foregroundStyle(AppTheme.textMuted)
         }
-        .padding(16)
-        .glassCard(tint: AppTheme.accent.opacity(0.06))
     }
 
     // MARK: - Export Section
 
     private var exportSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(localizer.t.backupExportTitle.uppercased())
-                .font(.caption2)
-                .fontWeight(.bold)
-                .foregroundStyle(AppTheme.accent)
-                .padding(.leading, 8)
+        VStack(alignment: .leading, spacing: AppTheme.tileSpacing) {
+            Text(localizer.t.backupExportTitle.sentenceCased()).sectionLabel()
 
-            VStack(alignment: .leading, spacing: 16) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(localizer.t.backupSelectionTitle)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                    Text(localizer.t.backupSelectionSubtitle)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-
-                HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(localizer.t.backupRememberSelectionTitle)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.primary)
-                        Text(localizer.t.backupRememberSelectionSubtitle)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Toggle(
-                        "",
-                        isOn: Binding(
-                            get: { settingsStore.backupRememberSelectionEnabled },
-                            set: { setRememberSelectionEnabled($0) }
-                        )
-                    )
-                    .labelsHidden()
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
-                .background(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(Color(.tertiarySystemFill).opacity(0.65))
-                )
-
+            HomelabPanel(spacing: AppTheme.innerPadding) {
+                selectionIntro
                 if configuredTypes.isEmpty {
-                    Text(localizer.t.backupSelectionEmpty)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 10)
-                        .background(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .fill(Color(.tertiarySystemFill).opacity(0.7))
-                        )
+                    PanelNote(localizer.t.backupSelectionEmpty)
                 }
-
-                FlowLayout(spacing: 8) {
+                FlowLayout(spacing: AppTheme.tileSpacing) {
                     selectionChip(
                         title: localizer.t.backupSelectionAll,
                         selected: !configuredTypeSet.isEmpty && configuredTypeSet.isSubset(of: selectedExportTypes),
@@ -307,8 +247,8 @@ struct BackupView: View {
                         toggleArrExportTypes()
                     }
                 }
-
-                FlowLayout(spacing: 8) {
+                Hairline()
+                FlowLayout(spacing: AppTheme.tileSpacing) {
                     ForEach(exportableTypes, id: \.self) { type in
                         selectionChip(
                             title: localizedServiceName(for: type),
@@ -319,104 +259,81 @@ struct BackupView: View {
                         }
                     }
                 }
-
-                Text(String(format: localizer.t.backupSelectionSelectedCount, selectedServiceCount))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-
+                Hairline()
+                PanelRow(title: localizer.t.backupRememberSelectionTitle, detail: localizer.t.backupRememberSelectionSubtitle, detailLines: 3) {
+                    Toggle(
+                        localizer.t.backupRememberSelectionTitle,
+                        isOn: Binding(
+                            get: { settingsStore.backupRememberSelectionEnabled },
+                            set: { setRememberSelectionEnabled($0) }
+                        )
+                    )
+                    .labelsHidden()
+                    .tint(AppTheme.accent)
+                }
+                Text(String(format: localizer.t.backupExportDesc, selectedServiceCount))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(AppTheme.textMuted)
                 Button {
                     exportPassword = ""
                     exportConfirmPassword = ""
                     exportError = nil
                     showExportPasswordDialog = true
                 } label: {
-                    HStack(spacing: 16) {
-                        Image(systemName: "arrow.up.doc.fill")
-                            .font(.title3)
-                            .foregroundStyle(AppTheme.accent)
-                            .frame(width: 40, height: 40)
-                            .background(AppTheme.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(localizer.t.backupExportAction)
-                                .font(.body.weight(.medium))
-                                .foregroundStyle(.primary)
-                            Text(String(format: localizer.t.backupExportDesc, selectedServiceCount))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-
-                        Spacer()
-
+                    Group {
                         if isExporting {
                             ProgressView()
-                                .tint(AppTheme.accent)
                         } else {
-                            Image(systemName: "chevron.right")
-                                .font(.caption.bold())
-                                .foregroundStyle(AppTheme.textMuted)
+                            Label(localizer.t.backupExportAction, systemImage: "square.and.arrow.up")
                         }
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                    .contentShape(Rectangle())
+                    .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.filled)
                 .disabled(!hasValidSelection || isExporting)
             }
-            .padding(16)
-            .glassCard()
+        }
+    }
+
+    private var selectionIntro: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(localizer.t.backupSelectionTitle)
+                .font(.headline)
+                .foregroundStyle(AppTheme.text)
+            Text(localizer.t.backupSelectionSubtitle)
+                .font(.caption)
+                .foregroundStyle(AppTheme.textMuted)
         }
     }
 
     // MARK: - Import Section
 
     private var importSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(localizer.t.backupImportTitle.uppercased())
-                .font(.caption2)
-                .fontWeight(.bold)
-                .foregroundStyle(AppTheme.accent)
-                .padding(.leading, 8)
-
+        VStack(alignment: .leading, spacing: AppTheme.tileSpacing) {
+            Text(localizer.t.backupImportTitle.sentenceCased()).sectionLabel()
             Button {
                 resetImportState()
                 showFilePicker = true
             } label: {
-                HStack(spacing: 16) {
-                    Image(systemName: "arrow.down.doc.fill")
-                        .font(.title3)
-                        .foregroundStyle(AppTheme.accent)
-                        .frame(width: 40, height: 40)
-                        .background(AppTheme.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(localizer.t.backupImportAction)
-                            .font(.body.weight(.medium))
-                            .foregroundStyle(.primary)
-                        Text(localizer.t.backupImportDesc)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-
-                    Spacer()
-
+                PanelRow(title: localizer.t.backupImportAction, detail: localizer.t.backupImportDesc) {
+                    IconTile(icon: "square.and.arrow.down")
+                } trailing: {
                     if isImporting {
                         ProgressView()
-                            .tint(AppTheme.accent)
                     } else {
                         Image(systemName: "chevron.right")
-                            .font(.caption.bold())
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(AppTheme.textMuted)
+                            .accessibilityHidden(true)
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
+                .padding(.horizontal, AppTheme.padding)
+                .padding(.vertical, 4)
+                .panelSurface()
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(isImporting)
-            .glassCard()
         }
     }
 
@@ -429,23 +346,9 @@ struct BackupView: View {
         tint: Color = AppTheme.accent,
         action: @escaping () -> Void
     ) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(!enabled ? .secondary : (selected ? tint : .primary))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .background(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(selected ? tint.opacity(0.16) : Color(.tertiarySystemFill).opacity(0.65))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .stroke(selected ? tint.opacity(0.45) : Color.primary.opacity(0.08), lineWidth: 1)
-                )
-        }
-        .buttonStyle(.plain)
-        .disabled(!enabled)
+        FilterChip(title: title, selected: selected, tint: tint, action: action)
+            .disabled(!enabled)
+            .opacity(enabled ? 1 : 0.5)
     }
 
     private func localizedServiceName(for type: ServiceType) -> String {
@@ -481,7 +384,17 @@ struct BackupView: View {
         case .flaresolverr: return localizer.t.serviceFlaresolverr
         case .wakapi: return localizer.t.serviceWakapi
         case .proxmox: return localizer.t.serviceProxmox
+        case .unraid: return ServiceType.unraid.displayName
         case .truenas: return ServiceType.truenas.displayName
+        case .homeAssistant: return ServiceType.homeAssistant.displayName
+        case .immich: return ServiceType.immich.displayName
+        case .paperless: return ServiceType.paperless.displayName
+        case .linkding: return ServiceType.linkding.displayName
+        case .audiobookshelf: return ServiceType.audiobookshelf.displayName
+        case .miniflux: return ServiceType.miniflux.displayName
+        case .gotify: return ServiceType.gotify.displayName
+        case .mealie: return ServiceType.mealie.displayName
+        case .jellyfin: return ServiceType.jellyfin.displayName
         case .pterodactyl: return ServiceType.pterodactyl.displayName
         case .calagopus: return ServiceType.calagopus.displayName
         }
@@ -561,26 +474,19 @@ struct BackupView: View {
         if let preview = previewResult {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text(localizer.t.backupImportPreviewTitle)
-                        .font(.title2.weight(.bold))
-
-                    Text(String(format: localizer.t.backupPreviewServices, preview.totalCount))
-                        .font(.subheadline)
-
-                    if preview.unknownCount > 0 {
-                        Text(String(format: localizer.t.backupPreviewUnknown, preview.unknownCount))
-                            .font(.subheadline)
-                            .foregroundStyle(AppTheme.warning)
-                    }
-
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(localizer.t.backupSelectionTitle)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.primary)
-                        Text(localizer.t.backupSelectionSubtitle)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                        Text(localizer.t.backupImportPreviewTitle)
+                            .font(.title2.weight(.semibold))
+                            .foregroundStyle(AppTheme.text)
+                            .accessibilityAddTraits(.isHeader)
+                        Text(String(format: localizer.t.backupPreviewServices, preview.totalCount))
+                            .font(.subheadline.monospacedDigit())
+                            .foregroundStyle(AppTheme.textMuted)
                     }
+                    if preview.unknownCount > 0 {
+                        Notice(tone: .warning, text: String(format: localizer.t.backupPreviewUnknown, preview.unknownCount))
+                    }
+                    selectionIntro
 
                     FlowLayout(spacing: 8) {
                         selectionChip(
@@ -618,30 +524,21 @@ struct BackupView: View {
                     }
 
                     Text(String(format: localizer.t.backupSelectionSelectedCount, selectedImportServiceCount))
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-
-                    Text(localizer.t.backupPreviewWarning)
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.warning)
-                        .padding(.top, 4)
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(AppTheme.textMuted)
+                    Notice(tone: .warning, text: localizer.t.backupPreviewWarning)
 
                     Button(role: .destructive) {
                         performImport()
                     } label: {
-                        HStack {
-                            Spacer()
-                            Text(localizer.t.backupImportApply)
-                                .font(.body.weight(.semibold))
-                            Spacer()
-                        }
+                        Text(localizer.t.backupImportApply).frame(maxWidth: .infinity)
                     }
+                    .buttonStyle(.filled(AppTheme.danger))
                     .disabled(selectedImportTypes.isEmpty || isImporting)
-                    .buttonStyle(.borderedProminent)
-                    .tint(AppTheme.danger)
                 }
-                .padding(20)
+                .padding(AppTheme.padding)
             }
+            .pageBackground()
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button(localizer.t.cancel) {
@@ -705,7 +602,7 @@ struct BackupView: View {
         }
 
         isExporting = true
-        let manager = BackupManager(servicesStore: servicesStore)
+        let manager = BackupManager(servicesStore: servicesStore, settingsStore: settingsStore, localizer: localizer)
         let password = exportPassword
         let selectedTypes = selectedExportTypes
 
@@ -767,7 +664,7 @@ struct BackupView: View {
         }
 
         isImporting = true
-        let manager = BackupManager(servicesStore: servicesStore)
+        let manager = BackupManager(servicesStore: servicesStore, settingsStore: settingsStore, localizer: localizer)
         let password = importPassword
 
         Task.detached(priority: .userInitiated) {
@@ -777,6 +674,11 @@ struct BackupView: View {
                     previewResult = preview
                     selectedImportTypes = preview.knownServiceTypes
                     showPreview = true
+                    isImporting = false
+                }
+            } catch BackupCrypto.CryptoError.fileTooLarge {
+                await MainActor.run {
+                    importError = localizer.t.backupFileTooLarge
                     isImporting = false
                 }
             } catch {
@@ -796,7 +698,7 @@ struct BackupView: View {
         }
 
         isImporting = true
-        let manager = BackupManager(servicesStore: servicesStore)
+        let manager = BackupManager(servicesStore: servicesStore, settingsStore: settingsStore, localizer: localizer)
         let selectedTypes = selectedImportTypes
 
         Task {

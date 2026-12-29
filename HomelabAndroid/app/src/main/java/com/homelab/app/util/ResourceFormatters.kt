@@ -1,9 +1,22 @@
 package com.homelab.app.util
 
 import android.content.Context
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+import java.time.format.FormatStyle
 import com.homelab.app.R
 
 object ResourceFormatters {
+    /** Input is in percentage points, e.g. 12.5 means 12.5%. */
+    fun formatPercent(value: Number): String =
+        java.text.NumberFormat.getPercentInstance().apply {
+            maximumFractionDigits = 1
+            minimumFractionDigits = 0
+            roundingMode = java.math.RoundingMode.HALF_UP
+        }.format(value.toDouble() / 100.0)
+
     fun formatMB(valMB: Double, context: Context): String {
         if (valMB == 0.0) return "0 MB"
         val gb = valMB / 1024.0
@@ -21,7 +34,7 @@ object ResourceFormatters {
     fun formatBytes(bytes: Double, context: Context): String {
         if (bytes <= 0) return "0 B"
         val units = arrayOf("B", "KB", "MB", "GB", "TB")
-        val digitGroups = (Math.log10(bytes) / Math.log10(1024.0)).toInt()
+        val digitGroups = (Math.log10(bytes) / Math.log10(1024.0)).toInt().coerceIn(0, units.lastIndex)
         return String.format("%.1f %s", bytes / Math.pow(1024.0, digitGroups.toDouble()), units[digitGroups])
     }
 
@@ -41,6 +54,17 @@ object ResourceFormatters {
         val m = (seconds % 3600 / 60).toInt()
         if (h > 0) return "${h}$hUnit ${m}$mUnit"
         return "${m}$mUnit"
+    }
+
+    fun formatDateTime(instant: Instant): String =
+        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
+            .withZone(ZoneId.systemDefault())
+            .format(instant)
+
+    fun formatDateTime(timestamp: String): String = try {
+        formatDateTime(Instant.parse(timestamp))
+    } catch (_: DateTimeParseException) {
+        timestamp
     }
 
     fun formatUnixDate(unixTime: Long): String {

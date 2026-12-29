@@ -4,24 +4,24 @@ import LocalAuthentication
 struct LockScreenView: View {
     @Environment(SettingsStore.self) private var settingsStore
     @Environment(Localizer.self) private var localizer
-    @Environment(\.colorScheme) private var colorScheme
+
 
     var onUnlock: () -> Void
 
     @State private var pin = ""
     @State private var errorMessage: String? = nil
-    @State private var attempts = 0
+    @AppStorage("pinFailedAttempts") private var attempts = 0
     @State private var lockoutSeconds = 0
     @State private var lockoutTask: Task<Void, Never>?
-    @State private var lockoutDeadline: Date?
+    @AppStorage("pinLockoutDeadline") private var lockoutDeadline = 0.0
     @State private var hasTriggedBiometric = false
-    private var palette: SecurityPalette { .resolve(for: colorScheme) }
+
 
     private static let lockoutThreshold = 5
 
     var body: some View {
         ZStack {
-            SecurityBackgroundView(palette: palette)
+            AppTheme.background.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 Spacer(minLength: 40)
@@ -45,6 +45,12 @@ struct LockScreenView: View {
             }
         }
         .onAppear {
+            let deadline = Date(timeIntervalSince1970: lockoutDeadline)
+            if deadline > Date() {
+                startLockout(until: deadline)
+            } else {
+                lockoutSeconds = 0
+            }
             if settingsStore.biometricEnabled && !hasTriggedBiometric && !lockoutInProgress {
                 hasTriggedBiometric = true
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
@@ -55,24 +61,22 @@ struct LockScreenView: View {
         .onDisappear {
             lockoutTask?.cancel()
             lockoutTask = nil
-            lockoutDeadline = nil
         }
     }
 
     private var lockoutInProgress: Bool { lockoutSeconds > 0 }
 
     private func calculateLockoutDuration(attempts: Int) -> Int {
-        guard attempts > Self.lockoutThreshold else { return 0 }
+        guard attempts >= Self.lockoutThreshold else { return 0 }
         let excess = attempts - Self.lockoutThreshold
         // 1, 2, 4, 8, 16 seconds (capped at 16)
-        return min(1 << (excess - 1), 16)
+        return 1 << min(excess, 4)
     }
 
-    private func startLockout(seconds: Int) {
+    private func startLockout(until deadline: Date) {
         lockoutTask?.cancel()
-        let deadline = Date().addingTimeInterval(TimeInterval(seconds))
-        lockoutDeadline = deadline
-        lockoutSeconds = seconds
+        lockoutDeadline = deadline.timeIntervalSince1970
+        lockoutSeconds = max(0, Int(ceil(deadline.timeIntervalSinceNow)))
 
         lockoutTask = Task { @MainActor in
             while !Task.isCancelled {
@@ -81,7 +85,7 @@ struct LockScreenView: View {
 
                 if remaining <= 0 {
                     lockoutTask = nil
-                    lockoutDeadline = nil
+                    lockoutDeadline = 0
                     lockoutSeconds = 0
                     pin = ""
                     break
@@ -98,8 +102,9 @@ struct LockScreenView: View {
         if settingsStore.verifyPin(enteredPin) {
             lockoutTask?.cancel()
             lockoutTask = nil
-            lockoutDeadline = nil
+            lockoutDeadline = 0
             lockoutSeconds = 0
+            attempts = 0
             HapticManager.success()
             onUnlock()
         } else {
@@ -113,7 +118,7 @@ struct LockScreenView: View {
 
             let duration = calculateLockoutDuration(attempts: attempts)
             if duration > 0 {
-                startLockout(seconds: duration)
+                startLockout(until: Date().addingTimeInterval(TimeInterval(duration)))
             }
         }
     }
@@ -136,8 +141,9 @@ struct LockScreenView: View {
                 if success {
                     lockoutTask?.cancel()
                     lockoutTask = nil
-                    lockoutDeadline = nil
+                    lockoutDeadline = 0
                     lockoutSeconds = 0
+                    attempts = 0
                     HapticManager.success()
                     onUnlock()
                 }

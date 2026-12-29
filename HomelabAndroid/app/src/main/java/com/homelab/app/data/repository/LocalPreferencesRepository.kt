@@ -1,6 +1,14 @@
 package com.homelab.app.data.repository
 
 import android.content.Context
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.byteArrayPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
+import java.security.MessageDigest
+import java.security.SecureRandom
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.transformLatest
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -13,6 +21,7 @@ import com.homelab.app.util.ServiceType
 import com.homelab.app.util.AppIconOption
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import java.io.IOException
@@ -55,6 +64,10 @@ class LocalPreferencesRepository @Inject constructor(
     private val LANG_KEY = stringPreferencesKey("language_mode")
     private val HIDDEN_SERVICES_KEY = stringPreferencesKey("hidden_services")
     private val SERVICE_ORDER_KEY = stringPreferencesKey("service_order")
+    private val PIN_SALT = byteArrayPreferencesKey("pin_salt")
+    private val PIN_HASH = byteArrayPreferencesKey("pin_hash")
+    private val FAILURES = intPreferencesKey("pin_failures")
+    private val DEADLINE = longPreferencesKey("pin_deadline")
     private val PIN_KEY = stringPreferencesKey("app_pin")
     private val BIOMETRIC_KEY = booleanPreferencesKey("biometric_enabled")
     private val ONBOARDING_COMPLETED_KEY = booleanPreferencesKey("onboarding_completed")
@@ -65,7 +78,6 @@ class LocalPreferencesRepository @Inject constructor(
     private val DOCKHAND_REFRESH_INTERVAL_KEY = longPreferencesKey("dockhand_refresh_interval")
     private val DOCKHAND_ACTIVITY_LIMIT_KEY = longPreferencesKey("dockhand_activity_limit")
     private val DOCKHAND_SHOW_RAW_ACTIVITY_KEY = booleanPreferencesKey("dockhand_show_raw_activity")
-    private val HOME_CYBERPUNK_CARDS_KEY = booleanPreferencesKey("home_cyberpunk_cards")
     private val APP_ICON_KEY = stringPreferencesKey("app_icon")
     private val DISMISSED_UPDATE_VERSION_KEY = stringPreferencesKey("dismissed_update_version")
     private val UPDATE_LAST_CHECKED_AT_KEY = longPreferencesKey("update_last_checked_at")
@@ -240,16 +252,6 @@ class LocalPreferencesRepository @Inject constructor(
             }
         }
 
-    val homeCyberpunkCardsEnabled: Flow<Boolean> = dataStore.data
-        .catch { exception ->
-            if (exception is IOException) {
-                emit(emptyPreferences())
-            } else {
-                throw exception
-            }
-        }
-        .map { preferences -> preferences[HOME_CYBERPUNK_CARDS_KEY] ?: false }
-
     val appIcon: Flow<AppIconOption> = dataStore.data
         .catch { exception ->
             if (exception is IOException) {
@@ -338,6 +340,20 @@ class LocalPreferencesRepository @Inject constructor(
         }
     }
 
+    suspend fun setHiddenServices(types: Set<ServiceType>) {
+        dataStore.edit { preferences ->
+            preferences[HIDDEN_SERVICES_KEY] = types
+                .filter { it != ServiceType.UNKNOWN }
+                .joinToString(",") { it.name }
+        }
+    }
+
+    suspend fun setServiceOrder(order: List<ServiceType>) {
+        dataStore.edit { preferences ->
+            preferences[SERVICE_ORDER_KEY] = normalizeServiceOrder(order).joinToString(",") { it.name }
+        }
+    }
+
     suspend fun moveService(serviceType: ServiceType, offset: Int) {
         dataStore.edit { preferences ->
             val current = normalizeServiceOrder(
@@ -384,12 +400,6 @@ class LocalPreferencesRepository @Inject constructor(
             val moved = current.removeAt(fromIndex)
             current.add(toIndex, moved)
             preferences[SERVICE_ORDER_KEY] = current.joinToString(",") { it.name }
-        }
-    }
-
-    suspend fun setHomeCyberpunkCardsEnabled(enabled: Boolean) {
-        dataStore.edit { preferences ->
-            preferences[HOME_CYBERPUNK_CARDS_KEY] = enabled
         }
     }
 
@@ -541,15 +551,41 @@ class LocalPreferencesRepository @Inject constructor(
 
     // PIN & Biometric
 
-    val appPin: Flow<String?> = dataStore.data
-        .catch { exception ->
-            if (exception is IOException) {
-                emit(emptyPreferences())
-            } else {
-                throw exception
+    private fun Preferences.hasPin() =
+        this[PIN_KEY] != null || this[PIN_HASH] != null || this[PIN_SALT] != null
+
+    val isPinSet = dataStore.data.map { it.hasPin() }
+
+    data class StartupPreferences(
+        val language: LanguageMode,
+        val icon: AppIconOption,
+        val onboardingCompleted: Boolean,
+        val pinSet: Boolean
+    )
+
+    // Read one snapshot without the UI flows' fallback to empty preferences.
+    suspend fun startupPreferences(): StartupPreferences {
+        val prefs = dataStore.data.first()
+        return StartupPreferences(
+            LanguageMode.fromCode(prefs[LANG_KEY]),
+            AppIconOption.fromPersistedValue(prefs[APP_ICON_KEY]),
+            prefs[ONBOARDING_COMPLETED_KEY] ?: false,
+            prefs.hasPin()
+        )
+    }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val lockoutSeconds = dataStore.data.map { it[DEADLINE] ?: 0L }
+        .distinctUntilChanged()
+        .transformLatest { deadline ->
+            while (true) {
+                val remaining = deadline - System.currentTimeMillis()
+                if (remaining <= 0) break
+                emit(((remaining + 999) / 1000).toInt())
+                delay(minOf(remaining, 1000L))
             }
+            emit(0)
         }
-        .map { preferences -> preferences[PIN_KEY] }
 
     val biometricEnabled: Flow<Boolean> = dataStore.data
         .catch { exception ->
@@ -561,20 +597,55 @@ class LocalPreferencesRepository @Inject constructor(
         }
         .map { preferences -> preferences[BIOMETRIC_KEY] ?: false }
 
-    val hasCompletedOnboarding: Flow<Boolean> = dataStore.data
-        .catch { exception ->
-            if (exception is IOException) {
-                emit(emptyPreferences())
-            } else {
-                throw exception
-            }
-        }
-        .map { preferences -> preferences[ONBOARDING_COMPLETED_KEY] ?: false }
+    private fun digest(salt: ByteArray, pin: String): ByteArray =
+        MessageDigest.getInstance("SHA-256").apply { update(salt) }.digest(pin.toByteArray())
+
+    private fun MutablePreferences.storePin(pin: String) {
+        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        this[PIN_SALT] = salt
+        this[PIN_HASH] = digest(salt, pin)
+        remove(PIN_KEY)
+        resetAttempts()
+    }
+
+    private fun MutablePreferences.resetAttempts() {
+        remove(FAILURES)
+        remove(DEADLINE)
+    }
+
+    suspend fun resetPinAttempts() {
+        dataStore.edit { it.resetAttempts() }
+    }
 
     suspend fun savePin(pin: String) {
-        dataStore.edit { preferences ->
-            preferences[PIN_KEY] = pin
+        dataStore.edit { it.storePin(pin) }
+    }
+
+    suspend fun verifyPin(pin: String): Boolean {
+        var verified = false
+        dataStore.edit { prefs ->
+            val now = System.currentTimeMillis()
+            if (now < (prefs[DEADLINE] ?: 0L)) return@edit
+
+            val salt = prefs[PIN_SALT]
+            val hash = prefs[PIN_HASH]
+            val legacy = prefs[PIN_KEY]
+            verified = when {
+                salt != null && hash != null -> MessageDigest.isEqual(hash, digest(salt, pin))
+                salt == null && hash == null && legacy != null ->
+                    MessageDigest.isEqual(legacy.toByteArray(), pin.toByteArray())
+                else -> false
+            }
+            if (verified) {
+                if (legacy != null) prefs.storePin(pin)
+                prefs.resetAttempts()
+            } else {
+                val failures = minOf((prefs[FAILURES] ?: 0) + 1, 9)
+                prefs[FAILURES] = failures
+                if (failures >= 5) prefs[DEADLINE] = now + (1000L shl (failures - 5))
+            }
         }
+        return verified
     }
 
     suspend fun setBiometricEnabled(enabled: Boolean) {
@@ -592,6 +663,9 @@ class LocalPreferencesRepository @Inject constructor(
     suspend fun clearSecurity() {
         dataStore.edit { preferences ->
             preferences.remove(PIN_KEY)
+            preferences.remove(PIN_SALT)
+            preferences.remove(PIN_HASH)
+            preferences.resetAttempts()
             preferences.remove(BIOMETRIC_KEY)
         }
     }

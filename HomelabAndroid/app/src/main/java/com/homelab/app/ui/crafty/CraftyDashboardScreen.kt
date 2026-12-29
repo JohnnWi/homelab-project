@@ -1,5 +1,6 @@
 package com.homelab.app.ui.crafty
 
+import com.homelab.app.util.ResourceFormatters
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,7 +8,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -22,20 +22,15 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SettingsApplications
-import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.TurnedInNot
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,7 +39,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -62,11 +56,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -76,10 +67,26 @@ import com.homelab.app.data.remote.dto.crafty.CraftyServerStats
 import com.homelab.app.data.repository.CraftyDashboardData
 import com.homelab.app.data.repository.CraftyServerAction
 import com.homelab.app.data.repository.CraftyServerWithStats
+import com.homelab.app.ui.components.ActionTile
+import com.homelab.app.ui.components.HomelabPanel
+import com.homelab.app.ui.components.MetricGrid
+import com.homelab.app.ui.components.MetricTile
+import com.homelab.app.ui.components.PanelCard
 import com.homelab.app.ui.components.ServiceInstancePicker
+import com.homelab.app.ui.components.ServicePage
+import com.homelab.app.ui.components.StatusBadge
+import com.homelab.app.ui.components.StatusMark
+import com.homelab.app.ui.components.panelBorder
+import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.common.StateMessage
+import com.homelab.app.ui.theme.FieldShape
+import com.homelab.app.ui.theme.StatusTone
+import com.homelab.app.ui.theme.TileShape
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
+import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -124,14 +131,14 @@ fun CraftyDashboardScreen(
         }
     }
 
-    Scaffold(
+    ServicePage(
+        ServiceType.CRAFTY_CONTROLLER,
         topBar = {
             TopAppBar(
                 title = {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -156,12 +163,11 @@ fun CraftyDashboardScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    containerColor = Color.Transparent
                 )
             )
         },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        containerColor = MaterialTheme.colorScheme.background
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { padding ->
         PullToRefreshBox(
             isRefreshing = isRefreshing,
@@ -172,9 +178,7 @@ fun CraftyDashboardScreen(
         ) {
             when (val ui = state) {
                 is UiState.Loading -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Error -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -240,7 +244,7 @@ private fun CraftyContent(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
             ServiceInstancePicker(
@@ -255,13 +259,7 @@ private fun CraftyContent(
 
         if (data.servers.isEmpty()) {
             item {
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = stringResource(R.string.crafty_no_servers),
-                        modifier = Modifier.padding(16.dp),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
+                StateMessage(icon = Icons.Default.Dns, title = stringResource(R.string.crafty_no_servers))
             }
         } else {
             items(data.servers, key = { it.server.serverId }) { entry ->
@@ -279,62 +277,22 @@ private fun CraftyContent(
 
 @Composable
 private fun CraftyOverviewCard(data: CraftyDashboardData) {
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.crafty_servers),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+    HomelabPanel(title = stringResource(R.string.crafty_servers), icon = Icons.Default.Dns, accent = ServiceType.CRAFTY_CONTROLLER.primaryColor) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MetricTile(
+                label = stringResource(R.string.crafty_running_servers),
+                value = "${data.runningServers}/${data.totalServers}",
+                icon = Icons.Default.Dns,
+                tint = ServiceType.CRAFTY_CONTROLLER.primaryColor,
+                modifier = Modifier.weight(1f)
             )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                OverviewMetric(
-                    modifier = Modifier.weight(1f),
-                    title = stringResource(R.string.crafty_running_servers),
-                    value = "${data.runningServers}/${data.totalServers}",
-                    icon = Icons.Default.Dns
-                )
-                OverviewMetric(
-                    modifier = Modifier.weight(1f),
-                    title = stringResource(R.string.crafty_total_players),
-                    value = data.totalPlayers.toString(),
-                    icon = Icons.Default.Groups
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun OverviewMetric(
-    modifier: Modifier = Modifier,
-    title: String,
-    value: String,
-    icon: ImageVector
-) {
-    ElevatedCard(modifier = modifier) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Column {
-                Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            MetricTile(
+                label = stringResource(R.string.crafty_total_players),
+                value = data.totalPlayers.toString(),
+                icon = Icons.Default.Groups,
+                tint = ServiceType.CRAFTY_CONTROLLER.primaryColor,
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }
@@ -350,16 +308,16 @@ private fun CraftyServerCard(
     val stats = entry.stats
     val isTransientState = stats?.waitingStart == true || stats?.updating == true || stats?.downloading == true
     val actionsEnabled = !isActionRunning && !isTransientState
-    val accent = when {
-        stats == null -> MaterialTheme.colorScheme.outline
-        stats.crashed -> MaterialTheme.colorScheme.error
-        stats.running -> Color(0xFF16A34A)
-        stats.waitingStart || stats.updating || stats.downloading -> MaterialTheme.colorScheme.tertiary
-        else -> MaterialTheme.colorScheme.outline
+    val tone = when {
+        stats == null -> StatusTone.Unknown
+        stats.crashed -> StatusTone.Error
+        stats.running -> StatusTone.Ok
+        stats.waitingStart || stats.updating || stats.downloading -> StatusTone.Info
+        else -> StatusTone.Unknown
     }
     val unavailable = stringResource(R.string.not_available)
 
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    PanelCard {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -372,8 +330,7 @@ private fun CraftyServerCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = entry.server.serverName,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleMedium
                     )
                     Text(
                         text = entry.server.type.orEmpty().ifBlank { stringResource(R.string.crafty_server_type) },
@@ -382,15 +339,11 @@ private fun CraftyServerCard(
                     )
                 }
 
-                AssistChip(
-                    onClick = {},
-                    enabled = false,
-                    label = { Text(text = statusLabel(stats)) },
-                    colors = AssistChipDefaults.assistChipColors(
-                        disabledContainerColor = accent.copy(alpha = 0.14f),
-                        disabledLabelColor = accent
-                    )
-                )
+                if (tone == StatusTone.Ok || tone == StatusTone.Unknown) {
+                    StatusMark(tone, statusLabel(stats))
+                } else {
+                    StatusBadge(tone, statusLabel(stats))
+                }
 
                 if (isActionRunning) {
                     CircularProgressIndicator(
@@ -402,41 +355,16 @@ private fun CraftyServerCard(
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                DetailPill(
-                    modifier = Modifier.weight(1f),
-                    icon = Icons.Default.Groups,
-                    label = stringResource(R.string.crafty_players),
-                    value = "${stats?.online ?: 0}/${stats?.max ?: 0}"
-                )
-                DetailPill(
-                    modifier = Modifier.weight(1f),
-                    icon = Icons.Default.Speed,
-                    label = stringResource(R.string.crafty_cpu),
-                    value = stats?.cpu?.let { String.format(Locale.getDefault(), "%.1f%%", it) } ?: unavailable
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                DetailPill(
-                    modifier = Modifier.weight(1f),
-                    icon = Icons.Default.Memory,
-                    label = stringResource(R.string.crafty_memory),
-                    value = stats?.mem ?: unavailable
-                )
-                DetailPill(
-                    modifier = Modifier.weight(1f),
-                    icon = Icons.Default.SettingsApplications,
-                    label = stringResource(R.string.crafty_version),
-                    value = stats?.version ?: unavailable
-                )
-            }
+            MetricGrid(
+                listOf(
+                    stringResource(R.string.crafty_players) to "${stats?.online ?: 0}/${stats?.max ?: 0}",
+                    stringResource(R.string.crafty_cpu) to
+                        (stats?.cpu?.let { ResourceFormatters.formatPercent(it) } ?: unavailable),
+                    stringResource(R.string.crafty_memory) to (stats?.mem ?: unavailable),
+                    stringResource(R.string.crafty_version) to (stats?.version ?: unavailable)
+                ),
+                columns = 2
+            )
 
             if (!stats?.worldName.isNullOrBlank()) {
                 Text(
@@ -448,132 +376,68 @@ private fun CraftyServerCard(
 
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
+                maxItemsInEachRow = 4,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                CraftyActionButton(
+                ActionTile(
+                    modifier = Modifier.weight(1f),
                     label = stringResource(R.string.crafty_action_start),
                     icon = Icons.Default.PlayArrow,
                     enabled = actionsEnabled && stats?.running != true,
-                    primary = true,
                     onClick = { onAction(entry.server.serverId, CraftyServerAction.START) }
                 )
-                CraftyActionButton(
+                ActionTile(
+                    modifier = Modifier.weight(1f),
                     label = stringResource(R.string.crafty_action_stop),
                     icon = Icons.Default.Stop,
                     enabled = actionsEnabled && stats?.running == true,
                     onClick = { onAction(entry.server.serverId, CraftyServerAction.STOP) }
                 )
-                CraftyActionButton(
+                ActionTile(
+                    modifier = Modifier.weight(1f),
                     label = stringResource(R.string.crafty_action_restart),
                     icon = Icons.Default.Refresh,
                     enabled = actionsEnabled && stats?.running == true,
                     onClick = { onAction(entry.server.serverId, CraftyServerAction.RESTART) }
                 )
-                CraftyActionButton(
+                ActionTile(
+                    modifier = Modifier.weight(1f),
                     label = stringResource(R.string.crafty_action_update),
                     icon = Icons.Default.SettingsApplications,
                     enabled = actionsEnabled,
                     onClick = { onAction(entry.server.serverId, CraftyServerAction.UPDATE) }
                 )
-                CraftyActionButton(
+                ActionTile(
+                    modifier = Modifier.weight(1f),
                     label = stringResource(R.string.crafty_action_backup),
                     icon = Icons.Default.TurnedInNot,
                     enabled = actionsEnabled,
                     onClick = { onAction(entry.server.serverId, CraftyServerAction.BACKUP) }
                 )
-                CraftyActionButton(
+                ActionTile(
+                    modifier = Modifier.weight(1f),
                     label = stringResource(R.string.crafty_action_logs),
                     icon = Icons.AutoMirrored.Filled.Subject,
                     enabled = true,
                     onClick = onOpenLogs
                 )
-                CraftyActionButton(
+                ActionTile(
+                    modifier = Modifier.weight(1f),
                     label = stringResource(R.string.crafty_action_command),
                     icon = Icons.Default.Code,
                     enabled = true,
                     onClick = onOpenCommand
                 )
-                CraftyActionButton(
+                ActionTile(
+                    modifier = Modifier.weight(1f),
                     label = stringResource(R.string.crafty_action_kill),
                     icon = Icons.Default.Warning,
                     enabled = actionsEnabled && stats?.running == true,
-                    destructive = true,
+                    tint = MaterialTheme.colorScheme.error,
                     onClick = { onAction(entry.server.serverId, CraftyServerAction.KILL) }
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun CraftyActionButton(
-    label: String,
-    icon: ImageVector,
-    enabled: Boolean,
-    primary: Boolean = false,
-    destructive: Boolean = false,
-    onClick: () -> Unit
-) {
-    val modifier = Modifier.defaultMinSize(minWidth = 120.dp)
-
-    if (primary) {
-        Button(
-            onClick = onClick,
-            enabled = enabled,
-            modifier = modifier
-        ) {
-            ActionButtonContent(label = label, icon = icon)
-        }
-    } else {
-        OutlinedButton(
-            onClick = onClick,
-            enabled = enabled,
-            modifier = modifier,
-            colors = if (destructive) {
-                ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
-            } else {
-                ButtonDefaults.outlinedButtonColors()
-            }
-        ) {
-            ActionButtonContent(label = label, icon = icon)
-        }
-    }
-}
-
-@Composable
-private fun ActionButtonContent(label: String, icon: ImageVector) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(icon, contentDescription = null)
-        Text(
-            text = label,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-@Composable
-private fun DetailPill(
-    modifier: Modifier = Modifier,
-    icon: ImageVector,
-    label: String,
-    value: String
-) {
-    ElevatedCard(modifier = modifier) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-            Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -590,7 +454,7 @@ private fun CraftyLogsSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(
@@ -601,8 +465,7 @@ private fun CraftyLogsSheet(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.crafty_action_logs),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleLarge
                     )
                     Text(
                         text = serverName,
@@ -632,7 +495,7 @@ private fun CraftyLogsSheet(
                             text = logsState.message,
                             color = MaterialTheme.colorScheme.error
                         )
-                        OutlinedButton(onClick = onRefresh) {
+                        OutlinedButton(onClick = onRefresh, shape = FieldShape) {
                             Text(stringResource(R.string.retry))
                         }
                     }
@@ -644,18 +507,21 @@ private fun CraftyLogsSheet(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else {
-                        LazyColumn(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 220.dp, max = 520.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
+                        Surface(shape = TileShape, color = MaterialTheme.colorScheme.surfaceContainerLowest, border = panelBorder()) {
+                            LazyColumn(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 220.dp, max = 520.dp),
+                                contentPadding = PaddingValues(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
                             items(logsState.data) { line ->
                                 Text(
                                     text = line,
                                     style = MaterialTheme.typography.bodySmall,
                                     fontFamily = FontFamily.Monospace
                                 )
+                            }
                             }
                         }
                     }
@@ -682,13 +548,12 @@ private fun CraftyCommandSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
                 text = stringResource(R.string.crafty_action_command),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.titleLarge
             )
             Text(
                 text = serverName,
@@ -709,7 +574,8 @@ private fun CraftyCommandSheet(
                 minLines = 3,
                 maxLines = 6,
                 enabled = !isSending,
-                placeholder = { Text(stringResource(R.string.crafty_command_placeholder)) }
+                placeholder = { Text(stringResource(R.string.crafty_command_placeholder)) },
+                shape = FieldShape
             )
             if (!errorMessage.isNullOrBlank()) {
                 Text(
@@ -731,7 +597,8 @@ private fun CraftyCommandSheet(
                 }
                 Button(
                     onClick = { onSend(command) },
-                    enabled = !isSending && command.trim().isNotEmpty()
+                    enabled = !isSending && command.trim().isNotEmpty(),
+                    shape = FieldShape
                 ) {
                     if (isSending) {
                         CircularProgressIndicator(

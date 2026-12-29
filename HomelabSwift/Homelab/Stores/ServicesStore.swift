@@ -30,7 +30,17 @@ private final class ServiceClientManager {
     private var genericClients: [UUID: GenericAPIClient] = [:]
     private var wakapiClients: [UUID: WakapiAPIClient] = [:]
     private var proxmoxClients: [UUID: ProxmoxAPIClient] = [:]
+    private var unraidClients: [UUID: UnraidAPIClient] = [:]
     private var truenasClients: [UUID: TrueNASAPIClient] = [:]
+    private var homeAssistantClients: [UUID: HomeAssistantAPIClient] = [:]
+    private var immichClients: [UUID: ImmichAPIClient] = [:]
+    private var paperlessClients: [UUID: PaperlessAPIClient] = [:]
+    private var linkdingClients: [UUID: LinkdingAPIClient] = [:]
+    private var audiobookshelfClients: [UUID: AudiobookshelfAPIClient] = [:]
+    private var minifluxClients: [UUID: MinifluxAPIClient] = [:]
+    private var gotifyClients: [UUID: GotifyAPIClient] = [:]
+    private var mealieClients: [UUID: MealieAPIClient] = [:]
+    private var jellyfinClients: [UUID: JellyfinAPIClient] = [:]
     private var pterodactylClients: [UUID: PterodactylAPIClient] = [:]
     private var calagopusClients: [UUID: CalagopusAPIClient] = [:]
 
@@ -267,12 +277,102 @@ private final class ServiceClientManager {
         return client
     }
 
+    func unraidClient(id: UUID) -> UnraidAPIClient {
+        if let client = unraidClients[id] {
+            return client
+        }
+        let client = UnraidAPIClient(instanceId: id)
+        unraidClients[id] = client
+        return client
+    }
+
     func truenasClient(id: UUID) -> TrueNASAPIClient {
         if let client = truenasClients[id] {
             return client
         }
         let client = TrueNASAPIClient(instanceId: id)
         truenasClients[id] = client
+        return client
+    }
+
+    func homeAssistantClient(id: UUID) -> HomeAssistantAPIClient {
+        if let client = homeAssistantClients[id] {
+            return client
+        }
+        let client = HomeAssistantAPIClient(instanceId: id)
+        homeAssistantClients[id] = client
+        return client
+    }
+
+    func immichClient(id: UUID) -> ImmichAPIClient {
+        if let client = immichClients[id] {
+            return client
+        }
+        let client = ImmichAPIClient(instanceId: id)
+        immichClients[id] = client
+        return client
+    }
+
+    func paperlessClient(id: UUID) -> PaperlessAPIClient {
+        if let client = paperlessClients[id] {
+            return client
+        }
+        let client = PaperlessAPIClient(instanceId: id)
+        paperlessClients[id] = client
+        return client
+    }
+
+    func linkdingClient(id: UUID) -> LinkdingAPIClient {
+        if let client = linkdingClients[id] {
+            return client
+        }
+        let client = LinkdingAPIClient(instanceId: id)
+        linkdingClients[id] = client
+        return client
+    }
+
+    func audiobookshelfClient(id: UUID) -> AudiobookshelfAPIClient {
+        if let client = audiobookshelfClients[id] {
+            return client
+        }
+        let client = AudiobookshelfAPIClient(instanceId: id)
+        audiobookshelfClients[id] = client
+        return client
+    }
+
+    func minifluxClient(id: UUID) -> MinifluxAPIClient {
+        if let client = minifluxClients[id] {
+            return client
+        }
+        let client = MinifluxAPIClient(instanceId: id)
+        minifluxClients[id] = client
+        return client
+    }
+
+    func gotifyClient(id: UUID) -> GotifyAPIClient {
+        if let client = gotifyClients[id] {
+            return client
+        }
+        let client = GotifyAPIClient(instanceId: id)
+        gotifyClients[id] = client
+        return client
+    }
+
+    func mealieClient(id: UUID) -> MealieAPIClient {
+        if let client = mealieClients[id] {
+            return client
+        }
+        let client = MealieAPIClient(instanceId: id)
+        mealieClients[id] = client
+        return client
+    }
+
+    func jellyfinClient(id: UUID) -> JellyfinAPIClient {
+        if let client = jellyfinClients[id] {
+            return client
+        }
+        let client = JellyfinAPIClient(instanceId: id)
+        jellyfinClients[id] = client
         return client
     }
 
@@ -357,8 +457,28 @@ private final class ServiceClientManager {
             wakapiClients.removeValue(forKey: id)
         case .proxmox:
             proxmoxClients.removeValue(forKey: id)
+        case .unraid:
+            unraidClients.removeValue(forKey: id)
         case .truenas:
             truenasClients.removeValue(forKey: id)
+        case .homeAssistant:
+            homeAssistantClients.removeValue(forKey: id)
+        case .immich:
+            immichClients.removeValue(forKey: id)
+        case .paperless:
+            paperlessClients.removeValue(forKey: id)
+        case .linkding:
+            linkdingClients.removeValue(forKey: id)
+        case .audiobookshelf:
+            audiobookshelfClients.removeValue(forKey: id)
+        case .miniflux:
+            minifluxClients.removeValue(forKey: id)
+        case .gotify:
+            gotifyClients.removeValue(forKey: id)
+        case .mealie:
+            mealieClients.removeValue(forKey: id)
+        case .jellyfin:
+            jellyfinClients.removeValue(forKey: id)
         case .pterodactyl:
             pterodactylClients.removeValue(forKey: id)
         case .calagopus:
@@ -397,7 +517,17 @@ private final class ServiceClientManager {
         lidarrClients = lidarrClients.filter { knownInstanceIds.contains($0.key) }
         wakapiClients = wakapiClients.filter { knownInstanceIds.contains($0.key) }
         proxmoxClients = proxmoxClients.filter { knownInstanceIds.contains($0.key) }
+        unraidClients = unraidClients.filter { knownInstanceIds.contains($0.key) }
         truenasClients = truenasClients.filter { knownInstanceIds.contains($0.key) }
+        homeAssistantClients = homeAssistantClients.filter { knownInstanceIds.contains($0.key) }
+        immichClients = immichClients.filter { knownInstanceIds.contains($0.key) }
+        paperlessClients = paperlessClients.filter { knownInstanceIds.contains($0.key) }
+        linkdingClients = linkdingClients.filter { knownInstanceIds.contains($0.key) }
+        audiobookshelfClients = audiobookshelfClients.filter { knownInstanceIds.contains($0.key) }
+        minifluxClients = minifluxClients.filter { knownInstanceIds.contains($0.key) }
+        gotifyClients = gotifyClients.filter { knownInstanceIds.contains($0.key) }
+        mealieClients = mealieClients.filter { knownInstanceIds.contains($0.key) }
+        jellyfinClients = jellyfinClients.filter { knownInstanceIds.contains($0.key) }
         pterodactylClients = pterodactylClients.filter { knownInstanceIds.contains($0.key) }
         calagopusClients = calagopusClients.filter { knownInstanceIds.contains($0.key) }
         genericClients = genericClients.filter { knownInstanceIds.contains($0.key) }
@@ -410,6 +540,7 @@ final class ServicesStore {
 
     private(set) var instancesById: [UUID: ServiceInstance] = [:]
     private(set) var preferredInstanceIdByType: [ServiceType: UUID] = [:]
+    private(set) var loadError: Error?
     private(set) var isReady: Bool = false
     private(set) var reachabilityByInstanceId: [UUID: Bool?] = [:]
     private(set) var pingingByInstanceId: [UUID: Bool] = [:]
@@ -446,7 +577,16 @@ final class ServicesStore {
     }
 
     func initialize() async {
-        let state = KeychainService.loadServiceState()
+        let state: ServiceStateV2
+        do {
+            state = try KeychainService.loadServiceState()
+            loadError = nil
+        } catch {
+            loadError = error
+            isReady = true
+            NSLog("Cannot decode saved service state. Service changes are blocked.")
+            return
+        }
         var didNormalize = false
         let normalizedInstances = state.instances.map { instance in
             let normalized = normalizedInstance(instance)
@@ -545,12 +685,54 @@ final class ServicesStore {
         reachabilityByInstanceId[instanceId] = true
     }
 
+    func replaceFromBackup(
+        _ items: [(type: ServiceType, instance: ServiceInstance, isPreferred: Bool)]
+    ) async -> Result<Void, Error> {
+        let types = Set(items.map { $0.type })
+        let previousInstances = instancesById
+        let previousPreferences = preferredInstanceIdByType
+        let removed = previousInstances.values.filter { types.contains($0.type) }
+        let replacements = items.map { normalizedInstance($0.instance) }
+
+        // Commit one aggregate before changing clients or yielding the main actor.
+        for instance in removed {
+            instancesById[instance.id] = nil
+        }
+        for type in types {
+            preferredInstanceIdByType[type] = nil
+        }
+        for (item, instance) in zip(items, replacements) {
+            instancesById[instance.id] = instance
+            if item.isPreferred || preferredInstanceIdByType[item.type] == nil {
+                preferredInstanceIdByType[item.type] = instance.id
+            }
+        }
+        let result = persistState()
+        if case .failure = result {
+            instancesById = previousInstances
+            preferredInstanceIdByType = previousPreferences
+            return result
+        }
+
+        for instance in removed {
+            reachabilityByInstanceId.removeValue(forKey: instance.id)
+            pingingByInstanceId.removeValue(forKey: instance.id)
+            clientManager.removeClient(id: instance.id, type: instance.type)
+        }
+        for instance in replacements {
+            await configureClient(for: instance, refreshPiHoleAuth: false)
+        }
+        return result
+    }
+
+    @discardableResult
     func saveInstance(
         _ instance: ServiceInstance,
         refreshPiHoleAuth: Bool = false,
         triggerReachabilityCheck: Bool = true
-    ) async {
+    ) async -> Result<Void, Error> {
         let normalized = normalizedInstance(instance)
+        let oldPreferences = preferredInstanceIdByType
         let previous = instancesById[normalized.id]
         instancesById[normalized.id] = normalized
 
@@ -561,31 +743,49 @@ final class ServicesStore {
             preferredInstanceIdByType[normalized.type] = normalized.id
         }
 
-        persistState()
+        if case let .failure(error) = persistState() {
+            instancesById[normalized.id] = previous
+            preferredInstanceIdByType = oldPreferences
+            return .failure(error)
+        }
         await configureClient(for: normalized, refreshPiHoleAuth: refreshPiHoleAuth)
 
         if triggerReachabilityCheck {
             reachabilityByInstanceId[normalized.id] = nil
             Task { await checkReachability(for: normalized.id) }
         }
+        return .success(())
     }
 
-    func deleteInstance(id: UUID) {
-        guard let removed = instancesById.removeValue(forKey: id) else { return }
+    @discardableResult
+    func deleteInstance(id: UUID) -> Result<Void, Error> {
+        let oldPreferences = preferredInstanceIdByType
+        guard let removed = instancesById.removeValue(forKey: id) else { return .success(()) }
+        repairPreferredInstance(for: removed.type)
+        if case let .failure(error) = persistState() {
+            instancesById[id] = removed
+            preferredInstanceIdByType = oldPreferences
+            return .failure(error)
+        }
         reachabilityByInstanceId.removeValue(forKey: id)
         pingingByInstanceId.removeValue(forKey: id)
         clientManager.removeClient(id: id, type: removed.type)
-        repairPreferredInstance(for: removed.type)
-        persistState()
+        return .success(())
     }
 
-    func setPreferredInstance(id: UUID, for type: ServiceType) {
+    @discardableResult
+    func setPreferredInstance(id: UUID, for type: ServiceType) -> Result<Void, Error> {
         guard let instance = instancesById[id], instance.type == type else {
             repairPreferredInstance(for: type)
-            return
+            return .success(())
         }
+        let previous = preferredInstanceIdByType[type]
         preferredInstanceIdByType[type] = id
-        persistState()
+        let result = persistState()
+        if case .failure = result {
+            preferredInstanceIdByType[type] = previous
+        }
+        return result
     }
 
     func updateFallbackURL(instanceId: UUID, fallbackUrl: String) async {
@@ -732,9 +932,59 @@ final class ServicesStore {
         return clientManager.proxmoxClient(id: instance.id)
     }
 
+    func unraidClient(instanceId: UUID) async -> UnraidAPIClient? {
+        guard let instance = instancesById[instanceId], instance.type == .unraid else { return nil }
+        return clientManager.unraidClient(id: instance.id)
+    }
+
     func truenasClient(instanceId: UUID) async -> TrueNASAPIClient? {
         guard let instance = instancesById[instanceId], instance.type == .truenas else { return nil }
         return clientManager.truenasClient(id: instance.id)
+    }
+
+    func homeAssistantClient(instanceId: UUID) async -> HomeAssistantAPIClient? {
+        guard let instance = instancesById[instanceId], instance.type == .homeAssistant else { return nil }
+        return clientManager.homeAssistantClient(id: instance.id)
+    }
+
+    func immichClient(instanceId: UUID) async -> ImmichAPIClient? {
+        guard let instance = instancesById[instanceId], instance.type == .immich else { return nil }
+        return clientManager.immichClient(id: instance.id)
+    }
+
+    func paperlessClient(instanceId: UUID) async -> PaperlessAPIClient? {
+        guard let instance = instancesById[instanceId], instance.type == .paperless else { return nil }
+        return clientManager.paperlessClient(id: instance.id)
+    }
+
+    func linkdingClient(instanceId: UUID) async -> LinkdingAPIClient? {
+        guard let instance = instancesById[instanceId], instance.type == .linkding else { return nil }
+        return clientManager.linkdingClient(id: instance.id)
+    }
+
+    func audiobookshelfClient(instanceId: UUID) async -> AudiobookshelfAPIClient? {
+        guard let instance = instancesById[instanceId], instance.type == .audiobookshelf else { return nil }
+        return clientManager.audiobookshelfClient(id: instance.id)
+    }
+
+    func minifluxClient(instanceId: UUID) async -> MinifluxAPIClient? {
+        guard let instance = instancesById[instanceId], instance.type == .miniflux else { return nil }
+        return clientManager.minifluxClient(id: instance.id)
+    }
+
+    func gotifyClient(instanceId: UUID) async -> GotifyAPIClient? {
+        guard let instance = instancesById[instanceId], instance.type == .gotify else { return nil }
+        return clientManager.gotifyClient(id: instance.id)
+    }
+
+    func mealieClient(instanceId: UUID) async -> MealieAPIClient? {
+        guard let instance = instancesById[instanceId], instance.type == .mealie else { return nil }
+        return clientManager.mealieClient(id: instance.id)
+    }
+
+    func jellyfinClient(instanceId: UUID) async -> JellyfinAPIClient? {
+        guard let instance = instancesById[instanceId], instance.type == .jellyfin else { return nil }
+        return clientManager.jellyfinClient(id: instance.id)
     }
 
     func pterodactylClient(instanceId: UUID) async -> PterodactylAPIClient? {
@@ -816,8 +1066,28 @@ final class ServicesStore {
             ok = await clientManager.wakapiClient(id: instanceId).ping()
         case .proxmox:
             ok = await clientManager.proxmoxClient(id: instanceId).ping()
+        case .unraid:
+            ok = await clientManager.unraidClient(id: instanceId).ping()
         case .truenas:
             ok = await clientManager.truenasClient(id: instanceId).ping()
+        case .homeAssistant:
+            ok = await clientManager.homeAssistantClient(id: instanceId).ping()
+        case .immich:
+            ok = await clientManager.immichClient(id: instanceId).ping()
+        case .paperless:
+            ok = await clientManager.paperlessClient(id: instanceId).ping()
+        case .linkding:
+            ok = await clientManager.linkdingClient(id: instanceId).ping()
+        case .audiobookshelf:
+            ok = await clientManager.audiobookshelfClient(id: instanceId).ping()
+        case .miniflux:
+            ok = await clientManager.minifluxClient(id: instanceId).ping()
+        case .gotify:
+            ok = await clientManager.gotifyClient(id: instanceId).ping()
+        case .mealie:
+            ok = await clientManager.mealieClient(id: instanceId).ping()
+        case .jellyfin:
+            ok = await clientManager.jellyfinClient(id: instanceId).ping()
         case .pterodactyl:
             ok = await clientManager.pterodactylClient(id: instanceId).ping()
         case .calagopus:
@@ -912,13 +1182,17 @@ final class ServicesStore {
         healthCheckTask = nil
     }
 
-    private func persistState() {
-        KeychainService.saveServiceState(
-            ServiceStateV2(
-                instances: allInstances,
-                preferredInstanceIdByType: preferredInstanceIdByType
-            )
+    @discardableResult
+    private func persistState() -> Result<Void, Error> {
+        if let loadError {
+            NSLog("Refusing to overwrite unreadable service state.")
+            return .failure(loadError)
+        }
+        let state = ServiceStateV2(
+            instances: allInstances,
+            preferredInstanceIdByType: preferredInstanceIdByType
         )
+        return Result { try KeychainService.saveServiceState(state) }
     }
 
     private func repairAllPreferredInstances() {
@@ -1023,7 +1297,21 @@ final class ServicesStore {
             if let apiKey = instance.apiKey, !apiKey.isEmpty {
                 await client.configureWithApiKey(url: instance.url, apiKey: apiKey, fallbackUrl: instance.fallbackUrl, allowSelfSigned: instance.allowSelfSigned)
             } else {
-                await client.configure(url: instance.url, jwt: instance.token, fallbackUrl: instance.fallbackUrl, allowSelfSigned: instance.allowSelfSigned)
+                let id = instance.id
+                await client.configure(
+                    url: instance.url, jwt: instance.token, fallbackUrl: instance.fallbackUrl,
+                    allowSelfSigned: instance.allowSelfSigned, username: instance.username, password: instance.password
+                ) { [weak self] previous, renewed in
+                    guard let self, var current = self.instancesById[id],
+                          current.type == .portainer, current.apiKey?.isEmpty != false,
+                          current.url == instance.url, current.username == instance.username,
+                          current.password == instance.password, current.token == previous else { return false }
+                    current.token = renewed
+                    self.instancesById[id] = current
+                    self.reachabilityByInstanceId[id] = true
+                    self.persistState()
+                    return true
+                }
             }
 
         case .pihole:
@@ -1165,6 +1453,15 @@ final class ServicesStore {
                 token: instance.token,
                 fallbackUrl: instance.fallbackUrl
             , allowSelfSigned: instance.allowSelfSigned)
+            let instanceId = instance.id
+            await client.setTokenRefreshCallback { [weak self] newToken in
+                Task { @MainActor in
+                    guard let self, var current = self.instancesById[instanceId] else { return }
+                    current.token = newToken
+                    self.instancesById[instanceId] = current
+                    self.persistState()
+                }
+            }
 
         case .unifiNetwork:
             let client = clientManager.unifiClient(id: instance.id)
@@ -1245,6 +1542,7 @@ final class ServicesStore {
             await client.configure(
                 url: instance.url,
                 sid: instance.token,
+                apiKey: instance.apiKey,
                 fallbackUrl: instance.fallbackUrl,
                 username: instance.username,
                 password: instance.password
@@ -1271,8 +1569,98 @@ final class ServicesStore {
             let client = clientManager.genericClient(id: instance.id, type: instance.type)
             await client.configure(url: instance.url, fallbackUrl: instance.fallbackUrl, apiKey: instance.apiKey, allowSelfSigned: instance.allowSelfSigned)
 
+        case .unraid:
+            let client = clientManager.unraidClient(id: instance.id)
+            await client.configure(
+                url: instance.url,
+                apiKey: instance.apiKey ?? "",
+                fallbackUrl: instance.fallbackUrl,
+                allowSelfSigned: instance.allowSelfSigned
+            )
+
         case .truenas:
             let client = clientManager.truenasClient(id: instance.id)
+            await client.configure(
+                url: instance.url,
+                apiKey: instance.apiKey ?? "",
+                fallbackUrl: instance.fallbackUrl,
+                allowSelfSigned: instance.allowSelfSigned
+            )
+
+        case .homeAssistant:
+            let client = clientManager.homeAssistantClient(id: instance.id)
+            await client.configure(
+                url: instance.url,
+                token: instance.apiKey ?? "",
+                fallbackUrl: instance.fallbackUrl,
+                allowSelfSigned: instance.allowSelfSigned
+            )
+
+        case .immich:
+            let client = clientManager.immichClient(id: instance.id)
+            await client.configure(
+                url: instance.url,
+                apiKey: instance.apiKey ?? "",
+                fallbackUrl: instance.fallbackUrl,
+                allowSelfSigned: instance.allowSelfSigned
+            )
+
+        case .paperless:
+            let client = clientManager.paperlessClient(id: instance.id)
+            await client.configure(
+                url: instance.url,
+                token: instance.apiKey ?? "",
+                fallbackUrl: instance.fallbackUrl,
+                allowSelfSigned: instance.allowSelfSigned
+            )
+
+        case .linkding:
+            let client = clientManager.linkdingClient(id: instance.id)
+            await client.configure(
+                url: instance.url,
+                token: instance.apiKey ?? "",
+                fallbackUrl: instance.fallbackUrl,
+                allowSelfSigned: instance.allowSelfSigned
+            )
+
+        case .audiobookshelf:
+            let client = clientManager.audiobookshelfClient(id: instance.id)
+            await client.configure(
+                url: instance.url,
+                token: instance.apiKey ?? "",
+                fallbackUrl: instance.fallbackUrl,
+                allowSelfSigned: instance.allowSelfSigned
+            )
+
+        case .miniflux:
+            let client = clientManager.minifluxClient(id: instance.id)
+            await client.configure(
+                url: instance.url,
+                token: instance.apiKey ?? "",
+                fallbackUrl: instance.fallbackUrl,
+                allowSelfSigned: instance.allowSelfSigned
+            )
+
+        case .gotify:
+            let client = clientManager.gotifyClient(id: instance.id)
+            await client.configure(
+                url: instance.url,
+                token: instance.apiKey ?? "",
+                fallbackUrl: instance.fallbackUrl,
+                allowSelfSigned: instance.allowSelfSigned
+            )
+
+        case .mealie:
+            let client = clientManager.mealieClient(id: instance.id)
+            await client.configure(
+                url: instance.url,
+                token: instance.apiKey ?? "",
+                fallbackUrl: instance.fallbackUrl,
+                allowSelfSigned: instance.allowSelfSigned
+            )
+
+        case .jellyfin:
+            let client = clientManager.jellyfinClient(id: instance.id)
             await client.configure(
                 url: instance.url,
                 apiKey: instance.apiKey ?? "",

@@ -545,7 +545,6 @@ actor PangolinAPIClient {
         let normalizedProtocol = resourceProtocol.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         var payload: [String: Any] = [
             "name": name,
-            "enabled": enabled,
             "http": normalizedProtocol == "http",
             "protocol": normalizedProtocol
         ]
@@ -565,7 +564,14 @@ actor PangolinAPIClient {
             headers: ["Content-Type": "application/json"],
             body: try jsonBody(payload)
         )
-        return response.data
+        guard !enabled else { return response.data }
+        let updated: PangolinEnvelope<PangolinResource?> = try await request(
+            "/v1/resource/\(response.data.resourceId)",
+            method: "POST",
+            headers: ["Content-Type": "application/json"],
+            body: try jsonBody(["enabled": false])
+        )
+        return updated.data ?? response.data
     }
 
     func updateTarget(
@@ -679,7 +685,6 @@ actor PangolinAPIClient {
             "siteId": siteId,
             "mode": mode,
             "destination": destination,
-            "enabled": enabled,
             "userIds": [],
             "roleIds": [],
             "clientIds": [],
@@ -687,19 +692,30 @@ actor PangolinAPIClient {
             "udpPortRangeString": udpPortRangeString.isEmpty ? "*" : udpPortRangeString,
             "disableIcmp": disableIcmp
         ]
-        payload["alias"] = alias.isEmpty ? NSNull() : alias
-        payload["authDaemonPort"] = authDaemonPort ?? NSNull()
+        if !alias.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            payload["alias"] = alias
+        }
+        if let authDaemonPort {
+            payload["authDaemonPort"] = authDaemonPort
+        }
         if let authDaemonMode, !authDaemonMode.isEmpty {
             payload["authDaemonMode"] = authDaemonMode
         }
 
         let response: PangolinEnvelope<PangolinSiteResource> = try await request(
-            "/v1/org/\(orgId)/site-resources",
-            method: "POST",
+            "/v1/org/\(orgId)/site-resource",
+            method: "PUT",
             headers: ["Content-Type": "application/json"],
             body: try jsonBody(payload)
         )
-        return response.data
+        guard !enabled else { return response.data }
+        let updated: PangolinEnvelope<PangolinSiteResource?> = try await request(
+            "/v1/site-resource/\(response.data.siteResourceId)",
+            method: "POST",
+            headers: ["Content-Type": "application/json"],
+            body: try jsonBody(["enabled": false])
+        )
+        return updated.data ?? response.data
     }
 
     func deleteResource(resourceId: Int) async throws {

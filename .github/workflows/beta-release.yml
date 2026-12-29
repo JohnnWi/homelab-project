@@ -1,0 +1,244 @@
+# Beta release — build e pre-release automatica di un tag beta
+#
+# Viene avviato da beta-bump.yml via workflow_dispatch (passo normale del
+# flusso) oppure a mano. Può partire anche dal push di un tag v*-beta.*
+# spinto da una PERSONA (i tag spinti dal bot con il GITHUB_TOKEN non
+# generano run: regola anti-ricorsione GitHub).
+#
+# Sequenza:
+#   1. gate: la CI completa (ci.yml come workflow riutilizzabile) deve
+#      essere verde sul tag — altrimenti NON si pubblica nulla;
+#   2. Android: assembleRelease + firma con apksigner (keystore dai
+#      secrets) -> Homelab.apk;
+#   3. iOS: build iphoneos non firmata (Release) -> Homelab.ipa;
+#   4. GitHub PRE-RELEASE del tag con i due asset e note dai commit;
+#   5. dispatch di update-altstore.yml, che aggiorna la source beta
+#      (apps-beta.json) su main.
+#
+# Secrets necessari (impostati una tantum da Andrea, vedi LANCIO.md):
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+#   ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+name: Beta release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag beta da costruire e pubblicare (es. v1.7.1-beta.3)"
+        required: true
+        type: string
+  push:
+    tags:
+      - "v*-beta.*"
+
+permissions:
+  contents: write # creazione della pre-release e upload degli asset
+  actions: write # dispatch di update-altstore.yml
+
+concurrency:
+  group: beta-release
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    name: Resolve tag
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.t.outputs.tag }}
+    steps:
+      - id: t
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          TAG="${INPUT_TAG:-${GITHUB_REF_NAME}}"
+          case "$TAG" in
+            *-beta.*) ;;
+            *) echo "::error::$TAG is not a beta tag (expected vX.Y.Z-beta.N)"; exit 1 ;;
+          esac
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Beta tag: $TAG"
+
+  ci:
+    name: CI gate
+    needs: resolve
+    uses: ./.github/workflows/ci.yml
+
+  build-android:
+    name: Build signed APK
+    needs: [resolve, ci]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.resolve.outputs.tag }}
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v6.1.0
+
+      - name: Check signing secrets are configured
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KS_B64" ]; then
+            echo "::error::Secret ANDROID_KEYSTORE_BASE64 is not configured. Create the Android keystore and the 4 signing secrets first (see LANCIO.md, phase 1.4)."
+            exit 1
+          fi
+
+      - name: Decode keystore
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          echo "Keystore decoded ($(stat -c%s "$RUNNER_TEMP/release.keystore") bytes)"
+
+      - name: Build release APK (unsigned)
+        working-directory: HomelabAndroid
+        run: ./gradlew :app:assembleRelease --console=plain
+
+      - name: Align, sign and verify APK
+        env:
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          UNSIGNED="$(ls HomelabAndroid/app/build/outputs/apk/release/*-unsigned.apk)"
+          echo "Signing $UNSIGNED with build-tools $BUILD_TOOLS"
+          "$BUILD_TOOLS/zipalign" -p -f 4 "$UNSIGNED" "$RUNNER_TEMP/aligned.apk"
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks "$RUNNER_TEMP/release.keystore" \
+            --ks-pass env:KS_PASS \
+            --ks-key-alias "$KEY_ALIAS" \
+            --key-pass env:KEY_PASS \
+            --out Homelab.apk \
+            "$RUNNER_TEMP/aligned.apk"
+          "$BUILD_TOOLS/apksigner" verify --print-certs Homelab.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Homelab-apk
+          path: Homelab.apk
+          retention-days: 14
+
+  build-ios:
+    name: Build unsigned IPA
+    needs: [resolve, ci]
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.resolve.outputs.tag }}
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Create CI signing config
+        working-directory: HomelabSwift
+        run: |
+          mkdir -p Config
+          cat > Config/Signing.xcconfig <<'EOF'
+          DEVELOPMENT_TEAM =
+          PRODUCT_BUNDLE_IDENTIFIER = homelab.foreverhomelab
+          EOF
+
+      # Configurazione Release: mai compilata in CI prima del Reborn (la
+      # ci.yml storica compila Debug). Se questa run fallisce, il fallback
+      # documentato in DISEGNO.md §8 è -configuration Debug.
+      - name: Build iOS app without signing (Release)
+        working-directory: HomelabSwift
+        run: |
+          xcodebuild build \
+            -project Homelab.xcodeproj \
+            -scheme Homelab \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/homelab-ios-dd" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package unsigned IPA
+        run: |
+          APP="$(find "$RUNNER_TEMP/homelab-ios-dd/Build/Products/Release-iphoneos" -maxdepth 1 -name '*.app' | head -1)"
+          if [ -z "$APP" ]; then
+            echo "::error::No .app found in build products"
+            exit 1
+          fi
+          rm -rf Payload
+          mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry Homelab.ipa Payload
+          ls -la Homelab.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Homelab-ipa
+          path: Homelab.ipa
+          retention-days: 14
+
+  publish:
+    name: Publish pre-release
+    needs: [resolve, build-android, build-ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.resolve.outputs.tag }}
+          fetch-depth: 0 # storia completa per generare le note dai commit
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Homelab-*
+          merge-multiple: true
+
+      - name: Generate release notes from commits
+        env:
+          TAG: ${{ needs.resolve.outputs.tag }}
+        run: |
+          PREV="$(git describe --tags --abbrev=0 "$TAG^" 2>/dev/null || true)"
+          {
+            echo "Beta build of Homelab Dashboard — **$TAG**."
+            echo
+            echo "Automatic pre-release from the \`beta\` branch. For the stable channel, use the latest stable release and the stable AltStore source."
+            echo
+            if [ -n "$PREV" ]; then
+              echo "Changes since $PREV:"
+              echo
+              git log "$PREV..$TAG" --pretty='- %s' --no-merges
+            else
+              echo "Changes:"
+              echo
+              git log "$TAG" --pretty='- %s' --no-merges
+            fi
+          } > notes.md
+          cat notes.md
+
+      - name: Create GitHub pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.resolve.outputs.tag }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists: uploading assets to it."
+            gh release upload "$TAG" Homelab.apk Homelab.ipa --clobber
+          else
+            gh release create "$TAG" Homelab.apk Homelab.ipa \
+              --title "Homelab $TAG" \
+              --notes-file notes.md \
+              --prerelease
+          fi
+
+      - name: Dispatch AltStore beta source update
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.resolve.outputs.tag }}
+        run: |
+          # La release appena creata con il GITHUB_TOKEN non fa partire
+          # update-altstore.yml tramite l'evento release: lo avviamo noi.
+          gh workflow run update-altstore.yml --ref main -f tag="$TAG"
+          echo "Dispatched update-altstore.yml for $TAG"

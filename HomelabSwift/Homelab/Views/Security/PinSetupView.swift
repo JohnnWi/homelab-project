@@ -6,7 +6,7 @@ import LocalAuthentication
 struct PinSetupView: View {
     @Environment(SettingsStore.self) private var settingsStore
     @Environment(Localizer.self) private var localizer
-    @Environment(\.colorScheme) private var colorScheme
+
 
     var onComplete: () -> Void
 
@@ -19,11 +19,11 @@ struct PinSetupView: View {
         case welcome, ask, create, confirm
     }
 
-    private var palette: SecurityPalette { .resolve(for: colorScheme) }
+
 
     var body: some View {
         ZStack {
-            SecurityBackgroundView(palette: palette)
+            AppTheme.background.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 Spacer(minLength: 40)
@@ -32,11 +32,11 @@ struct PinSetupView: View {
                     switch step {
                     case .welcome:
                         welcomeView
-                            .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .move(edge: .leading).combined(with: .opacity)))
+                            .transition(.opacity)
 
                     case .ask:
                         askView
-                            .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .move(edge: .leading).combined(with: .opacity)))
+                            .transition(.opacity)
 
                     case .create:
                         PinEntryView(
@@ -50,7 +50,7 @@ struct PinSetupView: View {
                                 }
                             }
                         )
-                        .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .move(edge: .leading).combined(with: .opacity)))
+                        .transition(.opacity)
 
                     case .confirm:
                         PinEntryView(
@@ -60,7 +60,12 @@ struct PinSetupView: View {
                             errorMessage: errorMessage,
                             onComplete: { pin in
                                 if pin == firstPin {
-                                    settingsStore.savePin(pin)
+                                    do {
+                                        try settingsStore.savePin(pin)
+                                    } catch {
+                                        errorMessage = error.localizedDescription
+                                        return
+                                    }
                                     HapticManager.success()
                                     checkAndEnableBiometric()
                                 } else {
@@ -73,13 +78,13 @@ struct PinSetupView: View {
                                 }
                             }
                         )
-                        .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .move(edge: .leading).combined(with: .opacity)))
+                        .transition(.opacity)
                     }
                 }
 
                 Spacer()
             }
-            .animation(.spring(response: 0.4, dampingFraction: 0.8), value: step)
+            .animation(AppTheme.motion, value: step)
         }
     }
 
@@ -88,135 +93,88 @@ struct PinSetupView: View {
     private var welcomeView: some View {
         VStack(spacing: 32) {
             Spacer(minLength: 20)
-
-            ZStack {
-                Circle()
-                    .fill(palette.accent.opacity(colorScheme == .dark ? 0.14 : 0.10))
-                    .frame(width: 200, height: 200)
-                    .blur(radius: 50)
-
-                if let icon = UIImage(named: "AppIconImage") {
-                    Image(uiImage: icon)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 140, height: 140)
-                        .clipShape(RoundedRectangle(cornerRadius: 32))
-                        .shadow(color: palette.accent.opacity(colorScheme == .dark ? 0.36 : 0.18), radius: 25, x: 0, y: 15)
-                } else {
-                    Image(systemName: "house.fill")
-                        .font(.system(size: 72))
-                        .foregroundStyle(palette.accent)
-                        .frame(width: 140, height: 140)
-                        .background(palette.iconFill, in: RoundedRectangle(cornerRadius: 32))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 32)
-                                .stroke(palette.iconStroke, lineWidth: 1.1)
-                        )
-                        .shadow(color: palette.accent.opacity(colorScheme == .dark ? 0.26 : 0.12), radius: 20, x: 0, y: 12)
-                }
+            if let icon = UIImage(named: "AppIconImage") {
+                Image(uiImage: icon)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 120, height: 120)
+                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.sheetRadius, style: .continuous))
+                    .accessibilityHidden(true)
+            } else {
+                onboardingIcon("house")
             }
-
-            VStack(spacing: 32) {
-                VStack(spacing: 16) {
-                    Text(localizer.t.onboardingWelcome)
-                        .font(.system(size: 48, weight: .bold, design: .rounded))
-                        .foregroundStyle(palette.primaryText)
-
-                    Text(localizer.t.onboardingWelcomeDesc)
-                        .font(.title3)
-                        .foregroundStyle(palette.secondaryText)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 40)
+            introText(title: localizer.t.onboardingWelcome, message: localizer.t.onboardingWelcomeDesc)
+            Spacer()
+            Button {
+                HapticManager.light()
+                withAnimation(AppTheme.motion) {
+                    step = .ask
                 }
-
-                Button {
-                    HapticManager.light()
-                    withAnimation {
-                        step = .ask
-                    }
-                } label: {
-                    Text(localizer.t.onboardingWelcomeButton)
-                        .font(.headline.bold())
-                        .foregroundStyle(.white)
-                        .frame(width: 240)
-                        .padding(.vertical, 18)
-                        .background(
-                            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                .fill(palette.accent)
-                                .shadow(color: palette.accent.opacity(colorScheme == .dark ? 0.32 : 0.16), radius: 10, y: 5)
-                        )
-                }
+            } label: {
+                Text(localizer.t.onboardingWelcomeButton).frame(maxWidth: .infinity)
             }
-
-            Spacer()
-            Spacer()
+            .buttonStyle(.filled)
         }
+        .padding(.horizontal, 24)
+        .padding(.bottom, 32)
+        .frame(maxWidth: 480)
+    }
+
+    private func onboardingIcon(_ name: String) -> some View {
+        Image(systemName: name)
+            .font(.system(size: 44, weight: .medium))
+            .foregroundStyle(AppTheme.accent)
+            .frame(width: 96, height: 96)
+            .background(AppTheme.surfaceHigh, in: RoundedRectangle(cornerRadius: AppTheme.sheetRadius, style: .continuous))
+            .accessibilityHidden(true)
+    }
+
+    private func introText(title: String, message: String) -> some View {
+        VStack(spacing: AppTheme.innerPadding) {
+            Text(title)
+                .font(.largeTitle.weight(.semibold))
+                .foregroundStyle(AppTheme.text)
+                .accessibilityAddTraits(.isHeader)
+            Text(message)
+                .font(.body)
+                .foregroundStyle(AppTheme.textMuted)
+        }
+        .multilineTextAlignment(.center)
     }
 
     private var askView: some View {
         VStack(spacing: 32) {
             Spacer(minLength: 20)
-
-            Image(systemName: "lock.shield.fill")
-                .font(.system(size: 80))
-                .foregroundStyle(palette.accent)
-                .frame(width: 140, height: 140)
-                .background(
-                    Circle()
-                        .fill(palette.iconFill)
-                        .overlay(
-                            Circle()
-                                .stroke(palette.iconStroke, lineWidth: 1.1)
-                        )
-                )
-
-            VStack(spacing: 32) {
-                VStack(spacing: 16) {
-                    Text(localizer.t.securityTitle)
-                        .font(.system(size: 36, weight: .bold, design: .rounded))
-                        .foregroundStyle(palette.primaryText)
-
-                    Text(localizer.t.onboardingAskPin)
-                        .font(.title3)
-                        .foregroundStyle(palette.secondaryText)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 40)
-                }
-
-                VStack(spacing: 20) {
-                    Button {
-                        HapticManager.light()
-                        withAnimation {
-                            step = .create
-                        }
-                    } label: {
-                        Text(localizer.t.onboardingAskPinYes)
-                            .font(.headline.bold())
-                            .foregroundStyle(.white)
-                            .frame(width: 240)
-                            .padding(.vertical, 18)
-                            .background(
-                                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                    .fill(palette.accent)
-                                    .shadow(color: palette.accent.opacity(colorScheme == .dark ? 0.32 : 0.16), radius: 10, y: 5)
-                            )
+            onboardingIcon("lock.shield")
+            introText(title: localizer.t.securityTitle, message: localizer.t.onboardingAskPin)
+            Spacer()
+            VStack(spacing: AppTheme.tileSpacing) {
+                Button {
+                    HapticManager.light()
+                    withAnimation(AppTheme.motion) {
+                        step = .create
                     }
-
-                    Button {
-                        HapticManager.light()
-                        completeSetup()
-                    } label: {
-                        Text(localizer.t.onboardingAskPinNo)
-                            .font(.subheadline.bold())
-                            .foregroundStyle(palette.secondaryText)
-                            .padding(.vertical, 8)
-                    }
+                } label: {
+                    Text(localizer.t.onboardingAskPinYes).frame(maxWidth: .infinity)
                 }
+                .buttonStyle(.filled)
+
+                Button {
+                    HapticManager.light()
+                    completeSetup()
+                } label: {
+                    Text(localizer.t.onboardingAskPinNo)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(AppTheme.accent)
+                        .frame(maxWidth: .infinity, minHeight: AppTheme.minTarget)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             }
-
-            Spacer()
-            Spacer()
         }
+        .padding(.horizontal, 24)
+        .padding(.bottom, 32)
+        .frame(maxWidth: 480)
     }
 
     // MARK: - Helpers

@@ -98,20 +98,16 @@ actor SonarrAPIClient {
         )
     }
 
-    func getHealthMessages() async -> [String] {
-        do {
-            let data = try await engine.requestData(
-                baseURL: baseURL,
-                fallbackURL: fallbackURL,
-                path: "/api/v3/health",
-                headers: authHeaders()
-            )
-            guard let rows = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return [] }
-            return rows.compactMap { row in
-                stringValue(row["message"]) ?? stringValue(row["type"]) ?? stringValue(row["source"])
-            }
-        } catch {
-            return []
+    func getHealthMessages() async throws -> [String] {
+        let data = try await engine.requestData(
+            baseURL: baseURL,
+            fallbackURL: fallbackURL,
+            path: "/api/v3/health",
+            headers: authHeaders()
+        )
+        guard let rows = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return [] }
+        return rows.compactMap { row in
+            stringValue(row["message"]) ?? stringValue(row["type"]) ?? stringValue(row["source"])
         }
     }
 
@@ -123,33 +119,29 @@ actor SonarrAPIClient {
         return formatter
     }()
 
-    func getUpcomingTitles(limit: Int = 8) async -> [String] {
+    func getUpcomingTitles(limit: Int = 8) async throws -> [String] {
         let now = Date()
         let end = Calendar.current.date(byAdding: .day, value: 14, to: now) ?? now
         let path = "/api/v3/calendar?start=\(Self.dateFormatter.string(from: now))&end=\(Self.dateFormatter.string(from: end))"
 
-        do {
-            let data = try await engine.requestData(
-                baseURL: baseURL,
-                fallbackURL: fallbackURL,
-                path: path,
-                headers: authHeaders()
-            )
-            guard let rows = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return [] }
-            return rows.compactMap { row in
-                if let title = stringValue(row["title"]) {
-                    return title
-                }
-                if let series = row["series"] as? [String: Any] {
-                    return stringValue(series["title"])
-                }
-                return nil
+        let data = try await engine.requestData(
+            baseURL: baseURL,
+            fallbackURL: fallbackURL,
+            path: path,
+            headers: authHeaders()
+        )
+        guard let rows = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return [] }
+        return rows.compactMap { row in
+            if let title = stringValue(row["title"]) {
+                return title
             }
-            .prefix(limit)
-            .map { $0 }
-        } catch {
-            return []
+            if let series = row["series"] as? [String: Any] {
+                return stringValue(series["title"])
+            }
+            return nil
         }
+        .prefix(limit)
+        .map { $0 }
     }
 
     func triggerSeriesSearch() async throws {
@@ -173,7 +165,7 @@ actor SonarrAPIClient {
     }
 
     func triggerHealthCheck() async throws {
-        try await runCommand(candidates: ["HealthCheck", "CheckHealth"])
+        try await runCommand(candidates: ["CheckHealth"])
     }
 
     func searchSeries(term: String, limit: Int = 20) async throws -> [SonarrLookupSeries] {
@@ -338,7 +330,7 @@ actor SonarrAPIClient {
     }
 
     private static func encodeQuery(_ value: String) -> String {
-        value.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? value
+        value.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? value
     }
 
     private func firstId(path: String) async throws -> Int? {

@@ -231,14 +231,44 @@ final class SettingsStore {
         serviceOrder = updated
     }
 
+    // MARK: - Backup
+
+    var backupSettings: BackupSettings {
+        BackupSettings(
+            theme: theme.rawValue,
+            language: language.rawValue,
+            hiddenServices: hiddenServices.sorted(),
+            serviceOrder: serviceOrder.map(\.rawValue)
+        )
+    }
+
+    /// Missing fields leave the preference untouched. Values this version does not know
+    /// are skipped, like unknown services.
+    func applyBackupSettings(_ settings: BackupSettings) {
+        if let theme = settings.theme.flatMap({ ThemeMode(rawValue: $0.lowercased()) }) {
+            self.theme = theme
+        }
+        if let language = settings.language.flatMap({ Language(rawValue: $0.lowercased()) }) {
+            self.language = language
+        }
+        if let keys = settings.hiddenServices {
+            hiddenServices = Set(keys.compactMap { BackupServiceTypeMapper.settingsServiceType(from: $0)?.rawValue })
+        }
+        if let keys = settings.serviceOrder {
+            serviceOrder = Self.normalizedServiceOrder(
+                keys.compactMap { BackupServiceTypeMapper.settingsServiceType(from: $0) }
+            )
+        }
+    }
+
     // MARK: - PIN Security
 
     var isPinSet: Bool {
-        KeychainService.loadPin() != nil
+        (try? KeychainService.hasPin()) ?? true
     }
 
-    func savePin(_ pin: String) {
-        KeychainService.savePin(pin)
+    func savePin(_ pin: String) throws {
+        try KeychainService.savePin(pin)
     }
 
     func verifyPin(_ pin: String) -> Bool {

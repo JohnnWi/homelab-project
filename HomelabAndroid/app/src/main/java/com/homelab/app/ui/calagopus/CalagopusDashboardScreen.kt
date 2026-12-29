@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -18,7 +17,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Circle
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Speed
@@ -27,13 +28,10 @@ import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -48,17 +46,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.components.ActionTile
+import com.homelab.app.ui.components.PanelCard
 import com.homelab.app.ui.components.ServiceInstancePicker
+import com.homelab.app.ui.components.ServicePage
+import com.homelab.app.ui.components.StatusBadge
+import com.homelab.app.ui.components.StatusMark
+import com.homelab.app.ui.theme.FieldShape
+import com.homelab.app.ui.theme.StatusTone
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
-import java.util.Locale
+import androidx.compose.ui.platform.LocalContext
+import com.homelab.app.util.ResourceFormatters
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -81,14 +89,14 @@ fun CalagopusDashboardScreen(
         viewModel.messages.collect { snackbarHostState.showSnackbar(it) }
     }
 
-    Scaffold(
+    ServicePage(
+        ServiceType.CALAGOPUS,
         topBar = {
             TopAppBar(
                 title = {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -120,9 +128,7 @@ fun CalagopusDashboardScreen(
 
             when (val s = state) {
                 is UiState.Loading -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Error -> {
                     ErrorScreen(
@@ -179,11 +185,11 @@ private fun CalagopusServerCard(
     val isStarting = state == "starting"
     val isStopping = state == "stopping"
 
-    val statusColor = when {
-        server.isSuspended -> MaterialTheme.colorScheme.error
-        isRunning -> Color(0xFF16A34A)
-        isStarting || isStopping -> Color(0xFFF59E0B)
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    val tone = when {
+        server.isSuspended -> StatusTone.Error
+        isRunning -> StatusTone.Ok
+        isStarting || isStopping -> StatusTone.Info
+        else -> StatusTone.Unknown
     }
     val statusLabel = when {
         server.isSuspended -> stringResource(R.string.calagopus_status_suspended)
@@ -193,37 +199,30 @@ private fun CalagopusServerCard(
         else -> stringResource(R.string.calagopus_status_offline)
     }
 
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    PanelCard {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Default.Circle,
-                    contentDescription = null,
-                    tint = statusColor,
-                    modifier = Modifier.size(10.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = server.name,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Text(
-                        text = statusLabel,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = statusColor
-                    )
+                }
+                if (tone == StatusTone.Ok || tone == StatusTone.Unknown) {
+                    StatusMark(tone, statusLabel)
+                } else {
+                    StatusBadge(tone, statusLabel)
                 }
                 if (isActionPending) {
-                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                 }
             }
 
             if (res != null && !server.isSuspended) {
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -231,19 +230,17 @@ private fun CalagopusServerCard(
                     ResourceChip(
                         icon = Icons.Default.Speed,
                         label = stringResource(R.string.calagopus_cpu),
-                        value = String.format(Locale.getDefault(), "%.1f%%", res.cpuAbsolute)
+                        value = ResourceFormatters.formatPercent(res.cpuAbsolute)
                     )
-                    val memMb = res.memoryBytes / 1_048_576.0
                     ResourceChip(
                         icon = Icons.Default.Memory,
                         label = stringResource(R.string.calagopus_ram),
-                        value = String.format(Locale.getDefault(), "%.0f MB", memMb)
+                        value = ResourceFormatters.formatBytes(res.memoryBytes.toDouble(), LocalContext.current)
                     )
-                    val diskMb = res.diskBytes / 1_048_576.0
                     ResourceChip(
                         icon = Icons.Default.Storage,
                         label = stringResource(R.string.calagopus_disk),
-                        value = String.format(Locale.getDefault(), "%.0f MB", diskMb)
+                        value = ResourceFormatters.formatBytes(res.diskBytes.toDouble(), LocalContext.current)
                     )
                     if (res.uptime > 0) {
                         ResourceChip(
@@ -256,37 +253,38 @@ private fun CalagopusServerCard(
             }
 
             if (!server.isSuspended && !isActionPending) {
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (!isRunning && !isStarting) {
-                        OutlinedButton(
+                        ActionTile(
+                            icon = Icons.Default.PlayArrow,
+                            label = stringResource(R.string.calagopus_action_start),
                             onClick = { onPowerSignal("start") },
                             modifier = Modifier.weight(1f)
-                        ) {
-                            Text(stringResource(R.string.calagopus_action_start))
-                        }
+                        )
                     }
                     if (isRunning || isStarting) {
-                        OutlinedButton(
+                        ActionTile(
+                            icon = Icons.Default.Refresh,
+                            label = stringResource(R.string.calagopus_action_restart),
                             onClick = { onPowerSignal("restart") },
                             modifier = Modifier.weight(1f)
-                        ) {
-                            Text(stringResource(R.string.calagopus_action_restart))
-                        }
-                        OutlinedButton(
+                        )
+                        ActionTile(
+                            icon = Icons.Default.Stop,
+                            label = stringResource(R.string.calagopus_action_stop),
                             onClick = { onPowerSignal("stop") },
                             modifier = Modifier.weight(1f)
-                        ) {
-                            Text(stringResource(R.string.calagopus_action_stop))
-                        }
+                        )
                     }
                     if (isRunning) {
-                        OutlinedButton(
+                        ActionTile(
+                            icon = Icons.Default.Warning,
+                            label = stringResource(R.string.calagopus_action_kill),
                             onClick = { onPowerSignal("kill") },
+                            tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.weight(1f)
-                        ) {
-                            Text(stringResource(R.string.calagopus_action_kill))
-                        }
+                        )
                     }
                 }
             }

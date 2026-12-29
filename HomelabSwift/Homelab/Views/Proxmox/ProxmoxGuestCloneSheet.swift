@@ -36,7 +36,7 @@ struct ProxmoxGuestCloneSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            HomelabForm {
                 Section {
                     Picker(localizer.t.proxmoxTargetNode, selection: $cloneTargetNode) {
                         ForEach(cloneTargetNodes, id: \.self) { node in

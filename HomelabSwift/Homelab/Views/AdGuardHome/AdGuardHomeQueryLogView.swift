@@ -27,7 +27,7 @@ struct AdGuardHomeQueryLogView: View {
 
     private var availableClients: [String] {
         let clients = Set(entries.map(\.client).filter { !$0.isEmpty })
-        return [adguardAllClientFilter] + clients.sorted()
+        return [adguardAllClientFilter] + clients.sorted(by: { $0.localizedStandardCompare($1) == .orderedAscending })
     }
 
     private var filteredEntries: [AdGuardQueryLogEntry] {
@@ -59,8 +59,7 @@ struct AdGuardHomeQueryLogView: View {
         Group {
             switch state {
             case .idle, .loading:
-                ProgressView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                SkeletonList()
             case .offline:
                 ServiceErrorView(error: .networkError(NSError(domain: "Network", code: -1009))) {
                     await loadLog(showLoading: true)
@@ -119,46 +118,25 @@ struct AdGuardHomeQueryLogView: View {
 
                             Text("\(filteredEntries.count)")
                                 .font(.caption)
-                                .foregroundStyle(AppTheme.textSecondary)
+                                .foregroundStyle(AppTheme.textMuted)
                         }
                     }
                     .padding(.horizontal)
 
                     if filteredEntries.isEmpty {
-                        ContentUnavailableView(localizer.t.adguardNoQueryResults, systemImage: "tray")
+                        StateMessage(icon: "tray", title: localizer.t.adguardNoQueryResults)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     } else {
                         List(filteredEntries) { entry in
-                            HStack(alignment: .top, spacing: 12) {
-                                Circle()
-                                    .fill(entry.isBlocked ? AppTheme.stopped : AppTheme.running)
-                                    .frame(width: 8, height: 8)
-                                    .padding(.top, 6)
-
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(entry.domain)
-                                        .font(.body.weight(.medium))
-                                        .lineLimit(1)
-                                    Text(entry.client)
-                                        .font(.caption)
-                                        .foregroundStyle(AppTheme.textSecondary)
-                                        .lineLimit(1)
-                                }
-
-                                Spacer()
-
-                                VStack(alignment: .trailing, spacing: 2) {
-                                    Text(entry.isBlocked ? localizer.t.adguardFilterBlocked : localizer.t.adguardFilterAllowed)
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(entry.isBlocked ? AppTheme.stopped : AppTheme.running)
-                                    Text(Formatters.formatDate(entry.time))
-                                        .font(.caption2)
-                                        .foregroundStyle(AppTheme.textMuted)
-                                }
+                            PanelRow(title: entry.domain, detail: "\(entry.client) · \(Formatters.formatDate(entry.time))", detailLines: 1) {
+                                StatusMark(
+                                    tone: entry.isBlocked ? .error : .ok,
+                                    label: entry.isBlocked ? localizer.t.adguardFilterBlocked : localizer.t.adguardFilterAllowed
+                                )
                             }
                             .padding(.vertical, 6)
                             .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
-                            .listRowBackground(Color.clear)
+                            .listRowBackground(AppTheme.surface)
                             .swipeActions(edge: .leading, allowsFullSwipe: false) {
                                 if entry.isBlocked {
                                     Button {
@@ -170,12 +148,13 @@ struct AdGuardHomeQueryLogView: View {
                                 }
                             }
                         }
-                        .listStyle(.plain)
-                        .scrollContentBackground(.hidden)
+                        .listStyle(.insetGrouped)
+                        .pageBackground()
                     }
                 }
             }
         }
+        .background(AppTheme.background)
         .navigationTitle(localizer.t.adguardQueryLog)
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $searchText, prompt: localizer.t.adguardFilterSearch)

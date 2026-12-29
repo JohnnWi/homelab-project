@@ -1,5 +1,6 @@
 package com.homelab.app.data.repository
 
+import com.homelab.app.util.ServiceType
 import com.homelab.app.data.remote.api.CraftyApi
 import com.homelab.app.data.remote.TlsClientSelector
 import com.homelab.app.data.remote.dto.crafty.CraftyActionResponse
@@ -42,6 +43,7 @@ class CraftyApiException(
 ) : Exception(kind.name, cause) {
     enum class Kind {
         INVALID_CREDENTIALS,
+        FORBIDDEN,
         SERVER_ERROR,
         CONNECTION_ERROR
     }
@@ -72,7 +74,7 @@ class CraftyRepository @Inject constructor(
                     return@withContext authenticateAgainst(baseUrl, username, password, allowSelfSigned)
                 } catch (error: CraftyApiException) {
                     lastError = error
-                    if (error.kind == CraftyApiException.Kind.INVALID_CREDENTIALS) {
+                    if (error.kind == CraftyApiException.Kind.INVALID_CREDENTIALS || error.kind == CraftyApiException.Kind.FORBIDDEN) {
                         throw error
                     }
                 }
@@ -155,8 +157,10 @@ class CraftyRepository @Inject constructor(
     private fun handleException(error: Throwable): CraftyApiException {
         return when (error) {
             is HttpException -> {
-                if (error.code() == 401 || error.code() == 403) {
+                if (error.code() == 401) {
                     CraftyApiException(CraftyApiException.Kind.INVALID_CREDENTIALS, error)
+                } else if (error.code() == 403) {
+                    CraftyApiException(CraftyApiException.Kind.FORBIDDEN, error)
                 } else {
                     CraftyApiException(CraftyApiException.Kind.SERVER_ERROR, error)
                 }
@@ -175,6 +179,7 @@ class CraftyRepository @Inject constructor(
         ).toRequestBody("application/json".toMediaType())
 
         val request = Request.Builder()
+            .tag(ServiceType::class.java, ServiceType.CRAFTY_CONTROLLER)
             .url("$baseUrl/api/v2/auth/login")
             .post(requestBody)
             .addHeader("Content-Type", "application/json")
@@ -183,7 +188,8 @@ class CraftyRepository @Inject constructor(
         try {
             tlsClientSelector.forAllowSelfSigned(allowSelfSigned).newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
-                    if (response.code == 401 || response.code == 403) {
+                    if (response.code == 403) throw CraftyApiException(CraftyApiException.Kind.FORBIDDEN)
+                    if (response.code == 401) {
                         throw CraftyApiException(CraftyApiException.Kind.INVALID_CREDENTIALS)
                     }
                     throw CraftyApiException(CraftyApiException.Kind.SERVER_ERROR)

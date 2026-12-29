@@ -59,10 +59,10 @@ class HealthchecksRepository @Inject constructor(
         api.listPings(instanceId = instanceId, id = id).pings
 
     suspend fun getPingBody(instanceId: String, id: String, n: Int): String =
-        api.getPingBody(instanceId = instanceId, id = id, n = n)
+        api.getPingBody(instanceId = instanceId, id = id, n = n).string()
 
     suspend fun listFlips(instanceId: String, id: String): List<HealthchecksFlip> =
-        api.listFlips(instanceId = instanceId, id = id).flips
+        api.listFlips(instanceId = instanceId, id = id)
 
     suspend fun listChannels(instanceId: String): List<HealthchecksChannel> =
         api.listChannels(instanceId = instanceId).channels

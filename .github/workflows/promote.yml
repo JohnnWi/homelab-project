@@ -1,0 +1,159 @@
+# Promote — prepara la promozione beta -> stabile e apre la PR
+#
+# Eseguire da Actions -> Promote beta to stable -> Run workflow,
+# selezionando il ramo `beta` nel menu "Use workflow from".
+# (Il file deve esistere anche su main, il branch di default, perché
+# GitHub renda il workflow dispatchabile: dopo l'integrazione è così,
+# perché beta nasce da main.)
+#
+# Cosa fa, in automatico:
+#   1. legge la versione beta corrente (es. 1.8.0-beta.5, build 87);
+#   2. imposta la versione stabile (1.8.0, build 88) nei sorgenti di
+#      entrambe le piattaforme e la committa su `beta`;
+#   3. apre (o riusa) la PR `beta` -> `main` intitolata "Release v1.8.0".
+#
+# Cosa NON fa, di proposito:
+#   - non fa il merge: quello è l'unico gesto umano del flusso
+#     (DISEGNO.md §6). Dopo il merge, pubblicare con stable-release.yml
+#     (dispatch con tag = v<versione>) oppure creando il tag a mano.
+#
+# Nota nota: le PR aperte dal GITHUB_TOKEN possono generare run CI in
+# stato "approval-required" (comportamento GitHub documentato nel 2026):
+# in quel caso le run si approvano con un click dalla pagina della PR.
+name: Promote beta to stable
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_version:
+        description: "Versione stabile desiderata (vuoto = base della beta corrente, es. 1.8.0)"
+        required: false
+        type: string
+
+permissions:
+  contents: write # commit di preparazione su beta
+  pull-requests: write # apertura della PR di promozione
+
+concurrency:
+  group: promote
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    name: Prepare promotion PR
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: beta
+          fetch-depth: 0
+
+      - name: Set the stable version in the sources
+        id: ver
+        env:
+          TARGET: ${{ inputs.target_version }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import pathlib
+          import plistlib
+          import re
+          import sys
+
+          target = os.environ.get("TARGET", "").strip()
+          gradle_path = pathlib.Path("HomelabAndroid/app/build.gradle.kts")
+          plist_path = pathlib.Path("HomelabSwift/Homelab/Info.plist")
+
+          gradle = gradle_path.read_text()
+          m_name = re.search(r'versionName\s*=\s*"([^"]+)"', gradle)
+          m_code = re.search(r'versionCode\s*=\s*(\d+)', gradle)
+          if not m_name or not m_code:
+              print("Cannot read Android version from build.gradle.kts", file=sys.stderr)
+              sys.exit(1)
+          name = m_name.group(1)
+          code = int(m_code.group(1))
+
+          if target:
+              if not re.fullmatch(r"\d+\.\d+\.\d+", target):
+                  print(f"target_version must look like X.Y.Z, got: {target}", file=sys.stderr)
+                  sys.exit(1)
+              base = target
+          elif "-beta." in name:
+              base = name.split("-beta.")[0]
+          else:
+              print(
+                  f"Current versionName is {name}: no beta cycle to promote. "
+                  "Push something to beta first, or pass target_version.",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          new_code = code + 1
+
+          gradle = gradle[:m_name.start(1)] + base + gradle[m_name.end(1):]
+          m_code = re.search(r'versionCode\s*=\s*(\d+)', gradle)
+          gradle = gradle[:m_code.start(1)] + str(new_code) + gradle[m_code.end(1):]
+          gradle_path.write_text(gradle)
+
+          with plist_path.open("rb") as fp:
+              info = plistlib.load(fp)
+          info["CFBundleShortVersionString"] = base
+          info["CFBundleVersion"] = str(new_code)
+          with plist_path.open("wb") as fp:
+              plistlib.dump(info, fp)
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write(f"version={base}\n")
+              fh.write(f"build={new_code}\n")
+          print(f"Stable version prepared: {base} (build {new_code})")
+          PY
+
+      - name: Commit the promotion preparation to beta
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+          BUILD: ${{ steps.ver.outputs.build }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add HomelabAndroid/app/build.gradle.kts HomelabSwift/Homelab/Info.plist
+          if git diff --cached --quiet; then
+            echo "Sources already at $VERSION ($BUILD): nothing to commit."
+          else
+            git commit -m "chore(release): v$VERSION (build $BUILD)"
+            git push origin HEAD:beta
+          fi
+
+      - name: Open (or reuse) the promotion PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.ver.outputs.version }}
+          BUILD: ${{ steps.ver.outputs.build }}
+        run: |
+          EXISTING="$(gh pr list --base main --head beta --state open --json number --jq 'length')"
+          if [ "$EXISTING" != "0" ]; then
+            echo "An open beta -> main PR already exists; the push above updated it."
+            gh pr list --base main --head beta --state open
+          else
+            gh pr create \
+              --base main \
+              --head beta \
+              --title "Release v$VERSION" \
+              --body "Promotion of the \`beta\` branch to the stable channel.
+
+          - Version: **$VERSION** (build $BUILD)
+          - Prepared automatically by promote.yml: version suffix removed, build bumped.
+          - Merging this PR is the human go-ahead for the stable release.
+          - After merging, publish with **Stable release** (workflow_dispatch, tag \`v$VERSION\`) — or push the tag \`v$VERSION\` manually."
+          fi
+
+      - name: Next steps
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          {
+            echo "## Promotion prepared: v$VERSION"
+            echo
+            echo "1. Review and **merge** the beta -> main PR (the human gesture)."
+            echo "2. Run **Stable release** with tag \`v$VERSION\` (or push that tag manually)."
+            echo "3. Everything after that — builds, GitHub Release, AltStore source — is automatic."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -45,9 +45,13 @@ struct EditCategoryView: View {
         _selectedColor = State(initialValue: editingCategory?.color ?? CategoryColor.defaultColor.rawValue)
     }
 
+    private var categoryTint: Color {
+        selectedColor.isEmpty ? AppTheme.text : Color(hex: selectedColor)
+    }
+
     var body: some View {
         NavigationStack {
-            Form {
+            HomelabForm {
                 Section {
                     TextField(localizer.t.categoryName, text: $name)
                 }
@@ -56,15 +60,16 @@ struct EditCategoryView: View {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: 16) {
                         ForEach(predefinedIcons, id: \.self) { iconName in
                             Image(systemName: iconName)
-                                .font(.title2)
-                                .foregroundStyle(icon == iconName ? AppTheme.background : (selectedColor.isEmpty ? .primary : Color(hex: selectedColor)))
+                                .font(.title3)
+                                .foregroundStyle(icon == iconName ? AppTheme.background : AppTheme.text)
                                 .frame(width: 44, height: 44)
                                 .background(
-                                    Circle()
-                                        .fill(icon == iconName ? (selectedColor.isEmpty ? .primary : Color(hex: selectedColor)) : Color.clear)
+                                    icon == iconName ? categoryTint : Color.clear,
+                                    in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
                                 )
+                                .contentShape(Rectangle())
                                 .accessibilityLabel(iconName)
-                                .accessibilityAddTraits(.isButton)
+                                .accessibilityAddTraits(icon == iconName ? [.isButton, .isSelected] : .isButton)
                                 .onTapGesture {
                                     if icon == iconName {
                                         icon = "" // Deselect
@@ -72,7 +77,7 @@ struct EditCategoryView: View {
                                         icon = iconName
                                     }
                                 }
-                                .animation(.spring(duration: 0.2), value: icon)
+                                .animation(AppTheme.motion, value: icon)
                         }
                     }
                     .padding(.vertical, 8)
@@ -81,18 +86,21 @@ struct EditCategoryView: View {
                 Section(header: Text(localizer.t.categoryColor)) {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 5), spacing: 12) {
                         ForEach(CategoryColor.allCases, id: \.rawValue) { catColor in
+                            let selected = selectedColor == catColor.rawValue
                             Circle()
                                 .fill(catColor.color)
-                                .frame(width: 36, height: 36)
-                                .overlay(
-                                    Circle()
-                                        .strokeBorder(.white, lineWidth: selectedColor == catColor.rawValue ? 3 : 0)
-                                )
-                                .scaleEffect(selectedColor == catColor.rawValue ? 1.15 : 1.0)
-                                .animation(.spring(duration: 0.2), value: selectedColor)
-                                .onTapGesture {
-                                    selectedColor = catColor.rawValue
-                                }
+                                .frame(width: 32, height: 32)
+                                .padding(4)
+                                .overlay {
+                                Circle().strokeBorder(selected ? AppTheme.text : Color.clear, lineWidth: 2)
+                            }
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                            .animation(AppTheme.motion, value: selectedColor)
+                            .onTapGesture {
+                                selectedColor = catColor.rawValue
+                            }
+                            .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
                         }
                     }
                     .padding(.vertical, 8)

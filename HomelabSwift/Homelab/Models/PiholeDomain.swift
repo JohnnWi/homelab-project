@@ -9,7 +9,7 @@ public struct PiholeDomain: Codable, Identifiable, Sendable {
     public let id: Int
     public let domain: String
     public let kind: String // exact or regex
-    public let list: String? // Optional in v6 API based on the endpoint, but usually present
+    public let list: String?
 
     public var type: PiholeDomainListType? {
         PiholeDomainListType(rawValue: list ?? "")
@@ -26,14 +26,17 @@ public struct PiholeDomain: Codable, Identifiable, Sendable {
         case id
         case domain
         case kind
-        case list
+        case list = "type"
     }
+
+    private enum LegacyKeys: String, CodingKey { case list }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let domain = try container.decode(String.self, forKey: .domain)
         let kind = try container.decodeIfPresent(String.self, forKey: .kind) ?? "exact"
         let list = try container.decodeIfPresent(String.self, forKey: .list)
+            ?? decoder.container(keyedBy: LegacyKeys.self).decodeIfPresent(String.self, forKey: .list)
 
         if let decodedId = try container.decodeIfPresent(Int.self, forKey: .id) {
             self.id = decodedId

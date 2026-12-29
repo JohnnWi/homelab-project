@@ -1,7 +1,9 @@
 import Foundation
 
 actor BeszelAPIClient {
-    private let instanceId: UUID
+    // BaseNetworkEngine uses this ID only to notify ServicesStore on 401.
+    // Scope notifications to this client so the store cannot start a second login.
+    private let notificationID = UUID()
     private var engine: BaseNetworkEngine
     private var storedAllowSelfSigned = true
     private var baseURL: String = ""
@@ -9,27 +11,28 @@ actor BeszelAPIClient {
     private var token: String = ""
     private var email: String = ""
     private var storedPassword: String = ""
-    private var isRefreshing = false
+    private var refreshTask: Task<Bool, Never>?
     private var onTokenRefreshed: (@Sendable (String) -> Void)?
 
     init(instanceId: UUID) {
-        self.instanceId = instanceId
-        self.engine = BaseNetworkEngine(serviceType: .beszel, instanceId: instanceId)
+        self.engine = BaseNetworkEngine(serviceType: .beszel, instanceId: notificationID)
     }
 
     // MARK: - Configuration
 
     func configure(url: String, token: String, fallbackUrl: String? = nil, email: String? = nil, password: String? = nil, allowSelfSigned: Bool? = nil) {
+        refreshTask?.cancel()
+        refreshTask = nil
         self.baseURL = Self.cleanURL(url)
         self.fallbackURL = Self.cleanURL(fallbackUrl ?? "")
         self.token = token
-        if let email, !email.isEmpty { self.email = email }
-        if let password, !password.isEmpty { self.storedPassword = password }
+        self.email = email ?? ""
+        storedPassword = password ?? ""
     
         if let allowSelfSigned {
             storedAllowSelfSigned = allowSelfSigned
         }
-        engine = BaseNetworkEngine(serviceType: .beszel, instanceId: self.instanceId, allowSelfSigned: self.storedAllowSelfSigned)
+        engine = BaseNetworkEngine(serviceType: .beszel, instanceId: notificationID, allowSelfSigned: self.storedAllowSelfSigned)
     }
 
     /// Set a callback invoked after successful token refresh so the store can persist it
@@ -41,34 +44,34 @@ actor BeszelAPIClient {
         ["Content-Type": "application/json", "Authorization": "Bearer \(token)"]
     }
 
-    /// Attempts to refresh the token using stored credentials
-    private func refreshToken() async -> Bool {
-        guard !email.isEmpty, !storedPassword.isEmpty, !isRefreshing else { return false }
-        isRefreshing = true
-        defer { isRefreshing = false }
+    private func refreshToken(rejected: String, using source: BaseNetworkEngine) async -> Bool {
+        guard source === engine else { return false }
+        if rejected != token { return !token.isEmpty }
+        if let refreshTask { return await refreshTask.value }
+        guard !email.isEmpty, !storedPassword.isEmpty else { return false }
 
-        do {
-            let newToken = try await authenticate(
-                url: baseURL.isEmpty ? fallbackURL : baseURL,
-                email: email,
-                password: storedPassword,
-                fallbackUrl: fallbackURL
-            )
-            token = newToken
-            onTokenRefreshed?(newToken)
+        let task = Task { () -> Bool in
+            defer { if source === engine { refreshTask = nil } }
+            guard source === engine,
+                  let fresh = try? await authenticate(
+                    url: baseURL.isEmpty ? fallbackURL : baseURL,
+                    email: email, password: storedPassword, fallbackUrl: fallbackURL
+                  ), source === engine, !fresh.isEmpty else { return false }
+            token = fresh
+            onTokenRefreshed?(fresh)
             return true
-        } catch {
-            return false
         }
+        refreshTask = task
+        return await task.value
     }
 
-    /// Wrapper that retries once after token refresh on auth failure (400/401)
     private func authenticatedRequest<T: Decodable>(path: String, method: String = "GET", headers: [String: String]? = nil, body: Data? = nil) async throws -> T {
+        let rejected = token, source = engine
         let h = headers ?? authHeaders()
         do {
             return try await engine.request(baseURL: baseURL, fallbackURL: fallbackURL, path: path, method: method, headers: h, body: body)
         } catch {
-            if isAuthError(error), await refreshToken() {
+            if isAuthError(error), await refreshToken(rejected: rejected, using: source), source === engine {
                 return try await engine.request(baseURL: baseURL, fallbackURL: fallbackURL, path: path, method: method, headers: authHeaders(), body: body)
             }
             throw error
@@ -78,7 +81,7 @@ actor BeszelAPIClient {
     private func isAuthError(_ error: Error) -> Bool {
         guard let apiError = error as? APIError else { return false }
         switch apiError {
-        case .httpError(let code, _): return code == 400 || code == 401 || code == 403
+        case .httpError(let code, _): return code == 401 || code == 403
         case .unauthorized: return true
         case .bothURLsFailed(let primary, let fallback):
             return isAuthError(primary) || isAuthError(fallback)
@@ -104,6 +107,7 @@ actor BeszelAPIClient {
         do {
             return try await authenticateAgainst(url: cleanURL, email: email, password: password)
         } catch {
+            guard error is URLError else { throw error }
             let cleanFallback = Self.cleanURL(fallbackUrl ?? "")
             guard !cleanFallback.isEmpty, cleanFallback != cleanURL else { throw error }
             return try await authenticateAgainst(url: cleanFallback, email: email, password: password)
@@ -120,9 +124,9 @@ actor BeszelAPIClient {
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = body
-        req.timeoutInterval = 8
+        req.timeoutInterval = 20
 
-        let session = BaseNetworkEngine.authSession(allowSelfSigned: storedAllowSelfSigned, timeout: 8)
+        let session = BaseNetworkEngine.authSession(allowSelfSigned: storedAllowSelfSigned, timeout: 20)
         let (data, resp) = try await session.data(for: req)
         guard let http = resp as? HTTPURLResponse, http.statusCode == 200 else {
             throw APIError.custom("Authentication failed. Check your credentials and URL.")
@@ -135,11 +139,19 @@ actor BeszelAPIClient {
     // MARK: - Systems
 
     func getSystems() async throws -> BeszelSystemsResponse {
-        let response: BeszelSystemsResponse = try await authenticatedRequest(path: "/api/collections/systems/records?sort=-updated&perPage=50")
-        if response.items.isEmpty, await refreshToken() {
-            return try await authenticatedRequest(path: "/api/collections/systems/records?sort=-updated&perPage=50")
+        let perPage = 50
+        var systems: [BeszelSystem] = []
+        var totalItems: Int?
+        for page in 1...20 {
+            let response: BeszelSystemsResponse = try await authenticatedRequest(
+                path: "/api/collections/systems/records?sort=-updated&perPage=\(perPage)&page=\(page)"
+            )
+            systems.append(contentsOf: response.items)
+            totalItems = response.totalItems ?? totalItems
+            if let totalItems, systems.count >= totalItems { break }
+            if response.items.count < perPage { break }
         }
-        return response
+        return BeszelSystemsResponse(items: systems, totalItems: totalItems, page: 1, perPage: perPage)
     }
 
     func getSystem(id: String) async throws -> BeszelSystem {
@@ -185,6 +197,7 @@ actor BeszelAPIClient {
         let system = systemId.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? systemId
         let container = containerId.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? containerId
         let path = "/api/beszel/containers/logs?system=\(system)&container=\(container)"
+        let rejected = token, source = engine
         do {
             return try await engine.requestString(
                 baseURL: baseURL, fallbackURL: fallbackURL,
@@ -192,7 +205,7 @@ actor BeszelAPIClient {
                 headers: authHeaders()
             )
         } catch {
-            if isAuthError(error), await refreshToken() {
+            if isAuthError(error), await refreshToken(rejected: rejected, using: source), source === engine {
                 return try await engine.requestString(
                     baseURL: baseURL, fallbackURL: fallbackURL,
                     path: path,
@@ -207,6 +220,7 @@ actor BeszelAPIClient {
         let system = systemId.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? systemId
         let container = containerId.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? containerId
         let path = "/api/beszel/containers/info?system=\(system)&container=\(container)"
+        let rejected = token, source = engine
         let data: Data
         do {
             data = try await engine.requestData(
@@ -215,7 +229,7 @@ actor BeszelAPIClient {
                 headers: authHeaders()
             )
         } catch {
-            if isAuthError(error), await refreshToken() {
+            if isAuthError(error), await refreshToken(rejected: rejected, using: source), source === engine {
                 let retryData = try await engine.requestData(
                     baseURL: baseURL, fallbackURL: fallbackURL,
                     path: path,

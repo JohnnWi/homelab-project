@@ -1,6 +1,8 @@
 package com.homelab.app.data.remote
 
+import com.homelab.app.data.repository.PortainerRepository
 import com.homelab.app.data.repository.BeszelRepository
+import com.homelab.app.data.repository.CraftyRepository
 import com.homelab.app.data.repository.DockhandRepository
 import com.homelab.app.data.repository.MaltrailRepository
 import com.homelab.app.data.repository.NginxProxyManagerRepository
@@ -8,10 +10,13 @@ import com.homelab.app.data.repository.ProxmoxRepository
 import com.homelab.app.data.repository.ServiceInstancesRepository
 import com.homelab.app.util.GlobalEventBus
 import com.homelab.app.domain.model.PiHoleAuthMode
+import com.homelab.app.domain.model.ServiceInstance
 import com.homelab.app.util.ServiceType
 import kotlinx.coroutines.runBlocking
 import okhttp3.Interceptor
 import okhttp3.Response
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.FutureTask
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -23,8 +28,12 @@ class AuthInterceptor @Inject constructor(
     private val dockhandRepository: dagger.Lazy<DockhandRepository>,
     private val maltrailRepository: dagger.Lazy<MaltrailRepository>,
     private val nginxProxyManagerRepository: dagger.Lazy<NginxProxyManagerRepository>,
-    private val proxmoxRepository: dagger.Lazy<ProxmoxRepository>
+    private val proxmoxRepository: dagger.Lazy<ProxmoxRepository>,
+    private val portainerRepository: dagger.Lazy<PortainerRepository>,
+    private val craftyRepository: dagger.Lazy<CraftyRepository>
 ) : Interceptor {
+    private val tokenRefreshes = ConcurrentHashMap<ServiceInstance, FutureTask<String?>>()
+
     override fun intercept(chain: Interceptor.Chain): Response {
         var request = chain.request()
 
@@ -74,24 +83,82 @@ class AuthInterceptor @Inject constructor(
         if (effectiveInstance != null) {
             val hasAuthorization = request.header("Authorization") != null
             addAuthHeaders(requestBuilder, effectiveInstance, hasAuthorization)
+            if (effectiveInstance.type == ServiceType.CRAFTY_CONTROLLER) {
+                requestBuilder.tag(ServiceType::class.java, effectiveInstance.type)
+            }
         }
 
         request = requestBuilder.build()
         var response = chain.proceed(request)
 
-        // Auto-retry for Beszel on auth failure (401 or 400 for PocketBase)
+        if (response.code == 401 && effectiveInstance?.type == ServiceType.PORTAINER &&
+            effectiveInstance.apiKey.isNullOrBlank() && request.header("X-API-Key") == null &&
+            !effectiveInstance.username.isNullOrBlank() && !effectiveInstance.password.isNullOrBlank()
+        ) {
+            val token = runCatching {
+                runBlocking {
+                    val current = serviceInstancesRepository.getInstance(effectiveInstance.id)
+                        ?: return@runBlocking null
+                    if (current.copy(token = effectiveInstance.token) != effectiveInstance) return@runBlocking null
+                    if (current.token.isNotBlank() && current.token != effectiveInstance.token) {
+                        return@runBlocking current.token
+                    }
+                    val jwt = portainerRepository.get().authenticate(
+                        current.url, current.username.orEmpty(), current.password.orEmpty(), current.allowSelfSigned
+                    )
+                    if (jwt.isBlank() || serviceInstancesRepository.getInstance(current.id) != current) {
+                        return@runBlocking null
+                    }
+                    serviceInstancesRepository.saveInstance(current.copy(token = jwt))
+                    jwt
+                }
+            }.getOrNull()
+            if (token != null) {
+                response.close()
+                response = chain.proceed(request.newBuilder().header("Authorization", "Bearer $token").build())
+            }
+        }
+
+        // Serialize Beszel and Crafty recovery and reuse a token already renewed by another request.
         if (effectiveInstance != null &&
-            effectiveInstance.type == ServiceType.BESZEL &&
-            shouldAttemptBeszelReauth(response) &&
+            ((effectiveInstance.type == ServiceType.BESZEL && shouldAttemptBeszelReauth(response)) ||
+                (effectiveInstance.type == ServiceType.CRAFTY_CONTROLLER && response.code == 401)) &&
             bypassHeader != "true" &&
             !effectiveInstance.username.isNullOrBlank() &&
             !effectiveInstance.password.isNullOrBlank()
         ) {
-            val newToken = try {
+            val id = effectiveInstance.id
+            val refresh = FutureTask<String?> {
                 runBlocking {
-                    beszelRepository.get().refreshStoredToken(effectiveInstance.id)
+                    val current = serviceInstancesRepository.getInstance(id) ?: return@runBlocking null
+                    if (current.copy(token = effectiveInstance.token) != effectiveInstance) return@runBlocking null
+                    if (current.token.isNotBlank() && current.token != effectiveInstance.token) {
+                        current.token
+                    } else if (current.type == ServiceType.CRAFTY_CONTROLLER) {
+                        val jwt = craftyRepository.get().authenticate(
+                            current.url, current.username.orEmpty(), current.password.orEmpty(),
+                            current.fallbackUrl, current.allowSelfSigned
+                        )
+                        if (serviceInstancesRepository.getInstance(id) != current) return@runBlocking null
+                        serviceInstancesRepository.saveInstance(current.copy(token = jwt))
+                        jwt
+                    } else {
+                        beszelRepository.get().refreshStoredToken(id)
+                    }
                 }
-            } catch (_: Exception) { null }
+            }
+            val pending = tokenRefreshes.putIfAbsent(effectiveInstance, refresh)
+            val newToken = try {
+                if (pending == null) refresh.run()
+                (pending ?: refresh).get()
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+                null
+            } catch (_: java.util.concurrent.ExecutionException) {
+                null
+            } finally {
+                if (pending == null) tokenRefreshes.remove(effectiveInstance, refresh)
+            }
 
             if (newToken != null) {
                 // Retry with new token
@@ -363,8 +430,8 @@ class AuthInterceptor @Inject constructor(
                 }
             }
             ServiceType.BESZEL -> {
-                if (!hasAuthorization && instance.token.isNotBlank()) {
-                    builder.addHeader("Authorization", "Bearer ${instance.token}")
+                if (instance.token.isNotBlank()) {
+                    builder.header("Authorization", "Bearer ${instance.token}")
                 }
             }
             ServiceType.GITEA -> {
@@ -480,6 +547,7 @@ class AuthInterceptor @Inject constructor(
             ServiceType.LIDARR,
             ServiceType.JELLYSEERR,
             ServiceType.PROWLARR,
+            ServiceType.IMMICH,
             ServiceType.BAZARR -> {
                 if (!instance.apiKey.isNullOrBlank()) {
                     builder.addHeader("X-Api-Key", instance.apiKey)
@@ -496,7 +564,12 @@ class AuthInterceptor @Inject constructor(
             }
             ServiceType.QBITTORRENT -> {
                 if (instance.token.isNotBlank()) {
-                    builder.addHeader("Cookie", "SID=${instance.token}")
+                    // Older installations stored just the SID value.
+                    val token = instance.token
+                    val named = token.startsWith("SID=") || (token.startsWith("QBT_SID_") && '=' in token)
+                    builder.addHeader("Cookie", if (named) token else "SID=$token")
+                } else if (!hasAuthorization && !instance.apiKey.isNullOrBlank()) {
+                    builder.addHeader("Authorization", "Bearer ${instance.apiKey}")
                 }
             }
             ServiceType.WAKAPI -> {
@@ -519,9 +592,35 @@ class AuthInterceptor @Inject constructor(
                 }
             }
             ServiceType.PTERODACTYL,
-            ServiceType.CALAGOPUS -> {
+            ServiceType.CALAGOPUS,
+            ServiceType.HOME_ASSISTANT -> {
                 if (!hasAuthorization && !instance.apiKey.isNullOrBlank()) {
                     builder.addHeader("Authorization", "Bearer ${instance.apiKey}")
+                }
+            }
+            ServiceType.JELLYFIN -> {
+                if (!instance.apiKey.isNullOrBlank()) {
+                    builder.addHeader("X-Emby-Token", instance.apiKey)
+                }
+            }
+            ServiceType.GOTIFY -> {
+                if (!instance.apiKey.isNullOrBlank()) {
+                    builder.header("X-Gotify-Key", instance.apiKey)
+                }
+            }
+            ServiceType.MEALIE, ServiceType.AUDIOBOOKSHELF -> {
+                if (!hasAuthorization && !instance.apiKey.isNullOrBlank()) {
+                    builder.addHeader("Authorization", "Bearer ${instance.apiKey}")
+                }
+            }
+            ServiceType.MINIFLUX -> {
+                if (!instance.apiKey.isNullOrBlank()) {
+                    builder.header("X-Auth-Token", instance.apiKey)
+                }
+            }
+            ServiceType.PAPERLESS, ServiceType.LINKDING -> {
+                if (!hasAuthorization && !instance.apiKey.isNullOrBlank()) {
+                    builder.addHeader("Authorization", "Token ${instance.apiKey}")
                 }
             }
             else -> {}

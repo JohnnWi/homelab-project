@@ -953,6 +953,247 @@ final class ModelDecodingTests: XCTestCase {
         XCTAssertFalse(TrueNASAPIClient.usesSecureAPITransport("ws://truenas.local/websocket"))
     }
 
+    func testHomeAssistantStatesAreGroupedAndMalformedRowsSkipped() throws {
+        let json = """
+        [null, 1, {}, {"entity_id":"invalid"}, {"entity_id":".x"}, {"entity_id":"x."},
+         {"entity_id":"sensor.test","state":"21.5","last_changed":"2026-01-01T10:00:00.123456+00:00",
+          "attributes":{"friendly_name":"Test","unit_of_measurement":"°C"}},
+         {"entity_id":"light.test","state":"on"},
+         {"entity_id":"sensor.offline","state":"unavailable","attributes":{"unit_of_measurement":"W"}}]
+        """
+        let states = try JSONDecoder().decode(HomeAssistantStates.self, from: Data(json.utf8))
+        XCTAssertEqual(states.entities.map(\.id), ["sensor.test", "light.test", "sensor.offline"])
+        XCTAssertEqual(states.entities[0].displayState, "21.5 °C")
+        XCTAssertEqual(states.entities[0].lastChanged, "2026-01-01T10:00:00+00:00")
+        XCTAssertEqual(states.entities[1].name, "light.test")
+        XCTAssertNil(states.entities[1].lastChanged)
+        XCTAssertEqual(states.entities[2].displayState, "unavailable")
+
+        let snapshot = HomeAssistantDashboardSnapshot(
+            config: try JSONDecoder().decode(HomeAssistantConfig.self, from: Data("{}".utf8)),
+            entities: states.entities
+        )
+        XCTAssertEqual(snapshot.groups(matching: "").map(\.domain), ["light", "sensor"])
+        XCTAssertEqual(snapshot.groups(matching: " TEST ").map(\.entities.count), [1, 1])
+        XCTAssertEqual(snapshot.version, "—")
+    }
+
+    func testHomeAssistantConfigDecoding() throws {
+        let json = """
+        {"version":"2026.1.0","location_name":"Test Home","time_zone":"UTC",
+         "unit_system":{"length":"km","temperature":"°C","mass":"g","volume":"L"},
+         "components":["api","sensor"]}
+        """
+        let config = try JSONDecoder().decode(HomeAssistantConfig.self, from: Data(json.utf8))
+        XCTAssertEqual(config.version, "2026.1.0")
+        XCTAssertEqual(config.locationName, "Test Home")
+        XCTAssertEqual(config.timeZone, "UTC")
+        XCTAssertEqual(config.units, ["°C", "km", "g", "L"])
+        XCTAssertEqual(config.componentCount, 2)
+    }
+
+    func testHomeAssistantEndpointKeepsPrefixAndTrailingSlash() throws {
+        XCTAssertEqual(
+            try HomeAssistantAPIClient.endpoint(base: "https://ha.invalid/prefix/?x=1#y", path: "").absoluteString,
+            "https://ha.invalid/prefix/api/"
+        )
+        XCTAssertEqual(
+            try HomeAssistantAPIClient.endpoint(base: "http://ha.invalid:8123", path: "states").absoluteString,
+            "http://ha.invalid:8123/api/states"
+        )
+        XCTAssertThrowsError(try HomeAssistantAPIClient.endpoint(base: "ftp://ha.invalid", path: ""))
+    }
+
+    private func decodeImmich<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
+        try JSONDecoder().decode(type, from: Data(json.utf8))
+    }
+
+    func testImmichVersionSupportsPrereleasesAndRejectsOtherServers() throws {
+        XCTAssertEqual(
+            try decodeImmich(ImmichVersion.self, #"{"major":4,"minor":0,"patch":1,"prerelease":null}"#).displayName,
+            "v4.0.1"
+        )
+        XCTAssertEqual(
+            try decodeImmich(ImmichVersion.self, #"{"major":4,"minor":0,"patch":0,"prerelease":0}"#).displayName,
+            "v4.0.0-rc.0"
+        )
+        XCTAssertThrowsError(try decodeImmich(ImmichVersion.self, #"{"version":"1.0"}"#))
+    }
+
+    func testImmichUserQuotaIsOptional() throws {
+        let user = try decodeImmich(
+            ImmichUser.self,
+            #"{"id":"u1","name":null,"email":"user@example.invalid","quotaSizeInBytes":null,"quotaUsageInBytes":5000000000}"#
+        )
+        XCTAssertEqual(user.name, "user@example.invalid")
+        XCTAssertNil(user.quotaSize)
+        XCTAssertEqual(user.quotaUsage, 5_000_000_000)
+        XCTAssertThrowsError(try decodeImmich(ImmichUser.self, "{}"))
+    }
+
+    func testImmichStatisticsTolerateMissingFieldsAndMalformedRows() throws {
+        let assets = try decodeImmich(ImmichAssetStats.self, #"{"images":10,"videos":"2"}"#)
+        XCTAssertEqual(assets.images, 10)
+        XCTAssertEqual(assets.videos, 2)
+        XCTAssertNil(assets.total)
+
+        let server = try decodeImmich(ImmichServerStats.self, """
+        {"photos":3,"videos":1,"usage":300,"usageByUser":[null,{},
+         {"userId":"a","userName":"A","photos":1,"videos":0,"usage":100},
+         {"userId":"b","userName":"B","photos":2,"videos":1,"usage":200}]}
+        """)
+        XCTAssertEqual(server.usage, 300)
+        XCTAssertEqual(server.users.map(\.name), ["B", "A"])
+        XCTAssertTrue(try decodeImmich(ImmichServerStats.self, "{}").users.isEmpty)
+    }
+
+    func testImmichAlbumsAreSortedDeduplicatedAndMalformedRowsSkipped() throws {
+        let albums = try decodeImmich(ImmichAlbums.self, """
+        [1,{"albumName":"No id"},{"id":"a","albumName":"Small","assetCount":1,"shared":false},
+         {"id":"b","albumName":"Big","assetCount":9,"shared":true},{"id":"b","albumName":"Big","assetCount":9}]
+        """).albums
+        XCTAssertEqual(albums.map(\.name), ["Big", "Small"])
+        XCTAssertEqual(albums.map(\.shared), [true, false])
+    }
+
+    func testImmichEndpointKeepsPrefix() throws {
+        XCTAssertEqual(
+            try ImmichAPIClient.endpoint(base: "https://photos.invalid/prefix/?x=1#y", path: "users/me").absoluteString,
+            "https://photos.invalid/prefix/api/users/me"
+        )
+        XCTAssertThrowsError(try ImmichAPIClient.endpoint(base: "ftp://photos.invalid", path: "albums"))
+    }
+
+    private func decodePaperless<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
+        try JSONDecoder().decode(type, from: Data(json.utf8))
+    }
+
+    func testPaperlessStatisticsAcceptBothFileTypeCountersAndSkipMalformedRows() throws {
+        let stats = try decodePaperless(PaperlessStatistics.self, """
+        {"documents_total":12,"documents_inbox":3,"inbox_tag":1,"character_count":5000000000,
+         "document_file_type_counts":[null,{"mime_type":"no/count"},
+         {"mime_type":"image/png","document_count":2},
+         {"mime_type":"application/pdf","mime_type_count":10}]}
+        """)
+        XCTAssertEqual(stats.total, 12)
+        XCTAssertEqual(stats.inbox, 3)
+        XCTAssertEqual(stats.characters, 5_000_000_000)
+        XCTAssertEqual(stats.fileTypes.map(\.mimeType), ["application/pdf", "image/png"])
+        XCTAssertEqual(stats.fileTypes.map(\.count), [10, 2])
+    }
+
+    func testPaperlessStatisticsAllowMissingInboxTagAndRejectOtherServers() throws {
+        let stats = try decodePaperless(
+            PaperlessStatistics.self,
+            #"{"documents_total":0,"documents_inbox":null,"inbox_tag":null}"#
+        )
+        XCTAssertNil(stats.inbox)
+        XCTAssertNil(stats.characters)
+        XCTAssertTrue(stats.fileTypes.isEmpty)
+        XCTAssertThrowsError(try decodePaperless(PaperlessStatistics.self, #"{"status":"ok"}"#))
+    }
+
+    func testPaperlessDocumentsAcceptDatesDateTimesAndOptionalRelations() throws {
+        let documents = try decodePaperless(PaperlessDocuments.self, """
+        {"count":3,"next":null,"previous":null,"results":[{"title":"No id"},
+         {"id":2,"title":"Invoice","created":"2024-05-02","correspondent":7,"document_type":4,"tags":[1,3]},
+         {"id":1,"title":"","created":"2024-05-01T00:00:00+02:00","correspondent":null,"document_type":null,"tags":[]}]}
+        """).documents
+        XCTAssertEqual(documents.map(\.id), [2, 1])
+        XCTAssertEqual(documents.map(\.title), ["Invoice", "—"])
+        // 2024-05-02 and 2024-05-01 at midnight UTC.
+        XCTAssertEqual(documents.map { $0.created?.timeIntervalSince1970 }, [1_714_608_000, 1_714_521_600])
+        XCTAssertEqual(documents.map(\.correspondentId), [7, nil])
+        XCTAssertEqual(documents.map(\.documentTypeId), [4, nil])
+        XCTAssertEqual(documents.map(\.tagIds), [[1, 3], []])
+    }
+
+    func testPaperlessNamesExposeTotalCountAndFurtherPages() throws {
+        let first = try decodePaperless(PaperlessNamesPage.self, """
+        {"count":2,"next":"https://paperless.invalid/api/tags/?page=2","results":[{"id":1,"name":"Inbox"}]}
+        """)
+        XCTAssertEqual(first.count, 2)
+        XCTAssertTrue(first.hasNext)
+        XCTAssertEqual(first.names, [1: "Inbox"])
+        let empty = try decodePaperless(PaperlessNamesPage.self, #"{"count":0,"next":null,"results":[]}"#)
+        XCTAssertFalse(empty.hasNext)
+    }
+
+    func testPaperlessEndpointKeepsPrefixAndTrailingSlash() throws {
+        XCTAssertEqual(
+            try PaperlessAPIClient.endpoint(
+                base: "https://docs.invalid/prefix/?x=1#y",
+                path: "tags/",
+                query: [URLQueryItem(name: "page", value: "1")]
+            ).absoluteString,
+            "https://docs.invalid/prefix/api/tags/?page=1"
+        )
+        XCTAssertThrowsError(try PaperlessAPIClient.endpoint(base: "ftp://docs.invalid", path: "statistics/"))
+    }
+
+    private func decodeJellyfin<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
+        try JSONDecoder().decode(type, from: Data(json.utf8))
+    }
+
+    func testJellyfinServerInfoOnlyRequiresId() throws {
+        let full = try decodeJellyfin(
+            JellyfinServerInfo.self,
+            #"{"Id":"s1","ServerName":"Test","Version":"10.8.13","OperatingSystem":"Linux"}"#
+        )
+        XCTAssertEqual(full.id, "s1")
+        XCTAssertEqual(full.name, "Test")
+        XCTAssertEqual(full.version, "10.8.13")
+        XCTAssertEqual(full.operatingSystem, "Linux")
+        // Recent servers report an empty operating system.
+        XCTAssertNil(try decodeJellyfin(JellyfinServerInfo.self, #"{"Id":"s1","OperatingSystem":""}"#).operatingSystem)
+        XCTAssertThrowsError(try decodeJellyfin(JellyfinServerInfo.self, #"{"version":"1.0"}"#))
+    }
+
+    func testJellyfinMissingCountsStayUnknown() throws {
+        let counts = try decodeJellyfin(
+            JellyfinCounts.self,
+            #"{"MovieCount":12,"SeriesCount":0,"EpisodeCount":340}"#
+        )
+        XCTAssertEqual(counts.movies, 12)
+        XCTAssertEqual(counts.series, 0)
+        XCTAssertEqual(counts.episodes, 340)
+        XCTAssertNil(counts.books)
+    }
+
+    func testJellyfinLibrariesSkipMalformedRowsAndAllowMixedContent() throws {
+        let libraries = try decodeJellyfin(JellyfinLibraries.self, """
+        {"Items":[null,{"Name":"No id"},{"Id":"a","Name":"Films","CollectionType":"movies"},
+         {"Id":"a","Name":"Repeated"},{"Id":"b","Name":"Mixed"}],"TotalRecordCount":5}
+        """).libraries
+        XCTAssertEqual(libraries.map(\.name), ["Films", "Mixed"])
+        XCTAssertEqual(libraries.map(\.collectionType), ["movies", nil])
+        XCTAssertThrowsError(try decodeJellyfin(JellyfinLibraries.self, "{}"))
+    }
+
+    func testJellyfinSessionsListPlaybackFirstThenLatestActivity() throws {
+        let sessions = try decodeJellyfin(JellyfinSessions.self, """
+        [1,{"UserName":"No id"},
+         {"Id":"old","LastActivityDate":"2026-01-01T10:00:00.0000000Z","NowPlayingItem":null},
+         {"Id":"new","LastActivityDate":"2026-01-01T12:00:00.0000000Z","PlayState":{"IsPaused":false}},
+         {"Id":"play","UserName":"Test","Client":"Web","DeviceName":"Browser",
+          "LastActivityDate":"2026-01-01T09:00:00.0000000Z",
+          "NowPlayingItem":{"Name":"Pilot","SeriesName":"Show"},"PlayState":{"IsPaused":true}}]
+        """).sessions
+        XCTAssertEqual(sessions.map(\.id), ["play", "new", "old"])
+        XCTAssertEqual(sessions.first?.nowPlaying?.title, "Pilot")
+        XCTAssertEqual(sessions.first?.nowPlaying?.seriesName, "Show")
+        XCTAssertEqual(sessions.map(\.isPaused), [true, false, false])
+        XCTAssertNil(sessions[1].nowPlaying)
+    }
+
+    func testJellyfinEndpointKeepsPrefix() throws {
+        XCTAssertEqual(
+            try JellyfinAPIClient.endpoint(base: "https://media.invalid/prefix/?x=1#y", path: "System/Info").absoluteString,
+            "https://media.invalid/prefix/System/Info"
+        )
+        XCTAssertThrowsError(try JellyfinAPIClient.endpoint(base: "ftp://media.invalid", path: "Sessions"))
+    }
+
     func testWakapiSummaryDecodingSupportsNativeSummaryPayload() throws {
         let json = """
         {
@@ -1189,5 +1430,252 @@ final class ModelDecodingTests: XCTestCase {
         XCTAssertEqual(params["restore"], "1")
         XCTAssertEqual(params["force"], "1")
         XCTAssertNil(params["unique"])
+    }
+}
+
+extension ModelDecodingTests {
+    func testAudiobookshelfAuthorizationLibrariesAndProgress() throws {
+        let decoder = JSONDecoder()
+        let auth = try decoder.decode(ShelfAuthorization.self, from: Data(#"{"user":{"username":"reader"}}"#.utf8))
+        XCTAssertEqual(auth.user.username, "reader")
+        let json = #"{"libraries":[{"id":"a","name":"Shelf","mediaType":"book"}]}"#
+        let libraries = try decoder.decode(ShelfLibraries.self, from: Data(json.utf8)).libraries
+        XCTAssertEqual(libraries.first?.name, "Shelf")
+        XCTAssertEqual(libraries.first?.mediaType, "book")
+        let me = #"{"mediaProgress":[{"isFinished":true},{"isFinished":false},{"isFinished":false}]}"#
+        XCTAssertEqual(try decoder.decode(ShelfProgress.self, from: Data(me.utf8)).inProgress, 2)
+        XCTAssertThrowsError(try decoder.decode(ShelfProgress.self, from: Data(#"{"mediaProgress":[{}]}"#.utf8)))
+    }
+
+    func testAudiobookshelfCountsAndRecentAreIndependent() throws {
+        func page(_ json: String) throws -> ShelfPage {
+            try JSONDecoder().decode(ShelfPage.self, from: Data(json.utf8))
+        }
+        let malformed = try page(#"{"total":42,"results":[{"media":null}]}"#)
+        XCTAssertEqual(malformed.total, 42)
+        XCTAssertNil(malformed.results)
+        let missing = try page(#"{"total":null,"results":[]}"#)
+        XCTAssertEqual(missing.results?.count, 0)
+        XCTAssertNil(AudiobookshelfSummary.totalCount([malformed, missing]))
+        XCTAssertNil(AudiobookshelfSummary.totalCount([nil]))
+        XCTAssertEqual(AudiobookshelfSummary.totalCount([malformed, malformed]), 84)
+        let libraries = [
+            ShelfLibrary(id: "a", name: "Books", mediaType: "book"),
+            ShelfLibrary(id: "b", name: "Shows", mediaType: "podcast")
+        ]
+        let pages = try [0, 1].map { offset in
+            let rows = (0..<6).map { index in
+                let time = 1700000000000 + index * 2 + offset
+                return #"{"addedAt":\#(time),"media":{"metadata":{"title":"Title"}}}"#
+            }
+            return try page("{\"total\":42,\"results\":[" + rows.joined(separator: ",") + "]}")
+        }
+        let recent = try XCTUnwrap(ShelfRecent.merge(libraries, pages: pages))
+        XCTAssertEqual(recent.count, 10)
+        XCTAssertEqual(recent.first?.title, "Title")
+        XCTAssertEqual(recent.first?.library, "Shows")
+        XCTAssertEqual(recent.first?.addedAt, 1700000000011)
+        XCTAssertEqual(recent.last?.addedAt, 1700000000002)
+        XCTAssertNil(ShelfRecent.merge(libraries, pages: [pages[0], nil]))
+    }
+}
+
+extension ModelDecodingTests {
+    func testMealieIdentityAndAbout() throws {
+        let decoder = JSONDecoder()
+        let user = try decoder.decode(MealieUser.self, from: Data(#"{"username":" ","fullName":" Fixture "}"#.utf8))
+        XCTAssertEqual(user.identity, "Fixture")
+        XCTAssertNil(try decoder.decode(MealieUser.self, from: Data("{}".utf8)).identity)
+        for json in ["{}", #"{"version":null}"#] {
+            XCTAssertNil(try decoder.decode(MealieAbout.self, from: Data(json.utf8)).version)
+        }
+    }
+
+    func testMealieHouseholdCounts() throws {
+        let json = #"{"totalRecipes":9,"totalUsers":2,"totalCategories":3,"totalTags":4,"totalTools":0}"#
+        let stats = try JSONDecoder().decode(MealieStatistics.self, from: Data(json.utf8))
+        XCTAssertEqual([stats.totalRecipes, stats.totalUsers, stats.totalCategories, stats.totalTags, stats.totalTools],
+                       [9, 2, 3, 4, 0])
+        let invalid = json.replacingOccurrences(of: "totalUsers", with: "total_users")
+        XCTAssertThrowsError(try JSONDecoder().decode(MealieStatistics.self, from: Data(invalid.utf8)))
+    }
+
+    func testMealieRecipeRecency() throws {
+        let json = """
+        {"page":1,"perPage":10,"total":4,"totalPages":1,"items":[
+          {"name":"Unknown","dateAdded":"bad","createdAt":null},
+          {"name":"Early","dateAdded":"2026-04-02","createdAt":"2026-04-02T10:00:00+02:00"},
+          {"name":"Latest","dateAdded":"bad","createdAt":"2026-04-03 01:00:00.123","rating":4.5,
+           "recipeCategory":[{"name":"Soup"}],"tags":[{"name":"Quick"}]},
+          {"name":"Late","dateAdded":"2026-04-02T00:00:00Z","createdAt":"2026-04-02T09:00:00"}
+        ]}
+        """
+        let recipes = try JSONDecoder().decode(MealiePage.self, from: Data(json.utf8)).recent
+        XCTAssertEqual(recipes.map(\.name), ["Latest", "Late", "Early", "Unknown"])
+        XCTAssertNil(recipes.first?.dateAdded)
+        XCTAssertEqual(recipes.first?.category, "Soup")
+        XCTAssertEqual(recipes.first?.rating, 4.5)
+        XCTAssertEqual(recipes.last?.name, "Unknown")
+    }
+
+    func testMealieMealLabels() throws {
+        let json = """
+        [{"id":1,"title":"Title","recipe":{"name":"Ignored"}},
+         {"title":" ","recipe":{"name":"Recipe"},"text":"Ignored"},
+         {"recipe":null,"text":" Note "},{"title":null}]
+        """
+        let meals = try JSONDecoder().decode([MealieMeal].self, from: Data(json.utf8))
+        XCTAssertEqual(meals.compactMap(\.label), ["Title", "Recipe", "Note"])
+    }
+
+    func testMealieEndpoint() throws {
+        let url = try MealieAPIClient.endpoint(base: "https://example.invalid/root/?discard=1#fragment",
+                                               path: "recipes", query: MealieAPIClient.recipeQuery)
+        XCTAssertEqual(url.absoluteString,
+                       "https://example.invalid/root/api/recipes?page=1&perPage=10&orderBy=created_at&orderDirection=desc")
+    }
+
+    func testGotifyListsDiscardCredentials() throws {
+        let data = Data(#"[{"id":7,"name":"Fixture","token":"fake-secret","lastUsed":null,"defaultPriority":4}]"#.utf8)
+        let apps = try JSONDecoder().decode([GotifyApplication].self, from: data)
+        let clients = try JSONDecoder().decode([GotifyClient].self, from: data)
+        XCTAssertEqual(apps.first?.defaultPriority, 4)
+        XCTAssertNil(clients.first?.lastUsedDate)
+        for model in [apps[0] as Any, clients[0] as Any] {
+            XCTAssertFalse(Mirror(reflecting: model).children.contains { $0.label == "token" })
+            XCTAssertFalse(String(reflecting: model).contains("fake-secret"))
+        }
+    }
+
+    func testGotifyMessages() throws {
+        let json = """
+        {"messages":[
+          {"id":1,"appid":7,"message":"One","date":"2026-01-01T12:00:00Z"},
+          {"id":2,"appid":8,"message":"Two","date":"2026-01-01T13:00:00.000+01:00"},
+          {"id":3,"appid":8,"message":"Three","date":"invalid"}
+        ],"paging":{}}
+        """
+        let items = try JSONDecoder().decode(GotifyPage.self, from: Data(json.utf8)).messages
+        let apps = [GotifyApplication(id: 7, name: "Fixture", description: nil, defaultPriority: nil)]
+        XCTAssertEqual(items[0].applicationName(in: apps), "Fixture")
+        XCTAssertEqual(items[1].applicationName(in: apps), "8")
+        XCTAssertNotNil(items[0].sentAt)
+        XCTAssertEqual(items[0].sentAt, items[1].sentAt)
+        XCTAssertNil(items[2].sentAt)
+    }
+
+    func testGotifyEndpoint() throws {
+        let url = try GotifyAPIClient.endpoint(base: "https://example.invalid/root/?discard=1#fragment",
+                                               path: "message", query: [URLQueryItem(name: "limit", value: "25")])
+        XCTAssertEqual(url.absoluteString, "https://example.invalid/root/message?limit=25")
+    }
+}
+
+extension ModelDecodingTests {
+    func testLinkdingReadOnlyRequests() throws {
+        let cases: [(String, Int?)] = [
+            ("user/profile/", nil), ("bookmarks/", 10), ("bookmarks/archived/", 1), ("tags/", 100)
+        ]
+        for (path, limit) in cases {
+            let request = try LinkdingAPIClient.makeRequest(
+                base: "https://demo.invalid/prefix/", path: path, limit: limit, token: "fixture"
+            )
+            let query = limit.map { "?limit=\($0)&offset=0" } ?? ""
+            XCTAssertEqual(request.url?.absoluteString, "https://demo.invalid/prefix/api/" + path + query)
+            XCTAssertEqual(request.httpMethod, "GET")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Token fixture")
+        }
+    }
+
+    func testLinkdingProfileAndCounts() throws {
+        let decoder = JSONDecoder()
+        let named = try decoder.decode(LinkdingProfile.self, from: Data(#"{"id":7,"username":"demo"}"#.utf8))
+        XCTAssertEqual(named.username, "demo")
+        let preferences = try decoder.decode(LinkdingProfile.self, from: Data(#"{"theme":"auto"}"#.utf8))
+        XCTAssertNil(preferences.username)
+        XCTAssertThrowsError(try decoder.decode(LinkdingProfile.self, from: Data("{}".utf8)))
+        XCTAssertEqual(try decoder.decode(LinkdingCount.self, from: Data(#"{"count":21}"#.utf8)).count, 21)
+        XCTAssertThrowsError(try decoder.decode(LinkdingCount.self, from: Data(#"{"count":-1}"#.utf8)))
+    }
+
+    func testLinkdingPages() throws {
+        let json = """
+        {"count":42,"next":null,"previous":null,"results":[
+          {"id":1,"url":"https://one.invalid","title":" ","website_title":"Example","description":null,
+           "is_archived":true,"unread":true,"shared":true,"tag_names":["demo"],
+           "date_added":"2025-01-02T03:04:05.123456Z","date_modified":"2025-01-03T03:04:05Z"},
+          {"id":2,"url":"https://two.invalid","website_title":null,"date_added":"unknown"}
+        ]}
+        """
+        let page = try JSONDecoder().decode(LinkdingPage<LinkdingBookmark>.self, from: Data(json.utf8))
+        XCTAssertEqual(page.count, 42)
+        let first = try XCTUnwrap(page.results.first)
+        XCTAssertEqual(first.title, "Example")
+        XCTAssertTrue(first.archived && first.unread && first.shared)
+        XCTAssertEqual(first.tags, ["demo"])
+        XCTAssertNotNil(first.added)
+        XCTAssertNotNil(first.modified)
+        XCTAssertEqual(page.results.last?.title, "https://two.invalid")
+        XCTAssertNil(page.results.last?.added)
+
+        let tags = #"{"count":3,"results":[{"id":9,"name":"demo","date_added":null}]}"#
+        let list = try JSONDecoder().decode(LinkdingPage<LinkdingTag>.self, from: Data(tags.utf8))
+        XCTAssertEqual(list.results.first?.name, "demo")
+        XCTAssertNil(list.results.first?.added)
+    }
+}
+
+extension ModelDecodingTests {
+    func testMinifluxProfileFeedsAndCounters() throws {
+        let decoder = MinifluxAPIClient.decoder()
+        let profile = try decoder.decode(MinifluxProfile.self, from: Data(#"{"id":4,"username":"reader","is_admin":true}"#.utf8))
+        XCTAssertEqual(profile.isAdmin, true)
+        XCTAssertEqual(profile.username, "reader")
+        let feeds = try decoder.decode([MinifluxFeed].self, from: Data("""
+        [{"id":3,"title":"Example","site_url":"https://example.invalid","feed_url":"https://example.invalid/rss",
+          "parsing_error_count":2,"disabled":true,"category":{"id":7,"title":"News","hide_globally":true}},
+         {"id":5,"title":"Other"},{"id":8,"title":"Third","category":null}]
+        """.utf8))
+        XCTAssertEqual(feeds.first?.siteUrl, "https://example.invalid")
+        XCTAssertEqual(feeds.first?.feedUrl, "https://example.invalid/rss")
+        XCTAssertEqual(feeds.first?.parsingErrorCount, 2)
+        XCTAssertEqual(feeds.first?.disabled, true)
+        XCTAssertEqual(feeds.first?.category?.title, "News")
+        XCTAssertEqual(feeds.count, 3)
+        XCTAssertTrue(feeds.dropFirst().allSatisfy { $0.category == nil })
+        let counters = try decoder.decode(MinifluxCounters.self, from: Data("""
+        {"reads":{"3":8,"5":2},"unreads":{"3":2,"8":4}}
+        """.utf8))
+        XCTAssertEqual(counters.read, 10)
+        XCTAssertEqual(counters.unread, 6)
+        XCTAssertEqual(counters.unreads["3"], 2)
+    }
+
+    func testMinifluxUnreadEntriesTolerateInvalidDates() throws {
+        let page = try MinifluxAPIClient.decoder().decode(MinifluxEntries.self, from: Data("""
+        {"total":12,"entries":[
+          {"id":1,"title":"First","url":"https://example.invalid/1","status":"unread","starred":true,
+           "published_at":"2026-01-01T10:00:00Z","created_at":"2026-01-01T11:00:00Z","feed":{"id":3,"title":"News"}},
+          {"id":2,"title":"Second","published_at":"2026-01-01T11:00:00.000+01:00"},
+          {"id":3,"title":"Broken","published_at":"invalid"},
+          {"id":4,"title":"Missing","published_at":null,"feed":null},
+          {"id":5,"title":"Malformed","published_at":123}]}
+        """.utf8))
+        XCTAssertEqual(page.total, 12)
+        XCTAssertEqual(page.entries.count, 5)
+        let first = try XCTUnwrap(page.entries.first)
+        XCTAssertEqual(first.feed?.title, "News")
+        XCTAssertEqual(first.createdAt, "2026-01-01T11:00:00Z")
+        XCTAssertEqual(first.starred, true)
+        XCTAssertNotNil(first.publishedAt)
+        XCTAssertEqual(first.publishedAt, page.entries.dropFirst().first?.publishedAt)
+        XCTAssertTrue(page.entries.dropFirst(2).allSatisfy { $0.publishedAt == nil })
+    }
+
+    func testMinifluxEndpointPreservesBasePath() throws {
+        let base = "https://example.invalid/rss/sub/?old=1#fragment"
+        let url = try MinifluxAPIClient.endpoint(base: base, path: "entries", query: MinifluxAPIClient.unreadQuery)
+        XCTAssertEqual(url.absoluteString, "https://example.invalid/rss/sub/v1/entries?status=unread&limit=10&order=published_at&direction=desc")
+        XCTAssertEqual(try MinifluxAPIClient.endpoint(base: base, path: "feeds/counters").path, "/rss/sub/v1/feeds/counters")
     }
 }

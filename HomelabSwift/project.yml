@@ -3,7 +3,7 @@ options:
   bundleIdPrefix: com.homelab
   deploymentTarget:
     iOS: "26.0"
-  xcodeVersion: "26.0"
+  xcodeVersion: "26.6"
   generateEmptyDirectories: true
 
 settings:
@@ -54,3 +54,31 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Homelab.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Homelab"
         BUNDLE_LOADER: "$(TEST_HOST)"
+
+  HomelabUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: HomelabUITests
+    dependencies:
+      - target: Homelab
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.homelab.homelab.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Homelab
+
+schemes:
+  Homelab:
+    build:
+      targets:
+        Homelab: all
+        HomelabTests: [test]
+        HomelabUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - HomelabTests
+        - HomelabUITests

@@ -1,11 +1,8 @@
 package com.homelab.app.ui.proxmox
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -14,22 +11,28 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.proxmox.ProxmoxTask
+import com.homelab.app.ui.theme.StatusBlue
+import com.homelab.app.ui.theme.StatusGreen
+import com.homelab.app.ui.theme.StatusRed
 import com.homelab.app.util.UiState
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.ui.proxmox.components.ProxmoxEmptyState
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.components.PanelCard
+import com.homelab.app.ui.components.ServicePage
+import com.homelab.app.ui.components.Tag
 import com.homelab.app.util.ServiceType
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -44,7 +47,8 @@ fun ProxmoxGlobalTasksScreen(
     val isDark = isThemeDark()
     val serviceColor = ServiceType.PROXMOX.primaryColor
 
-    Scaffold(
+    ServicePage(
+        ServiceType.PROXMOX,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.proxmox_cluster_tasks)) },
@@ -57,7 +61,8 @@ fun ProxmoxGlobalTasksScreen(
                     IconButton(onClick = { viewModel.fetchGlobalTasks() }) {
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         }
     ) { padding ->
@@ -67,14 +72,10 @@ fun ProxmoxGlobalTasksScreen(
                     LaunchedEffect(Unit) {
                         viewModel.fetchGlobalTasks()
                     }
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Loading -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Error -> {
                     ErrorScreen(
@@ -83,9 +84,11 @@ fun ProxmoxGlobalTasksScreen(
                     )
                 }
                 is UiState.Offline -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("No internet connection", color = Color.Gray)
-                    }
+                    ErrorScreen(
+                        message = stringResource(R.string.error_network),
+                        onRetry = { viewModel.fetchGlobalTasks() },
+                        isOffline = true
+                    )
                 }
                 is UiState.Success -> {
                     val tasks = state.data
@@ -97,8 +100,8 @@ fun ProxmoxGlobalTasksScreen(
                         if (tasks.isEmpty()) {
                             ProxmoxEmptyState(
                                 icon = Icons.Default.CheckCircle,
-                                title = "No tasks found",
-                                subtitle = "Tasks from all nodes will appear here"
+                                title = stringResource(R.string.proxmox_no_tasks_found),
+                                subtitle = stringResource(R.string.proxmox_tasks_found)
                             )
                         } else {
                             LazyColumn(
@@ -131,12 +134,10 @@ private fun GlobalTaskRow(
     serviceColor: Color,
     onClick: () -> Unit
 ) {
-    val cardColor = if (isDark) Color.DarkGray.copy(alpha = 0.35f) else Color.LightGray.copy(alpha = 0.35f)
-    val statusColor = if (task.isOk) Color.Green else if (task.isRunning) Color.Blue else Color.Red
+    val statusColor = if (task.isOk) StatusGreen else if (task.isRunning) StatusBlue else StatusRed
 
-    Card(
-        modifier = Modifier.fillMaxWidth().clickable { onClick() },
-        colors = CardDefaults.cardColors(containerColor = cardColor)
+    PanelCard(
+        onClick = { onClick() }
     ) {
         Row(
             modifier = Modifier.padding(12.dp).fillMaxWidth(),
@@ -155,24 +156,14 @@ private fun GlobalTaskRow(
                 // Node badge + Task type
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (!task.node.isNullOrBlank()) {
-                        Text(
-                            text = task.node,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = serviceColor,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(serviceColor.copy(alpha = 0.15f))
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
+                        Tag(task.node, color = serviceColor)
                         Spacer(Modifier.width(6.dp))
                     }
                     Text(
-                        text = task.type ?: "unknown",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
+                        text = task.type ?: stringResource(R.string.proxmox_unknown_lower),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.labelMedium
                     )
                 }
                 Spacer(Modifier.height(4.dp))
@@ -180,8 +171,8 @@ private fun GlobalTaskRow(
                 // User
                 Text(
                     text = task.user ?: "-",
-                    fontSize = 10.sp,
-                    color = Color.Gray
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
                 )
             }
 
@@ -191,15 +182,14 @@ private fun GlobalTaskRow(
             ) {
                 Text(
                     text = task.duration,
-                    fontSize = 10.sp,
-                    color = Color.Gray,
-                    fontWeight = FontWeight.Medium
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
                     text = task.formattedStart,
-                    fontSize = 9.sp,
-                    color = Color.Gray
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
                 )
             }
         }

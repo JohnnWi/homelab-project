@@ -3,6 +3,37 @@ import Foundation
 // MARK: - Translations struct (maps 1:1 to constants/translations.ts)
 
 struct Translations {
+    // Bazarr
+    let bazEpisodes: String
+    let bazMovies: String
+    let bazTasks: String
+    let bazHistory: String
+    let bazBlacklist: String
+    let bazFilm: String
+    let bazTv: String
+    let bazInvalid: String
+    let bazConfirm: String
+    let bazRemove: String
+    let bazBack: String
+    let bazDone: String
+    let bazEmpty: String
+    let bazRunning: String
+    let bazIdle: String
+    let bazNext: String
+    let bazRun: String
+    let bazFirst: String
+    let bazMore: String
+    let bazForced: String
+    let bazHI: String
+    let bazAuto: String
+    let bazManual: String
+    let bazMovieActions: String
+    let bazSeriesActions: String
+    let bazScan: String
+    let bazMissing: String
+    let bazSync: String
+    let bazDownload: String
+
     // Common
     let loading: String
     let error: String
@@ -204,6 +235,7 @@ struct Translations {
     let loginHintHealthchecks: String
     let loginHintPatchmon: String
     let loginHintJellystat: String
+    let jellystatV1Required: String
     let loginHintPlex: String
     let loginHintPangolin: String
     let loginPangolinOrgIdPlaceholder: String
@@ -883,6 +915,8 @@ struct Translations {
     let npmCertificate: String
     let npmCertificateNone: String
     let npmNiceName: String
+    let beszelNotEnoughData: String
+    let npmInUse: String
     let npmLetsencryptEmail: String
     let npmDnsChallenge: String
     let npmLetsencryptAgree: String
@@ -1231,6 +1265,7 @@ struct Translations {
     let backupImportDecrypt: String
     let backupImportPasswordDesc: String
     let backupImportFileError: String
+    let backupFileTooLarge: String
     let backupImportApply: String
     let backupImportSuccess: String
     let backupImportPreviewTitle: String
@@ -1258,6 +1293,213 @@ struct Translations {
     let serviceProxmox: String
     let serviceProxmoxDesc: String
     let loginHintProxmox: String
+    let loginHintUnraid: String
+    let unraidMemory: String
+    let unraidInstanceLabel: String
+    let unraidUnavailable: String
+    let unraidEmpty: String
+    let unraidStartArray: String
+    let unraidStopArray: String
+    let unraidParityCheck: String
+    let unraidStartParity: String
+    let unraidForceStop: String
+    let unraidActionFailed: String
+    let unraidArray: String
+    let unraidParity: String
+    let unraidData: String
+    let unraidCache: String
+    let unraidErrors: String
+    let unraidDocker: String
+    let unraidRunning: String
+    let unraidCores: String
+    let serviceHomeAssistantDesc: String
+    let loginHintHomeAssistant: String
+    let haToken: String
+    let haTokenRequired: String
+    let haInstance: String
+    let haCount: String
+    let haUnits: String
+    let haComponents: String
+    let haActivate: String
+    let haRun: String
+    let haSearch: String
+    let haEmpty: String
+    let haChanged: String
+    let serviceImmichDesc: String
+    let loginHintImmich: String
+    let immichInstance: String
+    let immichServer: String
+    let immichBuild: String
+    let immichComponents: String
+    let immichLibrary: String
+    let immichPhotosCount: String
+    let immichVideosCount: String
+    let immichTotalCount: String
+    let immichAccount: String
+    let immichUsed: String
+    let immichQuota: String
+    let immichServerWide: String
+    let immichUsers: String
+    let immichAlbums: String
+    let immichTopAlbums: String
+    let immichNoAlbums: String
+    let immichAlbumAssets: String
+    let immichShared: String
+    let immichForbidden: String
+    let immichFailed: String
+    let servicePaperlessDesc: String
+    let loginHintPaperless: String
+    let paperlessToken: String
+    let paperlessTokenRequired: String
+    let paperlessInstance: String
+    let paperlessDocuments: String
+    let paperlessStatistics: String
+    let paperlessTotalCount: String
+    let paperlessInboxCount: String
+    let paperlessCharactersCount: String
+    let paperlessFileTypes: String
+    let paperlessOrganization: String
+    let paperlessTags: String
+    let paperlessCorrespondents: String
+    let paperlessDocumentTypes: String
+    let paperlessRecent: String
+    let paperlessAssignCorrespondent: String
+    let paperlessAssignDocumentType: String
+    let paperlessReprocess: String
+    let paperlessNoDocuments: String
+    let paperlessCorrespondent: String
+    let paperlessDocumentType: String
+    let paperlessDocumentTags: String
+    let paperlessForbidden: String
+    let paperlessFailed: String
+    let gotifyForbidden: String
+    let gotifyFailed: String
+    let serviceGotifyDesc: String
+    let loginHintGotify: String
+    let gotifyToken: String
+    let gotifyTokenRequired: String
+    let gotifyInstance: String
+    let gotifyServer: String
+    let gotifyVersion: String
+    let gotifyHealth: String
+    let gotifyDatabase: String
+    let gotifyUser: String
+    let gotifyApps: String
+    let gotifyClients: String
+    let gotifyMessages: String
+    let gotifyDefault: String
+    let gotifyUsed: String
+    let gotifyPriority: String
+    let gotifyEmpty: String
+    let gotifySummary: String
+    let mealieForbidden: String
+    let mealieFailed: String
+    let serviceMealieDesc: String
+    let serviceMealie: String
+    let loginHintMealie: String
+    let mealieToken: String
+    let mealieTokenRequired: String
+    let mealieInstance: String
+    let mealieStatistics: String
+    let mealieRecipes: String
+    let mealieUsers: String
+    let mealieCategories: String
+    let mealieTags: String
+    let mealieTools: String
+    let mealieRecent: String
+    let mealieEmpty: String
+    let mealieToday: String
+    let mealieNoMeals: String
+    let mealieSummary: String
+    let audiobookshelfForbidden: String
+    let minifluxForbidden: String
+    let audiobookshelfFailed: String
+    let minifluxFailed: String
+    let linkdingForbidden: String
+    let linkdingFailed: String
+    let serviceLinkdingDesc: String
+    let loginHintLinkding: String
+    let linkdingInstance: String
+    let linkdingOverview: String
+    let linkdingUser: String
+    let linkdingActive: String
+    let linkdingArchived: String
+    let linkdingTags: String
+    let linkdingRecent: String
+    let linkdingUnread: String
+    let linkdingMarker: String
+    let linkdingEmpty: String
+    let linkdingToken: String
+    let linkdingTokenRequired: String
+    let linkdingSummary: String
+    let serviceAudiobookshelfDesc: String
+    let loginHintAudiobookshelf: String
+    let audiobookshelfToken: String
+    let audiobookshelfTokenRequired: String
+    let audiobookshelfInstance: String
+    let audiobookshelfLibraries: String
+    let audiobookshelfRecent: String
+    let audiobookshelfProgress: String
+    let audiobookshelfItems: String
+    let audiobookshelfBooks: String
+    let audiobookshelfPodcasts: String
+    let audiobookshelfEmpty: String
+    let audiobookshelfLimit: String
+    let audiobookshelfSummary: String
+    let serviceMinifluxDesc: String
+    let loginHintMiniflux: String
+    let minifluxFeeds: String
+    let minifluxCategories: String
+    let minifluxUnread: String
+    let minifluxRead: String
+    let minifluxErrors: String
+    let minifluxDisabled: String
+    let minifluxEntries: String
+    let minifluxEmpty: String
+    let minifluxInstance: String
+    let minifluxOverview: String
+    let minifluxUser: String
+    let minifluxSummary: String
+    let serviceJellyfinDesc: String
+    let loginHintJellyfin: String
+    let jellyfinInstance: String
+    let jellyfinServer: String
+    let jellyfinVersion: String
+    let jellyfinOs: String
+    let jellyfinLibrary: String
+    let jellyfinMoviesCount: String
+    let jellyfinSeriesCount: String
+    let jellyfinEpisodesCount: String
+    let jellyfinArtistsCount: String
+    let jellyfinAlbumsCount: String
+    let jellyfinSongsCount: String
+    let jellyfinBooksCount: String
+    let jellyfinSessions: String
+    let jellyfinNoSessions: String
+    let jellyfinUnknownUser: String
+    let jellyfinIdle: String
+    let jellyfinPlaying: String
+    let jellyfinScanLibrary: String
+    let jellyfinScanRequested: String
+    let jellyfinActionForbidden: String
+    let jellyfinPaused: String
+    let jellyfinLibraries: String
+    let jellyfinNoLibraries: String
+    let jellyfinTypeMixed: String
+    let jellyfinTypeMovies: String
+    let jellyfinTypeTvshows: String
+    let jellyfinTypeMusic: String
+    let jellyfinTypeMusicvideos: String
+    let jellyfinTypeTrailers: String
+    let jellyfinTypeHomevideos: String
+    let jellyfinTypeBoxsets: String
+    let jellyfinTypeBooks: String
+    let jellyfinTypePhotos: String
+    let jellyfinTypeLivetv: String
+    let jellyfinTypePlaylists: String
+    let jellyfinTypeFolders: String
+    let jellyfinForbidden: String
+    let jellyfinFailed: String
     let serviceTruenasDesc: String
     let loginHintTruenas: String
     let truenasDashboard: String
@@ -1311,6 +1553,10 @@ struct Translations {
     let proxmoxVMs: String
     let proxmoxContainers: String
     let proxmoxStorage: String
+    let proxmoxJournal: String
+    let proxmoxJournalEmpty: String
+    let proxmoxClusterTasks: String
+    let proxmoxClusterTasksEmpty: String
     let proxmoxTasks: String
     let proxmoxOverview: String
     let proxmoxRunning: String
@@ -1381,6 +1627,7 @@ struct Translations {
     let proxmoxApiTokenHint: String
     let proxmoxRealm: String
     let proxmoxGuestsRunning: String
+    let proxmoxPartialInventory: String
     let proxmoxGuestOverview: String
     let proxmoxGuestName: String
     let proxmoxHostname: String
@@ -1869,6 +2116,7 @@ struct ArrStrings {
 
     let requests: String
     let approveOldestPending: String
+    let declineRequest: String
     let declineOldestPending: String
     let recentMediaScan: String
     let fullMediaScan: String
@@ -2016,6 +2264,7 @@ extension ArrStrings {
                 healthCheckQueued: "Controllo salute accodato",
                 requests: "Richieste",
                 approveOldestPending: "Approva attesa più vecchia",
+                declineRequest: "Rifiuta richiesta",
                 declineOldestPending: "Rifiuta attesa più vecchia",
                 recentMediaScan: "Scan media recenti",
                 fullMediaScan: "Scan media completo",
@@ -2155,6 +2404,7 @@ extension ArrStrings {
                 healthCheckQueued: "Contrôle santé en file",
                 requests: "Demandes",
                 approveOldestPending: "Approuver plus ancienne attente",
+                declineRequest: "Refuser la demande",
                 declineOldestPending: "Refuser plus ancienne attente",
                 recentMediaScan: "Scan médias récents",
                 fullMediaScan: "Scan médias complet",
@@ -2294,6 +2544,7 @@ extension ArrStrings {
                 healthCheckQueued: "Control de salud en cola",
                 requests: "Solicitudes",
                 approveOldestPending: "Aprobar espera más antigua",
+                declineRequest: "Rechazar solicitud",
                 declineOldestPending: "Rechazar espera más antigua",
                 recentMediaScan: "Escaneo medios recientes",
                 fullMediaScan: "Escaneo completo",
@@ -2433,6 +2684,7 @@ extension ArrStrings {
                 healthCheckQueued: "Health-Check eingereiht",
                 requests: "Anfragen",
                 approveOldestPending: "Älteste Wartende genehmigen",
+                declineRequest: "Anfrage ablehnen",
                 declineOldestPending: "Älteste Wartende ablehnen",
                 recentMediaScan: "Aktuelle Medien scannen",
                 fullMediaScan: "Vollständiger Scan",
@@ -2572,6 +2824,7 @@ extension ArrStrings {
                 healthCheckQueued: "Health check queued",
                 requests: "Requests",
                 approveOldestPending: "Approve oldest pending",
+                declineRequest: "Decline request",
                 declineOldestPending: "Decline oldest pending",
                 recentMediaScan: "Recent media scan",
                 fullMediaScan: "Full media scan",

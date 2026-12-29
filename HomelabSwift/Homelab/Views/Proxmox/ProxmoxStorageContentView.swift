@@ -135,12 +135,7 @@ struct ProxmoxStorageContentView: View {
                     .font(.headline)
                 HStack(spacing: 8) {
                     if let storageType {
-                        Text(storageType)
-                            .font(.caption2.bold())
-                            .foregroundStyle(proxmoxColor)
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 2)
-                            .background(proxmoxColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                        Tag(storageType, color: proxmoxColor)
                     }
                     Text("\(contents.count) \(localizer.t.proxmoxItems)")
                         .font(.caption)
@@ -153,14 +148,14 @@ struct ProxmoxStorageContentView: View {
             VStack(alignment: .trailing, spacing: 3) {
                 let totalSize = contents.compactMap(\.size).reduce(0, +)
                 Text(Formatters.formatBytes(Double(totalSize)))
-                    .font(.subheadline.bold())
+                    .font(.subheadline.weight(.semibold))
                 Text(localizer.t.proxmoxTotal)
                     .font(.caption2)
                     .foregroundStyle(AppTheme.textMuted)
             }
         }
-        .padding(14)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     // MARK: - Restore Task
@@ -168,16 +163,11 @@ struct ProxmoxStorageContentView: View {
     private func restoreTaskSection(_ trackedTask: ProxmoxStorageRestoreTrackedTask) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(localizer.t.proxmoxCurrentOperation.sentenceCased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 12) {
-                    Image(systemName: trackedTask.iconName)
-                        .font(.title3.bold())
-                        .foregroundStyle(trackedTask.tintColor)
-                        .frame(width: 42, height: 42)
-                        .background(trackedTask.tintColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    IconTile(icon: trackedTask.iconName, tint: trackedTask.tintColor, size: 42)
                         .symbolEffect(.pulse, isActive: trackedTask.isRunning)
 
                     VStack(alignment: .leading, spacing: 3) {
@@ -185,38 +175,33 @@ struct ProxmoxStorageContentView: View {
                             .font(.headline)
                         Text(trackedTask.statusLabel(localizer))
                             .font(.caption)
-                            .foregroundStyle(AppTheme.textSecondary)
+                            .foregroundStyle(AppTheme.textMuted)
                     }
 
                     Spacer()
 
-                    Text(trackedTask.statusLabel(localizer))
-                        .font(.caption.bold())
-                        .foregroundStyle(trackedTask.tintColor)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(trackedTask.tintColor.opacity(0.12), in: Capsule())
+                    Tag(trackedTask.statusLabel(localizer), color: trackedTask.tintColor)
                 }
 
                 VStack(spacing: 0) {
                     restoreInfoRow(label: localizer.t.proxmoxTaskIdentifier, value: trackedTask.reference.upid, multiline: true)
-                    Divider().padding(.leading, 16)
+                    Hairline().padding(.leading, 16)
                     restoreInfoRow(label: localizer.t.proxmoxTargetNode, value: trackedTask.guestNodeName)
-                    Divider().padding(.leading, 16)
+                    Hairline().padding(.leading, 16)
                     restoreInfoRow(
                         label: localizer.t.proxmoxRestoreGuestType,
                         value: trackedTask.guestType == .qemu ? localizer.t.proxmoxGuestTypeQemu : localizer.t.proxmoxGuestTypeLxc
                     )
-                    Divider().padding(.leading, 16)
+                    Hairline().padding(.leading, 16)
                     restoreInfoRow(label: localizer.t.proxmoxVmidLabel, value: "\(trackedTask.vmid)")
-                    Divider().padding(.leading, 16)
+                    Hairline().padding(.leading, 16)
                     restoreInfoRow(label: localizer.t.proxmoxLastUpdate, value: trackedTask.formattedLastUpdated)
                     if let exitstatus = trackedTask.task.exitstatus, !trackedTask.isRunning {
-                        Divider().padding(.leading, 16)
+                        Hairline().padding(.leading, 16)
                         restoreInfoRow(label: localizer.t.proxmoxExitStatus, value: exitstatus)
                     }
                 }
-                .glassCard()
+                .panelSurface()
 
                 HStack(spacing: 10) {
                     NavigationLink(
@@ -249,73 +234,36 @@ struct ProxmoxStorageContentView: View {
     }
 
     private func actionPill(icon: String, title: String, color: Color) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: AppTheme.tileSpacing) {
             Image(systemName: icon)
-                .font(.body.bold())
+                .foregroundStyle(color)
             Text(title)
-                .font(.subheadline.bold())
+                .foregroundStyle(AppTheme.text)
                 .lineLimit(1)
-                .minimumScaleFactor(0.75)
-            Spacer(minLength: 0)
+                .minimumScaleFactor(0.85)
         }
-        .foregroundStyle(color)
-        .padding(14)
-        .frame(maxWidth: .infinity)
-        .glassCard(tint: color.opacity(0.08))
+        .font(.subheadline.weight(.medium))
+        .padding(.horizontal, AppTheme.innerPadding)
+        .frame(maxWidth: .infinity, minHeight: 48)
+        .panelSurface(cornerRadius: AppTheme.smallRadius)
     }
 
     private func restoreInfoRow(label: String, value: String, multiline: Bool = false) -> some View {
-        HStack(alignment: multiline ? .top : .center, spacing: 12) {
-            Text(label)
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.textSecondary)
-
-            Spacer(minLength: 12)
-
-            Text(value)
-                .font(.subheadline.weight(.medium))
-                .multilineTextAlignment(.trailing)
-                .lineLimit(multiline ? 3 : 1)
-                .textSelection(.enabled)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        KeyValueRow(label: label, value: value)
+            .textSelection(.enabled)
+            .padding(.horizontal, AppTheme.padding)
     }
 
     // MARK: - Filter Bar
 
     private var filterBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            HStack(spacing: AppTheme.tileSpacing) {
                 ForEach(ContentFilter.allCases, id: \.self) { f in
                     let count = countForFilter(f)
-                    Button {
-                        withAnimation(.spring(duration: 0.25)) { filter = f }
-                    } label: {
-                        HStack(spacing: 4) {
-                            Text(labelForFilter(f))
-                                .font(.caption.bold())
-                            if count > 0 {
-                                Text("\(count)")
-                                    .font(.system(size: 9, weight: .bold, design: .rounded))
-                                    .padding(.horizontal, 5)
-                                    .padding(.vertical, 1)
-                                    .background(
-                                        (filter == f ? Color.white : proxmoxColor).opacity(0.3),
-                                        in: Capsule()
-                                    )
-                            }
-                        }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 7)
-                        .foregroundStyle(filter == f ? .white : .primary)
-                        .background(filter == f ? proxmoxColor : Color.clear, in: Capsule())
-                        .overlay(
-                            Capsule()
-                                .strokeBorder(filter == f ? Color.clear : AppTheme.textMuted.opacity(0.3), lineWidth: 1)
-                        )
+                    FilterChip(title: labelForFilter(f), count: count > 0 ? count : nil, selected: filter == f, tint: proxmoxColor) {
+                        withAnimation(AppTheme.motion) { filter = f }
                     }
-                    .buttonStyle(.plain)
                 }
             }
         }
@@ -339,7 +287,7 @@ struct ProxmoxStorageContentView: View {
                     .padding(.vertical, 30)
                     Spacer()
                 }
-                .glassCard()
+                .panelSurface()
             } else {
                 ForEach(filteredContents) { item in
                     contentRow(item)
@@ -353,24 +301,15 @@ struct ProxmoxStorageContentView: View {
 
         return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
-                Image(systemName: contentIcon(item.content))
-                    .font(.subheadline)
-                    .foregroundStyle(contentColor(item.content))
-                    .frame(width: 32, height: 32)
-                    .background(contentColor(item.content).opacity(0.1), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                IconTile(icon: contentIcon(item.content), tint: contentColor(item.content), size: 32)
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(item.volid.components(separatedBy: "/").last ?? item.volid)
-                        .font(.subheadline.bold())
+                        .font(.subheadline.weight(.semibold))
                         .lineLimit(2)
 
                     HStack(spacing: 6) {
-                        Text(item.contentType)
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(contentColor(item.content))
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 2)
-                            .background(contentColor(item.content).opacity(0.1), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                        Tag(item.contentType, color: contentColor(item.content))
 
                         if let format = item.format {
                             Text(format)
@@ -381,7 +320,7 @@ struct ProxmoxStorageContentView: View {
                         if let vmid = item.vmid {
                             Text("VM \(vmid)")
                                 .font(.caption2)
-                                .foregroundStyle(AppTheme.textSecondary)
+                                .foregroundStyle(AppTheme.textMuted)
                         }
                     }
                 }
@@ -390,8 +329,8 @@ struct ProxmoxStorageContentView: View {
 
                 VStack(alignment: .trailing, spacing: 3) {
                     Text(item.formattedSize)
-                        .font(.caption.bold())
-                        .foregroundStyle(.primary)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AppTheme.text)
                     Text(item.formattedDate)
                         .font(.caption2)
                         .foregroundStyle(AppTheme.textMuted)
@@ -400,34 +339,27 @@ struct ProxmoxStorageContentView: View {
                 if item.isProtected {
                     Image(systemName: "lock.fill")
                         .font(.caption2)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(AppTheme.warning)
                 }
             }
 
             if let backupMetadata {
                 HStack(spacing: 8) {
                     metadataChip(backupMetadata.guestTypeLabel, color: proxmoxColor)
-                    metadataChip("#\(backupMetadata.vmid)", color: .green)
+                    metadataChip("#\(backupMetadata.vmid)", color: AppTheme.running)
                     Spacer()
                     Button {
                         Task { await prepareRestore(for: item) }
                     } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: "arrow.clockwise.circle.fill")
-                            Text(localizer.t.proxmoxRestore)
-                        }
-                        .font(.caption.bold())
-                        .foregroundStyle(proxmoxColor)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 7)
-                        .background(proxmoxColor.opacity(0.1), in: Capsule())
+                        Label(localizer.t.proxmoxRestore, systemImage: "arrow.counterclockwise").font(.subheadline.weight(.semibold)).frame(minHeight: AppTheme.minTarget)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.borderless)
+                    .tint(AppTheme.accent)
                 }
             }
         }
-        .padding(12)
-        .glassCard()
+        .padding(AppTheme.innerPadding)
+        .panelSurface()
         .contextMenu {
             if let backupMetadata {
                 Button {
@@ -454,19 +386,14 @@ struct ProxmoxStorageContentView: View {
     }
 
     private func metadataChip(_ label: String, color: Color) -> some View {
-        Text(label)
-            .font(.system(size: 10, weight: .bold))
-            .foregroundStyle(color)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(color.opacity(0.1), in: Capsule())
+        Tag(label, color: color)
     }
 
     // MARK: - Restore Sheet
 
     private func restoreSheet(for item: ProxmoxStorageContent) -> some View {
         NavigationStack {
-            Form {
+            HomelabForm {
                 if let metadata = item.backupMetadata {
                     Section {
                         restoreInfoRow(label: localizer.t.proxmoxBackupArchive, value: metadata.archiveName, multiline: true)
@@ -549,10 +476,10 @@ struct ProxmoxStorageContentView: View {
     private func contentColor(_ content: String?) -> Color {
         switch content {
         case "images", "rootdir": return proxmoxColor
-        case "backup": return .green
-        case "iso": return .blue
-        case "vztmpl": return .purple
-        case "snippets": return .orange
+        case "backup": return AppTheme.running
+        case "iso": return AppTheme.info
+        case "vztmpl": return AppTheme.violet
+        case "snippets": return AppTheme.warning
         default: return AppTheme.textMuted
         }
     }
@@ -827,9 +754,9 @@ private struct ProxmoxStorageRestoreTrackedTask: Identifiable {
 
     var tintColor: Color {
         if task.isRunning {
-            return .blue
+            return AppTheme.info
         }
-        return task.isOk ? AppTheme.running : AppTheme.stopped
+        return task.isOk ? AppTheme.running : AppTheme.danger
     }
 
     var navigationTask: ProxmoxTask {

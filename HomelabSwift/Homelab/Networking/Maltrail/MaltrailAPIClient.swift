@@ -1,3 +1,4 @@
+import CommonCrypto
 import CryptoKit
 import Foundation
 
@@ -116,7 +117,7 @@ actor MaltrailAPIClient {
         let counts = try await getCounts()
         let fallbackDate = counts.sorted { $0.timestamp > $1.timestamp }.first?.date ?? Date()
         let date = selectedDate ?? fallbackDate
-        let events = (try? await getEvents(date: date)) ?? []
+        let events = try await getEvents(date: date)
         return MaltrailDashboardData(counts: counts, selectedDate: date, events: events)
     }
 
@@ -174,8 +175,13 @@ actor MaltrailAPIClient {
             throw APIError.custom(Translations.current().loginErrorFailed)
         }
 
+        let day = DateFormatter()
+        day.locale = Locale(identifier: "en_US_POSIX")
+        day.calendar = Calendar(identifier: .gregorian)
+        day.dateFormat = "yyyy-MM-dd"
         return dictionary.compactMap { key, value in
-            guard let timestamp = Int(key), let count = Self.intValue(value) else { return nil }
+            let timestamp = Int(key) ?? day.date(from: key).map { Int($0.timeIntervalSince1970) }
+            guard let timestamp, let count = Self.intValue(value) else { return nil }
             return MaltrailCountPoint(timestamp: timestamp, count: count)
         }
         .sorted { $0.timestamp > $1.timestamp }
@@ -420,13 +426,13 @@ actor MaltrailAPIClient {
 
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
-        request.timeoutInterval = 10
+        request.timeoutInterval = 20
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let cookie, !cookie.isEmpty {
             request.setValue(cookie, forHTTPHeaderField: "Cookie")
         }
 
-        let session = BaseNetworkEngine.authSession(allowSelfSigned: storedAllowSelfSigned, timeout: 10)
+        let session = BaseNetworkEngine.authSession(allowSelfSigned: storedAllowSelfSigned, timeout: 20)
         let (data, response) = try await session.data(for: request)
         try Self.validate(response: response, data: data)
         return data
@@ -435,24 +441,37 @@ actor MaltrailAPIClient {
     private func authenticateAgainst(baseURL: String, username: String, password: String) async throws -> String {
         guard let url = URL(string: "\(baseURL)/login") else { throw APIError.invalidURL }
 
-        let nonce = Self.nonce()
-        let payload = Self.loginPayload(username: username, password: password, nonce: nonce)
+        let session = BaseNetworkEngine.authSession(allowSelfSigned: storedAllowSelfSigned, timeout: 20)
+        guard var components = URLComponents(url: url.appendingPathComponent("params"), resolvingAgainstBaseURL: false) else {
+            throw APIError.invalidURL
+        }
+        components.queryItems = [URLQueryItem(name: "username", value: username)]
+        components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        guard let paramsURL = components.url else { throw APIError.invalidURL }
+        let (params, responseInfo) = try await session.data(from: paramsURL)
+        let status = try Self.httpResponse(from: responseInfo).statusCode
+        let challenge: LoginChallenge?
+        switch status {
+        case 200: challenge = try JSONDecoder().decode(LoginChallenge.self, from: params)
+        case 401, 404: challenge = nil // Older servers have no challenge endpoint.
+        default: throw APIError.httpError(statusCode: status, body: "")
+        }
+        let payload = try Self.loginPayload(username: username, password: password, challenge: challenge)
 
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.timeoutInterval = 10
+        request.timeoutInterval = 20
         request.setValue("application/x-www-form-urlencoded; charset=utf-8", forHTTPHeaderField: "Content-Type")
         request.setValue("text/plain", forHTTPHeaderField: "Accept")
         request.httpBody = payload.data(using: .utf8)
 
-        let session = BaseNetworkEngine.authSession(allowSelfSigned: storedAllowSelfSigned, timeout: 10)
         let (data, response) = try await session.data(for: request)
         let http = try Self.httpResponse(from: response)
 
         if http.statusCode == 401 {
             throw APIError.unauthorized
         }
-        if http.statusCode >= 400 {
+        if !(200..<300).contains(http.statusCode) {
             throw APIError.httpError(statusCode: http.statusCode, body: String(data: data, encoding: .utf8) ?? "")
         }
 
@@ -464,16 +483,54 @@ actor MaltrailAPIClient {
         return cookie
     }
 
-    private static func loginPayload(username: String, password: String, nonce: String) -> String {
+    private struct LoginChallenge: Decodable {
+        let nonce: String
+        let iterations: Int
+        let salt: String
+    }
+
+    private static func loginPayload(username: String, password: String, challenge: LoginChallenge?) throws -> String {
         let passwordHash = sha256(password)
-        let responseHash = sha256(passwordHash + nonce)
+        let nonce = challenge?.nonce ?? Self.nonce()
+        let credential: URLQueryItem
+        if let challenge {
+            let proof = try loginProof(username: username, passwordHash: passwordHash, challenge: challenge)
+            credential = URLQueryItem(name: "proof", value: proof)
+        } else {
+            credential = URLQueryItem(name: "hash", value: sha256(passwordHash + nonce))
+        }
         var components = URLComponents()
         components.queryItems = [
             URLQueryItem(name: "username", value: username),
             URLQueryItem(name: "nonce", value: nonce),
-            URLQueryItem(name: "hash", value: responseHash)
+            credential
         ]
-        return components.percentEncodedQuery ?? ""
+        return components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B") ?? ""
+    }
+
+    private static func loginProof(username: String, passwordHash: String, challenge: LoginChallenge) throws -> String {
+        let hex = Array(challenge.salt.utf8)
+        guard (1...10_000_000).contains(challenge.iterations), !hex.isEmpty, hex.count.isMultiple(of: 2) else {
+            throw APIError.custom("Invalid Maltrail challenge")
+        }
+        var salt = [UInt8]()
+        for index in stride(from: 0, to: hex.count, by: 2) {
+            guard let byte = UInt8(String(decoding: hex[index...index + 1], as: UTF8.self), radix: 16) else {
+                throw APIError.custom("Invalid Maltrail salt")
+            }
+            salt.append(byte)
+        }
+        var salted = [UInt8](repeating: 0, count: 32)
+        let result = CCKeyDerivationPBKDF(
+            CCPBKDFAlgorithm(kCCPBKDF2), passwordHash, passwordHash.utf8.count, salt, salt.count,
+            CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256), UInt32(challenge.iterations), &salted, 32
+        )
+        guard result == kCCSuccess else { throw APIError.custom("Maltrail key derivation failed") }
+        let clientKey = Data(HMAC<SHA256>.authenticationCode(for: Data("Client Key".utf8), using: SymmetricKey(data: Data(salted))))
+        let storedKey = SymmetricKey(data: SHA256.hash(data: clientKey))
+        let message = Data("\(username):\(challenge.nonce)".utf8)
+        let signature = HMAC<SHA256>.authenticationCode(for: message, using: storedKey)
+        return zip(clientKey, signature).map { String(format: "%02x", $0.0 ^ $0.1) }.joined()
     }
 
     private static func nonce() -> String {

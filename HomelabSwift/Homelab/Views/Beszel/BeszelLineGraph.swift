@@ -1,58 +1,76 @@
 import SwiftUI
 
 struct SmoothLineGraph: View {
+    @Environment(Localizer.self) private var localizer
     let data: [Double]
     var secondaryData: [Double]? = nil
-    var graphColor: Color = Color(hex: "#0EA5E9")
-    var secondaryColor: Color = .purple
+    var graphColor: Color = ServiceType.beszel.colors.primary
+    var secondaryColor: Color = AppTheme.info
     var height: CGFloat = 120
     var enableScrub: Bool = true
     var labelFormatter: ((Double) -> String)? = nil
     var secondaryLabelFormatter: ((Double) -> String)? = nil
 
     @State private var scrubIndex: Int? = nil
-    @State private var appeared = false
+
 
     var body: some View {
-        if data.count < 2 {
-            RoundedRectangle(cornerRadius: 8)
-                .fill(graphColor.opacity(0.05))
-                .frame(height: height)
-                .overlay {
-                    Text("Not enough data")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+        if enableScrub {
+            VStack(alignment: .leading, spacing: AppTheme.innerPadding) {
+                if data.count >= 2 {
+                    readings
                 }
+                graph
+            }
+            .padding(AppTheme.padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .panelSurface()
         } else {
-            VStack(spacing: 6) {
-                // Tooltip
-                if let idx = scrubIndex, idx < data.count {
-                    HStack(spacing: 12) {
-                        if let formatter = labelFormatter {
-                            Text(formatter(data[idx]))
-                                .font(.caption.bold())
-                                .foregroundStyle(graphColor)
-                        }
-                        if let sec = secondaryData, idx < sec.count, let formatter = secondaryLabelFormatter {
-                            Text(formatter(sec[idx]))
-                                .font(.caption.bold())
-                                .foregroundStyle(secondaryColor)
-                        }
-                    }
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 6))
-                    .transition(.opacity)
-                }
+            graph.accessibilityHidden(true)
+        }
+    }
 
-                // Graph
-                GeometryReader { geo in
-                    Canvas { ctx, size in
-                        let w = size.width
-                        let h = size.height
+    /// The value under the finger, or the latest one: the panel never changes height.
+    private var readings: some View {
+        let index = min(scrubIndex ?? data.count - 1, data.count - 1)
+        return HStack(spacing: AppTheme.padding) {
+            if let labelFormatter {
+                reading(labelFormatter(data[index]), color: graphColor)
+            }
+            if let secondaryData, index < secondaryData.count, let secondaryLabelFormatter {
+                reading(secondaryLabelFormatter(secondaryData[index]), color: secondaryColor)
+            }
+        }
+    }
+
+    private func reading(_ text: String, color: Color) -> some View {
+        HStack(spacing: 6) {
+            RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
+                .fill(color)
+                .frame(width: 12, height: 3)
+                .accessibilityHidden(true)
+            Text(text)
+                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .foregroundStyle(AppTheme.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+    }
+
+    @ViewBuilder
+    private var graph: some View {
+        if data.count < 2 {
+            Text(localizer.t.beszelNotEnoughData)
+                .font(.caption)
+                .foregroundStyle(AppTheme.textMuted)
+                .frame(maxWidth: .infinity, minHeight: height)
+        } else {
+            GeometryReader { geo in
+                Canvas { ctx, size in
+                    let w = size.width
+                    let h = size.height
                     let count = data.count
                     guard count >= 2 else { return }
-
                     let allValues = data + (secondaryData ?? [])
                     let maxVal = max(allValues.max() ?? 1, 1)
                     let minVal = min(allValues.min() ?? 0, 0)
@@ -65,21 +83,20 @@ struct SmoothLineGraph: View {
                         h - CGFloat((v - minVal) / range) * h * 0.9 - h * 0.05
                     }
 
-                    // Primary line + fill
+                    // Primary line and fill
                     let primaryPath = smoothPath(data: data, size: size, minVal: minVal, range: range)
                     var fillPath = primaryPath
                     fillPath.addLine(to: CGPoint(x: w, y: h))
                     fillPath.addLine(to: CGPoint(x: 0, y: h))
                     fillPath.closeSubpath()
-
-                    let gradient = Gradient(colors: [graphColor.opacity(0.3), graphColor.opacity(0.02)])
-                    ctx.fill(fillPath, with: .linearGradient(gradient, startPoint: .init(x: 0, y: 0), endPoint: .init(x: 0, y: h)))
+                    let gradient = Gradient(colors: [graphColor.opacity(0.18), graphColor.opacity(0)])
+                    ctx.fill(fillPath, with: .linearGradient(gradient, startPoint: .zero, endPoint: CGPoint(x: 0, y: h)))
                     ctx.stroke(primaryPath, with: .color(graphColor), lineWidth: 2)
 
                     // Secondary line
                     if let sec = secondaryData, sec.count >= 2 {
                         let secPath = smoothPath(data: sec, size: size, minVal: minVal, range: range)
-                        ctx.stroke(secPath, with: .color(secondaryColor.opacity(0.7)), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                        ctx.stroke(secPath, with: .color(secondaryColor), lineWidth: 2)
                     }
 
                     // Scrub indicator
@@ -89,37 +106,35 @@ struct SmoothLineGraph: View {
                         var line = Path()
                         line.move(to: CGPoint(x: x, y: 0))
                         line.addLine(to: CGPoint(x: x, y: h))
-                        ctx.stroke(line, with: .color(.white.opacity(0.3)), lineWidth: 1)
-
+                        ctx.stroke(line, with: .color(AppTheme.outline), lineWidth: 1)
                         let circle = Path(ellipseIn: CGRect(x: x - 5, y: y - 5, width: 10, height: 10))
                         ctx.fill(circle, with: .color(graphColor))
-                        ctx.stroke(circle, with: .color(.white), lineWidth: 2)
+                        ctx.stroke(circle, with: .color(AppTheme.surface), lineWidth: 2)
                     }
-                    }
-                    .frame(height: height)
-                    .contentShape(Rectangle())
-                    .gesture(
-                        enableScrub ?
-                        DragGesture(minimumDistance: 0)
-                            .onChanged { value in
-                                let width = max(1, geo.size.width)
-                                let fraction = min(max(value.location.x / width, 0), 1)
-                                let idx = Int(fraction * CGFloat(data.count - 1))
-                                let clamped = max(0, min(data.count - 1, idx))
-                                if clamped != scrubIndex {
-                                    scrubIndex = clamped
-                                    let gen = UIImpactFeedbackGenerator(style: .light)
-                                    gen.impactOccurred()
-                                }
-                            }
-                            .onEnded { _ in
-                                withAnimation(.easeOut(duration: 0.2)) { scrubIndex = nil }
-                            }
-                        : nil
-                    )
                 }
                 .frame(height: height)
+                .contentShape(Rectangle())
+                .gesture(
+                    enableScrub ?
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { value in
+                            let width = max(1, geo.size.width)
+                            let fraction = min(max(value.location.x / width, 0), 1)
+                            let idx = Int(fraction * CGFloat(data.count - 1))
+                            let clamped = max(0, min(data.count - 1, idx))
+                            if clamped != scrubIndex {
+                                scrubIndex = clamped
+                                let gen = UIImpactFeedbackGenerator(style: .light)
+                                gen.impactOccurred()
+                            }
+                        }
+                        .onEnded { _ in
+                            withAnimation(AppTheme.motion) { scrubIndex = nil }
+                        }
+                    : nil
+                )
             }
+            .frame(height: height)
         }
     }
 
@@ -152,7 +167,7 @@ struct SmoothLineGraph: View {
 
 struct MiniLineGraph: View {
     let data: [Double]
-    var color: Color = Color(hex: "#0EA5E9")
+    var color: Color = ServiceType.beszel.colors.primary
     var height: CGFloat = 40
 
     var body: some View {

@@ -58,7 +58,8 @@ interface AdGuardHomeApi {
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Query("limit") limit: Int = 200,
         @Query("search") search: String? = null,
-        @Query("response_status") responseStatus: String? = null,
+        @Query("reason") reason: String? = null,
+        @Query("response_status") legacyStatus: String? = null,
         @Query("offset") offset: Int? = null
     ): AdGuardQueryLogResponse
 
@@ -135,7 +136,7 @@ interface AdGuardHomeApi {
         @Body request: AdGuardRewriteEntry
     )
 
-    @POST("control/rewrite/update")
+    @PUT("control/rewrite/update")
     suspend fun updateRewrite(
         @Header("X-Homelab-Service") service: String = "AdGuardHome",
         @Header("X-Homelab-Instance-Id") instanceId: String,
@@ -148,7 +149,7 @@ interface AdGuardHomeApi {
         @Header("X-Homelab-Instance-Id") instanceId: String
     ): AdGuardRewriteSettings
 
-    @POST("control/rewrite/settings/update")
+    @PUT("control/rewrite/settings/update")
     suspend fun updateRewriteSettings(
         @Header("X-Homelab-Service") service: String = "AdGuardHome",
         @Header("X-Homelab-Instance-Id") instanceId: String,

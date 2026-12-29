@@ -1,6 +1,22 @@
 import Foundation
 
+private struct GiteaRepoRecord: Decodable {
+    let repo: GiteaRepo?
+
+    init(from decoder: Decoder) throws {
+        repo = try? GiteaRepo(from: decoder)
+    }
+}
+
 actor GiteaAPIClient {
+    private static let queryValueCharacters = CharacterSet(
+        charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
+    )
+
+    private func queryValue(_ value: String) -> String {
+        value.addingPercentEncoding(withAllowedCharacters: Self.queryValueCharacters) ?? ""
+    }
+
     private let instanceId: UUID
     private var engine: BaseNetworkEngine
     private var storedAllowSelfSigned = true
@@ -65,13 +81,13 @@ actor GiteaAPIClient {
 
     private func authenticateAgainst(url: String, username: String, password: String) async throws -> (token: String, username: String) {
         let basicAuth = "Basic " + Data("\(username):\(password)".utf8).base64EncodedString()
-        let session = BaseNetworkEngine.authSession(allowSelfSigned: storedAllowSelfSigned, timeout: 8)
+        let session = BaseNetworkEngine.authSession(allowSelfSigned: storedAllowSelfSigned, timeout: 20)
 
         // Verify credentials via /user
         guard let userURL = URL(string: "\(url)/api/v1/user") else { throw APIError.invalidURL }
         var userReq = URLRequest(url: userURL)
         userReq.setValue(basicAuth, forHTTPHeaderField: "Authorization")
-        userReq.timeoutInterval = 8
+        userReq.timeoutInterval = 20
 
         let (_, userResp) = try await session.data(for: userReq)
         guard let http = userResp as? HTTPURLResponse, http.statusCode == 200 else {
@@ -90,7 +106,7 @@ actor GiteaAPIClient {
             tokReq.setValue(basicAuth, forHTTPHeaderField: "Authorization")
             tokReq.setValue("application/json", forHTTPHeaderField: "Content-Type")
             tokReq.httpBody = body
-            tokReq.timeoutInterval = 8
+            tokReq.timeoutInterval = 20
 
             if let (tokData, tokResp) = try? await session.data(for: tokReq),
                let tokHttp = tokResp as? HTTPURLResponse,
@@ -111,12 +127,31 @@ actor GiteaAPIClient {
         return try await engine.request(baseURL: baseURL, fallbackURL: fallbackURL, path: "/api/v1/user", headers: authHeaders())
     }
 
-    func getUserRepos(page: Int = 1, limit: Int = 20) async throws -> [GiteaRepo] {
-        return try await engine.request(
-            baseURL: baseURL, fallbackURL: fallbackURL,
-            path: "/api/v1/user/repos?page=\(page)&limit=\(limit)&sort=updated",
-            headers: authHeaders()
-        )
+    private func fetchAllPages<T: Decodable>(path: (Int, Int) -> String) async throws -> [T] {
+        let limit = 50
+        var items: [T] = []
+        for page in 1...20 {
+            let batch: [T] = try await engine.request(
+                baseURL: baseURL, fallbackURL: fallbackURL,
+                path: path(page, limit), headers: authHeaders()
+            )
+            items.append(contentsOf: batch)
+            if batch.count < limit { break }
+        }
+        return items
+    }
+
+    func getUserRepos() async throws -> [GiteaRepo] {
+        let records: [GiteaRepoRecord] = try await fetchAllPages { page, limit in
+            "/api/v1/user/repos?page=\(page)&limit=\(limit)&sort=updated"
+        }
+        let repos = records.compactMap(\.repo)
+        #if DEBUG
+        if repos.count != records.count {
+            debugPrint("Skipped \(records.count - repos.count) malformed Gitea repositories")
+        }
+        #endif
+        return repos
     }
 
     func getOrgs() async throws -> [GiteaOrg] {
@@ -124,7 +159,9 @@ actor GiteaAPIClient {
     }
 
     func getNotifications() async throws -> [GiteaNotification] {
-        return try await engine.request(baseURL: baseURL, fallbackURL: fallbackURL, path: "/api/v1/notifications?limit=20", headers: authHeaders())
+        return try await fetchAllPages { page, limit in
+            "/api/v1/notifications?page=\(page)&limit=\(limit)"
+        }
     }
 
     func getVersion() async throws -> String {
@@ -144,7 +181,7 @@ actor GiteaAPIClient {
 
     func getRepoContents(owner: String, repo: String, path: String = "", ref: String? = nil) async throws -> [GiteaFileContent] {
         let encodedPath = path.isEmpty ? "" : "/\(path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? path)"
-        let refQuery = ref.map { "?ref=\($0.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? $0)" } ?? ""
+        let refQuery = ref.map { "?ref=\(queryValue($0))" } ?? ""
         return try await engine.request(
             baseURL: baseURL, fallbackURL: fallbackURL,
             path: "/api/v1/repos/\(owner)/\(repo)/contents\(encodedPath)\(refQuery)",
@@ -154,7 +191,7 @@ actor GiteaAPIClient {
 
     func getFileContent(owner: String, repo: String, path: String, ref: String? = nil) async throws -> GiteaFileContent {
         let encodedPath = path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? path
-        let refQuery = ref.map { "?ref=\($0.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? $0)" } ?? ""
+        let refQuery = ref.map { "?ref=\(queryValue($0))" } ?? ""
         return try await engine.request(
             baseURL: baseURL, fallbackURL: fallbackURL,
             path: "/api/v1/repos/\(owner)/\(repo)/contents/\(encodedPath)\(refQuery)",
@@ -162,21 +199,17 @@ actor GiteaAPIClient {
         )
     }
 
-    func getRepoCommits(owner: String, repo: String, page: Int = 1, limit: Int = 20, ref: String? = nil) async throws -> [GiteaCommit] {
-        let refQuery = ref.map { "&sha=\($0.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? $0)" } ?? ""
-        return try await engine.request(
-            baseURL: baseURL, fallbackURL: fallbackURL,
-            path: "/api/v1/repos/\(owner)/\(repo)/commits?page=\(page)&limit=\(limit)\(refQuery)",
-            headers: authHeaders()
-        )
+    func getRepoCommits(owner: String, repo: String, ref: String? = nil) async throws -> [GiteaCommit] {
+        let refQuery = ref.map { "&sha=\(queryValue($0))" } ?? ""
+        return try await fetchAllPages { page, limit in
+            "/api/v1/repos/\(owner)/\(repo)/commits?page=\(page)&limit=\(limit)\(refQuery)"
+        }
     }
 
-    func getRepoIssues(owner: String, repo: String, state: String = "open", page: Int = 1, limit: Int = 20) async throws -> [GiteaIssue] {
-        return try await engine.request(
-            baseURL: baseURL, fallbackURL: fallbackURL,
-            path: "/api/v1/repos/\(owner)/\(repo)/issues?state=\(state)&type=issues&page=\(page)&limit=\(limit)",
-            headers: authHeaders()
-        )
+    func getRepoIssues(owner: String, repo: String, state: String = "open") async throws -> [GiteaIssue] {
+        return try await fetchAllPages { page, limit in
+            "/api/v1/repos/\(owner)/\(repo)/issues?state=\(queryValue(state))&type=issues&page=\(page)&limit=\(limit)"
+        }
     }
 
     func getRepoBranches(owner: String, repo: String) async throws -> [GiteaBranch] {
@@ -184,7 +217,7 @@ actor GiteaAPIClient {
     }
 
     func getRepoReadme(owner: String, repo: String, ref: String? = nil) async throws -> GiteaFileContent {
-        let refQuery = ref.map { "?ref=\($0.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? $0)" } ?? ""
+        let refQuery = ref.map { "?ref=\(queryValue($0))" } ?? ""
         return try await engine.request(
             baseURL: baseURL, fallbackURL: fallbackURL,
             path: "/api/v1/repos/\(owner)/\(repo)/contents/README.md\(refQuery)",

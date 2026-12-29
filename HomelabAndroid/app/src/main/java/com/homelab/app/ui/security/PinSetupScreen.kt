@@ -6,7 +6,6 @@ import androidx.biometric.BiometricPrompt
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Shield
@@ -14,7 +13,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -26,6 +24,7 @@ import com.homelab.app.R
 import com.homelab.app.util.BiometricHelper
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.homelab.app.ui.theme.FieldShape
 
 enum class SetupStep { WELCOME, ASK, CREATE, CONFIRM }
 
@@ -134,7 +133,7 @@ private fun WelcomeScreen(
         Spacer(modifier = Modifier.weight(0.3f))
 
         Surface(
-            modifier = Modifier.size(120.dp),
+            modifier = Modifier.size(96.dp),
             shape = CircleShape,
             color = palette.iconFill,
             border = androidx.compose.foundation.BorderStroke(1.dp, palette.iconStroke),
@@ -144,8 +143,8 @@ private fun WelcomeScreen(
                 Icon(
                     imageVector = Icons.Default.Home,
                     contentDescription = stringResource(R.string.onboarding_welcome),
-                    modifier = Modifier.size(64.dp),
-                    tint = palette.accent
+                    modifier = Modifier.size(48.dp),
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
         }
@@ -177,14 +176,13 @@ private fun WelcomeScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = Color.White),
+            shape = FieldShape,
+            colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.onAccent),
             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp)
         ) {
             Text(
                 text = stringResource(R.string.onboarding_welcome_button),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.titleMedium
             )
         }
 
@@ -208,7 +206,7 @@ private fun AskSetupScreen(
         Spacer(modifier = Modifier.weight(0.3f))
 
         Surface(
-            modifier = Modifier.size(120.dp),
+            modifier = Modifier.size(96.dp),
             shape = CircleShape,
             color = palette.iconFill,
             border = androidx.compose.foundation.BorderStroke(1.dp, palette.iconStroke),
@@ -218,8 +216,8 @@ private fun AskSetupScreen(
                 Icon(
                     imageVector = Icons.Default.Shield,
                     contentDescription = stringResource(R.string.security_title),
-                    modifier = Modifier.size(64.dp),
-                    tint = palette.accent
+                    modifier = Modifier.size(48.dp),
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
         }
@@ -256,14 +254,13 @@ private fun AskSetupScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 56.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = Color.White),
+                shape = FieldShape,
+                colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.onAccent),
                 contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp)
             ) {
                 Text(
                     text = stringResource(R.string.onboarding_ask_pin_yes),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleMedium
                 )
             }
 

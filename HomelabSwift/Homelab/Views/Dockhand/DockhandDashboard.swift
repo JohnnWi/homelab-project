@@ -49,11 +49,11 @@ struct DockhandDashboard: View {
             serviceType: .dockhand,
             instanceId: selectedInstanceId,
             state: state,
+            onSelectInstance: selectInstance,
             onRefresh: {
                 await fetchDashboard(forceLoading: false)
             }
         ) {
-            instancePicker
             environmentPicker
             overviewSection
             tabSelector
@@ -198,53 +198,16 @@ struct DockhandDashboard: View {
         )
     }
 
-    private var instancePicker: some View {
-        let instances = servicesStore.instances(for: .dockhand)
-        return Group {
-            if instances.count > 1 {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(localizer.t.dashboardInstances)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-                        .textCase(.uppercase)
-
-                    ForEach(instances) { instance in
-                        Button {
-                            HapticManager.light()
-                            selectedInstanceId = instance.id
-                            servicesStore.setPreferredInstance(id: instance.id, for: .dockhand)
-                            selectedEnvironmentId = nil
-                            selectedFilter = .all
-                            selectedTab = .overview
-                            dashboard = nil
-                            selectedStackName = nil
-                            selectedContainerId = nil
-                            containerDetailState = .idle
-                        } label: {
-                            HStack(spacing: 10) {
-                                Circle()
-                                    .fill(instance.id == selectedInstanceId ? dockhandColor : AppTheme.textMuted.opacity(0.4))
-                                    .frame(width: 10, height: 10)
-
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(instance.displayLabel)
-                                        .font(.subheadline.weight(.semibold))
-                                    Text(instance.url)
-                                        .font(.caption)
-                                        .foregroundStyle(AppTheme.textMuted)
-                                        .lineLimit(1)
-                                }
-
-                                Spacer()
-                            }
-                            .padding(14)
-                            .glassCard(tint: instance.id == selectedInstanceId ? dockhandColor.opacity(0.1) : nil)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
+    private func selectInstance(_ id: UUID) {
+        selectedInstanceId = id
+        servicesStore.setPreferredInstance(id: id, for: .dockhand)
+        selectedEnvironmentId = nil
+        selectedFilter = .all
+        selectedTab = .overview
+        dashboard = nil
+        selectedStackName = nil
+        selectedContainerId = nil
+        containerDetailState = .idle
     }
 
     private var environmentPicker: some View {
@@ -253,9 +216,7 @@ struct DockhandDashboard: View {
             if !environments.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(localizer.t.dockhandEnvironments)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-                        .textCase(.uppercase)
+                        .sectionLabel()
 
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
@@ -287,30 +248,13 @@ struct DockhandDashboard: View {
         isDefault: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                if isDefault {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.caption)
-                }
-                Text(title)
-                    .font(.caption.weight(.semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-            }
-            .foregroundStyle(selected ? dockhandColor : AppTheme.textSecondary)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .background(
-                RoundedRectangle(cornerRadius: 999, style: .continuous)
-                    .fill(selected ? dockhandColor.opacity(0.15) : AppTheme.surface.opacity(0.85))
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: 999, style: .continuous)
-                    .stroke(selected ? dockhandColor.opacity(0.45) : .white.opacity(0.04), lineWidth: 1)
-            }
-        }
-        .buttonStyle(.plain)
+        FilterChip(
+            title: title,
+            icon: isDefault ? "checkmark.circle" : nil,
+            selected: selected,
+            tint: dockhandColor,
+            action: action
+        )
     }
 
     private var overviewSection: some View {
@@ -328,11 +272,11 @@ struct DockhandDashboard: View {
         return VStack(alignment: .leading, spacing: 12) {
             sectionHeader(localizer.t.summaryTitle, trailing: nil)
 
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+            LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
                 statCard(title: localizer.t.containersAll, value: "\(stats.totalContainers)", icon: "shippingbox", tint: dockhandColor, filter: .all)
-                statCard(title: localizer.t.containersRunning, value: "\(stats.runningContainers)", icon: "play.fill", tint: AppTheme.running, filter: .running)
-                statCard(title: localizer.t.containersStopped, value: "\(stats.stoppedContainers)", icon: "stop.fill", tint: AppTheme.warning, filter: .stopped)
-                statCard(title: localizer.t.dockhandIssues, value: "\(stats.issueContainers)", icon: "exclamationmark.triangle.fill", tint: AppTheme.danger, filter: .issues)
+                statCard(title: localizer.t.containersRunning, value: "\(stats.runningContainers)", icon: "play", tint: AppTheme.running, filter: .running)
+                statCard(title: localizer.t.containersStopped, value: "\(stats.stoppedContainers)", icon: "stop", tint: AppTheme.unknown, filter: .stopped)
+                statCard(title: localizer.t.dockhandIssues, value: "\(stats.issueContainers)", icon: "exclamationmark.triangle", tint: stats.issueContainers > 0 ? AppTheme.danger : AppTheme.unknown, filter: .issues)
             }
         }
     }
@@ -344,59 +288,24 @@ struct DockhandDashboard: View {
         tint: Color,
         filter: DockhandContainerFilter
     ) -> some View {
-        let selected = selectedFilter == filter
-        return Button {
+        Button {
             HapticManager.light()
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+            withAnimation(AppTheme.motion) {
                 selectedFilter = (selectedFilter == filter && filter != .all) ? .all : filter
                 selectedTab = .containers
             }
         } label: {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 8) {
-                    ZStack {
-                        Circle()
-                            .fill(tint.opacity(0.15))
-                            .frame(width: 28, height: 28)
-                        Image(systemName: icon)
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(tint)
-                    }
-                    Text(title)
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.72)
-                    Spacer(minLength: 0)
-                }
-
-                Text(value)
-                    .font(.title2.weight(.bold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-            }
-            .frame(maxWidth: .infinity, minHeight: 84, alignment: .leading)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .glassCard(cornerRadius: AppTheme.smallRadius, tint: selected ? tint.opacity(0.12) : nil)
-            .overlay {
-                RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
-                    .stroke(selected ? tint.opacity(0.5) : .white.opacity(0.04), lineWidth: selected ? 1.4 : 1)
-            }
-            .contentShape(RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
+            MetricTile(label: title, value: value, icon: icon, tint: tint, selected: selectedFilter == filter)
         }
         .buttonStyle(.plain)
     }
 
     private var tabSelector: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: AppTheme.tileSpacing) {
                 dockhandTabButton(for: .overview)
                 dockhandTabButton(for: .containers)
                 dockhandTabButton(for: .stacks)
-            }
-
-            HStack(spacing: 8) {
                 dockhandTabButton(for: .activity)
                 dockhandTabButton(for: .schedules)
             }
@@ -404,42 +313,11 @@ struct DockhandDashboard: View {
     }
 
     private func dockhandTabButton(for tab: DockhandDashboardTab) -> some View {
-        let selected = selectedTab == tab
-
-        return Button {
-            withAnimation(.easeInOut(duration: 0.18)) {
+        FilterChip(title: title(for: tab), icon: icon(for: tab), count: badge(for: tab), selected: selectedTab == tab, tint: dockhandColor) {
+            withAnimation(AppTheme.motion) {
                 selectedTab = tab
             }
-        } label: {
-            HStack(spacing: 8) {
-                Image(systemName: icon(for: tab))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(selected ? dockhandColor : tint(for: tab))
-
-                Text(title(for: tab))
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(selected ? dockhandColor : AppTheme.textSecondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.82)
-
-                if let badge = badge(for: tab) {
-                    DockhandMiniPill(text: badge, tint: selected ? dockhandColor : AppTheme.textMuted)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(selected ? dockhandColor.opacity(0.15) : AppTheme.surface.opacity(0.82))
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(selected ? dockhandColor.opacity(0.45) : .white.opacity(0.04), lineWidth: 1)
-            }
-            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
-        .buttonStyle(.plain)
     }
 
     @ViewBuilder
@@ -517,20 +395,18 @@ struct DockhandDashboard: View {
 
     private func openTabButton(title: String, tab: DockhandDashboardTab) -> some View {
         Button {
-            withAnimation(.easeInOut(duration: 0.2)) {
+            withAnimation(AppTheme.motion) {
                 selectedTab = tab
             }
         } label: {
-            HStack(spacing: 6) {
+            HStack(spacing: 4) {
                 Text(title)
-                    .font(.caption.weight(.semibold))
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
+                Image(systemName: "chevron.right").font(.caption.weight(.semibold))
             }
-            .foregroundStyle(dockhandColor)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(dockhandColor.opacity(0.1), in: Capsule())
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(AppTheme.accent)
+            .frame(minHeight: AppTheme.minTarget)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
@@ -589,11 +465,11 @@ struct DockhandDashboard: View {
         return VStack(alignment: .leading, spacing: 10) {
             sectionHeader(localizer.t.dockhandResources, trailing: nil)
 
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
-                DockhandResourceStatCard(title: localizer.t.dockhandImages, value: stats.images, tint: dockhandColor)
-                DockhandResourceStatCard(title: localizer.t.dockhandVolumes, value: stats.volumes, tint: AppTheme.info)
-                DockhandResourceStatCard(title: localizer.t.dockhandNetworks, value: stats.networks, tint: AppTheme.running)
-                DockhandResourceStatCard(title: localizer.t.dockhandStacks, value: stats.stacks, tint: AppTheme.warning)
+            LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
+                DockhandResourceStatCard(title: localizer.t.dockhandImages, value: stats.images)
+                DockhandResourceStatCard(title: localizer.t.dockhandVolumes, value: stats.volumes)
+                DockhandResourceStatCard(title: localizer.t.dockhandNetworks, value: stats.networks)
+                DockhandResourceStatCard(title: localizer.t.dockhandStacks, value: stats.stacks)
             }
         }
     }
@@ -647,83 +523,44 @@ struct DockhandDashboard: View {
 
     private func activityRow(_ item: DockhandActivityInfo) -> some View {
         let tint = activityStatusTint(for: item.status)
-        let icon = activityIcon(for: item)
-        let title = displayActivityTitle(item)
-        let subtitle = displayActivitySubtitle(item)
 
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top, spacing: 10) {
-                ZStack {
-                    Circle()
-                        .fill(tint.opacity(0.14))
-                        .frame(width: 28, height: 28)
-                    Image(systemName: icon)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(tint)
-                }
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title)
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(2)
-
-                    Text(subtitle)
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .lineLimit(2)
-                }
-
-                Spacer(minLength: 0)
-
-                DockhandMiniPill(text: displayActivityText(item.status), tint: tint)
+        return VStack(alignment: .leading, spacing: 4) {
+            PanelRow(title: displayActivityTitle(item), detail: displayActivitySubtitle(item)) {
+                IconTile(icon: activityIcon(for: item), tint: tint)
+            } trailing: {
+                Tag(displayActivityCategory(item))
             }
-
-            HStack(spacing: 8) {
-                DockhandMiniPill(text: displayActivityCategory(item), tint: dockhandColor)
-                if let createdAt = displayDockhandDate(item.createdAt) {
-                    Label(createdAt, systemImage: "clock")
-                        .font(.caption2)
-                        .foregroundStyle(AppTheme.textMuted)
-                }
+            if let createdAt = displayDockhandDate(item.createdAt) {
+                Text(createdAt)
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(AppTheme.textMuted)
             }
         }
-        .padding(12)
-        .glassCard(cornerRadius: AppTheme.smallRadius)
+        .padding(.horizontal, AppTheme.padding)
+        .padding(.vertical, AppTheme.innerPadding)
+        .panelSurface()
     }
 
     private func scheduleRow(_ item: DockhandScheduleInfo) -> some View {
-        let tint = item.enabled ? AppTheme.running : AppTheme.warning
-        let nextRun = displayDockhandDate(item.nextRun)
-
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                Text(item.name)
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-                Spacer()
-                DockhandMiniPill(text: item.enabled ? localizer.t.statusOnline : localizer.t.dockhandDisabled, tint: tint)
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
-            }
-            if let schedule = item.schedule, !schedule.isEmpty {
-                Text(schedule)
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textMuted)
-                    .lineLimit(2)
-            }
-            if let nextRun {
-                Label(nextRun, systemImage: "clock")
-                    .font(.caption2)
-                    .foregroundStyle(AppTheme.textMuted)
-            }
+        PanelRow(
+            title: item.name,
+            detail: [item.schedule, displayDockhandDate(item.nextRun)].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        ) {
+            IconTile(icon: "calendar", tint: item.enabled ? dockhandColor : AppTheme.unknown)
+        } trailing: {
+            StatusMark(tone: item.enabled ? .ok : .unknown, label: item.enabled ? localizer.t.statusOnline : localizer.t.dockhandDisabled)
+            Image(systemName: "chevron.right")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(AppTheme.textMuted)
+                .accessibilityHidden(true)
         }
-        .padding(12)
-        .glassCard(cornerRadius: AppTheme.smallRadius)
+        .padding(.horizontal, AppTheme.padding)
+        .padding(.vertical, AppTheme.tileSpacing)
+        .panelSurface()
     }
 
-    private func sectionHeader(_ title: String, trailing: String? = nil, uppercased: Bool = true) -> some View {
-        DockhandSectionTitle(title: title, trailing: trailing, uppercased: uppercased)
+    private func sectionHeader(_ title: String, trailing: String? = nil) -> some View {
+        DockhandSectionTitle(title: title, trailing: trailing)
     }
 
     private func placeholder(_ text: String) -> some View {
@@ -737,7 +574,7 @@ struct DockhandDashboard: View {
     @ViewBuilder
     private var dockhandSettingsSheet: some View {
         NavigationStack {
-            Form {
+            HomelabForm {
                 Section(localizer.t.dockhandSettingsRefresh) {
                     Toggle(localizer.t.dockhandAutoRefresh, isOn: $autoRefreshEnabled)
 
@@ -777,34 +614,15 @@ struct DockhandDashboard: View {
             VStack(alignment: .leading, spacing: AppTheme.gridSpacing) {
                 switch containerDetailState {
                 case .idle, .loading:
-                    VStack(spacing: 10) {
-                        ProgressView()
-                        Text(localizer.t.loading)
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.textMuted)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 28)
+                    SkeletonPanel()
 
                 case .offline:
                     placeholder(localizer.t.error)
 
                 case .error(let error):
-                    VStack(spacing: 10) {
-                        Image(systemName: "exclamationmark.triangle")
-                            .font(.title3)
-                            .foregroundStyle(AppTheme.warning)
-                        Text(error.localizedDescription)
-                            .font(.subheadline)
-                            .foregroundStyle(AppTheme.textSecondary)
-                            .multilineTextAlignment(.center)
-                        Button(localizer.t.retry) {
-                            Task { await fetchContainerDetail(forceLoading: true) }
-                        }
-                        .buttonStyle(.borderedProminent)
+                    RetryMessage(message: error.localizedDescription) {
+                        Task { await fetchContainerDetail(forceLoading: true) }
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 24)
 
                 case .loaded(let detail):
                     containerDetailContent(detail)
@@ -820,38 +638,19 @@ struct DockhandDashboard: View {
             VStack(alignment: .leading, spacing: 12) {
                 switch selectedStackDetailState {
                 case .idle, .loading:
-                    VStack(spacing: 10) {
-                        ProgressView()
-                        Text(localizer.t.loading)
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.textMuted)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 28)
+                    SkeletonPanel()
 
                 case .offline:
                     placeholder(localizer.t.error)
 
                 case .error(let error):
-                    VStack(spacing: 10) {
-                        Image(systemName: "exclamationmark.triangle")
-                            .font(.title3)
-                            .foregroundStyle(AppTheme.warning)
-                        Text(error.localizedDescription)
-                            .font(.subheadline)
-                            .foregroundStyle(AppTheme.textSecondary)
-                            .multilineTextAlignment(.center)
-                        Button(localizer.t.retry) {
-                            Task { await fetchStackDetail(forceLoading: true) }
-                        }
-                        .buttonStyle(.borderedProminent)
+                    RetryMessage(message: error.localizedDescription) {
+                        Task { await fetchStackDetail(forceLoading: true) }
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 24)
 
                 case .loaded(let detail):
                     Text(detail.stack.name)
-                        .font(.title3.weight(.semibold))
+                        .font(.title3.weight(.semibold).monospacedDigit())
 
                     Text(detail.stack.source ?? detail.stack.status)
                         .font(.subheadline)
@@ -859,13 +658,13 @@ struct DockhandDashboard: View {
                         .lineLimit(2)
 
                     HStack(spacing: 8) {
-                        DockhandStackActionButton(title: localizer.t.actionStart, icon: "play.fill", tint: AppTheme.running, enabled: !isRunningAction && !isSavingCompose) {
+                        DockhandDetailActionButton(title: localizer.t.actionStart, icon: "play.fill", tint: AppTheme.running, enabled: !isRunningAction && !isSavingCompose) {
                             Task { await runStackAction(.start, stack: detail.stack) }
                         }
-                        DockhandStackActionButton(title: localizer.t.actionRestart, icon: "arrow.clockwise", tint: AppTheme.info, enabled: !isRunningAction && !isSavingCompose) {
+                        DockhandDetailActionButton(title: localizer.t.actionRestart, icon: "arrow.clockwise", tint: AppTheme.info, enabled: !isRunningAction && !isSavingCompose) {
                             Task { await runStackAction(.restart, stack: detail.stack) }
                         }
-                        DockhandStackActionButton(title: localizer.t.actionStop, icon: "stop.fill", tint: AppTheme.warning, enabled: !isRunningAction && !isSavingCompose) {
+                        DockhandDetailActionButton(title: localizer.t.actionStop, icon: "stop.fill", tint: AppTheme.danger, enabled: !isRunningAction && !isSavingCompose) {
                             Task { await runStackAction(.stop, stack: detail.stack) }
                         }
                     }
@@ -895,8 +694,8 @@ struct DockhandDashboard: View {
                                 detailRow(pair.0, pair.1)
                             }
                         }
-                        .padding(12)
-                        .glassCard(cornerRadius: AppTheme.smallRadius)
+                        .padding(AppTheme.innerPadding)
+                        .panelSurface(cornerRadius: AppTheme.smallRadius)
                     }
 
                     let relatedContainers = stackRelatedContainers(for: detail.stack)
@@ -921,14 +720,15 @@ struct DockhandDashboard: View {
                     }
 
                     let composeEditable = canEditCompose(detail.compose)
-                    sectionHeader(localizer.t.detailComposeFile, trailing: nil, uppercased: false)
+                    sectionHeader(localizer.t.detailComposeFile, trailing: nil)
                     if isEditingCompose {
                         VStack(alignment: .leading, spacing: 8) {
                             TextEditor(text: $composeDraft)
-                                .font(.caption.monospaced())
+                                .font(.footnote.monospaced())
+                                .scrollContentBackground(.hidden)
                                 .frame(minHeight: 180)
-                                .padding(8)
-                                .background(AppTheme.surface.opacity(0.66), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .padding(AppTheme.tileSpacing)
+                                .background(AppTheme.surfaceHigh, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
 
                             HStack(spacing: 8) {
                                 DockhandDetailActionButton(
@@ -950,8 +750,8 @@ struct DockhandDashboard: View {
                                 }
                             }
                         }
-                        .padding(12)
-                        .glassCard(cornerRadius: AppTheme.smallRadius)
+                        .padding(AppTheme.innerPadding)
+                        .panelSurface(cornerRadius: AppTheme.smallRadius)
                     } else {
                         VStack(alignment: .leading, spacing: 8) {
                             HStack {
@@ -970,7 +770,7 @@ struct DockhandDashboard: View {
                             ScrollView([.horizontal, .vertical], showsIndicators: false) {
                                 Text(detail.compose)
                                     .font(.caption.monospaced())
-                                    .foregroundStyle(AppTheme.textSecondary)
+                                    .foregroundStyle(AppTheme.textMuted)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .textSelection(.enabled)
                             }
@@ -988,8 +788,8 @@ struct DockhandDashboard: View {
                                 }
                             }
                         }
-                        .padding(12)
-                        .glassCard(cornerRadius: AppTheme.smallRadius)
+                        .padding(AppTheme.innerPadding)
+                        .panelSurface(cornerRadius: AppTheme.smallRadius)
                     }
                 }
             }
@@ -1003,37 +803,19 @@ struct DockhandDashboard: View {
             VStack(alignment: .leading, spacing: 12) {
                 switch selectedScheduleDetailState {
                 case .idle, .loading:
-                    VStack(spacing: 10) {
-                        ProgressView()
-                        Text(localizer.t.loading)
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.textMuted)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 24)
+                    SkeletonPanel()
 
                 case .offline:
                     placeholder(localizer.t.error)
 
                 case .error(let error):
-                    VStack(spacing: 10) {
-                        Image(systemName: "exclamationmark.triangle")
-                            .font(.title3)
-                            .foregroundStyle(AppTheme.warning)
-                        Text(error.localizedDescription)
-                            .font(.subheadline)
-                            .foregroundStyle(AppTheme.textSecondary)
-                        Button(localizer.t.retry) {
-                            Task { await fetchScheduleDetail(forceLoading: true) }
-                        }
-                        .buttonStyle(.borderedProminent)
+                    RetryMessage(message: error.localizedDescription) {
+                        Task { await fetchScheduleDetail(forceLoading: true) }
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 24)
 
                 case .loaded(let detail):
                     Text(detail.schedule.name)
-                        .font(.title3.weight(.semibold))
+                        .font(.title3.weight(.semibold).monospacedDigit())
 
                     if let schedule = detail.schedule.schedule, !schedule.isEmpty {
                         Text(schedule)
@@ -1048,8 +830,8 @@ struct DockhandDashboard: View {
                                 detailRow(pair.0, pair.1)
                             }
                         }
-                        .padding(12)
-                        .glassCard(cornerRadius: AppTheme.smallRadius)
+                        .padding(AppTheme.innerPadding)
+                        .panelSurface(cornerRadius: AppTheme.smallRadius)
                     } else {
                         placeholder(localizer.t.noData)
                     }
@@ -1078,7 +860,7 @@ struct DockhandDashboard: View {
         return VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(detail.container.name)
-                    .font(.title3.weight(.semibold))
+                    .font(.title3.weight(.semibold).monospacedDigit())
                 Text(detail.container.image)
                     .font(.subheadline)
                     .foregroundStyle(AppTheme.textMuted)
@@ -1091,7 +873,7 @@ struct DockhandDashboard: View {
                 DockhandDetailActionButton(title: localizer.t.actionStart, icon: "play.fill", tint: AppTheme.running, enabled: !isRunningAction) {
                     Task { await runContainerAction(.start, containerId: detail.container.id) }
                 }
-                DockhandDetailActionButton(title: localizer.t.actionStop, icon: "stop.fill", tint: AppTheme.warning, enabled: !isRunningAction) {
+                DockhandDetailActionButton(title: localizer.t.actionStop, icon: "stop.fill", tint: AppTheme.danger, enabled: !isRunningAction) {
                     Task { await runContainerAction(.stop, containerId: detail.container.id) }
                 }
                 DockhandDetailActionButton(title: localizer.t.actionRestart, icon: "arrow.clockwise", tint: AppTheme.info, enabled: !isRunningAction) {
@@ -1115,8 +897,8 @@ struct DockhandDashboard: View {
                         detailRow(pair.0, pair.1)
                     }
                 }
-                .padding(12)
-                .glassCard(cornerRadius: AppTheme.smallRadius)
+                .padding(AppTheme.innerPadding)
+                .panelSurface(cornerRadius: AppTheme.smallRadius)
             }
 
             sectionHeader(localizer.t.dockhandLogs, trailing: nil)
@@ -1135,7 +917,7 @@ struct DockhandDashboard: View {
                     if logLines.count > 40 {
                         let remainingLines = max(0, logLines.count - 40)
                         Button(showFullContainerLogs ? localizer.t.dockhandShowLess : String(format: localizer.t.dockhandMoreLines, remainingLines)) {
-                            withAnimation(.easeInOut(duration: 0.18)) {
+                            withAnimation(AppTheme.motion) {
                                 showFullContainerLogs.toggle()
                             }
                         }
@@ -1148,14 +930,14 @@ struct DockhandDashboard: View {
                 ScrollView([.horizontal, .vertical], showsIndicators: false) {
                     Text(detail.logs.isEmpty ? localizer.t.dockhandNoLogs : displayLogs)
                         .font(.caption.monospaced())
-                        .foregroundStyle(detail.logs.isEmpty ? AppTheme.textMuted : AppTheme.textSecondary)
+                        .foregroundStyle(detail.logs.isEmpty ? AppTheme.textMuted : AppTheme.textMuted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .textSelection(.enabled)
                 }
                 .frame(minHeight: 140, alignment: .top)
             }
-            .padding(12)
-            .glassCard(cornerRadius: AppTheme.smallRadius)
+            .padding(AppTheme.innerPadding)
+            .panelSurface(cornerRadius: AppTheme.smallRadius)
         }
     }
 
@@ -1191,33 +973,18 @@ struct DockhandDashboard: View {
         }
     }
 
-    private func tint(for tab: DockhandDashboardTab) -> Color {
-        switch tab {
-        case .overview:
-            return dockhandColor
-        case .containers:
-            return AppTheme.running
-        case .stacks:
-            return AppTheme.info
-        case .activity:
-            return AppTheme.warning
-        case .schedules:
-            return AppTheme.textMuted
-        }
-    }
-
-    private func badge(for tab: DockhandDashboardTab) -> String? {
+    private func badge(for tab: DockhandDashboardTab) -> Int? {
         switch tab {
         case .overview:
             return nil
         case .containers:
-            return "\(filteredContainers.count)"
+            return filteredContainers.count
         case .stacks:
-            return "\(dashboard?.stacks.count ?? 0)"
+            return dashboard?.stacks.count ?? 0
         case .activity:
-            return "\(dashboard?.activity.count ?? 0)"
+            return dashboard?.activity.count ?? 0
         case .schedules:
-            return "\(dashboard?.schedules.count ?? 0)"
+            return dashboard?.schedules.count ?? 0
         }
     }
 
@@ -1250,7 +1017,7 @@ struct DockhandDashboard: View {
         if action.caseInsensitiveCompare(status) == .orderedSame {
             return action
         }
-        return "\(action) • \(status)"
+        return "\(action) · \(status)"
     }
 
     private func displayActivityCategory(_ item: DockhandActivityInfo) -> String {

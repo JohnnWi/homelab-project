@@ -1,5 +1,6 @@
 package com.homelab.app.data.repository
 
+import com.homelab.app.data.remote.HtmlResponseException
 import com.homelab.app.data.remote.api.JellystatApi
 import com.homelab.app.data.remote.TlsClientSelector
 import com.homelab.app.data.remote.dto.jellystat.JellystatCountDuration
@@ -18,6 +19,9 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.Request
+import retrofit2.HttpException
+
+class JellystatStatsNotFoundException : Exception()
 
 @Singleton
 class JellystatRepository @Inject constructor(
@@ -35,9 +39,12 @@ class JellystatRepository @Inject constructor(
                 .addHeader("Content-Type", "application/json")
                 .build()
 
-            tlsClientSelector.forAllowSelfSigned(allowSelfSigned).newCall(request).execute().use { response ->
-                if (!response.isSuccessful) {
-                    throw IllegalStateException("Jellystat authentication failed")
+            statsRequest {
+                tlsClientSelector.forAllowSelfSigned(allowSelfSigned).newCall(request).execute().use { response ->
+                    if (response.code == 404) throw JellystatStatsNotFoundException()
+                    if (!response.isSuccessful) {
+                        throw IllegalStateException("Jellystat authentication failed")
+                    }
                 }
             }
         }
@@ -45,8 +52,8 @@ class JellystatRepository @Inject constructor(
 
     suspend fun getWatchSummary(instanceId: String, days: Int = 30): JellystatWatchSummary {
         val safeDays = normalizeDays(days)
-        val viewsByTypeRaw = api.getViewsByLibraryType(instanceId = instanceId, days = safeDays)
-        val viewsOverTimeRaw = api.getViewsOverTime(instanceId = instanceId, days = safeDays)
+        val viewsByTypeRaw = statsRequest { api.getViewsByLibraryType(instanceId = instanceId, days = safeDays) }
+        val viewsOverTimeRaw = statsRequest { api.getViewsOverTime(instanceId = instanceId, days = safeDays) }
 
         val viewsByType = parseViewsByType(viewsByTypeRaw)
         val points = parseViewsOverTime(viewsOverTimeRaw)
@@ -74,6 +81,16 @@ class JellystatRepository @Inject constructor(
             viewsByType = viewsByType,
             points = points
         )
+    }
+
+    private inline fun <T> statsRequest(request: () -> T): T = try {
+        request()
+    } catch (error: HttpException) {
+        if (error.code() == 404) throw JellystatStatsNotFoundException()
+        throw error
+    } catch (error: HtmlResponseException) {
+        if (error.statusCode == 404) throw JellystatStatsNotFoundException()
+        throw error
     }
 
     private fun parseViewsByType(payload: JsonObject): JellystatLibraryTypeViews {
@@ -141,7 +158,7 @@ class JellystatRepository @Inject constructor(
                 timeZone = TimeZone.getTimeZone("UTC")
                 isLenient = true
             }
-            val parsed = parser.parse(raw)
+            val parsed = runCatching { parser.parse(raw) }.getOrNull()
             if (parsed != null) return parsed.time
         }
         return null

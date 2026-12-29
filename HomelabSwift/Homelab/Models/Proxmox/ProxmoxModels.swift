@@ -315,6 +315,25 @@ struct ProxmoxSnapshot: Decodable, Identifiable, Hashable {
     }
 }
 
+struct ProxmoxJournalLine: Decodable {
+    let text: String
+    let timestamp: Double?
+
+    private enum CodingKeys: String, CodingKey { case text, t, timestamp }
+
+    init(from decoder: Decoder) throws {
+        if let line = try? decoder.singleValueContainer().decode(String.self) {
+            text = line
+            timestamp = nil
+        } else {
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            text = try values.decode(String.self, forKey: .text)
+            timestamp = try values.decodeIfPresent(Double.self, forKey: .t)
+                ?? values.decodeIfPresent(Double.self, forKey: .timestamp)
+        }
+    }
+}
+
 // MARK: - Task
 
 struct ProxmoxTask: Decodable, Identifiable, Hashable {
@@ -328,6 +347,36 @@ struct ProxmoxTask: Decodable, Identifiable, Hashable {
     let node: String?
     let pstart: Int?
     let exitstatus: String?
+
+    // PVE uses "id" for the task target. Keep the UPID as SwiftUI identity.
+    private enum CodingKeys: String, CodingKey {
+        case upid, type, status, starttime, endtime, user, node, pstart, exitstatus
+        case target = "id"
+    }
+
+    private enum Target: Decodable, Hashable {
+        case number(Int)
+        case name(String)
+
+        init(from decoder: Decoder) throws {
+            let value = try decoder.singleValueContainer()
+            if let number = try? value.decode(Int.self) {
+                self = .number(number)
+            } else {
+                self = .name(try value.decode(String.self))
+            }
+        }
+    }
+
+    private var target: Target?
+
+    var guestID: Int? {
+        switch target {
+        case .number(let id): return id
+        case .name(let name): return Int(name)
+        case nil: return nil
+        }
+    }
 
     init(
         upid: String,
@@ -431,11 +480,12 @@ struct ProxmoxClusterResource: Decodable, Identifiable, Hashable {
     let storage: String?
     let content: String?
     let plugintype: String?
+    let shared: Int?
 
     private enum CodingKeys: String, CodingKey {
         case type, status, node, vmid, name, cpu, maxcpu, mem, maxmem
         case disk, maxdisk, uptime, template, pool, hastate, tags
-        case storage, content, plugintype
+        case storage, content, plugintype, shared
         case id = "id"
     }
 
@@ -463,6 +513,7 @@ struct ProxmoxClusterResource: Decodable, Identifiable, Hashable {
         storage = try container.decodeIfPresent(String.self, forKey: .storage)
         content = try container.decodeIfPresent(String.self, forKey: .content)
         plugintype = try container.decodeIfPresent(String.self, forKey: .plugintype)
+        shared = try container.decodeIfPresent(Int.self, forKey: .shared)
     }
 
     var resourceId: String {

@@ -1,13 +1,11 @@
 package com.homelab.app.ui.beszel
 
+import com.homelab.app.util.ResourceFormatters
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,8 +20,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BatteryStd
@@ -45,11 +43,9 @@ import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -59,14 +55,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.beszel.BeszelContainer
 import com.homelab.app.data.remote.dto.beszel.BeszelRecordStats
@@ -74,12 +67,27 @@ import com.homelab.app.data.remote.dto.beszel.BeszelSystem
 import com.homelab.app.data.remote.dto.beszel.BeszelSystemDetails
 import com.homelab.app.data.remote.dto.beszel.BeszelSystemInfo
 import com.homelab.app.data.remote.dto.beszel.BeszelSmartDevice
+import com.homelab.app.ui.theme.ChipShape
+import com.homelab.app.ui.theme.FieldShape
 import com.homelab.app.ui.theme.StatusGreen
+import com.homelab.app.ui.theme.StatusBlue
 import com.homelab.app.ui.theme.StatusOrange
 import com.homelab.app.ui.theme.StatusPurple
 import com.homelab.app.ui.theme.StatusRed
-import com.homelab.app.ui.theme.isThemeDark
+import com.homelab.app.ui.theme.StatusTone
+import com.homelab.app.ui.theme.TileShape
+import com.homelab.app.ui.theme.color
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.components.IconTile
+import com.homelab.app.ui.components.Meter
+import com.homelab.app.ui.components.PanelCard
+import com.homelab.app.ui.components.SectionHeader
+import com.homelab.app.ui.components.StatusBadge
+import com.homelab.app.ui.components.StatusMark
+import com.homelab.app.ui.components.Tag
+import com.homelab.app.ui.components.TileCard
+import com.homelab.app.ui.components.capacityColor
+import com.homelab.app.ui.components.loadColor
 import com.homelab.app.util.ServiceType
 
 @Composable
@@ -87,33 +95,16 @@ internal fun BeszelHeaderCard(system: BeszelSystem) {
     val isUp = system.isOnline
     val statusColor = if (isUp) StatusGreen else StatusRed
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-    ) {
+    PanelCard {
         Row(
-            modifier = Modifier.padding(18.dp).fillMaxWidth(),
+            modifier = Modifier.padding(16.dp).fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = statusColor.copy(alpha = 0.1f),
-                modifier = Modifier.size(52.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        if (isUp) Icons.Default.Wifi else Icons.Default.WifiOff,
-                        contentDescription = null,
-                        tint = statusColor,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
+            IconTile(if (isUp) Icons.Default.Wifi else Icons.Default.WifiOff, tint = statusColor, size = 52.dp)
 
             Column(modifier = Modifier.weight(1f)) {
-                Text(system.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(system.name, style = MaterialTheme.typography.titleMedium)
                 Text(
                     system.host,
                     style = MaterialTheme.typography.bodySmall,
@@ -121,21 +112,10 @@ internal fun BeszelHeaderCard(system: BeszelSystem) {
                 )
             }
 
-            Surface(shape = RoundedCornerShape(14.dp), color = statusColor.copy(alpha = 0.1f)) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(statusColor))
-                    Text(
-                        if (isUp) stringResource(R.string.beszel_online) else stringResource(R.string.beszel_offline),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = statusColor
-                    )
-                }
-            }
+            StatusBadge(
+                if (isUp) StatusTone.Ok else StatusTone.Error,
+                stringResource(if (isUp) R.string.beszel_online else R.string.beszel_offline)
+            )
         }
     }
 }
@@ -159,35 +139,18 @@ internal fun CombinedHeaderCard(system: BeszelSystem, info: BeszelSystemInfo?, d
         formatGB(gb)
     }
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-    ) {
+    PanelCard {
         Column {
             // Header row
             Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp).fillMaxWidth(),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp).fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = statusColor.copy(alpha = 0.1f),
-                    modifier = Modifier.size(44.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            if (isUp) Icons.Default.Wifi else Icons.Default.WifiOff,
-                            contentDescription = null,
-                            tint = statusColor,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
+                IconTile(if (isUp) Icons.Default.Wifi else Icons.Default.WifiOff, tint = statusColor, size = 44.dp)
 
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(system.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(system.name, style = MaterialTheme.typography.titleSmall)
                     Text(
                         system.host,
                         style = MaterialTheme.typography.labelSmall,
@@ -195,26 +158,15 @@ internal fun CombinedHeaderCard(system: BeszelSystem, info: BeszelSystemInfo?, d
                     )
                 }
 
-                Surface(shape = RoundedCornerShape(12.dp), color = statusColor.copy(alpha = 0.1f)) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(statusColor))
-                        Text(
-                            if (isUp) stringResource(R.string.beszel_online) else stringResource(R.string.beszel_offline),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = statusColor
-                        )
-                    }
-                }
+                StatusBadge(
+                if (isUp) StatusTone.Ok else StatusTone.Error,
+                stringResource(if (isUp) R.string.beszel_online else R.string.beszel_offline)
+            )
             }
 
             // Expandable system info toggle
             if (info != null || details != null) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 Row(
                     modifier = Modifier
@@ -232,8 +184,7 @@ internal fun CombinedHeaderCard(system: BeszelSystem, info: BeszelSystemInfo?, d
                     )
                     Text(
                         text = stringResource(R.string.beszel_info_title),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.labelMedium
                     )
                     hostnameText?.takeIf { it.isNotEmpty() }?.let {
                         Text("•", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -261,7 +212,7 @@ internal fun CombinedHeaderCard(system: BeszelSystem, info: BeszelSystemInfo?, d
                     exit = shrinkVertically() + fadeOut()
                 ) {
                     Column {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                             osText?.takeIf { it.isNotEmpty() }?.let {
                                 InfoRow(stringResource(R.string.beszel_os), it)
@@ -269,21 +220,21 @@ internal fun CombinedHeaderCard(system: BeszelSystem, info: BeszelSystemInfo?, d
                             kernelText?.takeIf { it.isNotEmpty() }?.let {
                                 HorizontalDivider(
                                     modifier = Modifier.padding(vertical = 4.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                                    color = MaterialTheme.colorScheme.outlineVariant
                                 )
                                 InfoRow(stringResource(R.string.beszel_kernel), it)
                             }
                             cpuText?.takeIf { it.isNotEmpty() }?.let {
                                 HorizontalDivider(
                                     modifier = Modifier.padding(vertical = 4.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                                    color = MaterialTheme.colorScheme.outlineVariant
                                 )
                                 InfoRow(stringResource(R.string.beszel_cpu), it)
                             }
                             coresValue?.takeIf { it > 0 }?.let { c ->
                                 HorizontalDivider(
                                     modifier = Modifier.padding(vertical = 4.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                                    color = MaterialTheme.colorScheme.outlineVariant
                                 )
                                 val coreStr = if (threadsValue != null && threadsValue > 0) "$c ($threadsValue threads)" else "$c"
                                 InfoRow(stringResource(R.string.beszel_cores), coreStr)
@@ -291,28 +242,28 @@ internal fun CombinedHeaderCard(system: BeszelSystem, info: BeszelSystemInfo?, d
                             if (uptimeSeconds != null && uptimeSeconds > 0) {
                                 HorizontalDivider(
                                     modifier = Modifier.padding(vertical = 4.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                                    color = MaterialTheme.colorScheme.outlineVariant
                                 )
                                 InfoRow(stringResource(R.string.beszel_uptime), formatUptimeShort(uptimeSeconds))
                             }
                             memoryDisplay?.takeIf { it.isNotEmpty() }?.let {
                                 HorizontalDivider(
                                     modifier = Modifier.padding(vertical = 4.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                                    color = MaterialTheme.colorScheme.outlineVariant
                                 )
                                 InfoRow(stringResource(R.string.beszel_memory), it)
                             }
                             archText?.takeIf { it.isNotEmpty() }?.let {
                                 HorizontalDivider(
                                     modifier = Modifier.padding(vertical = 4.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                                    color = MaterialTheme.colorScheme.outlineVariant
                                 )
                                 InfoRow(stringResource(R.string.beszel_arch), it)
                             }
                             if (details?.podman == true) {
                                 HorizontalDivider(
                                     modifier = Modifier.padding(vertical = 4.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                                    color = MaterialTheme.colorScheme.outlineVariant
                                 )
                                 InfoRow(stringResource(R.string.beszel_podman), "true")
                             }
@@ -326,36 +277,18 @@ internal fun CombinedHeaderCard(system: BeszelSystem, info: BeszelSystemInfo?, d
 
 @Composable
 internal fun ContainersNavigationCard(onNavigateToContainers: () -> Unit) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onNavigateToContainers),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+    PanelCard(
+        onClick = onNavigateToContainers
     ) {
         Row(
             modifier = Modifier.padding(16.dp).fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = ServiceType.BESZEL.primaryColor.copy(alpha = 0.1f),
-                modifier = Modifier.size(36.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        Icons.Default.Inventory2,
-                        contentDescription = null,
-                        tint = ServiceType.BESZEL.primaryColor,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
+            IconTile(Icons.Default.Inventory2, tint = ServiceType.BESZEL.primaryColor)
             Text(
                 text = stringResource(R.string.beszel_containers_title).replace(" (%d)", ""),
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
             )
             Icon(
@@ -385,39 +318,26 @@ internal fun SystemInfoSection(info: BeszelSystemInfo?, details: BeszelSystemDet
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { expanded = !expanded },
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        PanelCard(
+            onClick = { expanded = !expanded }
         ) {
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = ServiceType.BESZEL.primaryColor.copy(alpha = 0.08f),
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.Info, contentDescription = null, tint = ServiceType.BESZEL.primaryColor, modifier = Modifier.size(18.dp))
-                        }
-                    }
+                    IconTile(Icons.Default.Info, tint = ServiceType.BESZEL.primaryColor, size = 32.dp)
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = stringResource(R.string.beszel_info_title),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.titleSmall
                         )
                         if (!hostnameText.isNullOrEmpty() || (uptimeSeconds != null && uptimeSeconds > 0)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 hostnameText?.takeIf { it.isNotEmpty() }?.let {
                                     Text(
@@ -456,7 +376,7 @@ internal fun SystemInfoSection(info: BeszelSystemInfo?, details: BeszelSystemDet
                 ) {
                     Column {
                         Spacer(modifier = Modifier.height(8.dp))
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                         Column(modifier = Modifier.padding(top = 4.dp)) {
                             osText?.takeIf { it.isNotEmpty() }?.let {
@@ -465,42 +385,42 @@ internal fun SystemInfoSection(info: BeszelSystemInfo?, details: BeszelSystemDet
                             kernelText?.takeIf { it.isNotEmpty() }?.let {
                                 HorizontalDivider(
                                     modifier = Modifier.padding(vertical = 4.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                                    color = MaterialTheme.colorScheme.outlineVariant
                                 )
                                 InfoRow(stringResource(R.string.beszel_kernel), it)
                             }
                             cpuText?.takeIf { it.isNotEmpty() }?.let {
                                 HorizontalDivider(
                                     modifier = Modifier.padding(vertical = 4.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                                    color = MaterialTheme.colorScheme.outlineVariant
                                 )
                                 InfoRow(stringResource(R.string.beszel_cpu), it)
                             }
                             coresValue?.takeIf { it > 0 }?.let {
                                 HorizontalDivider(
                                     modifier = Modifier.padding(vertical = 4.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                                    color = MaterialTheme.colorScheme.outlineVariant
                                 )
                                 InfoRow(stringResource(R.string.beszel_cores), "$it")
                             }
                             if (uptimeSeconds != null && uptimeSeconds > 0) {
                                 HorizontalDivider(
                                     modifier = Modifier.padding(vertical = 4.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                                    color = MaterialTheme.colorScheme.outlineVariant
                                 )
                                 InfoRow(stringResource(R.string.beszel_uptime), formatUptimeShort(uptimeSeconds))
                             }
                             memoryDisplay?.takeIf { it.isNotEmpty() }?.let {
                                 HorizontalDivider(
                                     modifier = Modifier.padding(vertical = 4.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                                    color = MaterialTheme.colorScheme.outlineVariant
                                 )
                                 InfoRow(stringResource(R.string.beszel_memory), it)
                             }
                             if (details?.podman == true) {
                                 HorizontalDivider(
                                     modifier = Modifier.padding(vertical = 4.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                                    color = MaterialTheme.colorScheme.outlineVariant
                                 )
                                 InfoRow(stringResource(R.string.beszel_podman), "true")
                             }
@@ -588,36 +508,19 @@ internal fun DiskResourceCard(
     } else {
         dp.coerceIn(0.0, 100.0)
     }
-    val overallColor = when {
-        overallPercent > 90 -> StatusRed
-        overallPercent > 70 -> StatusOrange
-        else -> StatusGreen
-    }
+    val overallColor = capacityColor((overallPercent / 100.0).toFloat(), MaterialTheme.colorScheme.onSurface)
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-    ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    PanelCard {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // Card header shows overall disk status
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = StatusOrange.copy(alpha = 0.1f),
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Storage, contentDescription = null, tint = StatusOrange, modifier = Modifier.size(20.dp))
-                    }
-                }
-                Text(stringResource(R.string.beszel_disk), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                IconTile(Icons.Default.Storage, tint = StatusBlue)
+                Text(stringResource(R.string.beszel_disk), style = MaterialTheme.typography.titleSmall)
                 Spacer(modifier = Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        String.format("%.1f%%", overallPercent),
+                        ResourceFormatters.formatPercent(overallPercent),
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
                         color = overallColor
                     )
                     if (totalCapacity > 0.0) {
@@ -633,11 +536,7 @@ internal fun DiskResourceCard(
             // One labeled bar per filesystem, with chevron to open details
             items.forEach { fs ->
                 val percent = (fs.usedGb / fs.totalGb * 100.0).coerceIn(0.0, 100.0)
-                val barColor = when {
-                    percent > 90 -> StatusRed
-                    percent > 70 -> StatusOrange
-                    else -> StatusGreen
-                }
+                val fraction = (percent / 100.0).toFloat()
 
                 Column(
                     modifier = Modifier
@@ -657,10 +556,9 @@ internal fun DiskResourceCard(
                             modifier = Modifier.weight(1f)
                         )
                         Text(
-                            String.format("%.1f%%", percent),
+                            ResourceFormatters.formatPercent(percent),
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = barColor
+                            color = capacityColor(fraction, MaterialTheme.colorScheme.onSurface)
                         )
                         Icon(
                             imageVector = Icons.Default.ChevronRight,
@@ -670,21 +568,7 @@ internal fun DiskResourceCard(
                         )
                     }
 
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(3.dp))
-                            .background(if (isThemeDark()) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceVariant)
-                    ) {
-                        val progress = (percent / 100.0).coerceIn(0.0, 1.0).toFloat()
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(progress)
-                                .height(6.dp)
-                                .background(Brush.horizontalGradient(listOf(barColor.copy(alpha = 0.7f), barColor)))
-                        )
-                    }
+                    Meter(fraction, capacityColor(fraction, ServiceType.BESZEL.primaryColor), height = 6.dp)
 
                     Text(
                         "${formatGB(fs.usedGb)} used / ${formatGB(fs.totalGb)} total",
@@ -715,14 +599,10 @@ internal fun ExtraMetricsSection(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionHeader(icon = Icons.Default.Insights, title = stringResource(R.string.beszel_extra_title))
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-        ) {
-            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        PanelCard {
+            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (hasTemp || hasLoad) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (hasTemp) {
                             val temp = latest.maxTempCelsius!!
                             val tempColor = when {
@@ -760,7 +640,7 @@ internal fun ExtraMetricsSection(
                 }
 
                 if (hasNet || hasDisk) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (hasNet) {
                             val rxRateBytes = latest.bandwidthDownBytesPerSec ?: 0.0
                             val txRateBytes = latest.bandwidthUpBytesPerSec ?: 0.0
@@ -779,7 +659,7 @@ internal fun ExtraMetricsSection(
                             ExtraMetricChip(
                                 modifier = Modifier.weight(1f),
                                 icon = Icons.Default.Speed,
-                                accentColor = StatusOrange,
+                                accentColor = StatusBlue,
                                 label = stringResource(R.string.beszel_disk_io),
                                 value = "R ${formatNetRateBytesPerSec(read)}  W ${formatNetRateBytesPerSec(write)}",
                                 onClick = { onMetricClick(ExtraMetricType.DISK) }
@@ -789,7 +669,7 @@ internal fun ExtraMetricsSection(
                 }
 
                 if (hasBattery || hasSwap) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (hasBattery) {
                             val level = latest.batteryLevel ?: 0
                             val minutes = latest.batteryMinutes
@@ -817,7 +697,7 @@ internal fun ExtraMetricsSection(
                             ExtraMetricChip(
                                 modifier = Modifier.weight(1f),
                                 icon = Icons.Default.SwapVert,
-                                accentColor = StatusOrange,
+                                accentColor = StatusBlue,
                                 label = stringResource(R.string.beszel_swap),
                                 value = "${formatGB(used)} / ${formatGB(total)}",
                                 showProgress = true,
@@ -874,39 +754,21 @@ private fun GpuMetricsCard(
 ) {
     val accentUsage = ServiceType.BESZEL.primaryColor
     val accentPower = StatusPurple
-    val accentVram = StatusOrange
+    val accentVram = StatusBlue
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-    ) {
+    PanelCard {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = accentUsage.copy(alpha = 0.12f),
-                    modifier = Modifier.size(32.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.Memory,
-                            contentDescription = null,
-                            tint = accentUsage,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
+                IconTile(Icons.Default.Memory, tint = accentUsage, size = 32.dp)
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.beszel_gpu_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleSmall
                     )
                     Text(
                         text = gpuName,
@@ -924,10 +786,10 @@ private fun GpuMetricsCard(
             val vramLabel = stringResource(R.string.beszel_gpu_vram_label_full)
             val powerLabel = stringResource(R.string.beszel_gpu_power_label_full)
 
-            val usageText = String.format("%.1f%%", latestUsage)
+            val usageText = ResourceFormatters.formatPercent(latestUsage)
             val vramText = if (latestVramTotalMb != null && latestVramUsedMb != null && latestVramTotalMb > 0.0) {
                 val pct = latestVramPercent.coerceIn(0.0, 100.0)
-                "${String.format("%.1f%%", pct)} • ${formatMB(latestVramUsedMb)} / ${formatMB(latestVramTotalMb)}"
+                "${ResourceFormatters.formatPercent(pct)} • ${formatMB(latestVramUsedMb)} / ${formatMB(latestVramTotalMb)}"
             } else {
                 stringResource(R.string.not_available)
             }
@@ -935,7 +797,7 @@ private fun GpuMetricsCard(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 ExtraMetricChip(
                     modifier = Modifier.weight(1f),
@@ -980,57 +842,31 @@ internal fun ExtraMetricChip(
     progress: Double = 0.0,
     onClick: () -> Unit = {}
 ) {
-    Surface(
-        modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
-        color = accentColor.copy(alpha = 0.06f)
-    ) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    TileCard(modifier = modifier, onClick = onClick) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = accentColor.copy(alpha = 0.12f),
-                    modifier = Modifier.size(32.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(icon, contentDescription = null, tint = accentColor, modifier = Modifier.size(18.dp))
-                    }
-                }
+                IconTile(icon, tint = accentColor, size = 32.dp)
                 Text(text = label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(modifier = Modifier.weight(1f))
                 Icon(
                     imageVector = Icons.Default.ChevronRight,
                     contentDescription = null,
-                    tint = accentColor.copy(alpha = 0.9f),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(16.dp)
                 )
             }
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             if (showProgress) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth((progress.coerceIn(0.0, 1.0)).toFloat())
-                            .height(4.dp)
-                            .background(accentColor, RoundedCornerShape(2.dp))
-                    )
-                }
+                Meter((progress.coerceIn(0.0, 1.0)).toFloat(), accentColor, height = 4.dp)
             }
         }
     }
@@ -1047,60 +883,23 @@ internal fun ResourceCard(
     history: List<Double> = emptyList(),
     onClick: (() -> Unit)? = null
 ) {
-    val progressColor = when {
-        percent > 90 -> StatusRed
-        percent > 70 -> StatusOrange
-        else -> StatusGreen
-    }
+    val load = (percent / 100.0).toFloat()
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-    ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = iconColor.copy(alpha = 0.1f),
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(icon, contentDescription = null, tint = iconColor, modifier = Modifier.size(20.dp))
-                    }
-                }
+    PanelCard(onClick = onClick) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                IconTile(icon, tint = iconColor)
 
-                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(title, style = MaterialTheme.typography.titleSmall)
                 Spacer(modifier = Modifier.weight(1f))
                 Text(
-                    String.format("%.1f%%", percent),
+                    ResourceFormatters.formatPercent(percent),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = progressColor
+                    color = loadColor(load, MaterialTheme.colorScheme.onSurface)
                 )
             }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(if (isThemeDark()) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceVariant)
-            ) {
-                val animatedProgress by animateFloatAsState(
-                    targetValue = (percent.toFloat() / 100f).coerceIn(0f, 1f),
-                    animationSpec = spring(stiffness = Spring.StiffnessLow),
-                    label = "resource_progress"
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(animatedProgress)
-                        .height(8.dp)
-                        .background(Brush.horizontalGradient(listOf(progressColor.copy(alpha = 0.7f), progressColor)))
-                )
-            }
+            Meter(load, loadColor(load, iconColor))
 
             if (detailLeft != null || detailRight != null) {
                 if (detailLeft != null && detailRight != null) {
@@ -1132,13 +931,13 @@ internal fun DockerMetricsSection(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionHeader(icon = Icons.Default.Inventory2, title = stringResource(R.string.beszel_docker_metrics_title))
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ExtraMetricChip(
                 modifier = Modifier.weight(1f),
                 icon = Icons.Default.Memory,
                 accentColor = ServiceType.BESZEL.primaryColor,
                 label = stringResource(R.string.beszel_docker_cpu_usage),
-                value = String.format("%.1f%%", summary.cpuPercent),
+                value = ResourceFormatters.formatPercent(summary.cpuPercent),
                 onClick = onCpuClick
             )
             ExtraMetricChip(
@@ -1155,7 +954,7 @@ internal fun DockerMetricsSection(
             ExtraMetricChip(
                 modifier = Modifier.fillMaxWidth(),
                 icon = Icons.Default.NetworkCheck,
-                accentColor = StatusOrange,
+                accentColor = StatusBlue,
                 label = stringResource(R.string.beszel_docker_network_io),
                 value = "↓ ${formatNetRateBytesPerSec(summary.downloadRateBytesPerSec ?: 0.0)}  ↑ ${formatNetRateBytesPerSec(summary.uploadRateBytesPerSec ?: 0.0)}",
                 onClick = onNetworkClick
@@ -1179,11 +978,7 @@ internal fun PerCoreCpuSection(cores: List<Double>) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-        ) {
+        PanelCard {
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1201,19 +996,14 @@ internal fun PerCoreCpuSection(cores: List<Double>) {
 
 @Composable
 private fun PerCoreBarTile(label: String, value: Double) {
-    val accent = when {
-        value >= 90.0 -> StatusRed
-        value >= 70.0 -> StatusOrange
-        else -> StatusGreen
-    }
+    val load = (value / 100.0).toFloat()
     val clamped = value.coerceIn(0.0, 100.0)
     val barHeight = (clamped / 100.0 * 56.0).toFloat().coerceAtLeast(2f)
 
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
@@ -1229,15 +1019,14 @@ private fun PerCoreBarTile(label: String, value: Double) {
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .height(barHeight.dp)
-                    .background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.7f), accent)))
+                    .background(loadColor(load, ServiceType.BESZEL.primaryColor))
             )
         }
 
         Text(
-            text = String.format("%.0f%%", clamped),
+            text = ResourceFormatters.formatPercent(clamped),
             style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            color = accent
+            color = loadColor(load, MaterialTheme.colorScheme.onSurface)
         )
     }
 }
@@ -1259,44 +1048,26 @@ internal fun ContainersSection(containers: List<BeszelContainer>, onNavigateToCo
             )
         }
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-        ) {
+        PanelCard {
             Column {
                 containers.forEachIndexed { index, container ->
                     Row(
-                        modifier = Modifier.padding(14.dp).fillMaxWidth(),
+                        modifier = Modifier.padding(12.dp).fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = ServiceType.BESZEL.primaryColor.copy(alpha = 0.08f),
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    Icons.Default.Inventory2,
-                                    contentDescription = null,
-                                    tint = ServiceType.BESZEL.primaryColor,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
+                        IconTile(Icons.Default.Inventory2, tint = ServiceType.BESZEL.primaryColor, size = 32.dp)
 
                         Text(
                             container.name,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium,
+                            style = MaterialTheme.typography.labelLarge,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
 
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            ContainerStat(icon = Icons.Default.Memory, value = String.format("%.1f%%", container.cpuValue))
+                            ContainerStat(icon = Icons.Default.Memory, value = ResourceFormatters.formatPercent(container.cpuValue))
                             ContainerStat(icon = Icons.Default.Dns, value = formatMB(container.mValue))
                         }
                     }
@@ -1319,18 +1090,14 @@ internal fun SmartDevicesSection(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionHeader(icon = Icons.Default.Storage, title = stringResource(R.string.beszel_smart_title))
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-        ) {
+        PanelCard {
             Column {
                 devices.forEachIndexed { index, dev ->
                     Column(
                         modifier = Modifier
                             .clickable { onDeviceClick(dev) }
                             .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -1340,8 +1107,7 @@ internal fun SmartDevicesSection(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = dev.device ?: dev.model ?: "-",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold,
+                                    style = MaterialTheme.typography.titleSmall,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -1369,30 +1135,19 @@ internal fun SmartDevicesSection(
                                 }
                                 val status = dev.status ?: ""
                                 if (status.isNotEmpty()) {
-                                    val statusColor = when (status.uppercase()) {
-                                        "PASSED", "OK" -> StatusGreen
-                                        "FAILING", "FAILED" -> StatusRed
-                                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                    val tone = when (status.uppercase()) {
+                                        "PASSED", "OK" -> StatusTone.Ok
+                                        "FAILING", "FAILED" -> StatusTone.Error
+                                        else -> StatusTone.Unknown
                                     }
-                                    Surface(
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = statusColor.copy(alpha = 0.12f)
-                                    ) {
-                                        Text(
-                                            text = status,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.Bold,
-                                            color = statusColor,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                                        )
-                                    }
+                                    StatusMark(tone, status)
                                 }
                             }
                         }
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             dev.type?.let {
@@ -1427,7 +1182,7 @@ internal fun SmartDevicesSection(
                         }
                     }
                     if (index < devices.size - 1) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
                 }
             }
@@ -1439,15 +1194,15 @@ internal fun SmartDevicesSection(
 internal fun ContainerStat(icon: ImageVector, value: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(10.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+        Text(value, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
 internal fun SectionHeader(icon: ImageVector, title: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Icon(icon, contentDescription = null, tint = ServiceType.BESZEL.primaryColor, modifier = Modifier.size(16.dp))
-        Text(title, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+        Icon(icon, contentDescription = null, tint = ServiceType.BESZEL.primaryColor, modifier = Modifier.size(18.dp))
+        Text(title, style = MaterialTheme.typography.titleSmall)
     }
 }
 
@@ -1461,8 +1216,7 @@ internal fun InfoRow(label: String, value: String) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(
             value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.titleSmall,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = 16.dp)

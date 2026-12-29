@@ -3,15 +3,11 @@
 package com.homelab.app.ui.nginxpm
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -22,16 +18,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.activity.compose.BackHandler
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -39,10 +29,23 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.nginxpm.*
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.common.StateMessage
+import com.homelab.app.ui.components.IconTile
+import com.homelab.app.ui.components.MetricTile
 import com.homelab.app.ui.components.ServiceInstancePicker
+import com.homelab.app.ui.components.ServicePage
+import com.homelab.app.ui.components.StatusBadge
+import com.homelab.app.ui.components.StatusDot
+import com.homelab.app.ui.components.Tag
+import com.homelab.app.ui.components.panelBorder
 import com.homelab.app.ui.nginxpm.components.*
-import com.homelab.app.ui.theme.StatusGreen
-import com.homelab.app.ui.theme.StatusRed
+import com.homelab.app.ui.theme.FieldShape
+import com.homelab.app.ui.theme.PanelShape
+import com.homelab.app.ui.theme.StatusTone
+import com.homelab.app.ui.theme.TileShape
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
@@ -51,7 +54,8 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-private val NpmOrange = Color(0xFFF15B2A)
+private val NpmOrange: Color
+    @Composable get() = ServiceType.NGINX_PROXY_MANAGER.primaryColor
 
 private const val TAB_MENU = 0
 private const val TAB_PROXY_HOSTS = 1
@@ -62,58 +66,6 @@ private const val TAB_ACCESS_LISTS = 5
 private const val TAB_SSL = 6
 private const val TAB_USERS = 7
 private const val TAB_AUDIT_LOGS = 8
-
-private fun npmPageBackground(isDarkTheme: Boolean, accent: Color): Brush = if (isDarkTheme) {
-    Brush.verticalGradient(
-        listOf(
-            Color(0xFF110D0A),
-            Color(0xFF1A130E),
-            accent.copy(alpha = 0.055f),
-            Color(0xFF120E0A)
-        )
-    )
-} else {
-    Brush.verticalGradient(
-        listOf(
-            Color(0xFFFFFAF7),
-            Color(0xFFFFF4EE),
-            accent.copy(alpha = 0.03f),
-            Color(0xFFFFF8F3)
-        )
-    )
-}
-
-private fun npmCardColor(
-    isDarkTheme: Boolean,
-    accent: Color? = null,
-    tint: Float = if (isDarkTheme) 0.055f else 0.035f
-): Color {
-    val base = if (isDarkTheme) Color(0xFF271C16) else Color(0xFFFFF0E8)
-    return accent?.let { lerp(base, it, tint.coerceIn(0f, 0.22f)) } ?: base
-}
-
-private fun npmRaisedCardColor(
-    isDarkTheme: Boolean,
-    accent: Color? = null,
-    tint: Float = if (isDarkTheme) 0.05f else 0.03f
-): Color {
-    val base = if (isDarkTheme) Color(0xFF33251E) else Color(0xFFFFF6F1)
-    return accent?.let { lerp(base, it, tint.coerceIn(0f, 0.18f)) } ?: base
-}
-
-private fun npmBorderTone(
-    isDarkTheme: Boolean,
-    accent: Color? = null,
-    tint: Float = if (isDarkTheme) 0.15f else 0.10f
-): Color {
-    val base = if (isDarkTheme) Color(0xFF5A4336) else Color(0xFFE2BFA8)
-    return accent?.let { lerp(base, it, tint.coerceIn(0f, 0.35f)) } ?: base
-}
-
-private fun npmBorderColor(
-    isDarkTheme: Boolean,
-    accent: Color? = null
-): Color = npmBorderTone(isDarkTheme, accent = accent).copy(alpha = if (isDarkTheme) 0.58f else 0.42f)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -127,11 +79,6 @@ fun NpmDashboardScreen(
     val selectedTab by viewModel.selectedTab.collectAsStateWithLifecycle()
     val isPerformingAction by viewModel.isPerformingAction.collectAsStateWithLifecycle()
     val npmColor = ServiceType.NGINX_PROXY_MANAGER.primaryColor
-    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
-    val pageBrush = remember(isDarkTheme) { npmPageBackground(isDarkTheme, npmColor) }
-    val pageGlow = remember(isDarkTheme) {
-        if (isDarkTheme) npmColor.copy(alpha = 0.1f) else npmColor.copy(alpha = 0.045f)
-    }
     val snackbarHostState = remember { SnackbarHostState() }
 
     BackHandler(enabled = selectedTab != TAB_MENU) {
@@ -197,10 +144,11 @@ fun NpmDashboardScreen(
         else -> R.string.service_nginx_proxy_manager
     }
 
-    Scaffold(
+    ServicePage(
+        ServiceType.NGINX_PROXY_MANAGER,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(titleResId), fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(titleResId)) },
                 navigationIcon = {
                     IconButton(onClick = {
                         if (selectedTab == TAB_MENU) {
@@ -223,7 +171,7 @@ fun NpmDashboardScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
+                    containerColor = Color.Transparent,
                     titleContentColor = MaterialTheme.colorScheme.onSurface,
                     navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
                     actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -231,7 +179,7 @@ fun NpmDashboardScreen(
             )
         },
         floatingActionButton = {
-            if (selectedTab != TAB_MENU) {
+            if (selectedTab != TAB_MENU && selectedTab != TAB_AUDIT_LOGS) {
                 FloatingActionButton(
                     onClick = {
                         when (selectedTab) {
@@ -243,16 +191,13 @@ fun NpmDashboardScreen(
                             TAB_SSL -> showCertificateForm = true
                             TAB_USERS -> { editingUser = null; showUserForm = true }
                         }
-                    },
-                    containerColor = NpmOrange,
-                    contentColor = Color.White
+                    }
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null)
                 }
             }
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = MaterialTheme.colorScheme.background
+        snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { paddingValues ->
         Box(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.padding(paddingValues)) {
@@ -265,9 +210,7 @@ fun NpmDashboardScreen(
 
                 when (val state = dashboardState) {
                     is UiState.Loading, is UiState.Idle -> {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(color = npmColor)
-                        }
+                        LoadingScreen()
                     }
                     is UiState.Error -> {
                         ErrorScreen(
@@ -553,7 +496,6 @@ private fun UserCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
     val displayName = when {
         !user.name.isNullOrBlank() -> user.name
         !user.nickname.isNullOrBlank() -> user.nickname
@@ -564,9 +506,9 @@ private fun UserCard(
     var showMenu by remember { mutableStateOf(false) }
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = npmCardColor(isDarkTheme, accent = if (user.isDisabled == true) StatusRed else ServiceType.NGINX_PROXY_MANAGER.primaryColor, tint = if (isDarkTheme) 0.08f else 0.05f),
-        border = BorderStroke(1.dp, npmBorderColor(isDarkTheme, accent = if (user.isDisabled == true) StatusRed else ServiceType.NGINX_PROXY_MANAGER.primaryColor)),
+        shape = PanelShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = panelBorder(),
         modifier = Modifier
             .fillMaxWidth()
             .combinedClickable(onClick = onEdit, onLongClick = { showMenu = true })
@@ -580,24 +522,13 @@ private fun UserCard(
                 ) {
                     Text(
                         text = displayName ?: "",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (user.isDisabled == true) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = npmRaisedCardColor(isDarkTheme, accent = StatusRed, tint = if (isDarkTheme) 0.10f else 0.07f),
-                                border = BorderStroke(1.dp, npmBorderTone(isDarkTheme, accent = StatusRed).copy(alpha = if (isDarkTheme) 0.62f else 0.52f))
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.npm_disabled),
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
+                            StatusBadge(StatusTone.Unknown, stringResource(R.string.npm_disabled))
                             Spacer(modifier = Modifier.width(6.dp))
                         }
                         IconButton(onClick = { showMenu = true }) {
@@ -669,8 +600,6 @@ private fun AuditLogsTab(auditLogs: List<NpmAuditLog>) {
 
 @Composable
 private fun AuditLogCard(log: NpmAuditLog) {
-    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
-    val actionColor = auditActionColor(log.action)
     val objectLabel = listOfNotNull(
         log.objectType?.replace('-', ' ')?.replaceFirstChar { it.uppercase() },
         log.objectId?.let { "#$it" }
@@ -684,24 +613,17 @@ private fun AuditLogCard(log: NpmAuditLog) {
     }
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = npmCardColor(isDarkTheme, accent = actionColor, tint = if (isDarkTheme) 0.10f else 0.06f),
-        border = BorderStroke(1.dp, npmBorderColor(isDarkTheme, accent = actionColor)),
+        shape = PanelShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = panelBorder(),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = npmRaisedCardColor(isDarkTheme, accent = actionColor, tint = if (isDarkTheme) 0.12f else 0.08f)
-                ) {
-                    Text(
-                        text = stringResource(auditActionLabelId(log.action)),
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = actionColor
-                    )
-                }
+                Tag(
+                    stringResource(auditActionLabelId(log.action)),
+                    color = if (log.action?.contains("delete", ignoreCase = true) == true) StatusTone.Error.color else MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Spacer(modifier = Modifier.weight(1f))
                 if (timestamp != null) {
                     Text(
@@ -715,7 +637,7 @@ private fun AuditLogCard(log: NpmAuditLog) {
             if (objectLabel.isNotBlank()) {
                 Text(
                     text = objectLabel,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.titleMedium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -750,17 +672,6 @@ private fun auditActionLabelId(action: String?): Int {
         "update" in normalized -> R.string.npm_audit_action_updated
         "delete" in normalized -> R.string.npm_audit_action_deleted
         else -> R.string.npm_audit_logs
-    }
-}
-
-@Composable
-private fun auditActionColor(action: String?): Color {
-    val normalized = action?.lowercase() ?: ""
-    return when {
-        "create" in normalized -> StatusGreen
-        "update" in normalized -> Color(0xFFFF9500)
-        "delete" in normalized -> StatusRed
-        else -> NpmOrange
     }
 }
 
@@ -813,7 +724,6 @@ private fun AccessListCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
     var showMenu by remember { mutableStateOf(false) }
 
     val usersCount = accessList.items?.size ?: 0
@@ -821,9 +731,9 @@ private fun AccessListCard(
     val hasAnyEntries = usersCount > 0 || clientsCount > 0
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = npmCardColor(isDarkTheme, accent = if (hasAnyEntries) NpmOrange else null, tint = if (isDarkTheme) 0.09f else 0.06f),
-        border = BorderStroke(1.dp, npmBorderColor(isDarkTheme, accent = if (hasAnyEntries) NpmOrange else null)),
+        shape = PanelShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = panelBorder(),
         modifier = Modifier
             .fillMaxWidth()
             .combinedClickable(onClick = onClick, onLongClick = { showMenu = true })
@@ -838,7 +748,7 @@ private fun AccessListCard(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             accessList.name,
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.titleMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -861,20 +771,6 @@ private fun AccessListCard(
                             )
                         }
                     }
-                        if (hasAnyEntries) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = npmRaisedCardColor(isDarkTheme, accent = NpmOrange, tint = if (isDarkTheme) 0.10f else 0.07f)
-                            ) {
-                            Text(
-                                text = stringResource(R.string.npm_access_list),
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                color = NpmOrange
-                            )
-                        }
-                    }
-
                     IconButton(onClick = { showMenu = true }) {
                         Icon(
                             Icons.Default.MoreVert,
@@ -928,18 +824,19 @@ private fun DashboardMenu(
     val usersLabel = stringResource(R.string.npm_users)
     val auditLogsLabel = stringResource(R.string.npm_audit_logs)
 
-    val items = remember(data, accessListLabel, sslLabel, usersLabel, auditLogsLabel) {
+    val accent = NpmOrange
+    val items = remember(accent, data, accessListLabel, sslLabel, usersLabel, auditLogsLabel) {
         listOf(
-            DashboardMenuItem(Icons.Default.People, "${data.accessLists.size}", accessListLabel, Color(0xFF8E8E93), TAB_ACCESS_LISTS),
-            DashboardMenuItem(Icons.Default.Lock, "${data.certificates.size}", sslLabel, NpmOrange, TAB_SSL),
-            DashboardMenuItem(Icons.Default.Person, "${data.users.size}", usersLabel, Color(0xFF5C6BC0), TAB_USERS),
-            DashboardMenuItem(Icons.AutoMirrored.Filled.ReceiptLong, "${data.auditLogs.size}", auditLogsLabel, Color(0xFF4DB6AC), TAB_AUDIT_LOGS)
+            DashboardMenuItem(Icons.Default.People, "${data.accessLists.size}", accessListLabel, accent, TAB_ACCESS_LISTS),
+            DashboardMenuItem(Icons.Default.Lock, "${data.certificates.size}", sslLabel, accent, TAB_SSL),
+            DashboardMenuItem(Icons.Default.Person, "${data.users.size}", usersLabel, accent, TAB_USERS),
+            DashboardMenuItem(Icons.AutoMirrored.Filled.ReceiptLong, "${data.auditLogs.size}", auditLogsLabel, accent, TAB_AUDIT_LOGS)
         )
     }
 
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
             ServiceInstancePicker(
@@ -981,54 +878,14 @@ private fun DashboardMenu(
 }
 
 @Composable
-private fun RowScope.DashboardMenuCard(
-    item: DashboardMenuItem,
-    onClick: () -> Unit
-) {
-    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = npmCardColor(isDarkTheme, accent = item.color, tint = if (isDarkTheme) 0.12f else 0.08f),
-        border = BorderStroke(1.dp, npmBorderColor(isDarkTheme, accent = item.color)),
-        modifier = Modifier
-            .weight(1f)
-            .height(86.dp)
-            .clickable(onClick = onClick)
-    ) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = item.color.copy(alpha = 0.12f),
-                modifier = Modifier.size(36.dp)
-            ) {
-                Icon(
-                    item.icon,
-                    contentDescription = item.label,
-                    tint = item.color,
-                    modifier = Modifier.padding(8.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(10.dp))
-            Column {
-                Text(
-                    text = item.value,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = item.label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    }
-}
+private fun RowScope.DashboardMenuCard(item: DashboardMenuItem, onClick: () -> Unit) = MetricTile(
+    label = item.label,
+    value = item.value,
+    icon = item.icon,
+    tint = item.color,
+    onClick = onClick,
+    modifier = Modifier.weight(1f)
+)
 
 @Composable
 private fun DashboardHeroCard(
@@ -1038,30 +895,18 @@ private fun DashboardHeroCard(
     onStreams: () -> Unit,
     onDeadHosts: () -> Unit
 ) {
-    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
     Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = npmCardColor(isDarkTheme, accent = NpmOrange, tint = if (isDarkTheme) 0.10f else 0.07f),
-        border = BorderStroke(1.dp, npmBorderColor(isDarkTheme, accent = NpmOrange)),
+        shape = PanelShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = panelBorder(),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.clickable { onProxyHosts() }
             ) {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = NpmOrange,
-                    modifier = Modifier.size(56.dp)
-                ) {
-                    Icon(
-                        Icons.Default.Language,
-                        contentDescription = stringResource(R.string.npm_proxy_hosts),
-                        tint = Color.White,
-                        modifier = Modifier.padding(14.dp)
-                    )
-                }
+                IconTile(Icons.Default.Language, tint = NpmOrange, size = 48.dp)
                 Spacer(modifier = Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -1071,7 +916,7 @@ private fun DashboardHeroCard(
                     )
                     Text(
                         "${report.total}",
-                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
+                        style = MaterialTheme.typography.headlineSmall
                     )
                 }
                 Icon(
@@ -1087,21 +932,21 @@ private fun DashboardHeroCard(
                 HeroStatChip(
                     label = stringResource(R.string.npm_redirections),
                     value = report.redirection,
-                    color = Color(0xFF5B8DEF),
+                    icon = Icons.AutoMirrored.Filled.Redo,
                     modifier = Modifier.weight(1f),
                     onClick = onRedirections
                 )
                 HeroStatChip(
                     label = stringResource(R.string.npm_streams),
                     value = report.stream,
-                    color = Color(0xFF34C759),
+                    icon = Icons.Default.SwapHoriz,
                     modifier = Modifier.weight(1f),
                     onClick = onStreams
                 )
                 HeroStatChip(
                     label = stringResource(R.string.npm_404_hosts),
                     value = report.dead,
-                    color = Color(0xFFFF9500),
+                    icon = Icons.Default.Block,
                     modifier = Modifier.weight(1f),
                     onClick = onDeadHosts
                 )
@@ -1114,39 +959,10 @@ private fun DashboardHeroCard(
 private fun HeroStatChip(
     label: String,
     value: Int,
-    color: Color,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
-) {
-    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = npmRaisedCardColor(isDarkTheme, accent = color, tint = if (isDarkTheme) 0.12f else 0.08f),
-        border = BorderStroke(1.dp, npmBorderTone(isDarkTheme, accent = color).copy(alpha = if (isDarkTheme) 0.62f else 0.52f)),
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
-        modifier = modifier.clickable(onClick = onClick)
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = "$value",
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = color
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center
-            )
-        }
-    }
-}
+) = MetricTile(label = label, value = "$value", icon = icon, tint = NpmOrange, onClick = onClick, modifier = modifier)
 
 @Composable
 private fun PlaceholderTab(
@@ -1225,14 +1041,13 @@ private fun RedirectionHostCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
     var showMenu by remember { mutableStateOf(false) }
-    val statusColor = if (host.isEnabled) StatusGreen else MaterialTheme.colorScheme.onSurfaceVariant
+    val tone = if (host.isEnabled) StatusTone.Ok else StatusTone.Unknown
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = npmCardColor(isDarkTheme, accent = if (host.isEnabled) NpmOrange else MaterialTheme.colorScheme.onSurfaceVariant, tint = if (isDarkTheme) 0.09f else 0.06f),
-        border = BorderStroke(1.dp, npmBorderColor(isDarkTheme, accent = if (host.isEnabled) NpmOrange else MaterialTheme.colorScheme.onSurfaceVariant)),
+        shape = PanelShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = panelBorder(),
         modifier = Modifier
             .fillMaxWidth()
             .combinedClickable(onClick = onClick, onLongClick = { showMenu = true })
@@ -1249,30 +1064,33 @@ private fun RedirectionHostCard(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(statusColor))
+                        StatusDot(tone)
                         Text(
                             host.primaryDomain,
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.titleMedium,
                             maxLines = 1, overflow = TextOverflow.Ellipsis
                         )
                     }
-                    Surface(shape = RoundedCornerShape(12.dp), color = npmRaisedCardColor(isDarkTheme, accent = NpmOrange, tint = if (isDarkTheme) 0.10f else 0.07f)) {
+                    Surface(
+                        shape = TileShape,
+                        color = MaterialTheme.colorScheme.surfaceContainer
+                    ) {
                         Text(
                             "${host.forwardHttpCode}",
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.labelSmall,
                             color = NpmOrange
                         )
                     }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("${host.forwardScheme}://${host.forwardDomainName}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (host.hasSSL) {
                     Spacer(modifier = Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FeatureChip(icon = Icons.Default.Lock, text = "SSL")
                     }
                 }
@@ -1322,18 +1140,17 @@ private fun StreamCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
     var showMenu by remember { mutableStateOf(false) }
-    val statusColor = when {
-        !stream.isEnabled -> MaterialTheme.colorScheme.onSurfaceVariant
-        stream.isOnline -> StatusGreen
-        else -> StatusRed
+    val tone = when {
+        !stream.isEnabled -> StatusTone.Unknown
+        stream.isOnline -> StatusTone.Ok
+        else -> StatusTone.Error
     }
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = npmCardColor(isDarkTheme, accent = statusColor, tint = if (isDarkTheme) 0.10f else 0.06f),
-        border = BorderStroke(1.dp, npmBorderColor(isDarkTheme, accent = statusColor)),
+        shape = PanelShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = panelBorder(),
         modifier = Modifier
             .fillMaxWidth()
             .combinedClickable(onClick = onClick, onLongClick = { showMenu = true })
@@ -1346,20 +1163,20 @@ private fun StreamCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(statusColor))
+                        StatusDot(tone)
                         Text(
                             ":${stream.incomingPort}",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.titleMedium
                         )
                     }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("${stream.forwardingHost}:${stream.forwardingPort}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Spacer(modifier = Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (stream.tcpForwarding == 1) FeatureChip(icon = Icons.Default.SwapHoriz, text = "TCP")
                     if (stream.udpForwarding == 1) FeatureChip(icon = Icons.Default.SwapHoriz, text = "UDP")
                 }
@@ -1409,14 +1226,13 @@ private fun DeadHostCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
     var showMenu by remember { mutableStateOf(false) }
-    val statusColor = if (host.isEnabled) StatusGreen else MaterialTheme.colorScheme.onSurfaceVariant
+    val tone = if (host.isEnabled) StatusTone.Ok else StatusTone.Unknown
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = npmCardColor(isDarkTheme, accent = if (host.isEnabled) StatusRed else MaterialTheme.colorScheme.onSurfaceVariant, tint = if (isDarkTheme) 0.08f else 0.05f),
-        border = BorderStroke(1.dp, npmBorderColor(isDarkTheme, accent = if (host.isEnabled) StatusRed else MaterialTheme.colorScheme.onSurfaceVariant)),
+        shape = PanelShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = panelBorder(),
         modifier = Modifier
             .fillMaxWidth()
             .combinedClickable(onClick = onClick, onLongClick = { showMenu = true })
@@ -1424,10 +1240,10 @@ private fun DeadHostCard(
         Box {
             Column(modifier = Modifier.padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(statusColor))
+                    StatusDot(tone)
                     Text(
                         host.primaryDomain,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleMedium,
                         maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -1442,7 +1258,7 @@ private fun DeadHostCard(
                 }
                 if (host.hasSSL) {
                     Spacer(modifier = Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FeatureChip(icon = Icons.Default.Lock, text = "SSL")
                     }
                 }
@@ -1486,7 +1302,6 @@ private fun CertificateCard(
     onRenew: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
     val formattedDate = cert.expiresOn?.let { exp ->
         try {
             val instant = Instant.parse(exp)
@@ -1502,12 +1317,11 @@ private fun CertificateCard(
         formattedDate != null -> R.string.npm_expires
         else -> null
     }
-    val expiryColor = if (cert.isExpired) StatusRed else MaterialTheme.colorScheme.onSurfaceVariant
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = npmCardColor(isDarkTheme, accent = if (cert.isExpired) StatusRed else if (cert.isLetsEncrypt) StatusGreen else NpmOrange, tint = if (isDarkTheme) 0.10f else 0.06f),
-        border = BorderStroke(1.dp, npmBorderColor(isDarkTheme, accent = if (cert.isExpired) StatusRed else if (cert.isLetsEncrypt) StatusGreen else NpmOrange)),
+        shape = PanelShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = panelBorder(),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -1519,7 +1333,7 @@ private fun CertificateCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         cert.niceName.ifBlank { cert.primaryDomain },
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleMedium,
                         maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
                     if (cert.domainNames.isNotEmpty()) {
@@ -1533,28 +1347,20 @@ private fun CertificateCard(
                     }
                 }
 
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (cert.isLetsEncrypt) npmRaisedCardColor(isDarkTheme, accent = StatusGreen, tint = if (isDarkTheme) 0.10f else 0.07f)
-                    else npmRaisedCardColor(isDarkTheme, accent = NpmOrange, tint = if (isDarkTheme) 0.08f else 0.05f),
-                    border = BorderStroke(1.dp, npmBorderTone(isDarkTheme, accent = if (cert.isLetsEncrypt) StatusGreen else NpmOrange).copy(alpha = if (isDarkTheme) 0.62f else 0.52f))
-                ) {
-                    Text(
-                        if (cert.isLetsEncrypt) stringResource(R.string.npm_letsencrypt) else stringResource(R.string.npm_custom_cert),
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = if (cert.isLetsEncrypt) StatusGreen else NpmOrange
-                    )
-                }
+                Tag(stringResource(if (cert.isLetsEncrypt) R.string.npm_letsencrypt else R.string.npm_custom_cert))
             }
 
             if (expiryResId != null) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = if (expiryResId == R.string.npm_expires) stringResource(expiryResId, formattedDate!!) else stringResource(expiryResId),
-                    style = MaterialTheme.typography.bodySmall, 
-                    color = expiryColor
-                )
+                if (cert.isExpired) {
+                    StatusBadge(StatusTone.Error, stringResource(R.string.npm_expired))
+                } else {
+                    Text(
+                        text = stringResource(expiryResId, formattedDate!!),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -1563,7 +1369,7 @@ private fun CertificateCard(
                 if (cert.isLetsEncrypt) {
                     OutlinedButton(
                         onClick = onRenew,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = FieldShape,
                         modifier = Modifier.heightIn(min = 48.dp),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
                     ) {
@@ -1574,7 +1380,7 @@ private fun CertificateCard(
                 }
                 OutlinedButton(
                     onClick = onDelete,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = FieldShape,
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                     modifier = Modifier.heightIn(min = 48.dp),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
@@ -1592,26 +1398,4 @@ private fun CertificateCard(
 private fun EmptyState(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     message: String
-) {
-    Box(
-        modifier = Modifier.fillMaxSize().padding(top = 60.dp),
-        contentAlignment = Alignment.TopCenter
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Icon(
-                icon,
-                contentDescription = message,
-                modifier = Modifier.size(48.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
+) = StateMessage(icon = icon, title = message)

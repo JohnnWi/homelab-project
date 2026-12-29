@@ -239,7 +239,13 @@ struct BlkioEntry: Codable {
 
 // MARK: - Stack
 
+struct PortainerEnvPair: Codable {
+    let name: String
+    let value: String
+}
+
 struct PortainerStack: Codable, Identifiable {
+    let env: [PortainerEnvPair]?
     let Id: Int
     let Name: String
     let stackType: Int
@@ -254,6 +260,7 @@ struct PortainerStack: Codable, Identifiable {
     enum CodingKeys: String, CodingKey {
         case Id, Name, EndpointId, Status, CreationDate, UpdateDate
         case stackType = "Type"
+        case env = "Env"
     }
 }
 

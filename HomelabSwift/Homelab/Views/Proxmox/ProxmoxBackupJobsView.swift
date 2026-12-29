@@ -10,7 +10,6 @@ struct ProxmoxBackupJobsView: View {
     @State private var state: LoadableState<Void> = .idle
     @State private var triggeringJobId: String?
     @State private var triggerError: String?
-    @State private var triggeredTask: ProxmoxTaskReference?
 
     private let proxmoxColor = ServiceType.proxmox.colors.primary
 
@@ -35,16 +34,6 @@ struct ProxmoxBackupJobsView: View {
         } message: {
             Text(triggerError ?? "")
         }
-        .task(id: triggeredTask?.upid) {
-            guard triggeredTask != nil else { return }
-            while true {
-                try? await Task.sleep(for: .seconds(3))
-                guard !Task.isCancelled else { break }
-                guard let task = triggeredTask else { break }
-                await checkTriggeredTask(task)
-                guard triggeredTask != nil else { break }
-            }
-        }
         .task { await fetchData() }
     }
 
@@ -53,8 +42,7 @@ struct ProxmoxBackupJobsView: View {
     private var summarySection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(localizer.t.proxmoxOverview.sentenceCased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             HStack(spacing: 10) {
                 summaryCard(
@@ -80,19 +68,7 @@ struct ProxmoxBackupJobsView: View {
     }
 
     private func summaryCard(icon: String, label: String, value: String, color: Color) -> some View {
-        VStack(spacing: 6) {
-            Image(systemName: icon)
-                .font(.title3)
-                .foregroundStyle(color)
-            Text(value)
-                .font(.title2.bold())
-            Text(label)
-                .font(.caption2)
-                .foregroundStyle(AppTheme.textMuted)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 14)
-        .glassCard()
+        MetricTile(label: label, value: value, icon: icon, tint: color)
     }
 
     // MARK: - Jobs List
@@ -100,8 +76,7 @@ struct ProxmoxBackupJobsView: View {
     private var jobsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(localizer.t.proxmoxScheduledJobs)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             if jobs.isEmpty {
                 HStack {
@@ -117,7 +92,7 @@ struct ProxmoxBackupJobsView: View {
                     .padding(.vertical, 30)
                     Spacer()
                 }
-                .glassCard()
+                .panelSurface()
             } else {
                 ForEach(jobs) { job in
                     jobCard(job)
@@ -127,109 +102,61 @@ struct ProxmoxBackupJobsView: View {
     }
 
     private func jobCard(_ job: ProxmoxBackupJob) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            // Header
-            HStack(spacing: 10) {
-                Image(systemName: job.isEnabled ? "clock.badge.checkmark.fill" : "clock.badge.xmark.fill")
-                    .font(.title3)
-                    .foregroundStyle(job.isEnabled ? proxmoxColor : AppTheme.textMuted)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
-                        Text(job.id)
-                            .font(.subheadline.bold())
-                            .lineLimit(1)
-
-                        if !job.isEnabled {
-                                Text(localizer.t.proxmoxDisabled)
-                                    .font(.system(size: 9, weight: .bold))
-                                    .foregroundStyle(AppTheme.stopped)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 2)
-                                .background(AppTheme.stopped.opacity(0.1), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
-                        }
+        HomelabPanel(spacing: AppTheme.innerPadding) {
+            HStack(spacing: AppTheme.tileSpacing) {
+                PanelRow(title: job.id, detail: job.schedule) {
+                    IconTile(icon: job.isEnabled ? "clock.badge.checkmark" : "clock.badge.xmark", tint: job.isEnabled ? proxmoxColor : AppTheme.unknown)
+                } trailing: {
+                    if !job.isEnabled {
+                        ToneBadge(tone: .unknown, label: localizer.t.proxmoxDisabled)
                     }
-
-                    if let schedule = job.schedule, !schedule.isEmpty {
-                        HStack(spacing: 4) {
-                            Image(systemName: "calendar")
-                                .font(.caption2)
-                            Text(schedule)
-                                .font(.caption2)
-                        }
-                        .foregroundStyle(AppTheme.textSecondary)
+                    if let mode = job.mode {
+                        Tag(mode.capitalized)
                     }
                 }
 
-                Spacer()
-
-                if let mode = job.mode {
-                    Text(mode.capitalized)
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(proxmoxColor)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 3)
-                        .background(proxmoxColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-                }
-
-                // Trigger button
                 Button {
                     Task { await triggerJob(job) }
                 } label: {
-                    Image(systemName: triggeringJobId == job.id ? "arrow.clockwise" : "play.circle.fill")
-                        .font(.body.bold())
-                        .foregroundStyle(job.isEnabled ? AppTheme.running : AppTheme.textMuted)
+                    Group {
+                        if triggeringJobId == job.id {
+                            ProgressView().controlSize(.small)
+                        } else {
+                            Image(systemName: "play.fill")
+                                .font(.body)
+                                .foregroundStyle(proxmoxColor)
+                        }
+                    }
+                    .frame(width: AppTheme.minTarget, height: AppTheme.minTarget)
+                    .contentShape(Rectangle())
                 }
                 .disabled(triggeringJobId != nil)
                 .buttonStyle(.plain)
+                .accessibilityLabel(localizer.t.actionStart)
             }
 
-            // Details
             VStack(spacing: 0) {
                 if let storage = job.storage, !storage.isEmpty {
-                    detailRow(icon: "externaldrive.fill", label: localizer.t.proxmoxStorage, value: storage)
+                    KeyValueRow(label: localizer.t.proxmoxStorage, value: storage)
                 }
                 if let compress = job.compress, !compress.isEmpty {
-                    detailRow(icon: "archivebox.fill", label: localizer.t.proxmoxCompress, value: compress.uppercased())
+                    KeyValueRow(label: localizer.t.proxmoxCompress, value: compress.uppercased())
                 }
                 if let node = job.node, !node.isEmpty {
-                    detailRow(icon: "server.rack", label: localizer.t.proxmoxNodes, value: node)
+                    KeyValueRow(label: localizer.t.proxmoxNodes, value: node)
                 }
                 if job.backupAll {
-                    detailRow(icon: "square.stack.fill", label: localizer.t.proxmoxScope, value: localizer.t.proxmoxAllGuests)
+                    KeyValueRow(label: localizer.t.proxmoxScope, value: localizer.t.proxmoxAllGuests)
                 } else if let pool = job.pool, !pool.isEmpty {
-                    detailRow(icon: "folder.fill", label: localizer.t.proxmoxPool, value: pool)
+                    KeyValueRow(label: localizer.t.proxmoxPool, value: pool)
                 } else if !job.vmidList.isEmpty {
-                    detailRow(icon: "number", label: localizer.t.proxmoxVmidLabel + "s", value: job.vmidList.joined(separator: ", "))
+                    KeyValueRow(label: localizer.t.proxmoxVmidLabel + "s", value: job.vmidList.joined(separator: ", "))
                 }
                 if let mailto = job.mailto, !mailto.isEmpty {
-                    detailRow(icon: "envelope.fill", label: localizer.t.proxmoxNotify, value: mailto)
+                    KeyValueRow(label: localizer.t.proxmoxNotify, value: mailto)
                 }
             }
-            .padding(8)
-            .background(AppTheme.textMuted.opacity(0.05), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
-        .padding(12)
-        .glassCard()
-    }
-
-    private func detailRow(icon: String, label: String, value: String) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(.caption2)
-                .foregroundStyle(AppTheme.textMuted)
-                .frame(width: 16)
-            Text(label)
-                .font(.caption2.bold())
-                .foregroundStyle(AppTheme.textMuted)
-                .frame(width: 70, alignment: .leading)
-            Text(value)
-                .font(.caption2)
-                .foregroundStyle(.primary)
-                .lineLimit(1)
-            Spacer()
-        }
-        .padding(.vertical, 3)
     }
 
     // MARK: - Data
@@ -261,26 +188,37 @@ struct ProxmoxBackupJobsView: View {
                 triggeringJobId = nil
                 return
             }
-            let task = try await client.triggerBackupJob(jobId: job.id)
-            triggeredTask = task
+            var pending = try await client.triggerBackupJob(jobId: job.id)
+            var failures: [String] = []
+            while !pending.isEmpty {
+                try await Task.sleep(for: .seconds(3))
+                for index in pending.indices.reversed() {
+                    let (id, task) = pending[index]
+                    if let node = task.node {
+                        do {
+                            let status = try await client.getTaskStatus(node: node, upid: task.upid)
+                            if status.isRunning { continue }
+                            if !status.isOk { failures.append("Guest \(id): \(status.exitstatus ?? "Backup failed")") }
+                        } catch {
+                            failures.append("Guest \(id): \(error.localizedDescription)")
+                        }
+                    } else {
+                        failures.append("Guest \(id): missing task node")
+                    }
+                    pending.remove(at: index)
+                }
+            }
+            if !failures.isEmpty {
+                triggerError = failures.joined(separator: "\n")
+                triggeringJobId = nil
+                HapticManager.error()
+                return
+            }
             HapticManager.success()
         } catch {
             triggerError = error.localizedDescription
             HapticManager.error()
         }
         triggeringJobId = nil
-    }
-
-    private func checkTriggeredTask(_ task: ProxmoxTaskReference) async {
-        guard let node = task.node else { return }
-        do {
-            guard let client = await servicesStore.proxmoxClient(instanceId: instanceId) else { return }
-            let taskStatus = try await client.getTaskStatus(node: node, upid: task.upid)
-            if !taskStatus.isRunning {
-                triggeredTask = nil
-            }
-        } catch {
-            triggeredTask = nil
-        }
     }
 }

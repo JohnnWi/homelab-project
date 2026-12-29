@@ -7,6 +7,8 @@ import com.homelab.app.data.remote.dto.beszel.BeszelSystem
 import com.homelab.app.data.remote.dto.beszel.BeszelSystemDetails
 import com.homelab.app.data.remote.dto.beszel.BeszelSystemRecord
 import com.homelab.app.data.remote.dto.beszel.BeszelSmartDevice
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -29,16 +31,24 @@ class BeszelRepository @Inject constructor(
         for (candidate in candidates) {
             val cleanUrl = "$candidate/api/collections/users/auth-with-password"
             try {
-                val response = api.authenticate(
+                // Interceptor refresh must not queue behind requests occupying OkHttp's async slots.
+                val call = api.authenticate(
                     url = cleanUrl,
                     allowSelfSigned = allowSelfSigned.toString(),
                     credentials = mapOf("identity" to email, "password" to password)
                 )
-                return response.token
+                val response = withContext(Dispatchers.IO) { call.execute() }
+                if (!response.isSuccessful) throw retrofit2.HttpException(response)
+                return response.body()?.token?.takeIf { it.isNotBlank() }
+                    ?: throw IllegalStateException("Missing Beszel token")
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 if (e is retrofit2.HttpException && e.code() == 400) {
                     // Pocketbase often throws 400 for bad auth
-                    lastError = Exception("Authentication failed. Check your credentials and URL.")
+                    throw Exception("Authentication failed. Check your credentials and URL.")
+                } else if (e is retrofit2.HttpException && e.code() in listOf(401, 403, 429)) {
+                    throw e
                 } else {
                     lastError = e
                 }
@@ -48,15 +58,15 @@ class BeszelRepository @Inject constructor(
     }
 
     suspend fun getSystems(instanceId: String): List<BeszelSystem> {
-        val response = api.getSystems(instanceId = instanceId)
-        val systems = response.items.sortedBy { it.name.lowercase() }
-        if (systems.isNotEmpty()) return systems
-
-        // PocketBase/Beszel can occasionally return an empty authorized collection after
-        // an expired token instead of a hard 401/403. Retry once after refreshing.
-        val refreshedToken = refreshStoredToken(instanceId) ?: return systems
-        if (refreshedToken.isBlank()) return systems
-        return api.getSystems(instanceId = instanceId).items.sortedBy { it.name.lowercase() }
+        val perPage = 50
+        val systems = mutableListOf<BeszelSystem>()
+        for (page in 1..20) {
+            val response = api.getSystems(page = page, perPage = perPage, instanceId = instanceId)
+            systems.addAll(response.items)
+            val total = response.totalItems
+            if (response.items.size < perPage || (total != null && systems.size >= total)) break
+        }
+        return systems.sortedBy { it.name.lowercase() }
     }
 
     suspend fun getSystem(instanceId: String, id: String): BeszelSystem {
@@ -75,10 +85,17 @@ class BeszelRepository @Inject constructor(
         return response.items
     }
 
-    suspend fun getSmartDevices(instanceId: String, systemId: String, limit: Int = 10): List<BeszelSmartDevice> {
+    suspend fun getSmartDevices(instanceId: String, systemId: String): List<BeszelSmartDevice> {
         val filter = "system='$systemId'"
-        val response = api.getSmartDevices(instanceId = instanceId, filter = filter, limit = limit)
-        return response.items
+        val perPage = 50
+        val devices = mutableListOf<BeszelSmartDevice>()
+        for (page in 1..20) {
+            val response = api.getSmartDevices(instanceId = instanceId, filter = filter, page = page, perPage = perPage)
+            devices.addAll(response.items)
+            val total = response.totalItems
+            if (response.items.isEmpty() || (if (total != null) devices.size >= total else response.items.size < perPage)) break
+        }
+        return devices
     }
 
     suspend fun getContainers(instanceId: String, systemId: String): List<BeszelContainerRecord> {
@@ -149,7 +166,9 @@ class BeszelRepository @Inject constructor(
             fallbackUrl = instance.fallbackUrl,
             allowSelfSigned = instance.allowSelfSigned
         )
-        serviceInstancesRepository.saveInstance(instance.copy(token = newToken))
+        val current = serviceInstancesRepository.getInstance(instanceId) ?: return null
+        if (current != instance) return null
+        serviceInstancesRepository.saveInstance(current.copy(token = newToken))
         return newToken
     }
 }

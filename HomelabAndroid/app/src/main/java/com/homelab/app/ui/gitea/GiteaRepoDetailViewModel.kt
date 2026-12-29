@@ -168,7 +168,7 @@ class GiteaRepoDetailViewModel @Inject constructor(
             try {
                 _files.value = repository
                     .getRepoContents(instanceId, owner, repoName, path, effectiveBranch)
-                    .sortedWith(compareBy<GiteaFileContent> { !it.isDirectory }.thenBy { it.name.lowercase() })
+                    .sortedWith(compareBy<GiteaFileContent> { !it.isDirectory }.thenBy(giteaNameCollator()) { it.name })
 
                 _readme.value = if (path.isEmpty()) {
                     runCatching {

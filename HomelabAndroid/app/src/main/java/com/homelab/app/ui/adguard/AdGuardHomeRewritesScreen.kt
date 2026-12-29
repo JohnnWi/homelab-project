@@ -1,7 +1,6 @@
 package com.homelab.app.ui.adguard
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -10,25 +9,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -54,8 +47,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.adguard.AdGuardRewriteEntry
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.theme.FieldShape
+import com.homelab.app.ui.theme.Spacing
 import com.homelab.app.ui.theme.StatusBlue
+import com.homelab.app.ui.theme.TileShape
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
+import com.homelab.app.ui.components.IconTile
+import com.homelab.app.ui.components.ServicePage
+import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
+import androidx.compose.ui.graphics.Color
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,10 +77,11 @@ fun AdGuardHomeRewritesScreen(
         viewModel.fetchRewrites()
     }
 
-    Scaffold(
+    ServicePage(
+        ServiceType.ADGUARD_HOME,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.adguard_dns_rewrites), fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(R.string.adguard_dns_rewrites)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
@@ -88,16 +92,13 @@ fun AdGuardHomeRewritesScreen(
                         Icon(Icons.Default.Add, contentDescription = stringResource(R.string.adguard_add_rewrite))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
-        },
-        containerColor = MaterialTheme.colorScheme.background
+        }
     ) { paddingValues ->
         when (val state = rewritesState) {
             is UiState.Loading, is UiState.Idle -> {
-                Box(modifier = Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
+                LoadingScreen(Modifier.padding(paddingValues))
             }
             is UiState.Error -> {
                 ErrorScreen(message = state.message, onRetry = { state.retryAction?.invoke() }, modifier = Modifier.padding(paddingValues))
@@ -112,14 +113,16 @@ fun AdGuardHomeRewritesScreen(
                         .fillMaxSize()
                         .padding(paddingValues)
                         .padding(horizontal = 16.dp),
-                    contentPadding = PaddingValues(bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    contentPadding = PaddingValues(top = Spacing.l, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    item {
-                        RewriteSettingsCard(
-                            enabled = rewriteSettings?.enabled ?: true,
-                            onToggle = { viewModel.toggleRewriteSettings(it) }
-                        )
+                    rewriteSettings?.let { settings ->
+                        item {
+                            RewriteSettingsCard(
+                                enabled = settings.enabled,
+                                onToggle = { viewModel.toggleRewriteSettings(it) }
+                            )
+                        }
                     }
 
                     items(entries, key = { it.domain + it.answer }) { entry ->
@@ -198,14 +201,12 @@ fun AdGuardHomeRewritesScreen(
 
 @Composable
 private fun RewriteSettingsCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
-    AdGuardGlassCard(shape = RoundedCornerShape(16.dp)) {
-        Row(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = RoundedCornerShape(10.dp), color = StatusBlue.copy(alpha = 0.15f), modifier = Modifier.size(36.dp)) {
-                Icon(Icons.Default.Link, contentDescription = null, tint = StatusBlue, modifier = Modifier.padding(8.dp))
-            }
+    AdGuardGlassCard(shape = FieldShape) {
+        Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconTile(Icons.Default.Link, tint = StatusBlue)
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.adguard_rewrites_enabled), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold))
+                Text(stringResource(R.string.adguard_rewrites_enabled), style = MaterialTheme.typography.titleSmall)
                 Text(stringResource(R.string.adguard_apply_rewrites), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Switch(checked = enabled, onCheckedChange = onToggle)
@@ -215,15 +216,15 @@ private fun RewriteSettingsCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
 
 @Composable
 private fun RewriteRow(entry: AdGuardRewriteEntry, onEdit: () -> Unit, onToggle: (Boolean) -> Unit) {
-    AdGuardGlassCard(shape = RoundedCornerShape(16.dp)) {
+    AdGuardGlassCard(shape = FieldShape) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f).clickable { onEdit() }) {
-                Text(entry.domain, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(entry.domain, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(entry.answer, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Switch(checked = entry.enabled ?: true, onCheckedChange = onToggle)
@@ -249,8 +250,20 @@ private fun RewriteEditDialog(
         title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(value = domain, onValueChange = { domain = it }, label = { Text(stringResource(R.string.adguard_domain)) }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = answer, onValueChange = { answer = it }, label = { Text(stringResource(R.string.adguard_answer)) }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    value = domain,
+                    onValueChange = { domain = it },
+                    label = { Text(stringResource(R.string.adguard_domain)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = FieldShape
+                )
+                OutlinedTextField(
+                    value = answer,
+                    onValueChange = { answer = it },
+                    label = { Text(stringResource(R.string.adguard_answer)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = FieldShape
+                )
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Switch(checked = enabled, onCheckedChange = { enabled = it })
                     Text(if (enabled) stringResource(R.string.adguard_enabled) else stringResource(R.string.adguard_disabled))

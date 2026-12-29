@@ -1,10 +1,26 @@
+# CI — Homelab Dashboard (flusso a due canali)
+#
+# SOSTITUISCE la ci.yml attuale. Differenze rispetto alla versione storica:
+#   1. I trigger coprono anche il ramo `beta` (canale di sviluppo continuo):
+#      ogni push su beta viene compilato, come ogni push su main.
+#   2. Trigger `workflow_call`: beta-release.yml e stable-release.yml riusano
+#      questa CI come GATE — se un job qui sotto è rosso, la release non
+#      viene pubblicata.
+#   3. Trigger `workflow_dispatch` per lanci manuali di controllo.
+# I tre job sono invariati rispetto alla versione storica.
+#
+# Nota: i push fatti dal github-actions[bot] con il GITHUB_TOKEN (commit di
+# bump su beta, aggiornamenti delle source AltStore su main) NON fanno
+# partire questa CI: è la regola anti-ricorsione di GitHub, ed è voluta.
 name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, beta]
   pull_request:
-    branches: [main]
+    branches: [main, beta]
+  workflow_call:
+  workflow_dispatch:
 
 permissions:
   contents: read

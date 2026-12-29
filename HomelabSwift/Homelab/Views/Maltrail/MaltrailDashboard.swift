@@ -26,9 +26,9 @@ struct MaltrailDashboard: View {
             serviceType: .maltrail,
             instanceId: selectedInstanceId,
             state: state,
+            onSelectInstance: selectInstance,
             onRefresh: { await fetchDashboard(showLoading: false) }
         ) {
-            instancePicker
             overviewCard
             countsCard
             eventsSection
@@ -57,110 +57,42 @@ struct MaltrailDashboard: View {
         }
     }
 
-    private var instancePicker: some View {
-        let instances = servicesStore.instances(for: .maltrail)
-        return Group {
-            if instances.count > 1 {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(localizer.t.dashboardInstances)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-                        .textCase(.uppercase)
-
-                    ForEach(instances) { instance in
-                        Button {
-                            HapticManager.light()
-                            selectedInstanceId = instance.id
-                            servicesStore.setPreferredInstance(id: instance.id, for: .maltrail)
-                        } label: {
-                            HStack(spacing: 10) {
-                                Circle()
-                                    .fill(instance.id == selectedInstanceId ? maltrailColor : AppTheme.textMuted.opacity(0.4))
-                                    .frame(width: 10, height: 10)
-
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(instance.displayLabel)
-                                        .font(.subheadline.weight(.semibold))
-                                    Text(instance.url)
-                                        .font(.caption)
-                                        .foregroundStyle(AppTheme.textMuted)
-                                        .lineLimit(1)
-                                }
-                                Spacer()
-                            }
-                            .padding(14)
-                            .glassCard(tint: instance.id == selectedInstanceId ? maltrailColor.opacity(0.1) : nil)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
+    private func selectInstance(_ id: UUID) {
+        selectedInstanceId = id
+        servicesStore.setPreferredInstance(id: id, for: .maltrail)
     }
 
     private var overviewCard: some View {
         let latest = dashboard?.latestCount
-        let total = dashboard?.totalFindings ?? 0
-        let events = dashboard?.events.count ?? 0
-
-        return VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .center, spacing: 12) {
-                ServiceIconView(type: .maltrail, size: 52)
-                    .padding(6)
-                    .background(
-                        maltrailColor.opacity(colorScheme == .dark ? 0.18 : 0.12),
-                        in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    )
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(localizer.t.maltrailLatestDay)
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.textSecondary)
-                    Text(Formatters.formatNumber(latest?.count ?? 0))
-                        .font(.system(size: 32, weight: .bold))
-                        .contentTransition(.numericText())
-                    Text(latest?.displayDate ?? localizer.t.notAvailable)
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textMuted)
-                        .lineLimit(1)
-                }
-
-                Spacer()
-            }
-
-            HStack(spacing: 10) {
-                metricCell(title: localizer.t.maltrailFindings, value: Formatters.formatNumber(latest?.count ?? 0), tint: maltrailColor)
-                metricCell(title: localizer.t.maltrailTotalFindings, value: Formatters.formatNumber(total), tint: AppTheme.warning)
-                metricCell(title: localizer.t.maltrailEvents, value: Formatters.formatNumber(events), tint: AppTheme.info)
+        return VStack(spacing: AppTheme.tileSpacing) {
+            MetricTile(
+                label: localizer.t.maltrailLatestDay,
+                value: Formatters.formatNumber(latest?.count ?? 0),
+                detail: latest?.displayDate ?? localizer.t.notAvailable,
+                icon: "exclamationmark.shield",
+                tint: maltrailColor
+            )
+            LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
+                MetricTile(label: localizer.t.maltrailTotalFindings, value: Formatters.formatNumber(dashboard?.totalFindings ?? 0), icon: "sum", tint: maltrailColor)
+                MetricTile(label: localizer.t.maltrailEvents, value: Formatters.formatNumber(dashboard?.events.count ?? 0), icon: "list.bullet", tint: AppTheme.info)
             }
         }
-        .padding(18)
-        .glassCard(tint: maltrailColor.opacity(colorScheme == .dark ? 0.1 : 0.055))
     }
 
     private var countsCard: some View {
         let points = recentCountPoints
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Label(localizer.t.maltrailDailyCounts, systemImage: "chart.bar.xaxis")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
-                    .textCase(.uppercase)
-                Spacer()
-                Text("\(dashboard?.counts.count ?? 0)")
-                    .font(.caption.bold())
-                    .foregroundStyle(maltrailColor)
-            }
-
+        return HomelabPanel(title: localizer.t.maltrailDailyCounts, icon: "chart.bar.xaxis", accent: maltrailColor, spacing: AppTheme.innerPadding) {
+            HeaderCount(value: dashboard?.counts.count ?? 0)
+        } content: {
             if points.isEmpty {
-                emptyState(title: localizer.t.maltrailNoCounts, icon: "chart.bar")
+                PanelNote(localizer.t.maltrailNoCounts)
             } else {
                 Chart(points) { point in
                     BarMark(
                         x: .value(localizer.t.maltrailSelectedDate, point.date, unit: .day),
                         y: .value(localizer.t.maltrailFindings, point.count)
                     )
-                    .foregroundStyle(maltrailColor.gradient)
+                    .foregroundStyle(maltrailColor)
                     .cornerRadius(4)
                 }
                 .chartXAxis(.hidden)
@@ -170,36 +102,31 @@ struct MaltrailDashboard: View {
                 .frame(height: 170)
 
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
+                    HStack(spacing: AppTheme.tileSpacing) {
                         ForEach(points.reversed()) { point in
                             dateChip(point)
                         }
                     }
-                    .padding(.vertical, 2)
                 }
             }
         }
-        .padding(16)
-        .glassCard()
     }
 
     private var eventsSection: some View {
         let events = dashboard?.events ?? []
-        return VStack(alignment: .leading, spacing: 12) {
+        return LazyVStack(alignment: .leading, spacing: 12) {
             HStack {
                 Label(localizer.t.maltrailEvents, systemImage: "exclamationmark.shield.fill")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
-                    .textCase(.uppercase)
+                    .sectionLabel()
                 Spacer()
                 Text("\(events.count)")
-                    .font(.caption.bold())
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(maltrailColor)
             }
 
             if events.isEmpty {
                 emptyState(title: localizer.t.maltrailNoEvents, icon: "shield.slash")
-                    .glassCard()
+                    .panelSurface()
             } else {
                 ForEach(events) { event in
                     eventCard(event)
@@ -212,104 +139,47 @@ struct MaltrailDashboard: View {
         Array((dashboard?.counts ?? []).prefix(14)).sorted { $0.timestamp < $1.timestamp }
     }
 
-    private func metricCell(title: String, value: String, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(value)
-                .font(.title3.bold())
-                .foregroundStyle(tint)
-                .contentTransition(.numericText())
-                .lineLimit(1)
-                .minimumScaleFactor(0.78)
-            Text(title)
-                .font(.caption2)
-                .foregroundStyle(AppTheme.textMuted)
-                .lineLimit(2)
-                .minimumScaleFactor(0.78)
-        }
-        .frame(maxWidth: .infinity, minHeight: 72, alignment: .topLeading)
-        .padding(.vertical, 6)
-    }
-
     private func dateChip(_ point: MaltrailCountPoint) -> some View {
-        let selected = point.apiDate == selectedApiDate
-        return Button {
+        FilterChip(title: point.displayDate, count: point.count, selected: point.apiDate == selectedApiDate, tint: maltrailColor) {
             HapticManager.light()
             selectedDate = point.date
             Task { await fetchDashboard(showLoading: false) }
-        } label: {
-            VStack(spacing: 4) {
-                Text(point.displayDate)
-                    .font(.caption2.weight(.semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.72)
-                Text(Formatters.formatNumber(point.count))
-                    .font(.caption.bold())
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.72)
-            }
-            .foregroundStyle(selected ? maltrailColor : AppTheme.textSecondary)
-            .frame(width: 92, height: 54)
-            .background(
-                selected ? maltrailColor.opacity(0.15) : AppTheme.surface.opacity(0.82),
-                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .stroke(selected ? maltrailColor.opacity(0.42) : .white.opacity(0.04), lineWidth: 1)
-            )
         }
-        .buttonStyle(.plain)
     }
 
     private func eventCard(_ event: MaltrailEvent) -> some View {
-        Button {
+        let properties = [event.protocolName?.uppercased(), event.sensor].compactMap { $0 }.filter { !$0.isEmpty }
+        return Button {
             selectedEvent = event
         } label: {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .font(.subheadline)
-                        .foregroundStyle(severityColor(event.normalizedSeverity))
-                        .frame(width: 28, height: 28)
-                        .background(severityColor(event.normalizedSeverity).opacity(0.12), in: Circle())
-
+            VStack(alignment: .leading, spacing: AppTheme.tileSpacing) {
+                HStack(alignment: .top, spacing: AppTheme.tileSpacing) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(event.title)
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(AppTheme.text)
                             .lineLimit(2)
                         Text(event.route)
-                            .font(.caption)
+                            .font(.caption.monospaced())
                             .foregroundStyle(AppTheme.textMuted)
                             .lineLimit(1)
                     }
-
-                    Spacer()
-
-                    Text(event.normalizedSeverity.uppercased())
-                        .font(.caption2.bold())
-                        .foregroundStyle(severityColor(event.normalizedSeverity))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                    Spacer(minLength: 0)
+                    ToneBadge(tone: severityTone(event.normalizedSeverity), label: event.normalizedSeverity.capitalized)
                 }
-
-                HStack(spacing: 10) {
-                    if let protocolName = event.protocolName, !protocolName.isEmpty {
-                        pill(protocolName.uppercased(), color: AppTheme.info)
-                    }
-                    if let sensor = event.sensor, !sensor.isEmpty {
-                        pill(sensor, color: maltrailColor)
-                    }
+                HStack(spacing: AppTheme.tileSpacing) {
+                    ForEach(properties, id: \.self) { Tag($0) }
                     if let timestamp = event.timestamp, !timestamp.isEmpty {
                         Text(timestamp)
-                            .font(.caption2)
+                            .font(.caption.monospacedDigit())
                             .foregroundStyle(AppTheme.textMuted)
                             .lineLimit(1)
                     }
                 }
             }
-            .padding(15)
-            .glassCard()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(AppTheme.padding)
+            .panelSurface()
         }
         .buttonStyle(.plain)
     }
@@ -317,34 +187,30 @@ struct MaltrailDashboard: View {
     private func eventDetailSheet(_ event: MaltrailEvent) -> some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: AppTheme.gridSpacing) {
+                    VStack(alignment: .leading, spacing: AppTheme.tileSpacing) {
+                        ToneBadge(tone: severityTone(event.normalizedSeverity), label: event.normalizedSeverity.capitalized)
                         Text(event.title)
-                            .font(.title3.bold())
-                            .foregroundStyle(.primary)
+                            .font(.title3.weight(.semibold))
+                            .foregroundStyle(AppTheme.text)
                             .fixedSize(horizontal: false, vertical: true)
                         Text(event.route)
-                            .font(.subheadline)
-                            .foregroundStyle(AppTheme.textSecondary)
+                            .font(.footnote.monospaced())
+                            .foregroundStyle(AppTheme.textMuted)
+                            .textSelection(.enabled)
                     }
-                    .padding(16)
-                    .glassCard(tint: severityColor(event.normalizedSeverity).opacity(0.08))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(AppTheme.padding)
+                    .panelSurface()
 
                     detailGrid(event)
 
                     if !event.rawFields.isEmpty {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text(localizer.t.maltrailEventDetails)
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(AppTheme.textMuted)
-                                .textCase(.uppercase)
-
-                            ForEach(event.rawFields.sorted(by: { $0.key < $1.key }), id: \.key) { key, value in
+                        HomelabPanel(title: localizer.t.maltrailEventDetails, icon: "list.bullet.rectangle", accent: maltrailColor, spacing: 0) {
+                            ForEach(event.rawFields.sorted(by: { $0.key.localizedStandardCompare($1.key) == .orderedAscending }), id: \.key) { key, value in
                                 detailRow(title: key, value: value)
                             }
                         }
-                        .padding(16)
-                        .glassCard()
                     }
                 }
                 .padding(AppTheme.padding)
@@ -363,77 +229,42 @@ struct MaltrailDashboard: View {
     }
 
     private func detailGrid(_ event: MaltrailEvent) -> some View {
-        VStack(spacing: 10) {
-            detailRow(title: localizer.t.maltrailSeverity, value: event.normalizedSeverity)
-            detailRow(title: localizer.t.maltrailSource, value: event.source ?? "-")
-            detailRow(title: localizer.t.maltrailDestination, value: event.destination ?? "-")
-            detailRow(title: localizer.t.maltrailTrail, value: event.trail ?? "-")
-            detailRow(title: localizer.t.maltrailProtocol, value: event.protocolName ?? "-")
-            detailRow(title: localizer.t.maltrailSensor, value: event.sensor ?? "-")
+        VStack(spacing: 0) {
+            detailRow(title: localizer.t.maltrailSource, value: event.source ?? "—")
+            detailRow(title: localizer.t.maltrailDestination, value: event.destination ?? "—")
+            detailRow(title: localizer.t.maltrailTrail, value: event.trail ?? "—")
+            detailRow(title: localizer.t.maltrailProtocol, value: event.protocolName ?? "—")
+            detailRow(title: localizer.t.maltrailSensor, value: event.sensor ?? "—")
         }
-        .padding(16)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func detailRow(title: String, value: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Text(title)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
-                .frame(width: 110, alignment: .leading)
-                .lineLimit(2)
-                .minimumScaleFactor(0.78)
-            Text(value.isEmpty ? "-" : value)
-                .font(.caption)
-                .foregroundStyle(AppTheme.textSecondary)
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
-        }
+        KeyValueRow(label: title, value: value.isEmpty ? "—" : value)
+            .textSelection(.enabled)
     }
 
-    private func pill(_ text: String, color: Color) -> some View {
-        Text(text)
-            .font(.caption2.bold())
-            .foregroundStyle(color)
-            .lineLimit(1)
-            .minimumScaleFactor(0.75)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 5)
-            .background(color.opacity(0.12), in: Capsule(style: .continuous))
+    private func severityTone(_ value: String) -> StatusTone {
+        let normalized = value.lowercased()
+        if normalized.contains("crit") || normalized.contains("high") || normalized.contains("severe") {
+            return .error
+        }
+        if normalized.contains("medium") || normalized.contains("warn") {
+            return .warning
+        }
+        if normalized.contains("low") || normalized.contains("info") {
+            return .info
+        }
+        return .unknown
     }
 
     private func emptyState(title: String, icon: String) -> some View {
-        VStack(spacing: 10) {
-            Image(systemName: icon)
-                .font(.title3)
-                .foregroundStyle(AppTheme.textMuted)
-            Text(title)
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(AppTheme.textMuted)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, minHeight: 118)
-        .padding(18)
+        StateMessage(icon: icon, title: title)
     }
 
     private var selectedApiDate: String? {
         selectedDate.map(MaltrailDateFormatting.apiDayString)
-    }
-
-    private func severityColor(_ value: String) -> Color {
-        let normalized = value.lowercased()
-        if normalized.contains("crit") || normalized.contains("high") || normalized.contains("severe") {
-            return AppTheme.danger
-        }
-        if normalized.contains("medium") || normalized.contains("warn") {
-            return AppTheme.warning
-        }
-        if normalized.contains("low") || normalized.contains("info") {
-            return AppTheme.info
-        }
-        return maltrailColor
     }
 
     private func fetchDashboard(showLoading: Bool) async {

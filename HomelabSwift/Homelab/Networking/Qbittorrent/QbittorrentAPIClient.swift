@@ -4,8 +4,10 @@ actor QbittorrentAPIClient {
     private let instanceId: UUID
     private var engine: BaseNetworkEngine
     private var storedAllowSelfSigned = true
+    private var serverVersion: String?
     private var baseURL: String = ""
     private var fallbackURL: String = ""
+    private var apiKey = ""
     private var sid: String = ""
     private var username: String = ""
     private var password: String = ""
@@ -24,13 +26,17 @@ actor QbittorrentAPIClient {
     func configure(
         url: String,
         sid: String,
+        apiKey: String? = nil,
         fallbackUrl: String? = nil,
         username: String? = nil,
         password: String? = nil
     , allowSelfSigned: Bool? = nil) {
-        self.baseURL = Self.cleanURL(url)
+        let newURL = Self.cleanURL(url)
+        if baseURL != newURL { serverVersion = nil }
+        self.baseURL = newURL
         self.fallbackURL = Self.cleanURL(fallbackUrl ?? "")
         self.sid = sid
+        self.apiKey = Self.cleanCredential(apiKey)
         self.username = Self.cleanCredential(username)
         self.password = Self.cleanCredential(password)
     
@@ -43,11 +49,11 @@ actor QbittorrentAPIClient {
     func ping() async -> Bool {
         guard !baseURL.isEmpty else { return false }
         let path = "/api/v2/app/version"
-        if !sid.isEmpty {
-            let primary = await engine.pingURL(baseURL + path, extraHeaders: authHeaders())
+        if !sid.isEmpty || !apiKey.isEmpty {
+            guard let primary = try? await engine.pingCheckingCancellation(baseURL + path, extraHeaders: authHeaders()) else { return false }
             if primary { return true }
             if !fallbackURL.isEmpty {
-                let fallback = await engine.pingURL(fallbackURL + path, extraHeaders: authHeaders())
+                guard let fallback = try? await engine.pingCheckingCancellation(fallbackURL + path, extraHeaders: authHeaders()) else { return false }
                 if fallback { return true }
             }
         }
@@ -59,23 +65,15 @@ actor QbittorrentAPIClient {
             return false
         }
 
-        let primary = await engine.pingURL(baseURL + path, extraHeaders: authHeaders())
+        guard let primary = try? await engine.pingCheckingCancellation(baseURL + path, extraHeaders: authHeaders()) else { return false }
         if primary { return true }
         guard !fallbackURL.isEmpty else { return false }
         return await engine.pingURL(fallbackURL + path, extraHeaders: authHeaders())
     }
 
-    // Authenticate and return the SID cookie value
+    // Authenticate and return the complete session cookie pair
     func authenticate(url: String, username: String, password: String, fallbackUrl: String? = nil) async throws -> String {
-        let cleanedURL = Self.cleanURL(url)
-        let cleanedFallback = Self.cleanURL(fallbackUrl ?? "")
-
-        do {
-            return try await authenticateAgainst(url: cleanedURL, username: username, password: password)
-        } catch {
-            guard !cleanedFallback.isEmpty else { throw error }
-            return try await authenticateAgainst(url: cleanedFallback, username: username, password: password)
-        }
+        try await authenticateAgainst(url: Self.cleanURL(url), username: username, password: password)
     }
 
     func getTransferInfo() async throws -> QbittorrentTransferInfo {
@@ -101,53 +99,44 @@ actor QbittorrentAPIClient {
     }
 
     func pauseAll() async throws {
-        try await requestVoidWithSessionRefresh {
-            try await engine.requestVoid(
-                baseURL: baseURL,
-                fallbackURL: fallbackURL,
-                path: "/api/v2/torrents/pause",
-                method: "POST",
-                headers: formHeaders(),
-                body: formBody(["hashes": "all"])
-            )
-        }
+        try await setPaused(true, hashes: "all")
     }
 
     func resumeAll() async throws {
-        try await requestVoidWithSessionRefresh {
-            try await engine.requestVoid(
-                baseURL: baseURL,
-                fallbackURL: fallbackURL,
-                path: "/api/v2/torrents/resume",
-                method: "POST",
-                headers: formHeaders(),
-                body: formBody(["hashes": "all"])
-            )
-        }
+        try await setPaused(false, hashes: "all")
     }
 
     func pauseTorrent(hash: String) async throws {
-        try await requestVoidWithSessionRefresh {
-            try await engine.requestVoid(
-                baseURL: baseURL,
-                fallbackURL: fallbackURL,
-                path: "/api/v2/torrents/pause",
-                method: "POST",
-                headers: formHeaders(),
-                body: formBody(["hashes": hash])
-            )
-        }
+        try await setPaused(true, hashes: hash)
     }
 
     func resumeTorrent(hash: String) async throws {
+        try await setPaused(false, hashes: hash)
+    }
+
+    private func setPaused(_ paused: Bool, hashes: String) async throws {
+        if serverVersion == nil {
+            serverVersion = try? await requestWithSessionRefresh {
+                try await engine.requestString(
+                    baseURL: baseURL,
+                    fallbackURL: fallbackURL,
+                    path: "/api/v2/app/version",
+                    headers: authHeaders()
+                )
+            }
+        }
+        try Task.checkCancellation()
+        let version = serverVersion?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
+        let legacy = version.hasPrefix("v4.") || version.hasPrefix("4.")
+        let command = legacy ? (paused ? "pause" : "resume") : (paused ? "stop" : "start")
         try await requestVoidWithSessionRefresh {
             try await engine.requestVoid(
                 baseURL: baseURL,
                 fallbackURL: fallbackURL,
-                path: "/api/v2/torrents/resume",
+                path: "/api/v2/torrents/\(command)",
                 method: "POST",
                 headers: formHeaders(),
-                body: formBody(["hashes": hash])
+                body: formBody(["hashes": hashes])
             )
         }
     }
@@ -204,9 +193,12 @@ actor QbittorrentAPIClient {
     }
 
     private func authHeaders() -> [String: String] {
-        return [
-            "Cookie": "SID=\(self.sid)"
-        ]
+        if sid.isEmpty && !apiKey.isEmpty {
+            return ["Authorization": "Bearer \(apiKey)"]
+        }
+        // Older installations stored just the SID value.
+        let named = sid.hasPrefix("SID=") || (sid.hasPrefix("QBT_SID_") && sid.contains("="))
+        return ["Cookie": named ? sid : "SID=\(sid)"]
     }
 
     private func formHeaders() -> [String: String] {
@@ -232,12 +224,13 @@ actor QbittorrentAPIClient {
     }
     
     private func parseSIDCookie(from setCookieHeader: String) -> String? {
-        guard let range = setCookieHeader.range(of: "SID=") else { return nil }
-        let substring = setCookieHeader[range.upperBound...]
-        if let endItem = substring.firstIndex(where: { $0 == ";" || $0 == "," }) {
-            return String(substring[..<endItem])
+        for header in setCookieHeader.split(separator: ",") {
+            let pair = header.prefix { $0 != ";" }.trimmingCharacters(in: .whitespaces)
+            if pair.range(of: #"^(?:SID|QBT_SID_[0-9]+)=[^;,\s]+$"#, options: .regularExpression) != nil {
+                return pair
+            }
         }
-        return String(substring)
+        return nil
     }
 
     private func authenticateAgainst(url: String, username: String, password: String) async throws -> String {
@@ -257,9 +250,9 @@ actor QbittorrentAPIClient {
         ]
         req.httpBody = components.query?.data(using: .utf8)
 
-        let session = BaseNetworkEngine.authSession(allowSelfSigned: storedAllowSelfSigned, timeout: 10)
+        let session = BaseNetworkEngine.authSession(allowSelfSigned: storedAllowSelfSigned, timeout: 20)
 
-        AppLogger.shared.network("--> POST \(fullUrl.absoluteString)", source: "qBittorrent")
+        AppLogger.shared.network("--> POST \(fullUrl.forLogging)", source: "qBittorrent")
         let (data, response) = try await session.data(for: req)
 
         guard let httpResponse = response as? HTTPURLResponse else {
@@ -267,15 +260,23 @@ actor QbittorrentAPIClient {
         }
         logResponse(httpResponse, data: data)
 
-        let cookies = httpResponse.value(forHTTPHeaderField: "Set-Cookie") ?? ""
-        if let extractedSid = parseSIDCookie(from: cookies), !extractedSid.isEmpty {
-            return extractedSid
-        }
-
-        if httpResponse.statusCode == 403 || httpResponse.statusCode == 401 {
+        switch httpResponse.statusCode {
+        case 204:
+            break
+        case 200:
+            guard String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines) == "Ok." else {
+                throw APIError.unauthorized
+            }
+        case 401, 403:
             throw APIError.unauthorized
+        default:
+            throw APIError.httpError(statusCode: httpResponse.statusCode, body: "")
         }
-        throw APIError.custom("Failed to retrieve authentication cookie (SID). Please check your credentials.")
+        guard let cookies = httpResponse.value(forHTTPHeaderField: "Set-Cookie"),
+              let cookie = parseSIDCookie(from: cookies) else {
+            throw APIError.custom("Missing qBittorrent session cookie")
+        }
+        return cookie
     }
 
     private var canRefreshSession: Bool {
@@ -339,7 +340,7 @@ actor QbittorrentAPIClient {
     
     private func logResponse(_ response: URLResponse, data: Data?) {
         guard let http = response as? HTTPURLResponse else { return }
-        let url = response.url?.absoluteString ?? "unknown"
+        let url = response.url?.forLogging ?? "unknown"
         let status = http.statusCode
         let size = data?.count ?? 0
         let msg = "<-- \(status) \(url) (\(size) bytes)"

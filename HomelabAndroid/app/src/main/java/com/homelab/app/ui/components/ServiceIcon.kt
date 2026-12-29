@@ -23,8 +23,8 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import com.homelab.app.ui.theme.backgroundColor
 import com.homelab.app.ui.theme.fallbackIcon
-import com.homelab.app.ui.theme.iconCandidates
-import com.homelab.app.ui.theme.iconUrl
+import com.homelab.app.ui.theme.iconCandidatesFor
+import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.util.ServiceType
 
@@ -34,17 +34,38 @@ fun ServiceIcon(
     type: ServiceType,
     size: Dp = 56.dp,
     iconSize: Dp = size * 0.65f,
-    cornerRadius: Dp = 14.dp,
+    cornerRadius: Dp = 12.dp,
     modifier: Modifier = Modifier,
     content: @Composable (() -> Unit)? = null
 ) {
-    val candidatesKey = remember(type) { type.iconCandidates.joinToString(separator = "|") }
-    val iconSources = remember(type, candidatesKey) { type.iconCandidates.ifEmpty { listOf(type.iconUrl).filter { it.isNotBlank() } } }
+    val dark = isThemeDark()
+    val candidatesKey = remember(type, dark) { type.iconCandidatesFor(dark).joinToString(separator = "|") }
+    val iconSources = remember(type, candidatesKey) { type.iconCandidatesFor(dark) }
     var sourceIndex by remember(type, candidatesKey) { mutableIntStateOf(0) }
     val currentSource = iconSources.getOrNull(sourceIndex)
     val context = LocalContext.current
     val localServiceIcon = remember(type) {
-        if (type == ServiceType.UNIFI_NETWORK) {
+        if (type == ServiceType.HOME_ASSISTANT) {
+            com.homelab.app.R.drawable.service_home_assistant
+        } else if (type == ServiceType.IMMICH) {
+            com.homelab.app.R.drawable.service_immich
+        } else if (type == ServiceType.MINIFLUX) {
+            com.homelab.app.R.drawable.service_miniflux
+        } else if (type == ServiceType.LINKDING) {
+            com.homelab.app.R.drawable.service_linkding
+        } else if (type == ServiceType.GOTIFY) {
+            com.homelab.app.R.drawable.service_gotify
+        } else if (type == ServiceType.MEALIE) {
+            com.homelab.app.R.drawable.service_mealie
+        } else if (type == ServiceType.AUDIOBOOKSHELF) {
+            com.homelab.app.R.drawable.service_audiobookshelf
+        } else if (type == ServiceType.PAPERLESS) {
+            com.homelab.app.R.drawable.service_paperless_ngx
+        } else if (type == ServiceType.JELLYFIN) {
+            com.homelab.app.R.drawable.service_jellyfin
+        } else if (type == ServiceType.UNRAID) {
+            com.homelab.app.R.drawable.service_unraid
+        } else if (type == ServiceType.UNIFI_NETWORK) {
             context.resources.getIdentifier("service_unifi", "drawable", context.packageName)
         } else {
             0
@@ -61,16 +82,12 @@ fun ServiceIcon(
                 content()
             } else {
                 val fallback: @Composable () -> Unit = {
-                    if (type == ServiceType.TRUENAS) {
-                        Box(modifier = Modifier.size(iconSize))
-                    } else {
-                        Icon(
-                            imageVector = type.fallbackIcon,
-                            contentDescription = type.displayName,
-                            tint = type.primaryColor,
-                            modifier = Modifier.size(iconSize * 0.72f)
-                        )
-                    }
+                    Icon(
+                        imageVector = type.fallbackIcon,
+                        contentDescription = type.displayName,
+                        tint = type.primaryColor,
+                        modifier = Modifier.size(iconSize * 0.72f)
+                    )
                 }
 
                 if (localServiceIcon != 0) {

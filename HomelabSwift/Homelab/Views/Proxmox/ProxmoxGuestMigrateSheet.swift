@@ -24,7 +24,7 @@ struct ProxmoxGuestMigrateSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            HomelabForm {
                 Section {
                     if migrationTargets.isEmpty {
                         Text(localizer.t.proxmoxNoTargetNodes)

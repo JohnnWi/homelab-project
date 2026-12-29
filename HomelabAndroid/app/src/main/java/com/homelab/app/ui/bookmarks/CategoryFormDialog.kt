@@ -16,13 +16,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
@@ -38,6 +38,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.homelab.app.R
 import com.homelab.app.data.model.Category
+import com.homelab.app.ui.theme.FieldShape
+import com.homelab.app.ui.theme.TileShape
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
+import com.homelab.app.ui.components.panelBorder
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -73,7 +78,8 @@ fun CategoryFormDialog(
                     onValueChange = { name = it },
                     label = { Text(stringResource(R.string.category_name)) },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = FieldShape
                 )
 
                 Text(
@@ -87,8 +93,8 @@ fun CategoryFormDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(iconGridHeight),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     userScrollEnabled = false
                 ) {
                     items(categoryIconChoices, key = { it.id }) { choice ->
@@ -99,11 +105,11 @@ fun CategoryFormDialog(
                             label = "iconSelectionScale"
                         )
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (isSelected) parseHexColor(color).copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceContainerLow,
+                            shape = TileShape,
+                            color = MaterialTheme.colorScheme.surfaceContainer,
                             border = androidx.compose.foundation.BorderStroke(
-                                width = if (isSelected) 1.6.dp else 1.dp,
-                                color = if (isSelected) parseHexColor(color).copy(alpha = 0.9f) else MaterialTheme.colorScheme.outlineVariant
+                                width = if (isSelected) 2.dp else 1.dp,
+                                color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant
                             ),
                             modifier = Modifier
                                 .size(46.dp)
@@ -135,7 +141,7 @@ fun CategoryFormDialog(
                 )
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     categoryColorChoices.forEach { choice ->
@@ -166,14 +172,15 @@ fun CategoryFormDialog(
                         )
                     }
                 }
-                
+
                 if (isEdit) {
                     Spacer(modifier = Modifier.height(16.dp))
                     Button(
                         onClick = { showDeleteConfirm = true },
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
+                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                        shape = FieldShape
                     ) {
                         Text(stringResource(R.string.category_delete))
                     }
@@ -231,9 +238,9 @@ private fun RowPreviewIcon(icon: String, color: String?) {
     val vector = categoryIconForId(icon) ?: return
     val tint = parseHexColor(color)
     Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = tint.copy(alpha = 0.16f),
-        border = androidx.compose.foundation.BorderStroke(1.dp, tint.copy(alpha = 0.35f))
+        shape = FieldShape,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = panelBorder()
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -246,12 +253,7 @@ private fun RowPreviewIcon(icon: String, color: String?) {
                 tint = tint,
                 modifier = Modifier.size(18.dp)
             )
-            Box(
-                modifier = Modifier
-                    .size(10.dp)
-                    .clip(CircleShape)
-                    .background(tint)
-            )
+            Box(Modifier.size(8.dp).background(tint, CircleShape))
         }
     }
 }

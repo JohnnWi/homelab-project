@@ -32,7 +32,7 @@ struct BeszelContainersView: View {
                         ContainerMetricChart(
                             title: localizer.t.beszelDockerCpuUsage,
                             points: containerCpuPoints,
-                            formatY: { String(format: "%.0f%%", $0) }
+                            formatY: { Formatters.formatPercent($0) }
                         )
                     }
                     .buttonStyle(.plain)
@@ -61,30 +61,32 @@ struct BeszelContainersView: View {
                 }
 
                 if filteredRecords.isEmpty {
-                    Text(localizer.t.beszelNoContainers)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal)
+                    if isLoading && containerRecords.isEmpty {
+                        SkeletonPanel(rows: 6)
+                    } else if let errorMessage, containerRecords.isEmpty {
+                        RetryMessage(message: errorMessage) { await fetchAll() }
+                    } else {
+                        StateMessage(icon: "shippingbox", title: localizer.t.beszelNoContainers)
+                    }
                 } else {
-                    VStack(spacing: 0) {
+                    LazyVStack(spacing: 0) {
                         ForEach(Array(filteredRecords.enumerated()), id: \.element.id) { index, container in
                             Button {
                                 selectedContainer = container
                             } label: {
                                 BeszelContainerRow(container: container, localizer: localizer)
-                                    .padding(.horizontal, 16)
-                                    .padding(.vertical, 12)
+                                    .padding(.horizontal, AppTheme.padding)
+                                    .padding(.vertical, AppTheme.innerPadding)
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
 
                             if index < filteredRecords.count - 1 {
-                                Divider().padding(.leading, 52)
-                            }
+                                    Hairline().padding(.leading, AppTheme.padding)
+                                }
                         }
                     }
-                    .padding(.vertical, 8)
-                    .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .panelSurface()
                 }
             }
             .padding(AppTheme.padding)
@@ -105,19 +107,19 @@ struct BeszelContainersView: View {
                     Menu {
                         Toggle(isOn: Binding(
                             get: { showCpuChart },
-                            set: { val in withAnimation(.easeInOut(duration: 0.25)) { showCpuChart = val } }
+                            set: { val in withAnimation(AppTheme.motion) { showCpuChart = val } }
                         )) {
                             Label(localizer.t.beszelCpu, systemImage: "cpu")
                         }
                         Toggle(isOn: Binding(
                             get: { showMemoryChart },
-                            set: { val in withAnimation(.easeInOut(duration: 0.25)) { showMemoryChart = val } }
+                            set: { val in withAnimation(AppTheme.motion) { showMemoryChart = val } }
                         )) {
                             Label(localizer.t.beszelMemory, systemImage: "memorychip")
                         }
                         Toggle(isOn: Binding(
                             get: { showNetworkChart },
-                            set: { val in withAnimation(.easeInOut(duration: 0.25)) { showNetworkChart = val } }
+                            set: { val in withAnimation(AppTheme.motion) { showNetworkChart = val } }
                         )) {
                             Label(localizer.t.beszelNetwork, systemImage: "network")
                         }
@@ -131,17 +133,7 @@ struct BeszelContainersView: View {
         }
         .refreshable { await fetchAll() }
         .task { await fetchAll() }
-        .overlay {
-            if isLoading {
-                ProgressView().tint(AppTheme.info)
-            } else if let errorMessage, containerRecords.isEmpty {
-                ContentUnavailableView {
-                    Label(localizer.t.error, systemImage: "exclamationmark.triangle")
-                } description: {
-                    Text(errorMessage)
-                }
-            }
-        }
+        .servicePageBackground(ServiceType.beszel.colors.primary)
         .sheet(item: $selectedContainer) { container in
             BeszelContainerDetailSheet(container: container, instanceId: instanceId, systemId: systemId, containerStats: containerStats)
         }
@@ -202,7 +194,7 @@ struct BeszelContainersView: View {
             series.append((date, values))
         }
 
-        return stack(series: series, names: names.sorted())
+        return stack(series: series, names: names.sorted(by: { $0.localizedStandardCompare($1) == .orderedAscending }))
     }
 
     private func buildStackedPoints(fromRecords records: [BeszelSystemRecord], value: (BeszelContainer) -> Double) -> [ContainerStackedPoint] {
@@ -220,7 +212,7 @@ struct BeszelContainersView: View {
             series.append((date, values))
         }
 
-        return stack(series: series, names: names.sorted())
+        return stack(series: series, names: names.sorted(by: { $0.localizedStandardCompare($1) == .orderedAscending }))
     }
 
     private func stack(series: [(Date, [String: Double])], names: [String]) -> [ContainerStackedPoint] {
@@ -268,7 +260,14 @@ struct BeszelContainersView: View {
         formatter.formatOptions = [.withInternetDateTime]
         if let date = formatter.date(from: value) { return date }
         if let date = Self.pbDateFormatter.date(from: value) { return date }
-        return Self.pbDateFormatterNoMillis.date(from: value)
+        if let date = Self.pbDateFormatterNoMillis.date(from: value) { return date }
+        // Last resort: "yyyy-MM-dd HH:mm:ss+02:00" (space separator with a UTC offset)
+        guard let space = value.firstIndex(of: " ") else { return nil }
+        let isoValue = value.replacingCharacters(in: space...space, with: "T")
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = formatter.date(from: isoValue) { return date }
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter.date(from: isoValue)
     }
 
     private func fetchAll() async {
@@ -329,7 +328,7 @@ private enum StackedChartType: String, Identifiable {
 
     var formatValue: (Double) -> String {
         switch self {
-        case .cpu: return { String(format: "%.1f%%", $0) }
+        case .cpu: return { Formatters.formatPercent($0) }
         case .memory: return { BeszelFormatters.formatMB($0) }
         case .network: return { BeszelFormatters.formatBytesRate($0) }
         }
@@ -355,7 +354,7 @@ private struct ContainerMetricChart: View {
             if points.isEmpty {
                 Text("—")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppTheme.textMuted)
                     .frame(maxWidth: .infinity, minHeight: 120, alignment: .center)
             } else {
                 stackedChart
@@ -363,11 +362,11 @@ private struct ContainerMetricChart: View {
         }
         .padding(16)
         .contentShape(Rectangle())
-        .glassCard()
+        .panelSurface()
     }
 
     private var stackedChart: some View {
-        let names = Array(Set(points.map(\.name))).sorted()
+        let names = Array(Set(points.map(\.name))).sorted(by: { $0.localizedStandardCompare($1) == .orderedAscending })
         let gradients = generateGradients(for: names)
         let maxValue = max(points.map(\.yEnd).max() ?? 0, 1)
         return Chart(points) { point in
@@ -386,7 +385,7 @@ private struct ContainerMetricChart: View {
                 AxisGridLine()
                 AxisValueLabel {
                     if let v = value.as(Double.self) {
-                        Text(formatY(v)).font(.system(size: 9))
+                        Text(formatY(v)).font(.caption2)
                     }
                 }
             }
@@ -425,7 +424,7 @@ private struct StackedChartDetailSheet: View {
         self.formatValue = formatValue
 
         let dates = Array(Set(points.map(\.date))).sorted()
-        let names = Array(Set(points.map(\.name))).sorted()
+        let names = Array(Set(points.map(\.name))).sorted(by: { $0.localizedStandardCompare($1) == .orderedAscending })
         var index: [Date: [ContainerStackedPoint]] = [:]
         for p in points { index[p.date, default: []].append(p) }
 
@@ -463,7 +462,7 @@ private struct StackedChartDetailSheet: View {
                     chartSection
                     valuesSection
                 }
-                .padding()
+                .padding(AppTheme.padding)
             }
             .background(AppTheme.background)
             .navigationTitle(title)
@@ -490,7 +489,7 @@ private struct StackedChartDetailSheet: View {
                 AxisGridLine()
                 AxisValueLabel {
                     if let v = value.as(Double.self) {
-                        Text(formatValue(v)).font(.system(size: 9))
+                        Text(formatValue(v)).font(.caption2)
                     }
                 }
             }
@@ -510,7 +509,7 @@ private struct StackedChartDetailSheet: View {
                             path.move(to: CGPoint(x: xPos, y: 0))
                             path.addLine(to: CGPoint(x: xPos, y: geometry.size.height))
                         }
-                        .stroke(Color.white.opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [5]))
+                        .stroke(AppTheme.outline, lineWidth: 1)
                     }
 
                     Rectangle()
@@ -539,9 +538,9 @@ private struct StackedChartDetailSheet: View {
             }
         }
         .drawingGroup()
-        .padding(.top, 4)
         .frame(height: 280)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private var valuesSection: some View {
@@ -549,53 +548,41 @@ private struct StackedChartDetailSheet: View {
         let vals = valuesAt(displayDate)
         let total = vals.values.reduce(0, +)
         let sorted = cachedNames.sorted { (vals[$0] ?? 0) > (vals[$1] ?? 0) }
-        return VStack(spacing: 0) {
-            if let d = displayDate {
-                HStack {
-                    Text(d.formatted(.dateTime.month(.abbreviated).day().hour().minute()))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Spacer()
+
+        return HomelabPanel {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(localizer.t.beszelTotal).font(.headline)
+                    if let displayDate {
+                        Text(displayDate.formatted(.dateTime.month(.abbreviated).day().hour().minute()))
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(AppTheme.textMuted)
+                    }
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-            }
-
-            HStack {
-                Text(localizer.t.beszelTotal)
-                    .font(.subheadline.weight(.semibold))
                 Spacer()
-                Text(formatValue(total))
-                    .font(.subheadline.weight(.bold))
+                Text(formatValue(total)).font(.title3.weight(.semibold).monospacedDigit())
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-
-            Divider().padding(.horizontal, 16)
-
-            ForEach(Array(sorted.enumerated()), id: \.element) { index, name in
-                HStack(spacing: 8) {
-                    Circle()
+            .foregroundStyle(AppTheme.text)
+            Hairline()
+            PanelRows(sorted) { name in
+                HStack(spacing: AppTheme.tileSpacing) {
+                    RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
                         .fill(containerColor(for: name, in: cachedNames))
-                        .frame(width: 10, height: 10)
+                        .frame(width: 12, height: 12)
+                        .accessibilityHidden(true)
                     Text(name)
                         .font(.subheadline)
+                        .foregroundStyle(AppTheme.text)
                         .lineLimit(1)
-                    Spacer()
+                    Spacer(minLength: AppTheme.tileSpacing)
                     Text(formatValue(vals[name] ?? 0))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .font(.subheadline.weight(.medium).monospacedDigit())
+                        .foregroundStyle(AppTheme.text)
                 }
-                .padding(.horizontal, 16)
                 .padding(.vertical, 10)
-
-                if index < sorted.count - 1 {
-                    Divider().padding(.horizontal, 16)
-                }
+                .accessibilityElement(children: .combine)
             }
         }
-        .padding(.vertical, 8)
-        .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
 
@@ -618,7 +605,7 @@ private func generateGradients(for names: [String]) -> [LinearGradient] {
 }
 
 private func containerColor(for name: String, in names: [String]) -> Color {
-    guard let index = names.firstIndex(of: name) else { return .gray }
+    guard let index = names.firstIndex(of: name) else { return AppTheme.unknown }
     let colors = generateColors(count: names.count)
     return colors[index]
 }
@@ -628,67 +615,57 @@ private struct BeszelContainerRow: View {
     let localizer: Localizer
 
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            Image(systemName: "shippingbox")
-                .font(.caption)
-                .foregroundStyle(Color(hex: "#0EA5E9"))
-                .frame(width: 28, height: 28)
-                .background(Color(hex: "#0EA5E9").opacity(0.08), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-
+        HStack(spacing: AppTheme.innerPadding) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(container.name)
-                    .font(.subheadline.weight(.medium))
-                    .lineLimit(1)
-
-                HStack(spacing: 8) {
-                    metricLabel(systemImage: "cpu", value: String(format: "%.1f%%", container.cpuValue))
+                HStack(spacing: AppTheme.tileSpacing) {
+                    Text(container.name)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppTheme.text)
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                    if let health = container.health, health != .none {
+                        StatusMark(tone: health.tone, label: healthLabel(health))
+                    }
+                }
+                HStack(spacing: AppTheme.innerPadding) {
+                    metricLabel(systemImage: "cpu", value: Formatters.formatPercent(container.cpuValue))
                     metricLabel(systemImage: "memorychip", value: BeszelFormatters.formatMB(container.memoryValue))
                     if container.netValue > 0 {
                         metricLabel(systemImage: "network", value: BeszelFormatters.formatBytesRate(container.netValue))
                     }
                 }
-                .font(.caption2)
-                .foregroundStyle(AppTheme.textSecondary)
-
                 if let image = container.image, !image.isEmpty {
-                    Label(image, systemImage: "shippingbox")
-                        .font(.caption2)
-                        .foregroundStyle(AppTheme.textSecondary)
+                    Text(image)
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textMuted)
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
-            }
-
-            Spacer()
-
-            VStack(alignment: .trailing, spacing: 4) {
-                if let health = container.health, health != .none {
-                    Text(healthLabel(health))
-                        .font(.caption2.weight(.medium))
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(healthColor(health).opacity(0.15), in: Capsule())
-                        .foregroundStyle(healthColor(health))
-                }
                 if let status = container.status, !status.isEmpty {
                     Text(status)
-                        .font(.caption2)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textMuted)
+                        .lineLimit(1)
                 }
             }
-
             Image(systemName: "chevron.right")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(AppTheme.textMuted)
+                .accessibilityHidden(true)
         }
     }
 
     private func metricLabel(systemImage: String, value: String) -> some View {
         HStack(spacing: 4) {
             Image(systemName: systemImage)
-                .font(.system(size: 10))
+                .foregroundStyle(AppTheme.textMuted)
+                .accessibilityHidden(true)
             Text(value)
+                .foregroundStyle(AppTheme.text)
+                .monospacedDigit()
         }
+        .font(.caption)
+        .lineLimit(1)
     }
 
     private func healthLabel(_ health: BeszelContainerHealth) -> String {
@@ -699,13 +676,15 @@ private struct BeszelContainerRow: View {
         case .unhealthy: return localizer.t.beszelHealthUnhealthy
         }
     }
+}
 
-    private func healthColor(_ health: BeszelContainerHealth) -> Color {
-        switch health {
-        case .none: return AppTheme.textMuted
-        case .starting: return AppTheme.warning
-        case .healthy: return AppTheme.running
-        case .unhealthy: return AppTheme.stopped
+extension BeszelContainerHealth {
+    var tone: StatusTone {
+        switch self {
+        case .none: return .unknown
+        case .starting: return .warning
+        case .healthy: return .ok
+        case .unhealthy: return .error
         }
     }
 }

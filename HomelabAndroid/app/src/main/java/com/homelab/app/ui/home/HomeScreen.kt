@@ -2,10 +2,6 @@ package com.homelab.app.ui.home
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,16 +19,32 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import com.homelab.app.ui.common.PlaceholderBar
+import com.homelab.app.ui.components.HomelabPanel
+import com.homelab.app.ui.components.SectionHeader
+import com.homelab.app.ui.components.StatusBadge
+import com.homelab.app.ui.components.StatusDot
+import com.homelab.app.ui.components.StatusRail
+import com.homelab.app.ui.components.panelBorder
+import com.homelab.app.ui.theme.FieldShape
+import com.homelab.app.ui.theme.PanelShape
+import com.homelab.app.ui.theme.Radius
+import com.homelab.app.ui.theme.Spacing
+import com.homelab.app.ui.theme.StatusTone
+import com.homelab.app.ui.theme.TileShape
+import com.homelab.app.ui.theme.color
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Refresh
@@ -40,9 +52,8 @@ import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -53,24 +64,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -79,8 +85,9 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.homelab.app.R
 import com.homelab.app.domain.model.ServiceInstance
 import com.homelab.app.ui.theme.StatusGreen
+import com.homelab.app.ui.theme.isThemeDark
+import com.homelab.app.ui.theme.selfhstIcon
 import com.homelab.app.ui.components.ServiceIcon
-import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.util.ServiceType
 import coil3.compose.SubcomposeAsyncImage
 import kotlinx.coroutines.delay
@@ -106,7 +113,6 @@ fun HomeScreen(
     val preferredInstanceIds by viewModel.preferredInstanceIdByType.collectAsStateWithLifecycle()
     val instanceSummaries by viewModel.instanceSummaries.collectAsStateWithLifecycle()
     val summaryLoadingIds by viewModel.summaryLoadingIds.collectAsStateWithLifecycle()
-    val refreshingInstanceIds by viewModel.refreshingInstanceIds.collectAsStateWithLifecycle()
 
     var showReorderDialog by rememberSaveable { mutableStateOf(false) }
 
@@ -119,7 +125,6 @@ fun HomeScreen(
             }
         }
     }
-
 
     LaunchedEffect(Unit) {
         snapshotFlow {
@@ -142,20 +147,13 @@ fun HomeScreen(
     val hasUnreachableInstance = visibleTypes
         .flatMap { instancesByType[it].orEmpty() }
         .any { instance ->
-            val r = reachability[instance.id]
-            val s = instanceSummaries[instance.id]
-            val isPinging = pinging[instance.id] == true
-            val isSumLoading = summaryLoadingIds.contains(instance.id)
-            val isRefreshing = refreshingInstanceIds.contains(instance.id)
-            val resolvedReachable = when {
-                s != null -> true
-                r == true -> true
-                r == false -> false
-                isSumLoading || isPinging || isRefreshing -> null
-                else -> null
-            }
-            resolvedReachable == false
+            reachability[instance.id] == false
         }
+    val configuredTypes = visibleTypes.filter { instancesByType[it].orEmpty().isNotEmpty() }
+    val unconfiguredTypes = visibleTypes.filter { instancesByType[it].orEmpty().isEmpty() }
+    val tones = configuredTypes.flatMap { instancesByType[it].orEmpty() }.map { instance ->
+        toneOf(isInstanceOnline(reachability[instance.id], instanceSummaries[instance.id]))
+    }
     val showVpnShortcut = (isTailscaleConnected || hasUnreachableInstance) &&
         !(hasConfiguredPangolin && isTailscaleConnected)
 
@@ -164,54 +162,39 @@ fun HomeScreen(
         contentWindowInsets = WindowInsets.systemBars
     ) { paddingValues ->
         LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
+            columns = GridCells.Adaptive(minSize = 150.dp),
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(bottom = 24.dp, top = 16.dp)
+                .padding(horizontal = Spacing.l),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+            verticalArrangement = Arrangement.spacedBy(Spacing.m),
+            contentPadding = PaddingValues(bottom = Spacing.xxl, top = Spacing.l)
         ) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
+            item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.displayMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = (-1).sp
-                        ),
-                        color = MaterialTheme.colorScheme.onBackground
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.weight(1f).semantics { heading() }
                     )
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            shape = CircleShape
-                        ) {
-                            Text(
-                                text = "$connectedCount",
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-
-                        FilledTonalIconButton(onClick = { showReorderDialog = true }) {
-                            Icon(
-                                imageVector = Icons.Default.SwapVert,
-                                contentDescription = stringResource(R.string.home_reorder_services)
-                            )
-                        }
+                    IconButton(onClick = { showReorderDialog = true }) {
+                        Icon(
+                            imageVector = Icons.Default.SwapVert,
+                            contentDescription = stringResource(R.string.home_reorder_services),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
+                }
+            }
+
+            if (tones.isNotEmpty()) {
+                item(key = "overview", span = { GridItemSpan(maxLineSpan) }) {
+                    OverviewPanel(tones = tones)
                 }
             }
 
@@ -221,31 +204,27 @@ fun HomeScreen(
                 }
             }
 
-            visibleTypes.forEach { type ->
-                val instances = instancesByType[type].orEmpty()
+            configuredTypes.forEach { type ->
+                items(instancesByType[type].orEmpty(), key = { it.id }, contentType = { "instance" }) { instance ->
+                    InstanceCard(
+                        type = type,
+                        instance = instance,
+                        isReachable = reachability[instance.id],
+                        isPinging = pinging[instance.id] == true,
+                        summary = instanceSummaries[instance.id],
+                        isSummaryLoading = instance.id in summaryLoadingIds,
+                        onOpen = { onNavigateToService(type, instance.id) },
+                        onRefresh = { viewModel.checkReachability(instance.id, force = true) }
+                    )
+                }
+            }
 
-                if (instances.isEmpty()) {
-                    item {
-                        ConnectInstanceCard(
-                            type = type,
-    
-                            onClick = { onNavigateToLogin(type, null) }
-                        )
-                    }
-                } else {
-                    items(instances, key = { it.id }) { instance ->
-                        InstanceCard(
-                            type = type,
-                            instance = instance,
-                            isReachable = reachability[instance.id],
-                            isPinging = pinging[instance.id] == true,
-                            summary = instanceSummaries[instance.id],
-                            isSummaryLoading = summaryLoadingIds.contains(instance.id),
-                            isRefreshing = refreshingInstanceIds.contains(instance.id),
-                            onOpen = { onNavigateToService(type, instance.id) },
-                            onRefresh = { viewModel.checkReachability(instance.id, force = true) }
-                        )
-                    }
+            if (unconfiguredTypes.isNotEmpty()) {
+                item(key = "unconfigured", span = { GridItemSpan(maxLineSpan) }) {
+                    SectionHeader(title = stringResource(R.string.home_status_unconfigured))
+                }
+                items(unconfiguredTypes, key = { it.name }, contentType = { "connect" }) { type ->
+                    ConnectInstanceCard(type = type, onClick = { onNavigateToLogin(type, null) })
                 }
             }
 
@@ -274,6 +253,132 @@ fun HomeScreen(
 }
 
 
+/** A failed check always wins over a summary that is still on screen. Null: not known yet. */
+private fun isInstanceOnline(isReachable: Boolean?, summary: HomeViewModel.InstanceSummary?): Boolean? = when {
+    isReachable == false -> false
+    summary != null || isReachable == true -> true
+    else -> null
+}
+
+private fun toneOf(online: Boolean?): StatusTone = when (online) {
+    true -> StatusTone.Ok
+    false -> StatusTone.Error
+    null -> StatusTone.Unknown
+}
+
+@Composable
+private fun OverviewPanel(tones: List<StatusTone>) {
+    val online = tones.count { it == StatusTone.Ok }
+    val offline = tones.count { it == StatusTone.Error }
+    val pending = tones.count { it == StatusTone.Unknown }
+    val onlineLabel = stringResource(R.string.home_status_online)
+    val offlineLabel = "$offline ${stringResource(R.string.home_status_offline)}"
+    val pendingLabel = "$pending ${stringResource(R.string.home_verifying)}"
+
+    HomelabPanel(contentSpacing = Spacing.m) {
+        Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.fillMaxWidth()) {
+            Text(text = "$online", style = MaterialTheme.typography.displaySmall, modifier = Modifier.alignByBaseline())
+            Text(
+                text = " / ${tones.size}",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.alignByBaseline()
+            )
+            Text(
+                text = onlineLabel,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = Spacing.s).weight(1f).alignByBaseline()
+            )
+        }
+        StatusRail(
+            tones = tones,
+            description = listOfNotNull(
+                "$online $onlineLabel",
+                offlineLabel.takeIf { offline > 0 },
+                pendingLabel.takeIf { pending > 0 }
+            ).joinToString(", ")
+        )
+        if (offline > 0 || pending > 0) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                if (offline > 0) StatusBadge(StatusTone.Error, offlineLabel)
+                if (pending > 0) StatusBadge(StatusTone.Unknown, pendingLabel)
+            }
+        }
+    }
+}
+
+/** Localised caption lines under the main figure of a card. */
+@Composable
+private fun summaryCaption(type: ServiceType, summary: HomeViewModel.InstanceSummary): String = when (type) {
+    ServiceType.UNRAID -> summary.subValue.orEmpty() + "\n" + stringResource(R.string.unraid_running, summary.label)
+    ServiceType.HOME_ASSISTANT -> summary.subValue.orEmpty() + "\n" + stringResource(R.string.ha_count, summary.label)
+    ServiceType.IMMICH -> stringResource(R.string.immich_photos_count, summary.subValue.orEmpty()) + "\n" +
+        stringResource(R.string.immich_videos_count, summary.label)
+    ServiceType.MINIFLUX -> stringResource(R.string.miniflux_summary, summary.subValue.orEmpty(), summary.label)
+    ServiceType.LINKDING -> stringResource(R.string.linkding_summary, summary.subValue.orEmpty(), summary.label)
+    ServiceType.GOTIFY -> stringResource(R.string.gotify_summary, summary.subValue.orEmpty(), summary.label)
+    ServiceType.MEALIE -> stringResource(R.string.mealie_summary, summary.label) + summary.subValue?.let { " · $it" }.orEmpty()
+    ServiceType.AUDIOBOOKSHELF -> stringResource(R.string.audiobookshelf_summary, summary.subValue.orEmpty(), summary.label)
+    ServiceType.JELLYFIN -> stringResource(R.string.jellyfin_movies_count, summary.subValue.orEmpty()) + "\n" +
+        stringResource(R.string.jellyfin_series_episodes, summary.label)
+    // Paperless leaves the label empty when the inbox has no documents.
+    ServiceType.PAPERLESS -> stringResource(R.string.paperless_documents) +
+        if (summary.label.isEmpty()) "" else "\n" + stringResource(R.string.paperless_inbox_count, summary.label)
+    else -> summaryLabel(summary)
+}
+
+@Composable
+private fun summaryLabel(summary: HomeViewModel.InstanceSummary): String {
+    val label = summary.label
+    if (label.startsWith("proxmox_partial_inventory:")) {
+        return stringResource(R.string.proxmox_partial_inventory, label.removePrefix("proxmox_partial_inventory:"))
+    }
+    return when (label) {
+        "containers" -> stringResource(R.string.portainer_containers)
+        "total_queries" -> stringResource(R.string.pihole_total_queries)
+        "adguard_total_queries" -> stringResource(R.string.adguard_total_queries)
+        "systems_online" -> stringResource(R.string.beszel_systems_online)
+        "repos" -> stringResource(R.string.gitea_repos)
+        "linux_update_systems_up_to_date" -> stringResource(R.string.linux_update_widget_label)
+        "technitium_blocked_queries" -> stringResource(R.string.technitium_blocked_queries)
+        "dockhand_running_containers" -> stringResource(R.string.dockhand_running_containers)
+        "dockhand_containers" -> stringResource(R.string.dockhand_containers)
+        "dockmon_containers" -> stringResource(R.string.dockmon_containers)
+        "komodo_containers" -> stringResource(R.string.komodo_containers)
+        "maltrail_findings" -> stringResource(R.string.maltrail_findings)
+        "uptime_kuma_monitors" -> stringResource(R.string.uptime_kuma_monitors)
+        "crafty_running_servers" -> stringResource(R.string.crafty_running_servers)
+        "proxy_hosts" -> stringResource(R.string.npm_proxy_hosts)
+        "pangolin_sites_clients" -> stringResource(R.string.pangolin_sites_clients)
+        "checks" -> stringResource(R.string.healthchecks_checks)
+        "jellystat_watch_time" -> stringResource(R.string.jellystat_watch_time)
+        "hosts" -> stringResource(R.string.patchmon_hosts)
+        "plex_total_items" -> stringResource(R.string.plex_total_items)
+        "coded_today" -> stringResource(R.string.wakapi_coded_today)
+        "proxmox_inventory_unavailable" -> stringResource(R.string.proxmox_inventory_unavailable)
+        "proxmox_guests_running" -> stringResource(R.string.proxmox_guests_running)
+        "pterodactyl_running_servers" -> stringResource(R.string.pterodactyl_running_servers)
+        "calagopus_running_servers" -> stringResource(R.string.calagopus_running_servers)
+        "truenas_healthy_pools" -> stringResource(R.string.truenas_healthy_pools)
+        else -> label.lowercase()
+    }
+}
+
+/** Services whose main value is a name or a version rather than a figure. */
+private val textSummaryTypes = setOf(
+    ServiceType.UNRAID,
+    ServiceType.HOME_ASSISTANT,
+    ServiceType.IMMICH,
+    ServiceType.MINIFLUX,
+    ServiceType.LINKDING,
+    ServiceType.GOTIFY,
+    ServiceType.MEALIE,
+    ServiceType.AUDIOBOOKSHELF,
+    ServiceType.JELLYFIN
+)
 
 @Composable
 private fun InstanceCard(
@@ -283,210 +388,124 @@ private fun InstanceCard(
     isPinging: Boolean,
     summary: HomeViewModel.InstanceSummary?,
     isSummaryLoading: Boolean,
-    isRefreshing: Boolean,
     onOpen: () -> Unit,
     onRefresh: () -> Unit
 ) {
-    val resolvedReachable = when {
-        summary != null -> true
-        isReachable == true -> true
-        isReachable == false -> false
-        isSummaryLoading || isPinging || isRefreshing -> null
-        else -> null
-    }
-    val statusAccent = when (resolvedReachable) {
-        true -> StatusGreen
-        false -> Color(0xFFEF5350)
-        null -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    val statusBackground = when (resolvedReachable) {
-        true -> StatusGreen.copy(alpha = 0.15f)
-        false -> Color(0xFFEF5350).copy(alpha = 0.15f)
-        null -> MaterialTheme.colorScheme.surfaceVariant
-    }
-    val statusLabel = when (resolvedReachable) {
-        true -> stringResource(R.string.home_status_online)
-        false -> stringResource(R.string.home_status_offline)
-        null -> stringResource(R.string.home_verifying)
-    }
-    val cardShape = RoundedCornerShape(18.dp)
-
-    // Resolve label key to localized string
-    val summaryLabel = summary?.let { s ->
-        when (s.label) {
-            "containers" -> stringResource(R.string.portainer_containers)
-            "total_queries" -> stringResource(R.string.pihole_total_queries)
-            "adguard_total_queries" -> stringResource(R.string.adguard_total_queries)
-            "systems_online" -> stringResource(R.string.beszel_systems_online)
-            "repos" -> stringResource(R.string.gitea_repos)
-            "linux_update_systems_up_to_date" -> stringResource(R.string.linux_update_widget_label)
-            "technitium_blocked_queries" -> stringResource(R.string.technitium_blocked_queries)
-            "dockhand_running_containers" -> stringResource(R.string.dockhand_running_containers)
-            "dockhand_containers" -> stringResource(R.string.dockhand_containers)
-            "dockmon_containers" -> stringResource(R.string.dockmon_containers)
-            "komodo_containers" -> stringResource(R.string.komodo_containers)
-            "maltrail_findings" -> stringResource(R.string.maltrail_findings)
-            "uptime_kuma_monitors" -> stringResource(R.string.uptime_kuma_monitors)
-            "crafty_running_servers" -> stringResource(R.string.crafty_running_servers)
-            "proxy_hosts" -> stringResource(R.string.npm_proxy_hosts)
-            "pangolin_sites_clients" -> stringResource(R.string.pangolin_sites_clients)
-            "checks" -> stringResource(R.string.healthchecks_checks)
-            "jellystat_watch_time" -> stringResource(R.string.jellystat_watch_time)
-            "hosts" -> stringResource(R.string.patchmon_hosts)
-            "plex_total_items" -> stringResource(R.string.plex_total_items)
-            "coded_today" -> stringResource(R.string.wakapi_coded_today)
-            "proxmox_guests_running" -> stringResource(R.string.proxmox_guests_running)
-            "truenas_healthy_pools" -> stringResource(R.string.truenas_healthy_pools)
-            else -> s.label.lowercase()
-        }
-    }
+    val online = isInstanceOnline(isReachable, summary)
+    val border = if (online == false) StatusTone.Error.color.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outlineVariant
 
     Surface(
-        shape = cardShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow
+        onClick = onOpen,
+        shape = PanelShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = panelBorder(border)
     ) {
-        Box {
-            Column(
-                modifier = Modifier
-                    .clickable(onClick = onOpen)
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    ServiceIcon(
-                        type = type,
-                        size = 52.dp,
-                        iconSize = 32.dp,
-                        cornerRadius = 13.dp
+        Column(modifier = Modifier.padding(Spacing.m)) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                ServiceIcon(type = type, size = 40.dp, iconSize = 26.dp)
+                Spacer(modifier = Modifier.weight(1f))
+                // Healthy is the expected state, so it stays quiet: words are kept for problems.
+                when (online) {
+                    true -> StatusDot(
+                        tone = StatusTone.Ok,
+                        label = stringResource(R.string.home_status_online),
+                        modifier = Modifier.padding(end = Spacing.xs)
                     )
-
-                    Spacer(modifier = Modifier.weight(1f))
-
-                    if (resolvedReachable == true && summary != null) {
-                        Column(
-                            horizontalAlignment = Alignment.End,
-                            modifier = Modifier.widthIn(max = 108.dp),
-                            verticalArrangement = Arrangement.spacedBy(1.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.Bottom,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                Text(
-                                    text = summary.value,
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        fontWeight = FontWeight.Bold
-                                    ),
-                                    color = type.primaryColor,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    softWrap = false,
-                                    modifier = Modifier.weight(1f, fill = false)
-                                )
-                                if (summary.subValue != null) {
-                                    Text(
-                                        text = summary.subValue,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        softWrap = false,
-                                        modifier = Modifier.padding(bottom = 1.dp)
-                                    )
-                                }
-                            }
-                            Text(
-                                text = summaryLabel ?: "",
-                                style = MaterialTheme.typography.labelSmall.copy(lineHeight = 12.sp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.End,
-                                softWrap = false
-                            )
-                        }
-                    } else if (resolvedReachable == true && isSummaryLoading) {
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            modifier = Modifier.size(width = 52.dp, height = 14.dp)
-                        ) {}
-                    } else if (resolvedReachable == false) {
-                        Surface(
-                            shape = CircleShape,
-                            color = type.primaryColor.copy(alpha = 0.1f),
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            IconButton(onClick = onRefresh) {
-                                val rotation by animateFloatAsState(
-                                    targetValue = if (isPinging) 360f else 0f,
-                                    animationSpec = if (isPinging) infiniteRepeatable(tween(1000, easing = LinearEasing)) else tween(300),
-                                    label = "refresh_rotation"
-                                )
-                                Icon(
-                                    imageVector = Icons.Default.Refresh,
-                                    contentDescription = stringResource(R.string.refresh),
-                                    tint = type.primaryColor,
-                                    modifier = Modifier.graphicsLayer(rotationZ = rotation)
-                                )
-                            }
-                        }
-                    } else if (resolvedReachable == null) {
+                    false -> RefreshButton(isPinging = isPinging, onRefresh = onRefresh)
+                    null -> {
+                        val verifying = stringResource(R.string.home_verifying)
                         CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(18.dp).semantics { contentDescription = verifying },
                             strokeWidth = 2.dp,
-                            color = type.primaryColor
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
+            }
 
-                Text(
-                    text = instance.label.ifBlank { type.displayName },
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+            Text(
+                text = instance.label.ifBlank { type.displayName },
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = Spacing.m)
+            )
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = statusBackground
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(6.dp)
-                                    .background(statusAccent, CircleShape)
-                            )
-                            Text(
-                                text = statusLabel,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = statusAccent,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
+            // Same height in every state: cards do not jump when their data arrives.
+            Column(modifier = Modifier.heightIn(min = 60.dp).padding(top = Spacing.xs)) {
+                when {
+                    online == false -> StatusBadge(
+                        tone = StatusTone.Error,
+                        label = stringResource(R.string.home_status_offline),
+                        modifier = Modifier.padding(top = Spacing.xs)
+                    )
+                    summary != null -> InstanceSummaryText(type, summary)
+                    // Reachable, but the service gave no figure to show.
+                    online == true && !isSummaryLoading -> StatusBadge(
+                        tone = StatusTone.Ok,
+                        label = stringResource(R.string.home_status_online),
+                        modifier = Modifier.padding(top = Spacing.xs)
+                    )
+                    else -> {
+                        PlaceholderBar(Modifier.padding(top = Spacing.xs).width(64.dp), height = 20.dp)
+                        PlaceholderBar(Modifier.padding(top = Spacing.s).width(96.dp), height = 12.dp)
                     }
-
-
                 }
             }
         }
     }
 }
 
-private const val TAILSCALE_ICON_URL = "https://cdn.jsdelivr.net/gh/selfhst/icons/png/tailscale.png"
+@Composable
+private fun InstanceSummaryText(type: ServiceType, summary: HomeViewModel.InstanceSummary) {
+    val isText = type in textSummaryTypes
+    Row {
+        Text(
+            text = summary.value,
+            style = if (isText) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false).alignByBaseline()
+        )
+        if (!isText && type != ServiceType.PAPERLESS && summary.subValue != null) {
+            Text(
+                text = " ${summary.subValue}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                modifier = Modifier.alignByBaseline()
+            )
+        }
+    }
+    Text(
+        text = summaryCaption(type, summary),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis
+    )
+}
+
+@Composable
+private fun RefreshButton(isPinging: Boolean, onRefresh: () -> Unit) {
+    IconButton(onClick = onRefresh, enabled = !isPinging, modifier = Modifier.height(40.dp)) {
+        if (isPinging) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(18.dp),
+                strokeWidth = 2.dp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            Icon(
+                imageVector = Icons.Default.Refresh,
+                contentDescription = stringResource(R.string.refresh),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
 
 @Composable
 private fun ConnectInstanceCard(
@@ -494,46 +513,30 @@ private fun ConnectInstanceCard(
     onClick: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow
+        onClick = onClick,
+        shape = FieldShape,
+        color = Color.Transparent,
+        border = panelBorder()
     ) {
-        Column(
-            modifier = Modifier
-                .clickable(onClick = onClick)
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+        Row(
+            modifier = Modifier.padding(horizontal = Spacing.m, vertical = Spacing.m),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ServiceIcon(
-                    type = type,
-                    size = 52.dp,
-                    cornerRadius = 13.dp,
-                    modifier = Modifier.size(52.dp)
-                )
-
-                Spacer(modifier = Modifier.weight(1f))
-            }
-
-            Column {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.home_connect_service, type.displayName),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(6.dp))
+            ServiceIcon(type = type, size = 32.dp, iconSize = 20.dp, cornerRadius = Radius.chip)
+            Text(
+                text = stringResource(R.string.home_connect_service, type.displayName),
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp)
+            )
         }
     }
 }
@@ -545,7 +548,8 @@ fun TailscaleCard(isConnected: Boolean) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = RoundedCornerShape(24.dp)
+        border = panelBorder(),
+        shape = PanelShape
     ) {
         Row(
             modifier = Modifier.padding(12.dp),
@@ -553,13 +557,13 @@ fun TailscaleCard(isConnected: Boolean) {
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                modifier = Modifier.size(44.dp)
+                shape = TileShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.size(40.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     SubcomposeAsyncImage(
-                        model = TAILSCALE_ICON_URL,
+                        model = selfhstIcon("tailscale", isThemeDark()),
                         contentDescription = stringResource(R.string.tailscale_open),
                         modifier = Modifier.size(26.dp),
                         contentScale = ContentScale.Fit,
@@ -611,8 +615,7 @@ fun TailscaleCard(isConnected: Boolean) {
             ) {
                 Text(
                     text = stringResource(R.string.tailscale_open),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleSmall
                 )
                 Text(
                     text = stringResource(R.string.tailscale_tap_to_open),
@@ -621,25 +624,10 @@ fun TailscaleCard(isConnected: Boolean) {
                 )
             }
 
-            val statusColor = if (isConnected) StatusGreen else MaterialTheme.colorScheme.onSurfaceVariant
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(statusColor))
-                    Text(
-                        text = stringResource(if (isConnected) R.string.tailscale_connected else R.string.tailscale_not_connected),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = statusColor
-                    )
-                }
-            }
+            StatusBadge(
+                tone = if (isConnected) StatusTone.Ok else StatusTone.Unknown,
+                label = stringResource(if (isConnected) R.string.tailscale_connected else R.string.tailscale_not_connected)
+            )
         }
     }
 }
@@ -663,7 +651,7 @@ private fun ServiceOrderDialog(
                     .fillMaxWidth()
                     .heightIn(max = 420.dp)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs)
             ) {
                 serviceOrder.forEachIndexed { index, type ->
                     val isHidden = hiddenServices.contains(type.name)
@@ -671,14 +659,19 @@ private fun ServiceOrderDialog(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
+                        ServiceIcon(
+                            type = type,
+                            size = 32.dp,
+                            iconSize = 20.dp,
+                            cornerRadius = Radius.chip,
+                            modifier = Modifier.alpha(if (isHidden) 0.4f else 1f)
+                        )
+                        Column(modifier = Modifier.weight(1f).padding(start = Spacing.s)) {
                             Text(
                                 text = type.displayName,
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.SemiBold
+                                style = MaterialTheme.typography.titleSmall,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
                             )
                             if (isHidden) {
                                 Text(

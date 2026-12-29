@@ -193,12 +193,13 @@ class AdGuardHomeViewModel @Inject constructor(
     fun allowQuery(domain: String) {
         viewModelScope.launch {
             try {
-                val status = repository.getFilteringStatus(instanceId)
+                var status = repository.getFilteringStatus(instanceId)
                 val rule = repository.toAllowRule(domain)
                 if (!status.userRules.contains(rule)) {
                     repository.setUserRules(instanceId, status.userRules + rule)
+                    status = repository.getFilteringStatus(instanceId)
                 }
-                _userRulesState.value = UiState.Success(status.userRules + rule)
+                _userRulesState.value = UiState.Success(status.userRules)
             } catch (error: Exception) {
                 _actionError.value = ErrorHandler.getMessage(context, error)
             }
@@ -270,10 +271,19 @@ class AdGuardHomeViewModel @Inject constructor(
                 _rewritesState.value = UiState.Loading
             }
             try {
-                val settingsDeferred = async { repository.getRewriteSettings(instanceId) }
+                val settingsDeferred = async {
+                    try {
+                        repository.getRewriteSettings(instanceId)
+                    } catch (error: kotlinx.coroutines.CancellationException) {
+                        throw error
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
                 val rewrites = repository.getRewrites(instanceId)
-                _rewriteSettings.value = settingsDeferred.await()
+                _rewriteSettings.value = null
                 _rewritesState.value = UiState.Success(rewrites)
+                _rewriteSettings.value = settingsDeferred.await()
             } catch (error: Exception) {
                 val message = ErrorHandler.getMessage(context, error)
                 _rewritesState.value = UiState.Error(message, retryAction = { fetchRewrites() })
@@ -355,7 +365,10 @@ class AdGuardHomeViewModel @Inject constructor(
             try {
                 val schedule = current.schedule ?: AdGuardBlockedServicesSchedule()
                 repository.updateBlockedServices(instanceId, ids.toList(), schedule)
-                _blockedServicesState.value = UiState.Success(current.copy(blockedIds = ids))
+                val refreshed = repository.getBlockedServicesSchedule(instanceId)
+                _blockedServicesState.value = UiState.Success(
+                    current.copy(blockedIds = refreshed.ids.toSet(), schedule = refreshed)
+                )
             } catch (error: Exception) {
                 _actionError.value = ErrorHandler.getMessage(context, error)
             }
@@ -383,7 +396,7 @@ class AdGuardHomeViewModel @Inject constructor(
                 val current = (userRulesState.value as? UiState.Success)?.data ?: repository.getFilteringStatus(instanceId).userRules
                 val updated = current + rule
                 repository.setUserRules(instanceId, updated)
-                _userRulesState.value = UiState.Success(updated)
+                _userRulesState.value = UiState.Success(repository.getFilteringStatus(instanceId).userRules)
             } catch (error: Exception) {
                 _actionError.value = ErrorHandler.getMessage(context, error)
             }
@@ -396,7 +409,7 @@ class AdGuardHomeViewModel @Inject constructor(
                 val current = (userRulesState.value as? UiState.Success)?.data ?: repository.getFilteringStatus(instanceId).userRules
                 val updated = current.filterNot { it == rule }
                 repository.setUserRules(instanceId, updated)
-                _userRulesState.value = UiState.Success(updated)
+                _userRulesState.value = UiState.Success(repository.getFilteringStatus(instanceId).userRules)
             } catch (error: Exception) {
                 _actionError.value = ErrorHandler.getMessage(context, error)
             }

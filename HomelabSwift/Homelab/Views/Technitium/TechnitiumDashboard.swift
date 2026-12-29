@@ -59,9 +59,9 @@ struct TechnitiumDashboard: View {
             serviceType: .technitium,
             instanceId: selectedInstanceId,
             state: state,
+            onSelectInstance: selectInstance,
             onRefresh: { await fetchDashboard(forceLoading: false) }
         ) {
-            instancePicker
             rangeSelector
             blockingCard
             summarySection
@@ -164,134 +164,44 @@ struct TechnitiumDashboard: View {
         "\(selectedInstanceId.uuidString)-\(selectedRange.rawValue)"
     }
 
-    private var instancePicker: some View {
-        let instances = servicesStore.instances(for: .technitium)
-        return Group {
-            if instances.count > 1 {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(localizer.t.dashboardInstances.sentenceCased())
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
+    private func selectInstance(_ id: UUID) {
+        selectedInstanceId = id
+        servicesStore.setPreferredInstance(id: id, for: .technitium)
+        dashboard = nil
+        selectedPanel = .clients
+    }
 
-                    ForEach(instances) { instance in
-                        Button {
-                            HapticManager.light()
-                            selectedInstanceId = instance.id
-                            servicesStore.setPreferredInstance(id: instance.id, for: .technitium)
-                            dashboard = nil
-                            selectedPanel = .clients
-                        } label: {
-                            HStack(spacing: 10) {
-                                Circle()
-                                    .fill(instance.id == selectedInstanceId ? technitiumColor : AppTheme.textMuted.opacity(0.4))
-                                    .frame(width: 10, height: 10)
-
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(instance.displayLabel)
-                                        .font(.subheadline.weight(.semibold))
-                                    Text(instance.url)
-                                        .font(.caption)
-                                        .foregroundStyle(AppTheme.textMuted)
-                                        .lineLimit(1)
-                                }
-
-                                Spacer()
-                            }
-                            .padding(14)
-                            .glassCard(tint: instance.id == selectedInstanceId ? technitiumColor.opacity(0.1) : nil)
-                        }
-                        .buttonStyle(.plain)
+    private var rangeSelector: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: AppTheme.tileSpacing) {
+                ForEach(TechnitiumStatsRange.allCases, id: \.rawValue) { range in
+                    FilterChip(title: rangeTitle(range), selected: selectedRange == range, tint: technitiumColor) {
+                        guard selectedRange != range else { return }
+                        HapticManager.light()
+                        selectedRange = range
                     }
                 }
             }
         }
-    }
-
-    private var rangeSelector: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(localizer.t.technitiumRange.sentenceCased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
-
-            HStack(spacing: 8) {
-                ForEach(TechnitiumStatsRange.allCases, id: \.rawValue) { range in
-                    rangeChip(range)
-                }
-            }
-        }
-    }
-
-    private func rangeChip(_ range: TechnitiumStatsRange) -> some View {
-        let selected = selectedRange == range
-        return Button {
-            guard selectedRange != range else { return }
-            HapticManager.light()
-            selectedRange = range
-        } label: {
-            Text(rangeTitle(range))
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(selected ? technitiumColor : AppTheme.textSecondary)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(
-                    Capsule()
-                        .fill(selected ? technitiumColor.opacity(0.16) : AppTheme.surface.opacity(0.9))
-                )
-                .overlay(
-                    Capsule()
-                        .stroke(selected ? technitiumColor.opacity(0.55) : .white.opacity(0.05), lineWidth: 1)
-                )
-        }
-        .buttonStyle(.plain)
+        .accessibilityLabel(localizer.t.technitiumRange)
     }
 
     private var blockingCard: some View {
         let enabled = dashboard?.settings.enableBlocking ?? true
-        return Button {
+        let until = dashboard?.settings.temporaryDisableBlockingTill ?? ""
+        return BlockingCard(
+            title: localizer.t.technitiumDnsBlocking,
+            isEnabled: enabled,
+            stateLabel: enabled ? localizer.t.technitiumEnabled : localizer.t.technitiumDisabled,
+            detail: until.isEmpty ? nil : String(format: localizer.t.technitiumDisabledUntil, until),
+            isBusy: isRunningAction
+        ) {
             if enabled {
                 showDisableOptions = true
             } else {
                 Task { await runSetBlocking(enabled: true) }
             }
-        } label: {
-            HStack(spacing: 14) {
-                Image(systemName: enabled ? "shield.fill" : "shield.slash.fill")
-                    .font(.title2)
-                    .foregroundStyle(enabled ? AppTheme.running : AppTheme.stopped)
-                    .frame(width: 54, height: 54)
-                    .background(
-                        (enabled ? AppTheme.running : AppTheme.stopped).opacity(0.12),
-                        in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    )
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(localizer.t.technitiumDnsBlocking)
-                        .font(.subheadline.weight(.semibold))
-                    Text(enabled ? localizer.t.technitiumEnabled : localizer.t.technitiumDisabled)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(enabled ? AppTheme.running : AppTheme.stopped)
-                    if let until = dashboard?.settings.temporaryDisableBlockingTill, !until.isEmpty {
-                        Text(String(format: localizer.t.technitiumDisabledUntil, until))
-                            .font(.caption2)
-                            .foregroundStyle(AppTheme.textMuted)
-                            .lineLimit(1)
-                    }
-                }
-
-                Spacer()
-
-                Text(enabled ? localizer.t.statusOn : localizer.t.statusOff)
-                    .font(.caption.bold())
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 7)
-                    .background((enabled ? AppTheme.running : AppTheme.stopped), in: Capsule())
-            }
-            .padding(16)
-            .glassCard(tint: (enabled ? AppTheme.running : AppTheme.stopped).opacity(0.05))
         }
-        .buttonStyle(.plain)
-        .disabled(isRunningAction)
     }
 
     private var summarySection: some View {
@@ -310,10 +220,9 @@ struct TechnitiumDashboard: View {
 
         return VStack(alignment: .leading, spacing: 10) {
             Text(localizer.t.summaryTitle.sentenceCased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
-            LazyVGrid(columns: twoColumnGrid, spacing: 10) {
+            LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
                 summaryCard(
                     icon: "magnifyingglass",
                     tint: technitiumColor,
@@ -323,7 +232,7 @@ struct TechnitiumDashboard: View {
 
                 summaryCard(
                     icon: "hand.raised.fill",
-                    tint: AppTheme.stopped,
+                    tint: AppTheme.danger,
                     title: localizer.t.technitiumBlockedQueries,
                     value: Formatters.formatNumber(summary.totalBlocked)
                 )
@@ -351,27 +260,7 @@ struct TechnitiumDashboard: View {
         title: String,
         value: String
     ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Image(systemName: icon)
-                .font(.body)
-                .foregroundStyle(tint)
-                .frame(width: 34, height: 34)
-                .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-
-            Text(value)
-                .font(.title3.bold())
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-
-            Text(title)
-                .font(.caption2.weight(.medium))
-                .foregroundStyle(AppTheme.textSecondary)
-                .lineLimit(1)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .frame(minHeight: 104, alignment: .topLeading)
-        .padding(12)
-        .glassCard()
+        MetricTile(label: title, value: value, icon: icon, tint: tint)
     }
 
     @ViewBuilder
@@ -379,8 +268,7 @@ struct TechnitiumDashboard: View {
         if let dashboard, let chart = makeChartSnapshot(from: dashboard) {
             VStack(alignment: .leading, spacing: 10) {
                 Text(localizer.t.piholeQueryActivity.sentenceCased())
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
+                    .sectionLabel()
 
                 VStack(spacing: 12) {
                     if chart.count > 1 {
@@ -395,7 +283,7 @@ struct TechnitiumDashboard: View {
                                     y: .value("Queries", allowed),
                                     width: .fixed(8)
                                 )
-                                .foregroundStyle(AppTheme.running.opacity(0.72))
+                                .foregroundStyle(AppTheme.running)
 
                                 // Blocked bar stacked on top
                                 if blocked > 0 {
@@ -405,7 +293,7 @@ struct TechnitiumDashboard: View {
                                         yEnd: .value("Total", allowed + blocked),
                                         width: .fixed(8)
                                     )
-                                    .foregroundStyle(AppTheme.stopped.opacity(0.82))
+                                    .foregroundStyle(AppTheme.danger)
                                 }
                             }
                         }
@@ -420,12 +308,12 @@ struct TechnitiumDashboard: View {
                                             .foregroundStyle(AppTheme.textMuted)
                                     }
                                 }
-                                AxisGridLine().foregroundStyle(AppTheme.textMuted.opacity(0.15))
+                                AxisGridLine().foregroundStyle(AppTheme.surfaceHigh)
                             }
                         }
                         .chartYAxis {
                             AxisMarks(position: .leading, values: chart.yValues) { value in
-                                AxisGridLine().foregroundStyle(AppTheme.textMuted.opacity(0.15))
+                                AxisGridLine().foregroundStyle(AppTheme.surfaceHigh)
                                 AxisValueLabel {
                                     if let number = value.as(Int.self) {
                                         Text(Formatters.formatNumber(number))
@@ -444,17 +332,10 @@ struct TechnitiumDashboard: View {
                             .padding(.vertical, 22)
                     }
 
-                    HStack(spacing: 16) {
-                        Spacer()
-                        chartLegendDot(chart.allowedLabel, color: AppTheme.running.opacity(0.72))
-                        if let blockedLabel = chart.blockedLabel {
-                            chartLegendDot(blockedLabel, color: AppTheme.stopped.opacity(0.82))
-                        }
-                        Spacer()
-                    }
+                    ChartLegend(items: [(chart.allowedLabel, AppTheme.running)] + (chart.blockedLabel.map { [($0, AppTheme.danger)] } ?? []))
                 }
-                .padding(14)
-                .glassCard()
+                .padding(AppTheme.padding)
+                .panelSurface()
             }
         }
     }
@@ -492,34 +373,17 @@ struct TechnitiumDashboard: View {
     }
 
     private var panelSelector: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(localizer.t.detailInfo.sentenceCased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
-
-            HStack(spacing: 8) {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: AppTheme.tileSpacing) {
                 ForEach(TechnitiumPanel.allCases) { panel in
-                    Button {
+                    FilterChip(title: panelTitle(panel), selected: selectedPanel == panel, tint: technitiumColor) {
+                        HapticManager.light()
                         selectedPanel = panel
-                    } label: {
-                        Text(panelTitle(panel))
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(selectedPanel == panel ? technitiumColor : AppTheme.textSecondary)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .background(
-                                Capsule()
-                                    .fill(selectedPanel == panel ? technitiumColor.opacity(0.16) : AppTheme.surface.opacity(0.9))
-                            )
-                            .overlay(
-                                Capsule()
-                                    .stroke(selectedPanel == panel ? technitiumColor.opacity(0.55) : .white.opacity(0.05), lineWidth: 1)
-                            )
                     }
-                    .buttonStyle(.plain)
                 }
             }
         }
+        .accessibilityLabel(localizer.t.detailInfo)
     }
 
     @ViewBuilder
@@ -531,193 +395,118 @@ struct TechnitiumDashboard: View {
                     placeholderCard(localizer.t.technitiumNoClients)
                 } else {
                     let maxHits = max(1, dashboard.topClients.map(\.hits).max() ?? 1)
-                    ForEach(dashboard.topClients.prefix(20)) { client in
-                        clientRow(client, maxHits: maxHits)
+                    HomelabPanel {
+                        ForEach(dashboard.topClients.prefix(20)) { client in
+                            clientRow(client, maxHits: maxHits)
+                        }
                     }
                 }
-
             case .domains:
                 if dashboard.topDomains.isEmpty {
                     placeholderCard(localizer.t.technitiumNoDomains)
                 } else {
                     let maxHits = max(1, dashboard.topDomains.map(\.hits).max() ?? 1)
-                    ForEach(dashboard.topDomains.prefix(20)) { domain in
-                        domainRow(domain, maxHits: maxHits, accent: technitiumColor)
+                    HomelabPanel {
+                        ForEach(dashboard.topDomains.prefix(20)) { domain in
+                            domainRow(domain, maxHits: maxHits, accent: technitiumColor)
+                        }
                     }
                 }
-
             case .blocked:
                 if dashboard.topBlockedDomains.isEmpty && dashboard.blockedDomains.isEmpty {
                     placeholderCard(localizer.t.technitiumNoBlockedDomains)
                 } else {
                     if !dashboard.topBlockedDomains.isEmpty {
                         let maxHits = max(1, dashboard.topBlockedDomains.map(\.hits).max() ?? 1)
-                        ForEach(dashboard.topBlockedDomains.prefix(12)) { domain in
-                            domainRow(domain, maxHits: maxHits, accent: AppTheme.stopped)
+                        HomelabPanel {
+                            ForEach(dashboard.topBlockedDomains.prefix(12)) { domain in
+                                domainRow(domain, maxHits: maxHits, accent: AppTheme.danger)
+                            }
                         }
                     }
-
-                    ForEach(dashboard.blockedDomains.prefix(60), id: \.self) { domain in
-                        HStack(spacing: 10) {
-                            Text(domain)
-                                .font(.subheadline.weight(.semibold))
-                                .lineLimit(1)
-
-                            Spacer()
-
-                            Button(role: .destructive) {
-                                Task { await runRemoveBlockedDomain(domain) }
-                            } label: {
-                                Text(localizer.t.delete)
-                                    .font(.caption.bold())
+                    if !dashboard.blockedDomains.isEmpty {
+                        HomelabPanel {
+                            PanelRows(Array(dashboard.blockedDomains.prefix(60))) { domain in
+                                PanelRow(title: domain) {
+                                    Button(role: .destructive) {
+                                        Task { await runRemoveBlockedDomain(domain) }
+                                    } label: {
+                                        Image(systemName: "trash")
+                                            .font(.subheadline)
+                                            .foregroundStyle(AppTheme.danger)
+                                            .frame(width: AppTheme.minTarget, height: AppTheme.minTarget)
+                                            .contentShape(Rectangle())
+                                    }
+                                    .buttonStyle(.plain)
+                                    .disabled(isRunningAction)
+                                    .accessibilityLabel("\(localizer.t.delete) \(domain)")
+                                }
                             }
-                            .buttonStyle(.bordered)
-                            .disabled(isRunningAction)
                         }
-                        .padding(14)
-                        .glassCard()
                     }
                 }
-
             case .zones:
                 zoneOverviewCard(dashboard)
-
                 if dashboard.logFiles.isEmpty {
                     placeholderCard(localizer.t.detailNoLogs)
                 } else {
-                    ForEach(dashboard.logFiles.prefix(30)) { log in
-                        HStack(spacing: 12) {
-                            Image(systemName: "doc.text.fill")
-                                .foregroundStyle(technitiumColor)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(log.fileName)
-                                    .font(.subheadline.weight(.semibold))
-                                    .lineLimit(1)
-                                Text(log.size)
-                                    .font(.caption)
-                                    .foregroundStyle(AppTheme.textMuted)
+                    HomelabPanel {
+                        PanelRows(Array(dashboard.logFiles.prefix(30))) { log in
+                            PanelRow(title: log.fileName, detail: log.size) {
+                                IconTile(icon: "doc.text", tint: technitiumColor)
+                            } trailing: {
+                                EmptyView()
                             }
-                            Spacer()
                         }
-                        .padding(14)
-                        .glassCard()
                     }
                 }
             }
-        } else {
-            EmptyView()
         }
     }
 
     private func zoneOverviewCard(_ dashboard: TechnitiumDashboardData) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            LazyVGrid(columns: twoColumnGrid, spacing: 10) {
-                infoCard(title: localizer.t.technitiumZones, value: Formatters.formatNumber(dashboard.zoneCount), icon: "globe", tint: AppTheme.warning)
-                infoCard(title: localizer.t.technitiumCacheEntries, value: Formatters.formatNumber(dashboard.cacheRecordCount), icon: "tray.full.fill", tint: AppTheme.running)
-                infoCard(title: localizer.t.technitiumBlocklistZones, value: Formatters.formatNumber(dashboard.summary.blockListZones), icon: "shield.fill", tint: AppTheme.stopped)
-                infoCard(title: localizer.t.technitiumVersion, value: dashboard.settings.version ?? "—", icon: "tag.fill", tint: technitiumColor)
-            }
-
+        VStack(alignment: .leading, spacing: 0) {
+            KeyValueRow(label: localizer.t.technitiumZones, value: Formatters.formatNumber(dashboard.zoneCount))
+            KeyValueRow(label: localizer.t.technitiumCacheEntries, value: Formatters.formatNumber(dashboard.cacheRecordCount))
+            KeyValueRow(label: localizer.t.technitiumBlocklistZones, value: Formatters.formatNumber(dashboard.summary.blockListZones))
+            KeyValueRow(label: localizer.t.technitiumVersion, value: dashboard.settings.version ?? "—")
             Text(String(format: localizer.t.technitiumBlocklistSources, dashboard.settings.blockListUrls.count))
                 .font(.caption)
                 .foregroundStyle(AppTheme.textMuted)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, AppTheme.tileSpacing)
         }
-        .padding(14)
-        .glassCard()
-    }
-
-    private func infoCard(title: String, value: String, icon: String, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: icon)
-                .font(.caption.bold())
-                .foregroundStyle(tint)
-                .frame(width: 28, height: 28)
-                .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            Text(value)
-                .font(.subheadline.bold())
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-            Text(title)
-                .font(.caption2)
-                .foregroundStyle(AppTheme.textMuted)
-                .lineLimit(1)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .glassCard()
+        .padding(AppTheme.padding)
+        .panelSurface()
     }
 
     private func clientRow(_ client: TechnitiumTopClient, maxHits: Int) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
-                Text(client.name)
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-                Spacer()
-                Text(Formatters.formatNumber(client.hits))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
-            }
-            if let domain = client.domain, !domain.isEmpty {
-                Text(domain)
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textMuted)
-                    .lineLimit(1)
-            }
-
-            ProgressView(value: Double(client.hits), total: Double(maxHits))
-                .tint(technitiumColor)
-
+        VStack(alignment: .leading, spacing: 0) {
+            ShareRow(
+                label: client.name,
+                value: Formatters.formatNumber(client.hits),
+                percent: Double(client.hits) / Double(maxHits) * 100,
+                detail: client.domain,
+                tint: technitiumColor
+            )
             if client.rateLimited {
-                Text(localizer.t.technitiumRateLimited)
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(AppTheme.warning)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(AppTheme.warning.opacity(0.14), in: Capsule())
+                ToneBadge(tone: .warning, label: localizer.t.technitiumRateLimited)
             }
         }
-        .padding(14)
-        .glassCard()
     }
 
     private func domainRow(_ domain: TechnitiumTopDomain, maxHits: Int, accent: Color) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
-                Text(domain.name)
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-                Spacer()
-                Text(Formatters.formatNumber(domain.hits))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
-            }
-            ProgressView(value: Double(domain.hits), total: Double(maxHits))
-                .tint(accent)
-        }
-        .padding(14)
-        .glassCard()
-    }
-
-    private func chartLegendDot(_ title: String, color: Color) -> some View {
-        HStack(spacing: 6) {
-            RoundedRectangle(cornerRadius: 2, style: .continuous)
-                .fill(color)
-                .frame(width: 8, height: 8)
-            Text(title)
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
-        }
+        ShareRow(
+            label: domain.name,
+            value: Formatters.formatNumber(domain.hits),
+            percent: Double(domain.hits) / Double(maxHits) * 100,
+            tint: accent
+        )
     }
 
     private func placeholderCard(_ text: String) -> some View {
-        Text(text)
-            .font(.subheadline)
-            .foregroundStyle(AppTheme.textMuted)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14)
-            .glassCard()
+        PanelNote(text)
+            .padding(AppTheme.padding)
+            .panelSurface()
     }
 
     private func rangeTitle(_ range: TechnitiumStatsRange) -> String {

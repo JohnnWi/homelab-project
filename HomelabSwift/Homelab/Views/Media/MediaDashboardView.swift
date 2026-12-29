@@ -7,14 +7,14 @@ struct MediaDashboardView: View {
 
     @AppStorage("homelab_media_arr_tutorial_dismissed") private var hasDismissedTutorial = false
     @State private var quickSetupType: ServiceType?
-    @State private var showLogin: ServiceType? = nil
+
     @State private var showingMediaServiceOrder = false
     @State private var cardPreviewsByInstanceId: [UUID: MediaCardPreviewData] = [:]
     @State private var previewLoadingIds: Set<UUID> = []
     @State private var previewErrorIds: Set<UUID> = []
     @State private var previewLastLoadedAt: [UUID: Date] = [:]
 
-    private let columns = [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)]
+    private let columns = [GridItem(.adaptive(minimum: 150), spacing: AppTheme.gridSpacing, alignment: .top)]
     private let previewMinRefreshInterval: TimeInterval = 90
 
     private var hiddenServiceKeys: Set<String> {
@@ -33,21 +33,9 @@ struct MediaDashboardView: View {
         mediaServices.filter { !servicesStore.hasInstances(for: $0) }
     }
 
-    private var connectedMediaCount: Int {
-        mediaServices.reduce(0) { partial, type in
-            partial + servicesStore.instances(for: type).count
-        }
-    }
-
-    private var gridEntries: [MediaGridEntry] {
-        mediaServices.flatMap { type -> [MediaGridEntry] in
-            let instances = servicesStore.instances(for: type)
-            if instances.isEmpty {
-                return [MediaGridEntry.disconnected(type: type)]
-            }
-            return instances.map { instance in
-                MediaGridEntry.connected(type: type, instance: instance)
-            }
+    private var connectedEntries: [(type: ServiceType, instance: ServiceInstance)] {
+        mediaServices.flatMap { type in
+            servicesStore.instances(for: type).map { (type: type, instance: $0) }
         }
     }
 
@@ -126,10 +114,10 @@ struct MediaDashboardView: View {
             async let upcomingTask = client.getUpcomingTitles(limit: 8)
             let status = try await statusTask
             let queue = try await queueTask
-            let health = await healthTask
-            let upcoming = await upcomingTask
+            let health = try await healthTask
+            let upcoming = try await upcomingTask
             return MediaCardPreviewData(
-                headline: "v\(status.version) • \(status.displayBranch)",
+                headline: "v\(status.version) · \(status.displayBranch)",
                 metrics: [
                     MediaCardPreviewMetric(label: arr.download, value: "\(queue.totalRecords)"),
                     MediaCardPreviewMetric(label: arr.health, value: "\(health.count)"),
@@ -146,10 +134,10 @@ struct MediaDashboardView: View {
             async let upcomingTask = client.getUpcomingTitles(limit: 8)
             let status = try await statusTask
             let queue = try await queueTask
-            let health = await healthTask
-            let upcoming = await upcomingTask
+            let health = try await healthTask
+            let upcoming = try await upcomingTask
             return MediaCardPreviewData(
-                headline: "v\(status.version) • \(status.displayBranch)",
+                headline: "v\(status.version) · \(status.displayBranch)",
                 metrics: [
                     MediaCardPreviewMetric(label: arr.download, value: "\(queue.totalRecords)"),
                     MediaCardPreviewMetric(label: arr.health, value: "\(health.count)"),
@@ -166,10 +154,10 @@ struct MediaDashboardView: View {
             async let upcomingTask = client.getUpcomingTitles(limit: 8)
             let status = try await statusTask
             let queue = try await queueTask
-            let health = await healthTask
-            let upcoming = await upcomingTask
+            let health = try await healthTask
+            let upcoming = try await upcomingTask
             return MediaCardPreviewData(
-                headline: "v\(status.version) • \(status.displayBranch)",
+                headline: "v\(status.version) · \(status.displayBranch)",
                 metrics: [
                     MediaCardPreviewMetric(label: arr.download, value: "\(queue.totalRecords)"),
                     MediaCardPreviewMetric(label: arr.health, value: "\(health.count)"),
@@ -243,14 +231,7 @@ struct MediaDashboardView: View {
 
     @MainActor
     private func prunePreviewCache() {
-        let validIds = Set(
-            gridEntries.compactMap { entry -> UUID? in
-                if case .connected(_, let instance) = entry {
-                    return instance.id
-                }
-                return nil
-            }
-        )
+        let validIds = Set(connectedEntries.map(\.instance.id))
 
         cardPreviewsByInstanceId = cardPreviewsByInstanceId.filter { validIds.contains($0.key) }
         previewLastLoadedAt = previewLastLoadedAt.filter { validIds.contains($0.key) }
@@ -261,8 +242,15 @@ struct MediaDashboardView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVStack(spacing: 24) {
+                LazyVStack(spacing: AppTheme.gridSpacing) {
                     headerSection
+
+                    if !connectedEntries.isEmpty {
+                        InstancesOverview(
+                            tones: connectedEntries.map { StatusTone(reachable: servicesStore.reachability(for: $0.instance.id)) },
+                            t: localizer.translations
+                        )
+                    }
 
                     if !hasDismissedTutorial {
                         tutorialSection
@@ -272,17 +260,21 @@ struct MediaDashboardView: View {
                         tailscaleSection
                     }
 
-                    if !unconfiguredMediaServices.isEmpty {
-                        quickSetupSection
-                    }
-
-                    if gridEntries.isEmpty {
-                        emptyStateSection
+                    if mediaServices.isEmpty {
+                        StateMessage(
+                            icon: "play.tv.fill",
+                            title: localizer.t.settingsNoInstances,
+                            message: localizer.t.settingsAddInstance
+                        )
                     } else {
                         serviceGrid
                     }
+
+                    if !unconfiguredMediaServices.isEmpty {
+                        quickSetupSection
+                    }
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, AppTheme.padding)
                 .padding(.bottom, 40)
             }
             .background(AppTheme.background)
@@ -293,13 +285,11 @@ struct MediaDashboardView: View {
             .sheet(item: $quickSetupType) { type in
                 ServiceLoginView(serviceType: type)
             }
-            .sheet(item: $showLogin) { type in
-                ServiceLoginView(serviceType: type)
-            }
+
             .sheet(isPresented: $showingMediaServiceOrder) {
-                MediaServiceOrderSheet()
+                ServiceOrderSheet(services: ServiceType.mediaServices)
             }
-            .onChange(of: gridEntries.map(\.id)) { _, _ in
+            .onChange(of: connectedEntries.map(\.instance.id)) { _, _ in
                 prunePreviewCache()
             }
             .task {
@@ -329,130 +319,43 @@ struct MediaDashboardView: View {
     private var headerSection: some View {
         HStack {
             Text(localizer.t.tabMedia)
-                .font(.largeTitle)
-                .fontWeight(.heavy)
-                .foregroundStyle(.primary)
+                .font(.largeTitle.weight(.semibold))
+                .foregroundStyle(AppTheme.text)
+                .accessibilityAddTraits(.isHeader)
 
             Spacer()
 
-            HStack(spacing: 8) {
-                HStack(spacing: 5) {
-                    Image(systemName: "play.fill")
-                        .font(.caption2)
-                        .accessibilityHidden(true)
-                    Text("\(connectedMediaCount)")
-                        .font(.subheadline.bold())
-                }
-                .foregroundStyle(AppTheme.info)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .glassCard(cornerRadius: 20, tint: AppTheme.info.opacity(0.15))
-
-                Button {
-                    HapticManager.light()
-                    showingMediaServiceOrder = true
-                } label: {
-                    Image(systemName: "arrow.up.arrow.down")
-                        .font(.subheadline.bold())
-                        .foregroundStyle(AppTheme.info)
-                        .frame(width: 36, height: 36)
-                        .background(AppTheme.info.opacity(0.12), in: Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(localizer.t.homeReorderServices)
+            Button {
+                HapticManager.light()
+                showingMediaServiceOrder = true
+            } label: {
+                Image(systemName: "arrow.up.arrow.down")
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(AppTheme.textMuted)
+                    .frame(width: AppTheme.minTarget, height: AppTheme.minTarget)
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel(localizer.t.homeReorderServices)
         }
         .padding(.top, 8)
-        .padding(.bottom, 8)
-    }
-
-    private var emptyStateSection: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "play.tv.fill")
-                .font(.system(size: 48))
-                .foregroundStyle(AppTheme.textMuted)
-            
-            Text(localizer.t.settingsNoInstances)
-                .font(.headline)
-            
-            Text(localizer.t.settingsAddInstance)
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.textSecondary)
-                .multilineTextAlignment(.center)
-        }
-        .padding(32)
-        .frame(maxWidth: .infinity)
-        .glassCard()
-        .padding(.top, 40)
     }
 
     private var tailscaleSection: some View {
-        Button {
-            HapticManager.medium()
-            if let url = URL(string: "tailscale://app") {
-                UIApplication.shared.open(url, options: [:]) { success in
-                    if !success, let appStoreUrl = URL(string: "https://apps.apple.com/app/tailscale/id1475387142") {
-                        UIApplication.shared.open(appStoreUrl)
-                    }
-                }
-            }
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: servicesStore.isTailscaleConnected ? "shield.checkered" : "network.badge.shield.half.filled")
-                    .font(.subheadline.bold())
-                    .foregroundStyle(servicesStore.isTailscaleConnected ? AppTheme.running : AppTheme.info)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(servicesStore.isTailscaleConnected ? localizer.t.tailscaleConnected : localizer.t.tailscaleOpen)
-                        .font(.subheadline.bold())
-                        .foregroundStyle(.primary)
-                    Text(servicesStore.isTailscaleConnected ? localizer.t.tailscaleSecure : localizer.t.tailscaleOpenDesc)
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textMuted)
-                        .lineLimit(2)
-                }
-
-                Spacer()
-
-                HStack(spacing: 4) {
-                    Text(localizer.t.tailscaleBadge)
-                        .font(.caption2.bold())
-                        .foregroundStyle(AppTheme.textMuted)
-                    Image(systemName: "chevron.right")
-                        .font(.caption2)
-                        .foregroundStyle(AppTheme.textMuted)
-                }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(Color.gray.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            }
-            .padding(12)
-            .glassCard(tint: servicesStore.isTailscaleConnected ? AppTheme.running.opacity(0.05) : AppTheme.info.opacity(0.05))
-        }
-        .buttonStyle(.plain)
+        TailscaleCard(isConnected: servicesStore.isTailscaleConnected, t: localizer.translations)
     }
 
     private var tutorialSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Image(systemName: "sparkles.rectangle.stack")
-                    .foregroundStyle(AppTheme.info)
-                Text(arr.tutorialTitle)
-                    .font(.headline.bold())
-                Spacer()
-            }
-
+        HomelabPanel(title: arr.tutorialTitle, icon: "sparkles.rectangle.stack", spacing: AppTheme.innerPadding) {
             Text(arr.tutorialBody)
                 .font(.subheadline)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
 
-            VStack(alignment: .leading, spacing: 8) {
-                tutorialRow(icon: "1.circle.fill", text: arr.tutorialStepConnect)
-                tutorialRow(icon: "2.circle.fill", text: arr.tutorialStepOpen)
-                tutorialRow(icon: "3.circle.fill", text: arr.tutorialStepAutomations)
-            }
+            tutorialRow(icon: "1.circle.fill", text: arr.tutorialStepConnect)
+            tutorialRow(icon: "2.circle.fill", text: arr.tutorialStepOpen)
+            tutorialRow(icon: "3.circle.fill", text: arr.tutorialStepAutomations)
 
-            HStack(spacing: 10) {
+            HStack(spacing: AppTheme.tileSpacing) {
                 if let firstUnconfigured = unconfiguredMediaServices.first {
                     Button {
                         quickSetupType = firstUnconfigured
@@ -460,125 +363,79 @@ struct MediaDashboardView: View {
                         Label(arr.tutorialActionConfigure, systemImage: "plus")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(AppTheme.info)
+                    .buttonStyle(.filled)
                 }
 
                 Button {
                     hasDismissedTutorial = true
                 } label: {
                     Text(arr.tutorialActionDismiss)
-                        .frame(maxWidth: .infinity)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(AppTheme.text)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.tile)
             }
-            .font(.subheadline.weight(.semibold))
         }
-        .padding(16)
-        .glassCard(tint: AppTheme.info.opacity(0.06))
     }
 
     private var quickSetupSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: AppTheme.tileSpacing) {
             Text(arr.quickSetupTitle)
-                .font(.title3.bold())
+                .sectionLabel()
             Text(arr.quickSetupSubtitle)
                 .font(.caption)
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textMuted)
+                .padding(.bottom, 4)
 
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
+            LazyVGrid(columns: columns, spacing: AppTheme.tileSpacing) {
                 ForEach(unconfiguredMediaServices, id: \.self) { type in
                     Button {
+                        HapticManager.medium()
                         quickSetupType = type
                     } label: {
-                        HStack(spacing: 8) {
-                            ServiceIconView(type: type, size: 18)
-                            Text(arr.addService(type.displayName))
-                                .font(.caption.bold())
-                                .lineLimit(1)
-                            Spacer(minLength: 0)
-                        }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 10)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(type.colors.bg, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        ConnectServiceCard(type: type)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityHint(localizer.t.launcherTapToConnect)
                 }
             }
         }
-        .padding(16)
-        .glassCard(tint: AppTheme.primary.opacity(0.04))
+        .padding(.top, AppTheme.tileSpacing)
     }
 
     private func tutorialRow(icon: String, text: String) -> some View {
-        HStack(alignment: .top, spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: AppTheme.tileSpacing) {
             Image(systemName: icon)
-                .foregroundStyle(AppTheme.info)
+                .font(.subheadline)
+                .foregroundStyle(AppTheme.accent)
             Text(text)
-                .font(.caption)
-                .foregroundStyle(AppTheme.textSecondary)
+                .font(.subheadline)
+                .foregroundStyle(AppTheme.text)
         }
     }
 
     private var serviceGrid: some View {
-        GlassGroup(spacing: 16) {
-            LazyVGrid(columns: columns, spacing: 14) {
-                ForEach(gridEntries) { entry in
-                    switch entry {
-                    case .disconnected(let type):
-                        Button {
-                            HapticManager.medium()
-                            showLogin = type
-                        } label: {
-                            MediaCardContent(
-                                type: type,
-                                instance: nil,
-                                reachable: nil,
-                                preview: nil,
-                                previewLoading: false,
-                                previewFailed: false,
-                                onRequestPreview: nil,
-                                onRefresh: nil
-                            )
+        LazyVGrid(columns: columns, spacing: AppTheme.gridSpacing) {
+            ForEach(connectedEntries, id: \.instance.id) { entry in
+                let state = previewState(for: entry.instance.id)
+                NavigationLink(value: MediaServiceRoute(type: entry.type, instanceId: entry.instance.id)) {
+                    MediaInstanceCard(
+                        type: entry.type,
+                        instance: entry.instance,
+                        reachable: servicesStore.reachability(for: entry.instance.id),
+                        preview: state.preview,
+                        previewLoading: state.isLoading,
+                        previewFailed: state.hasError,
+                        onRequestPreview: {
+                            await requestCardPreview(for: entry.instance)
+                        },
+                        onRefresh: {
+                            await servicesStore.checkReachability(for: entry.instance.id)
                         }
-                        .buttonStyle(.plain)
-                    case .connected(let type, let instance):
-                        let state = previewState(for: instance.id)
-                        NavigationLink(value: MediaServiceRoute(type: type, instanceId: instance.id)) {
-                            MediaCardContent(
-                                type: type,
-                                instance: instance,
-                                reachable: servicesStore.reachability(for: instance.id),
-                                preview: state.preview,
-                                previewLoading: state.isLoading,
-                                previewFailed: state.hasError,
-                                onRequestPreview: {
-                                    await requestCardPreview(for: instance)
-                                },
-                                onRefresh: {
-                                    await servicesStore.checkReachability(for: instance.id)
-                                }
-                            )
-                        }
-                        .buttonStyle(.plain)
-                    }
+                    )
                 }
+                .buttonStyle(.plain)
             }
-        }
-    }
-}
-
-private enum MediaGridEntry: Identifiable {
-    case disconnected(type: ServiceType)
-    case connected(type: ServiceType, instance: ServiceInstance)
-
-    var id: String {
-        switch self {
-        case .disconnected(let type):
-            return "disconnected-\(type.rawValue)"
-        case .connected(_, let instance):
-            return "connected-\(instance.id.uuidString)"
         }
     }
 }
@@ -606,256 +463,119 @@ private struct MediaCardPreviewState {
     let hasError: Bool
 }
 
-private struct MediaCardContent: View {
+private struct MediaInstanceCard: View {
     @Environment(ServicesStore.self) private var servicesStore
     @Environment(Localizer.self) private var localizer
 
     let type: ServiceType
-    let instance: ServiceInstance?
+    let instance: ServiceInstance
     let reachable: Bool?
     let preview: MediaCardPreviewData?
     let previewLoading: Bool
     let previewFailed: Bool
-    let onRequestPreview: (() async -> Void)?
-    let onRefresh: (() async -> Void)?
-
-    private var isConnected: Bool { instance != nil }
-    private var connectionStatusText: String {
-        if !isConnected { return localizer.t.loginConnect }
-        if reachable == true { return localizer.t.statusOnline }
-        if reachable == false { return localizer.t.statusUnreachable }
-        return localizer.t.statusVerifying
-    }
-    private var connectionStatusColor: Color {
-        if !isConnected { return AppTheme.textMuted }
-        if reachable == true { return Color.green }
-        if reachable == false { return Color.red }
-        return AppTheme.info
-    }
-    private var cardGradient: LinearGradient {
-        LinearGradient(
-            colors: [
-                type.colors.primary.opacity(isConnected ? 0.13 : 0.06),
-                type.colors.dark.opacity(isConnected ? 0.04 : 0.015),
-                Color.clear
-            ],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
-    }
+    let onRequestPreview: () async -> Void
+    let onRefresh: () async -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
-                ServiceIconView(type: type, size: 24)
-                    .frame(width: 40, height: 40)
-                    .background(type.colors.bg, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-
-                Spacer()
-
-                if isConnected && previewLoading && preview != nil {
-                    ProgressView()
-                        .controlSize(.mini)
-                        .tint(type.colors.primary)
-                } else if isConnected && reachable == false, onRefresh != nil {
-                    Button {
-                        Task { await onRefresh?() }
-                    } label: {
-                        Image(systemName: "arrow.clockwise")
-                            .font(.subheadline.bold())
-                            .foregroundStyle(type.colors.primary)
-                            .frame(width: 32, height: 32)
-                            .background(type.colors.primary.opacity(0.1), in: Circle())
-                    }
-                    .buttonStyle(.plain)
-                } else {
-                    Image(systemName: "chevron.right")
-                        .font(.caption.bold())
-                        .foregroundStyle(AppTheme.textMuted)
-                }
+        VStack(alignment: .leading, spacing: AppTheme.tileSpacing) {
+            HStack(alignment: .top) {
+                ServiceIconTile(type: type)
+                Spacer(minLength: AppTheme.tileSpacing)
+                state
             }
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text(instance?.displayLabel ?? type.displayName)
-                    .font(.subheadline.weight(.bold))
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.82)
-
-                statusChip
-            }
-
-            if isConnected {
-                if let preview {
-                    if let headline = preview.headline, !headline.isEmpty {
-                        Text(headline)
-                            .font(.caption2)
-                            .foregroundStyle(AppTheme.textSecondary)
-                            .lineLimit(1)
-                    }
-
-                    VStack(spacing: 3) {
-                        ForEach(preview.metrics.prefix(2)) { metric in
-                            metricRow(metric)
-                        }
-                    }
-
-                    if let extraMetric = preview.metrics.dropFirst(2).first {
-                        metricPill(extraMetric)
-                    }
-                } else if previewLoading {
-                    ProgressView()
-                        .controlSize(.mini)
-                        .tint(type.colors.primary)
-                } else if previewFailed, reachable == true {
-                    Text(localizer.t.noData)
-                        .font(.caption2)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(instance.displayLabel)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.text)
+                    .lineLimit(1)
+                if let headline = preview?.headline, !headline.isEmpty {
+                    Text(headline)
+                        .font(.caption)
                         .foregroundStyle(AppTheme.textMuted)
                         .lineLimit(1)
                 }
             }
+
+            Spacer(minLength: 0)
+            figures
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .frame(height: 196, alignment: .topLeading)
-        .padding(14)
-        .glassCard(tint: isConnected ? type.colors.primary.opacity(0.06) : nil)
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(cardGradient)
-                .blendMode(.plusLighter)
-                .opacity(0.7)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(type.colors.primary.opacity(isConnected ? 0.15 : 0.06), lineWidth: 1)
-        )
+        .frame(maxWidth: .infinity, minHeight: 148, alignment: .topLeading)
+        .padding(AppTheme.innerPadding)
+        .panelSurface(highlight: reachable == false ? AppTheme.danger.opacity(0.45) : nil)
         .task(id: reachable) {
-            if let instance, reachable == nil {
+            if reachable == nil {
                 await servicesStore.checkReachability(for: instance.id)
             }
-            if isConnected, reachable != false {
-                await onRequestPreview?()
+            if reachable != false {
+                await onRequestPreview()
             }
         }
     }
 
-    private var statusChip: some View {
-        HStack(spacing: 6) {
-            if isConnected && reachable == nil {
-                ProgressView()
-                    .controlSize(.mini)
-                    .tint(connectionStatusColor)
-            } else {
-                Circle()
-                    .fill(connectionStatusColor)
-                    .frame(width: 6, height: 6)
+    @ViewBuilder
+    private var state: some View {
+        if reachable == false {
+            Button {
+                Task { await onRefresh() }
+            } label: {
+                Image(systemName: "arrow.clockwise")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(AppTheme.textMuted)
+                    .frame(width: AppTheme.minTarget, height: AppTheme.minTarget)
+                    .contentShape(Rectangle())
             }
-            Text(connectionStatusText)
-                .font(.caption2.weight(.bold))
-                .foregroundStyle(connectionStatusColor)
-                .lineLimit(1)
+            .buttonStyle(.plain)
+            // The target is larger than the drawing: keep the symbol on the corner of the card.
+            .padding(.top, -10)
+            .padding(.trailing, -10)
+            .accessibilityLabel(localizer.t.refresh)
+        } else {
+            StatusDot(
+                tone: StatusTone(reachable: reachable),
+                label: reachable == true ? localizer.t.statusOnline : localizer.t.statusVerifying
+            )
+            .padding(4)
         }
-        .padding(.horizontal, 9)
-        .padding(.vertical, 4)
-        .background(connectionStatusColor.opacity(isConnected ? 0.14 : 0.1), in: Capsule())
+    }
+
+    @ViewBuilder
+    private var figures: some View {
+        if reachable == false {
+            ToneBadge(tone: .error, label: localizer.t.statusUnreachable)
+        } else if let preview {
+            VStack(spacing: 4) {
+                ForEach(preview.metrics) { metric in
+                    metricRow(metric)
+                }
+            }
+        } else if previewLoading {
+            VStack(alignment: .leading, spacing: 6) {
+                SkeletonLoader(height: 10)
+                SkeletonLoader(height: 10)
+                SkeletonLoader(height: 10)
+            }
+        } else if previewFailed {
+            Text(localizer.t.noData)
+                .font(.caption)
+                .foregroundStyle(AppTheme.textMuted)
+        }
     }
 
     private func metricRow(_ metric: MediaCardPreviewMetric) -> some View {
-        HStack(spacing: 6) {
+        HStack(alignment: .firstTextBaseline, spacing: AppTheme.tileSpacing) {
             Text(metric.label)
-                .font(.caption2)
-                .foregroundStyle(AppTheme.textSecondary)
+                .font(.caption)
+                .foregroundStyle(AppTheme.textMuted)
                 .lineLimit(1)
-                .minimumScaleFactor(0.82)
+                .minimumScaleFactor(0.85)
             Spacer(minLength: 0)
             Text(metric.value)
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(.primary)
+                .font(.caption.weight(.semibold).monospacedDigit())
+                .foregroundStyle(AppTheme.text)
                 .lineLimit(1)
-                .minimumScaleFactor(0.82)
+                .minimumScaleFactor(0.85)
         }
-    }
-
-    private func metricPill(_ metric: MediaCardPreviewMetric) -> some View {
-        HStack(spacing: 6) {
-            Text(metric.label)
-                .font(.caption2.weight(.semibold))
-            Text(metric.value)
-                .font(.caption2.weight(.heavy))
-                .lineLimit(1)
-        }
-        .foregroundStyle(type.colors.primary)
-        .padding(.horizontal, 9)
-        .padding(.vertical, 4)
-        .background(type.colors.primary.opacity(0.12), in: Capsule())
-    }
-}
-
-private struct MediaServiceOrderSheet: View {
-    @Environment(SettingsStore.self) private var settingsStore
-    @Environment(Localizer.self) private var localizer
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            List {
-                ForEach(settingsStore.serviceOrder.filter { ServiceType.mediaServices.contains($0) }) { type in
-                    let isHidden = settingsStore.isServiceHidden(type)
-                    HStack {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(type.displayName)
-                                .font(.body.weight(.semibold))
-                            if isHidden {
-                                Text(localizer.t.settingsHiddenBadge)
-                                    .font(.caption2.bold())
-                                    .foregroundStyle(.secondary)
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 3)
-                                    .background(Color.secondary.opacity(0.12), in: Capsule())
-                            }
-                        }
-                        Spacer()
-                        HStack(spacing: 12) {
-                            Button {
-                                settingsStore.toggleServiceVisibility(type)
-                                HapticManager.light()
-                            } label: {
-                                Image(systemName: isHidden ? "eye.slash" : "eye")
-                            }
-                            .buttonStyle(.borderless)
-                            .accessibilityLabel(isHidden ? localizer.t.settingsShowServiceGeneric : localizer.t.settingsHideServiceGeneric)
-
-                            Button {
-                                settingsStore.moveService(type, offset: -1, within: ServiceType.mediaServices)
-                                HapticManager.light()
-                            } label: {
-                                Image(systemName: "chevron.up")
-                            }
-                            .buttonStyle(.borderless)
-                            .disabled(!settingsStore.canMoveService(type, offset: -1, within: ServiceType.mediaServices))
-                            .accessibilityLabel(localizer.t.settingsMoveUp)
-
-                            Button {
-                                settingsStore.moveService(type, offset: 1, within: ServiceType.mediaServices)
-                                HapticManager.light()
-                            } label: {
-                                Image(systemName: "chevron.down")
-                            }
-                            .buttonStyle(.borderless)
-                            .disabled(!settingsStore.canMoveService(type, offset: 1, within: ServiceType.mediaServices))
-                            .accessibilityLabel(localizer.t.settingsMoveDown)
-                        }
-                    }
-                }
-            }
-            .navigationTitle(localizer.t.homeReorderServices)
-            .listStyle(.insetGrouped)
-            .scrollContentBackground(.hidden)
-            .background(AppTheme.background)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(localizer.t.done) { dismiss() }
-                }
-            }
-        }
+        .accessibilityElement(children: .combine)
     }
 }

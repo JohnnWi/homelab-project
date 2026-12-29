@@ -24,7 +24,10 @@ data class ServiceInstance(
     val piholeAuthMode: PiHoleAuthMode? = null,
     val fallbackUrl: String? = null,
     val allowSelfSigned: Boolean = false,
-    val password: String? = null
+    val password: String? = null,
+    val proxmoxAuthMode: String? = null,
+    val proxmoxRealm: String? = null,
+    val unifiAuthMode: String? = null
 ) {
     val piHoleStoredSecret: String?
         get() = when {

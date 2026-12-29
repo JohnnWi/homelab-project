@@ -1,6 +1,7 @@
 package com.homelab.app.data.remote.api
 
 import com.homelab.app.data.remote.dto.healthchecks.*
+import okhttp3.ResponseBody
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -75,14 +76,14 @@ interface HealthchecksApi {
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("id") id: String,
         @Path("n") n: Int
-    ): String
+    ): ResponseBody
 
     @GET("api/v3/checks/{id}/flips/")
     suspend fun listFlips(
         @Header("X-Homelab-Service") service: String = "Healthchecks",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("id") id: String
-    ): HealthchecksFlipsResponse
+    ): List<HealthchecksFlip>
 
     @GET("api/v3/channels/")
     suspend fun listChannels(

@@ -20,7 +20,7 @@ struct BookmarkFormView: View {
     
     var body: some View {
         NavigationStack {
-            Form {
+            HomelabForm {
                 Section {
                     TextField(localizer.t.bookmarkTitle, text: $title)
                     TextField(localizer.t.bookmarkUrl, text: $url)
@@ -34,7 +34,7 @@ struct BookmarkFormView: View {
                 Section {
                     if bookmarkManager.categories.isEmpty {
                         Text(localizer.t.categoryEmpty)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(AppTheme.textMuted)
                     } else {
                         Picker(localizer.t.bookmarkCategory, selection: $categoryId) {
                             ForEach(bookmarkManager.categories) { category in

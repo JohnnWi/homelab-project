@@ -1,6 +1,7 @@
 package com.homelab.app.data.remote.api
 
 import com.homelab.app.data.remote.dto.gitea.*
+import kotlinx.serialization.json.JsonArray
 import retrofit2.http.*
 
 interface GiteaApi {
@@ -39,10 +40,10 @@ interface GiteaApi {
     suspend fun getUserRepos(
         @Header("X-Homelab-Service") service: String = "Gitea",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Query("page") page: Int = 1,
-        @Query("limit") limit: Int = 20,
+        @Query("page") page: Int,
+        @Query("limit") limit: Int,
         @Query("sort") sort: String = "updated"
-    ): List<GiteaRepo>
+    ): JsonArray
 
     @GET("api/v1/user/orgs")
     suspend fun getOrgs(
@@ -54,7 +55,8 @@ interface GiteaApi {
     suspend fun getNotifications(
         @Header("X-Homelab-Service") service: String = "Gitea",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Query("limit") limit: Int = 20
+        @Query("page") page: Int,
+        @Query("limit") limit: Int
     ): List<GiteaNotification>
 
     @GET("api/v1/users/{username}/heatmap")
@@ -109,8 +111,8 @@ interface GiteaApi {
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("owner") owner: String,
         @Path("repo") repo: String,
-        @Query("page") page: Int = 1,
-        @Query("limit") limit: Int = 20,
+        @Query("page") page: Int,
+        @Query("limit") limit: Int,
         @Query("sha") ref: String? = null
     ): List<GiteaCommit>
 
@@ -122,8 +124,8 @@ interface GiteaApi {
         @Path("repo") repo: String,
         @Query("state") state: String = "open",
         @Query("type") type: String = "issues",
-        @Query("page") page: Int = 1,
-        @Query("limit") limit: Int = 20
+        @Query("page") page: Int,
+        @Query("limit") limit: Int
     ): List<GiteaIssue>
 
     @GET("api/v1/repos/{owner}/{repo}/branches")

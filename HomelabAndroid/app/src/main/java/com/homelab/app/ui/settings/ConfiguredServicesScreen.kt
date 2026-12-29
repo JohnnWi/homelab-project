@@ -1,10 +1,9 @@
 package com.homelab.app.ui.settings
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -14,14 +13,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.domain.model.ServiceInstance
+import com.homelab.app.ui.components.IconTile
 import com.homelab.app.ui.components.ServiceIcon
+import com.homelab.app.ui.components.panelBorder
+import com.homelab.app.ui.theme.ChipShape
+import com.homelab.app.ui.theme.PanelShape
+import com.homelab.app.ui.theme.Spacing
+import com.homelab.app.ui.theme.TileShape
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.util.ServiceType
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 
 enum class ConfiguredServicesGroup {
     HOME,
@@ -76,7 +85,7 @@ fun ConfiguredServicesScreen(
                 .consumeWindowInsets(paddingValues)
                 .imePadding(),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(Spacing.m)
         ) {
             if (group == null) {
                 item {
@@ -132,7 +141,7 @@ private fun ServiceGroupCard(
     title: String,
     subtitle: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    tint: androidx.compose.ui.graphics.Color,
+    tint: Color,
     configuredCount: Int,
     totalCount: Int,
     modifier: Modifier = Modifier,
@@ -140,9 +149,9 @@ private fun ServiceGroupCard(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
+        shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+        border = panelBorder(),
         modifier = modifier
     ) {
         Row(
@@ -150,20 +159,11 @@ private fun ServiceGroupCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = tint.copy(alpha = 0.15f),
-                modifier = Modifier.size(42.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(icon, contentDescription = null, tint = tint)
-                }
-            }
+            IconTile(icon, tint = tint, size = 42.dp)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -208,70 +208,23 @@ fun ServiceSettingsSection(
 
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+        shape = PanelShape,
+        border = panelBorder(),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+        Column(modifier = Modifier.padding(start = Spacing.l, end = Spacing.l, top = Spacing.l, bottom = Spacing.xs)) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.m)
             ) {
+                ServiceIcon(type = type, size = 40.dp, iconSize = 24.dp, cornerRadius = 12.dp)
                 Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        ServiceIcon(
-                            type = type,
-                            size = 34.dp,
-                            iconSize = 18.dp,
-                            cornerRadius = 10.dp
-                        )
-                        Text(
-                            text = serviceTitle,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.weight(1f),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = MaterialTheme.colorScheme.secondaryContainer
-                        ) {
-                            Text(
-                                text = instances.size.toString(),
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                    if (isHidden) {
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHighest
-                        ) {
-                            Text(
-                                text = stringResource(R.string.settings_hidden_badge),
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                softWrap = false
-                            )
-                        }
-                    }
+                    Text(
+                        text = serviceTitle,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
                     Text(
                         text = if (instances.isEmpty()) {
                             stringResource(R.string.service_instances_empty)
@@ -282,71 +235,59 @@ fun ServiceSettingsSection(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
-                    IconButton(onClick = onMoveUp, enabled = canMoveUp) {
-                        Icon(
-                            imageVector = Icons.Default.KeyboardArrowUp,
-                            contentDescription = stringResource(R.string.settings_move_up)
-                        )
-                    }
-                    IconButton(onClick = onMoveDown, enabled = canMoveDown) {
-                        Icon(
-                            imageVector = Icons.Default.KeyboardArrowDown,
-                            contentDescription = stringResource(R.string.settings_move_down)
-                        )
-                    }
-                    IconButton(onClick = onToggleVisibility) {
-                        Icon(
-                            imageVector = if (isHidden) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                            contentDescription = if (isHidden) stringResource(R.string.settings_show_service) else stringResource(R.string.settings_hide_service)
-                        )
-                    }
+                if (isHidden) {
+                    SettingsBadge(
+                        text = stringResource(R.string.settings_hidden_badge),
+                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 
-            FilledTonalButton(
-                onClick = onAdd,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
-            ) {
-                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.settings_add_instance))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(stringResource(R.string.settings_add_instance))
-            }
-
-            if (instances.isEmpty()) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+            if (instances.isNotEmpty()) {
+                Column(
+                    modifier = Modifier.padding(top = Spacing.m),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.s)
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Icon(
-                            Icons.Default.Add,
-                            contentDescription = stringResource(R.string.settings_add_instance),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = stringResource(R.string.service_instances_empty),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                    instances.forEach { instance ->
+                        ServiceInstanceRow(
+                            instance = instance,
+                            isPreferred = instance.id == preferredInstanceId,
+                            onEdit = { onEdit(instance) },
+                            onDelete = { pendingDelete = instance },
+                            onSetDefault = { onSetDefault(instance) }
                         )
                     }
                 }
-            } else {
-                instances.forEach { instance ->
-                    ServiceInstanceRow(
-                        instance = instance,
-                        isPreferred = instance.id == preferredInstanceId,
-                        onEdit = { onEdit(instance) },
-                        onDelete = { pendingDelete = instance },
-                        onSetDefault = { onSetDefault(instance) }
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = Spacing.xs)) {
+                TextButton(
+                    onClick = onAdd,
+                    modifier = Modifier.offset(x = -Spacing.s).heightIn(min = 48.dp),
+                    contentPadding = PaddingValues(horizontal = Spacing.s)
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Spacer(modifier = Modifier.width(Spacing.s))
+                    Text(stringResource(R.string.settings_add_instance), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                IconButton(onClick = onMoveUp, enabled = canMoveUp) {
+                    Icon(
+                        imageVector = Icons.Default.KeyboardArrowUp,
+                        contentDescription = stringResource(R.string.settings_move_up)
+                    )
+                }
+                IconButton(onClick = onMoveDown, enabled = canMoveDown) {
+                    Icon(
+                        imageVector = Icons.Default.KeyboardArrowDown,
+                        contentDescription = stringResource(R.string.settings_move_down)
+                    )
+                }
+                IconButton(onClick = onToggleVisibility) {
+                    Icon(
+                        imageVector = if (isHidden) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                        contentDescription = if (isHidden) stringResource(R.string.settings_show_service) else stringResource(R.string.settings_hide_service)
                     )
                 }
             }
@@ -365,7 +306,10 @@ fun ServiceSettingsSection(
                         onDelete(instance)
                         pendingDelete = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    ),
                     modifier = Modifier.heightIn(min = 48.dp),
                     contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
                 ) {
@@ -424,6 +368,16 @@ internal fun serviceDisplayNameForSettings(type: ServiceType): String {
         ServiceType.WAKAPI -> stringResource(R.string.service_wakapi)
         ServiceType.PROXMOX -> stringResource(R.string.service_proxmox)
         ServiceType.TRUENAS -> stringResource(R.string.service_truenas)
+        ServiceType.HOME_ASSISTANT -> stringResource(R.string.service_home_assistant)
+        ServiceType.IMMICH -> stringResource(R.string.service_immich)
+        ServiceType.MINIFLUX -> stringResource(R.string.service_miniflux)
+        ServiceType.LINKDING -> stringResource(R.string.service_linkding)
+        ServiceType.GOTIFY -> stringResource(R.string.service_gotify)
+        ServiceType.MEALIE -> stringResource(R.string.service_mealie)
+        ServiceType.AUDIOBOOKSHELF -> stringResource(R.string.service_audiobookshelf)
+        ServiceType.PAPERLESS -> stringResource(R.string.service_paperless)
+        ServiceType.JELLYFIN -> stringResource(R.string.service_jellyfin)
+        ServiceType.UNRAID -> stringResource(R.string.service_unraid)
         ServiceType.PTERODACTYL -> stringResource(R.string.service_pterodactyl)
         ServiceType.CALAGOPUS -> stringResource(R.string.service_calagopus)
         ServiceType.UNKNOWN -> type.displayName
@@ -439,114 +393,83 @@ private fun ServiceInstanceRow(
     onSetDefault: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
+        shape = TileShape,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = panelBorder(),
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
+        Column(modifier = Modifier.padding(start = Spacing.m, end = Spacing.m, top = Spacing.m)) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.s)
             ) {
-                ServiceIcon(
-                    type = instance.type,
-                    size = 42.dp,
-                    cornerRadius = 12.dp
+                Text(
+                    text = instance.label.ifBlank { serviceDisplayNameForSettings(instance.type) },
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = instance.label.ifBlank { serviceDisplayNameForSettings(instance.type) },
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.weight(1f),
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                        )
-                        if (isPreferred) {
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.home_default_badge),
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            }
-                        }
-                    }
-                    Text(
-                        text = instance.url,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                if (isPreferred) {
+                    SettingsBadge(
+                        text = stringResource(R.string.home_default_badge),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                     )
-                    instance.fallbackUrl?.takeIf { it.isNotBlank() }?.let { fallback ->
-                        Text(
-                            text = stringResource(R.string.settings_fallback_value, fallback),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                        )
-                    }
                 }
             }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onEdit,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.edit),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                if (!isPreferred) {
-                    FilledTonalButton(
-                        onClick = onSetDefault,
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.home_default_badge),
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                        )
-                    }
-                }
-                OutlinedButton(
-                    onClick = onDelete,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.delete),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+            Text(
+                text = instance.url,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            instance.fallbackUrl?.takeIf { it.isNotBlank() }?.let { fallback ->
+                Text(
+                    text = stringResource(R.string.settings_fallback_value, fallback),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            // Pulled out by the button padding, so the labels line up with the text above.
+            Row(modifier = Modifier.layout { measurable, constraints ->
+                val inset = Spacing.s.roundToPx()
+                val row = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + inset * 2, maxWidth = constraints.maxWidth + inset * 2))
+                layout(constraints.maxWidth, row.height) { row.place(-inset, 0) }
+            }) {
+                InstanceAction(stringResource(R.string.edit), onEdit)
+                if (!isPreferred) InstanceAction(stringResource(R.string.home_default_badge), onSetDefault)
+                Spacer(modifier = Modifier.weight(1f))
+                InstanceAction(stringResource(R.string.delete), onDelete, MaterialTheme.colorScheme.error)
             }
         }
+    }
+}
+
+@Composable
+private fun InstanceAction(label: String, onClick: () -> Unit, color: Color = MaterialTheme.colorScheme.primary) {
+    TextButton(
+        onClick = onClick,
+        modifier = Modifier.defaultMinSize(minWidth = 1.dp).heightIn(min = 48.dp),
+        contentPadding = PaddingValues(horizontal = Spacing.s),
+        colors = ButtonDefaults.textButtonColors(contentColor = color)
+    ) {
+        Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun SettingsBadge(text: String, color: Color, contentColor: Color) {
+    Surface(shape = ChipShape, color = color, contentColor = contentColor) {
+        Text(
+            text = text,
+            modifier = Modifier.padding(horizontal = Spacing.s, vertical = Spacing.xs),
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }

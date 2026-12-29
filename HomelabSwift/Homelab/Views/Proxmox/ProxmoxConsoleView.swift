@@ -23,40 +23,16 @@ struct ProxmoxConsoleView: View {
                 ProxmoxWebView(session: session, isLoading: $isLoading, allowSelfSigned: allowSelfSigned)
                     .ignoresSafeArea(edges: .bottom)
             } else if let consoleError {
-                VStack(spacing: 16) {
-                    Image(systemName: "terminal")
-                        .font(.largeTitle)
-                        .foregroundStyle(AppTheme.textMuted)
-                    Text(localizer.t.proxmoxConsole)
-                        .font(.headline)
-                    Text(consoleError)
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: 320)
-                    Button {
-                        Task { await loadConsoleURL() }
-                    } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "arrow.clockwise")
-                            Text(localizer.t.proxmoxRetry)
-                                .fontWeight(.semibold)
-                        }
-                        .padding(.horizontal, 24)
-                        .padding(.vertical, 12)
-                        .background(proxmoxColor, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .foregroundStyle(.white)
-                    }
+                RetryMessage(message: consoleError) {
+                    Task { await loadConsoleURL() }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                VStack(spacing: 16) {
-                    Image(systemName: "terminal.fill")
-                        .font(.largeTitle)
-                        .foregroundStyle(AppTheme.textMuted)
+                VStack(spacing: AppTheme.gridSpacing) {
+                    Image(systemName: "terminal").font(.title).foregroundStyle(AppTheme.textMuted).accessibilityHidden(true)
                     Text(localizer.t.proxmoxConsoleLoading)
                         .font(.subheadline)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textMuted)
                     ProgressView()
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

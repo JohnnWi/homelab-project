@@ -1,6 +1,5 @@
 package com.homelab.app.data.repository
 
-import android.net.Uri
 import com.homelab.app.data.remote.TlsClientSelector
 import com.homelab.app.data.remote.api.DockmonApi
 import javax.inject.Inject
@@ -114,17 +113,20 @@ class DockmonRepository @Inject constructor(
         return getDashboard(instanceId = instanceId)
     }
 
-    suspend fun getContainerLogs(instanceId: String, containerId: String, tail: Int = 200): String {
-        return api.getContainerLogs(
-            containerId = Uri.encode(containerId),
+    suspend fun getContainerLogs(instanceId: String, hostId: String, containerId: String, tail: Int = 200): String {
+        val response = api.getContainerLogs(
+            hostId = hostId,
+            containerId = containerId,
             instanceId = instanceId,
             tail = tail
-        ).string()
+        )
+        return extractObjectArray(response, "logs").joinToString("\n") { it.string("log") }
     }
 
-    suspend fun restartContainer(instanceId: String, containerId: String): DockmonActionResult {
+    suspend fun restartContainer(instanceId: String, hostId: String, containerId: String): DockmonActionResult {
         val response = api.restartContainer(
-            containerId = Uri.encode(containerId),
+            hostId = hostId,
+            containerId = containerId,
             instanceId = instanceId
         )
         if (!response.isSuccessful) {
@@ -133,11 +135,10 @@ class DockmonRepository @Inject constructor(
         return parseAction(response.body(), fallback = "Container restart requested.")
     }
 
-    suspend fun updateContainer(instanceId: String, containerId: String, image: String?): DockmonActionResult {
-        val body = image?.trim()?.takeIf { it.isNotBlank() }?.let { mapOf("image" to it) } ?: emptyMap()
+    suspend fun updateContainer(instanceId: String, hostId: String, containerId: String): DockmonActionResult {
         val response = api.updateContainer(
-            containerId = Uri.encode(containerId),
-            body = body,
+            hostId = hostId,
+            containerId = containerId,
             instanceId = instanceId
         )
         if (!response.isSuccessful) {
@@ -209,7 +210,11 @@ class DockmonRepository @Inject constructor(
 
     private fun parseAction(element: JsonElement?, fallback: String): DockmonActionResult {
         val obj = element?.let { unwrapPrimaryObject(it) }
-        val success = obj?.boolean("success", "ok") ?: true
+        val success = if (obj != null && ("success" in obj || "ok" in obj)) {
+            obj.boolean("success", "ok")
+        } else {
+            obj?.string("status") != "failed"
+        }
         val message = obj?.stringOrNull("message", "detail", "status") ?: fallback
         return DockmonActionResult(success = success, message = message)
     }

@@ -38,6 +38,16 @@ enum class ServiceType(val displayName: String) {
     WAKAPI("Wakapi"),
     PROXMOX("Proxmox VE"),
     TRUENAS("TrueNAS"),
+    HOME_ASSISTANT("Home Assistant"),
+    IMMICH("Immich"),
+    MINIFLUX("Miniflux"),
+    LINKDING("Linkding"),
+    GOTIFY("Gotify"),
+    MEALIE("Mealie"),
+    AUDIOBOOKSHELF("Audiobookshelf"),
+    PAPERLESS("Paperless-ngx"),
+    JELLYFIN("Jellyfin"),
+    UNRAID("Unraid"),
     PTERODACTYL("Pterodactyl"),
     CALAGOPUS("Calagopus"),
     UNKNOWN("Unknown");
@@ -79,6 +89,13 @@ enum class ServiceType(val displayName: String) {
                 "UNIFI_NETWORK" -> UNIFI_NETWORK
                 "CRAFTY",
                 "CRAFTY_CONTROLLER" -> CRAFTY_CONTROLLER
+                "HOMEASSISTANT", "HOME_ASSISTANT" -> HOME_ASSISTANT
+                "IMMICH" -> IMMICH
+                "PAPERLESS",
+                "PAPERLESS_NGX",
+                "PAPERLESSNGX" -> PAPERLESS
+                "JELLYFIN" -> JELLYFIN
+                "UNRAID" -> UNRAID
                 "TRUENAS",
                 "TRUENAS_SCALE",
                 "TRUENASSCALE",

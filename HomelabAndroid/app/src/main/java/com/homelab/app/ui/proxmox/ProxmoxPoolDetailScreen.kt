@@ -4,7 +4,6 @@ package com.homelab.app.ui.proxmox
 
 import com.homelab.app.R
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -17,27 +16,37 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.data.remote.dto.proxmox.ProxmoxPoolDetail
 import com.homelab.app.data.remote.dto.proxmox.ProxmoxPoolMember
+import com.homelab.app.ui.theme.StatusGray
+import com.homelab.app.ui.theme.StatusGreen
+import com.homelab.app.ui.theme.StatusOrange
+import com.homelab.app.ui.theme.StatusPurple
+import com.homelab.app.ui.theme.StatusRed
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.theme.servicePanelColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.ui.proxmox.components.ProxmoxEmptyState
+import com.homelab.app.ui.components.PanelCard
+import com.homelab.app.ui.components.SectionHeader
+import com.homelab.app.ui.components.ServicePage
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import kotlinx.coroutines.launch
 
 private fun proxmoxCardColor(isDarkTheme: Boolean, accent: Color): Color =
-    accent.copy(alpha = if (isDarkTheme) 0.07f else 0.08f)
+    servicePanelColor(isDarkTheme, accent)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,15 +75,17 @@ fun ProxmoxPoolDetailScreen(
         }
     }
 
-    Scaffold(
+    ServicePage(
+        ServiceType.PROXMOX,
         topBar = {
             TopAppBar(
-                title = { Text("Pool: $poolId") },
+                title = { Text(stringResource(R.string.proxmox_pool_detail, poolId)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         }
     ) { padding ->
@@ -86,9 +97,7 @@ fun ProxmoxPoolDetailScreen(
             Box(modifier = Modifier.fillMaxSize()) {
             when (val state = poolDetailState) {
                 is UiState.Idle, is UiState.Loading -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Error -> {
                     ErrorScreen(
@@ -97,9 +106,11 @@ fun ProxmoxPoolDetailScreen(
                     )
                 }
                 is UiState.Offline -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("No internet connection", color = Color.Gray)
-                    }
+                    ErrorScreen(
+                        message = stringResource(R.string.error_network),
+                        onRetry = { viewModel.fetchPoolDetail(poolId) },
+                        isOffline = true
+                    )
                 }
                 is UiState.Success -> {
                     val detail = state.data
@@ -107,7 +118,7 @@ fun ProxmoxPoolDetailScreen(
                     if (members.isEmpty()) {
                         ProxmoxEmptyState(
                             icon = Icons.Default.GroupWork,
-                            title = "No members in this pool"
+                            title = stringResource(R.string.proxmox_no_members)
                         )
                     } else {
                         LazyColumn(
@@ -117,14 +128,15 @@ fun ProxmoxPoolDetailScreen(
                             // Comment Card
                             if (!detail.comment.isNullOrBlank()) {
                                 item {
-                                    Card(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        colors = CardDefaults.cardColors(containerColor = proxmoxCardColor(isDark, serviceColor))
-                                    ) {
+                                    PanelCard {
                                         Column(Modifier.padding(16.dp)) {
-                                            Text("Comment", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color.Gray)
+                                            Text(
+                                                stringResource(R.string.proxmox_comment),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                style = MaterialTheme.typography.labelMedium
+                                            )
                                             Spacer(Modifier.height(4.dp))
-                                            Text(detail.comment, fontSize = 14.sp)
+                                            Text(detail.comment, style = MaterialTheme.typography.bodyMedium)
                                         }
                                     }
                                 }
@@ -132,7 +144,7 @@ fun ProxmoxPoolDetailScreen(
 
                             // Members Header
                             item {
-                                Text("Members (${detail.members?.size ?: 0})", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                SectionHeader(stringResource(R.string.proxmox_members, detail.members?.size ?: 0))
                             }
 
                             // Members List
@@ -153,7 +165,7 @@ fun ProxmoxPoolDetailScreen(
                                     "lxc" -> PoolMemberCard(
                                         member = member,
                                         icon = Icons.Default.Storage,
-                                        color = Color(0xFF4CAF50),
+                                        color = StatusGreen,
                                         isDark = isDark,
                                         onClick = {
                                             val node = member.node ?: return@PoolMemberCard
@@ -164,7 +176,7 @@ fun ProxmoxPoolDetailScreen(
                                     "storage" -> PoolMemberCard(
                                         member = member,
                                         icon = Icons.Default.SdStorage,
-                                        color = Color(0xFF9C27B0),
+                                        color = StatusPurple,
                                         isDark = isDark,
                                         onClick = {
                                             val node = member.node ?: return@PoolMemberCard
@@ -175,7 +187,7 @@ fun ProxmoxPoolDetailScreen(
                                     else -> PoolMemberCard(
                                         member = member,
                                         icon = Icons.Default.HelpOutline,
-                                        color = Color.Gray,
+                                        color = StatusGray,
                                         isDark = isDark,
                                         onClick = { }
                                     )
@@ -199,9 +211,8 @@ private fun PoolMemberCard(
     isDark: Boolean,
     onClick: () -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = proxmoxCardColor(isDark, color))
+    PanelCard(
+        onClick = onClick
     ) {
         Row(
             modifier = Modifier.padding(12.dp).fillMaxWidth(),
@@ -216,35 +227,37 @@ private fun PoolMemberCard(
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = member.name ?: (member.type?.uppercase() ?: "Unknown"),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
+                    text = member.name ?: (member.type?.uppercase() ?: stringResource(R.string.proxmox_unknown_status)),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.labelLarge
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (member.vmid != null) {
-                        Text("#${member.vmid}", fontSize = 11.sp, color = Color.Gray)
+                        Text(
+                            "#${member.vmid}",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall
+                        )
                         Spacer(Modifier.width(6.dp))
                     }
                     if (member.node != null) {
-                        Text("Node: ${member.node}", fontSize = 11.sp, color = Color.Gray)
+                        Text(
+                            "${stringResource(R.string.proxmox_node_label)}: ${member.node}",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall
+                        )
                     }
                 }
             }
             // Status indicator
             member.status?.let { status ->
                 val statusColor = when (status.lowercase()) {
-                    "running", "online" -> Color.Green
-                    "stopped", "offline" -> Color.Red
-                    else -> Color.Yellow
+                    "running", "online" -> StatusGreen
+                    "stopped", "offline" -> StatusRed
+                    else -> StatusOrange
                 }
-                Box(
-                    modifier = Modifier
-                        .size(10.dp)
-                        .clip(CircleShape)
-                        .background(statusColor)
-                )
+                Box(Modifier.size(8.dp).background(statusColor, CircleShape))
             }
         }
     }

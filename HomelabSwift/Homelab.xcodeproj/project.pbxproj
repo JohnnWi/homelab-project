@@ -17,9 +17,19 @@
 		0608E2F28F00EDAF641EE43E /* UptimeKumaModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91BC9E73D378366DA8D3C99E /* UptimeKumaModels.swift */; };
 		06B033BE66307E6CC8E75459 /* JellystatDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C74A7F7C1CB466CC7223840 /* JellystatDashboard.swift */; };
 		0B2C4949117F87CDA9133773 /* TrueNASDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47FCBD54BB8085554C928EDA /* TrueNASDashboard.swift */; };
+		A9780FEDA4134F5FA884D86F /* UnraidDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91B1B807642C49BB8DBC5A5D /* UnraidDashboard.swift */; };
+		B2AFF47B00B34A47A28E66BE /* HomeAssistantDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DE6D5A5230D41DD832B4394 /* HomeAssistantDashboard.swift */; };
+		F75C5C3B44FCE6F61D73FA85 /* ImmichDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF732CBBD0188C9105AB5FA6 /* ImmichDashboard.swift */; };
+		28284DA26B0AAAD7784C039C /* PaperlessDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEBA1C75C77F9BC2F3E3ECC7 /* PaperlessDashboard.swift */; };
+		6B8053466D08405D89FB4F4C /* LinkdingDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 929AB65884694887BBCAE2E1 /* LinkdingDashboard.swift */; };
+		7BCAE3B2EF664862A97B30AA /* AudiobookshelfDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC27B3066228437D8559D763 /* AudiobookshelfDashboard.swift */; };
+		FDFF9662EEFD447185029428 /* MinifluxDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 994DCFB285A047A5B809DFA5 /* MinifluxDashboard.swift */; };
+		3264729ECDC9400B97E7A31D /* GotifyDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF9D8DEB17664EF8AAC35E9E /* GotifyDashboard.swift */; };
+		3E71EFEB5DE146428F0B9E7C /* MealieDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1F8C6A6BA9548D9A35FE188 /* MealieDashboard.swift */; };
+		B677185030C09980E8D19234 /* JellyfinDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0232ABC6532911032570D83E /* JellyfinDashboard.swift */; };
 		0CDEC08F570D58E9AC6743B5 /* ProxmoxTaskLogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DB8B85BC0E01B15E9111C27 /* ProxmoxTaskLogView.swift */; };
-		0E5566DAE01FB0E9F10E98C8 /* StatusBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F5B6FAE42892F4BEB3097FD /* StatusBadge.swift */; };
-		0F634D9389BDB5467A64C25E /* GlassStatCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 735477DB04233B4FDA23469D /* GlassStatCard.swift */; };
+		0E5566DAE01FB0E9F10E98C8 /* Status.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F5B6FAE42892F4BEB3097FD /* Status.swift */; };
+		0F634D9389BDB5467A64C25E /* Meters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 735477DB04233B4FDA23469D /* Meters.swift */; };
 		106BBFAAA495E7AEACAEE51B /* CraftyAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = C24A96461E54B814B66B6815 /* CraftyAPIClient.swift */; };
 		10FBD548812295AB0814803D /* HealthchecksModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD139A00611FED93C43C0833 /* HealthchecksModels.swift */; };
 		1497D7B4F3F97AE5825880D0 /* KomodoDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9FA03523F30D410383AC54B /* KomodoDashboard.swift */; };
@@ -40,6 +50,16 @@
 		29E8185E30D00ACA9B5D0C0F /* CraftyDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3FB1BDA2DED27825F9D54D0 /* CraftyDashboard.swift */; };
 		2A10CBCF4DFA744F2BE9BE8B /* AdGuardHomeFiltersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE1461ABFFED5C380B73195B /* AdGuardHomeFiltersView.swift */; };
 		2A2B324A3BEE70896105D4DA /* TrueNASModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E501E56649173D4BA8F24EA /* TrueNASModels.swift */; };
+		0D69874E4B48427B88732E36 /* UnraidModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40B8DE8C4F3743BBB0258448 /* UnraidModels.swift */; };
+		F1C5B14C90234242883B58C6 /* HomeAssistantModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B613F77A5DF94B7290BC7111 /* HomeAssistantModels.swift */; };
+		9B16D3C28007AB8F2CFC4B37 /* ImmichModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86163F8E545A0B5BA8DACC3F /* ImmichModels.swift */; };
+		BCA0B5E637D20758A24CF0A6 /* PaperlessModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96F435168B9270B59003C2B1 /* PaperlessModels.swift */; };
+		20DB49D66C294FEFBCC1BF9B /* LinkdingModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F999C3EDE9344892997E444A /* LinkdingModels.swift */; };
+		15F5406BA0594ABCA1ADEB0D /* AudiobookshelfModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CB1AAFDC06247ADAFF18E19 /* AudiobookshelfModels.swift */; };
+		D4DE8B70930D4377B40A873F /* MinifluxModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5EBA39311AA4090B7197398 /* MinifluxModels.swift */; };
+		D09ABE670E844E5AAF256407 /* GotifyModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBCEC7D68FBD48678C823EE3 /* GotifyModels.swift */; };
+		C8D08F99BB764A1AA1744782 /* MealieModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6B8E12786FA47C38B768CAB /* MealieModels.swift */; };
+		B74ECDB9F60F2EACE718E317 /* JellyfinModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 540A81C67A6C8C09CF5C709F /* JellyfinModels.swift */; };
 		2BCD4D6ACDA7D4CEA00AFEBA /* BeszelAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E1E8A717351D5E42B2696F1 /* BeszelAPIClient.swift */; };
 		2DEE79E0C15D816F7170E110 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AD1D644D530DE462BB79AA2 /* AppTheme.swift */; };
 		2E323D5C9589F5692F02B092 /* ProxmoxStorageContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D24CCA4D77154824B51544FF /* ProxmoxStorageContentView.swift */; };
@@ -59,6 +79,16 @@
 		4CF60BF28CB87B137D89A229 /* KomodoAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = C89DAA067B6D6A378553CB61 /* KomodoAPIClient.swift */; };
 		4E06A01BDB74CF4F678913CD /* AdGuardHomeDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10229F75137E8019ACE551D7 /* AdGuardHomeDashboard.swift */; };
 		53AE4DC63535738D1804E28B /* TrueNASAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A61734EE1BC78B3E2BA95622 /* TrueNASAPIClient.swift */; };
+		9F646A78CDA847D5B105D7EC /* UnraidAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = C35B54F1BF0E41E096CF5BEA /* UnraidAPIClient.swift */; };
+		47497F964A1F4593B0D37BEC /* HomeAssistantAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEBD23ECCCEE454B8A1EFB5D /* HomeAssistantAPIClient.swift */; };
+		F93BE3F0C809AB8C55ACC7E3 /* ImmichAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B731847C76E03DF79683B06 /* ImmichAPIClient.swift */; };
+		09053331B173C00B0121C26F /* PaperlessAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4439B049E47C7FD35DA28EE8 /* PaperlessAPIClient.swift */; };
+		E7DB3A2F76B54E60B813402E /* LinkdingAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02CA972A8B204A948C44B08D /* LinkdingAPIClient.swift */; };
+		DEE14E53FF9F42D39F8A5E11 /* AudiobookshelfAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB5190EDB8044ECDBD6391C2 /* AudiobookshelfAPIClient.swift */; };
+		D3370871F1B64914B289FC40 /* MinifluxAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48CC45D4818E4656860444AA /* MinifluxAPIClient.swift */; };
+		50E08D622DAA4BA88C0AB65D /* GotifyAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1148D49574E4747804D9C13 /* GotifyAPIClient.swift */; };
+		C6CA8E89FD494BD3BB7E965B /* MealieAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16573A0AD8EE466EA0B601AC /* MealieAPIClient.swift */; };
+		50850FBDF04BDFF67429D72E /* JellyfinAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F8B8DDF48F9E98A868B5703 /* JellyfinAPIClient.swift */; };
 		5739C0189A11AB2E9F581D4C /* AdGuardHomeBlockedServicesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B6C9B54D25DB2230917C8F8 /* AdGuardHomeBlockedServicesView.swift */; };
 		5A1A77E754C5CDAB7A67D713 /* Translations+French.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC6C069732CC13919CD60F36 /* Translations+French.swift */; };
 		5A5F8EF3CA17C9A8CB0FA645 /* AdGuardHomeRewritesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F76B6FE397CB60885626195C /* AdGuardHomeRewritesView.swift */; };
@@ -100,7 +130,7 @@
 		8A663C3AED31DE94C751E17A /* MaltrailDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = B08BBF2836A4CDE120732B2E /* MaltrailDashboard.swift */; };
 		8BE00328A6AC68DF3E40F05B /* Translations+Italian.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64D8F0162AE327AA60600505 /* Translations+Italian.swift */; };
 		8DD71C55FFF77D4A370735D1 /* PlexAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF3DE80965FEEDE327E3AE34 /* PlexAPIClient.swift */; };
-		8EADC34444DEB43F553D0513 /* SkeletonLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CC9947203975F8072646659 /* SkeletonLoader.swift */; };
+		8EADC34444DEB43F553D0513 /* StateViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CC9947203975F8072646659 /* StateViews.swift */; };
 		8F1E8C350A24585FB98C7290 /* BackupManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 575579918416C21F4E6DC488 /* BackupManager.swift */; };
 		8FADFB8ADB5C6094D6369D0E /* ProxmoxGuestBackupSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56AA4EDE39A0AB311974EC00 /* ProxmoxGuestBackupSheet.swift */; };
 		8FC5C2BF6FC7CBC21BFF6696 /* ServiceDashboardLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7432B8C8ACBE47BDF26570DC /* ServiceDashboardLayout.swift */; };
@@ -145,7 +175,7 @@
 		BD697C6B1A9C40EE51C53DDF /* DockhandDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EAECCC0BAEE0321A4DC7951 /* DockhandDashboard.swift */; };
 		C10F96F2F46D3979E9B2FC0E /* HealthchecksDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25D75CC2B29F70046D68EC15 /* HealthchecksDetail.swift */; };
 		C16864C9507D1F8FCE4858F0 /* ProxmoxAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1474391595DB64C568F77CE2 /* ProxmoxAPIClient.swift */; };
-		C18B23568F81455E4164835D /* GlassCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 486E817863BA2B5DA5318488 /* GlassCard.swift */; };
+		C18B23568F81455E4164835D /* Panels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 486E817863BA2B5DA5318488 /* Panels.swift */; };
 		C1CA20CED17D39FE4A99DADB /* ProxmoxGuestMigrateSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF17CF3A84B88F80A38C82BE /* ProxmoxGuestMigrateSheet.swift */; };
 		C462B63CC5FE35CD624ADFCD /* NpmStreamCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8904009FE0CC197DE3B1492A /* NpmStreamCard.swift */; };
 		C6542378592F0A5E5B44BFB7 /* DockmonDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB334FC7E3B327B41891F806 /* DockmonDashboard.swift */; };
@@ -253,9 +283,9 @@
 		3A9F6388FB1B6AA57648FF16 /* DockmonModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DockmonModels.swift; sourceTree = "<group>"; };
 		3AD1D644D530DE462BB79AA2 /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
 		3B344770A37AF6E6CF0CCB9E /* PatchmonDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatchmonDashboard.swift; sourceTree = "<group>"; };
-		3CC9947203975F8072646659 /* SkeletonLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkeletonLoader.swift; sourceTree = "<group>"; };
+		3CC9947203975F8072646659 /* StateViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StateViews.swift; sourceTree = "<group>"; };
 		3CFE5B253C47730D40039273 /* HealthchecksComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthchecksComponents.swift; sourceTree = "<group>"; };
-		3F5B6FAE42892F4BEB3097FD /* StatusBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBadge.swift; sourceTree = "<group>"; };
+		3F5B6FAE42892F4BEB3097FD /* Status.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Status.swift; sourceTree = "<group>"; };
 		408F0E514FDE46F6A78D0A58 /* BeszelDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BeszelDashboard.swift; sourceTree = "<group>"; };
 		4425B283650DDB0057DE0E75 /* HealthchecksDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthchecksDashboard.swift; sourceTree = "<group>"; };
 		44370CC6FB6ADE55FA632A02 /* AdGuardHomeUserRulesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdGuardHomeUserRulesView.swift; sourceTree = "<group>"; };
@@ -264,7 +294,17 @@
 		4742ECB110ED743BABA54DEE /* WakapiDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WakapiDashboard.swift; sourceTree = "<group>"; };
 		47A340D4B34D2BEF223A1135 /* PterodactylDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PterodactylDashboard.swift; sourceTree = "<group>"; };
 		47FCBD54BB8085554C928EDA /* TrueNASDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrueNASDashboard.swift; sourceTree = "<group>"; };
-		486E817863BA2B5DA5318488 /* GlassCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassCard.swift; sourceTree = "<group>"; };
+		91B1B807642C49BB8DBC5A5D /* UnraidDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnraidDashboard.swift; sourceTree = "<group>"; };
+		4DE6D5A5230D41DD832B4394 /* HomeAssistantDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeAssistantDashboard.swift; sourceTree = "<group>"; };
+		EF732CBBD0188C9105AB5FA6 /* ImmichDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImmichDashboard.swift; sourceTree = "<group>"; };
+		DEBA1C75C77F9BC2F3E3ECC7 /* PaperlessDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaperlessDashboard.swift; sourceTree = "<group>"; };
+		929AB65884694887BBCAE2E1 /* LinkdingDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkdingDashboard.swift; sourceTree = "<group>"; };
+		AC27B3066228437D8559D763 /* AudiobookshelfDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudiobookshelfDashboard.swift; sourceTree = "<group>"; };
+		994DCFB285A047A5B809DFA5 /* MinifluxDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MinifluxDashboard.swift; sourceTree = "<group>"; };
+		AF9D8DEB17664EF8AAC35E9E /* GotifyDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GotifyDashboard.swift; sourceTree = "<group>"; };
+		E1F8C6A6BA9548D9A35FE188 /* MealieDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealieDashboard.swift; sourceTree = "<group>"; };
+		0232ABC6532911032570D83E /* JellyfinDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JellyfinDashboard.swift; sourceTree = "<group>"; };
+		486E817863BA2B5DA5318488 /* Panels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Panels.swift; sourceTree = "<group>"; };
 		4881549A11CBCDEFA7DCFB72 /* PangolinDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PangolinDashboard.swift; sourceTree = "<group>"; };
 		49C497A6F9411623A39F8CA5 /* PterodactylAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PterodactylAPIClient.swift; sourceTree = "<group>"; };
 		4C74A7F7C1CB466CC7223840 /* JellystatDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JellystatDashboard.swift; sourceTree = "<group>"; };
@@ -291,9 +331,19 @@
 		6AD961095B3F8B2101C8C66F /* UniFiAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UniFiAPIClient.swift; sourceTree = "<group>"; };
 		6C61051F7EA9F32A6342570D /* PinSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PinSetupView.swift; sourceTree = "<group>"; };
 		6E501E56649173D4BA8F24EA /* TrueNASModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrueNASModels.swift; sourceTree = "<group>"; };
+		40B8DE8C4F3743BBB0258448 /* UnraidModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnraidModels.swift; sourceTree = "<group>"; };
+		B613F77A5DF94B7290BC7111 /* HomeAssistantModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeAssistantModels.swift; sourceTree = "<group>"; };
+		86163F8E545A0B5BA8DACC3F /* ImmichModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImmichModels.swift; sourceTree = "<group>"; };
+		96F435168B9270B59003C2B1 /* PaperlessModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaperlessModels.swift; sourceTree = "<group>"; };
+		F999C3EDE9344892997E444A /* LinkdingModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkdingModels.swift; sourceTree = "<group>"; };
+		7CB1AAFDC06247ADAFF18E19 /* AudiobookshelfModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudiobookshelfModels.swift; sourceTree = "<group>"; };
+		E5EBA39311AA4090B7197398 /* MinifluxModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MinifluxModels.swift; sourceTree = "<group>"; };
+		DBCEC7D68FBD48678C823EE3 /* GotifyModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GotifyModels.swift; sourceTree = "<group>"; };
+		D6B8E12786FA47C38B768CAB /* MealieModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealieModels.swift; sourceTree = "<group>"; };
+		540A81C67A6C8C09CF5C709F /* JellyfinModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JellyfinModels.swift; sourceTree = "<group>"; };
 		6EF6E7AF1CDC6676B7421A7B /* HapticManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HapticManager.swift; sourceTree = "<group>"; };
 		720C06DC422C83CEF5E542D0 /* LidarrAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LidarrAPIClient.swift; sourceTree = "<group>"; };
-		735477DB04233B4FDA23469D /* GlassStatCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassStatCard.swift; sourceTree = "<group>"; };
+		735477DB04233B4FDA23469D /* Meters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Meters.swift; sourceTree = "<group>"; };
 		7398039FD5D5E7D82AF14C76 /* DockmonAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DockmonAPIClient.swift; sourceTree = "<group>"; };
 		7432B8C8ACBE47BDF26570DC /* ServiceDashboardLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceDashboardLayout.swift; sourceTree = "<group>"; };
 		7692F78990DA606D426BA429 /* Translations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Translations.swift; sourceTree = "<group>"; };
@@ -334,6 +384,16 @@
 		A3491FAD0D71DDB3C25D9D90 /* GiteaDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GiteaDashboard.swift; sourceTree = "<group>"; };
 		A4589116BA4857CFFC0687E1 /* NpmCertificateCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NpmCertificateCard.swift; sourceTree = "<group>"; };
 		A61734EE1BC78B3E2BA95622 /* TrueNASAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrueNASAPIClient.swift; sourceTree = "<group>"; };
+		C35B54F1BF0E41E096CF5BEA /* UnraidAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnraidAPIClient.swift; sourceTree = "<group>"; };
+		BEBD23ECCCEE454B8A1EFB5D /* HomeAssistantAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeAssistantAPIClient.swift; sourceTree = "<group>"; };
+		2B731847C76E03DF79683B06 /* ImmichAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImmichAPIClient.swift; sourceTree = "<group>"; };
+		4439B049E47C7FD35DA28EE8 /* PaperlessAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaperlessAPIClient.swift; sourceTree = "<group>"; };
+		02CA972A8B204A948C44B08D /* LinkdingAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkdingAPIClient.swift; sourceTree = "<group>"; };
+		EB5190EDB8044ECDBD6391C2 /* AudiobookshelfAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudiobookshelfAPIClient.swift; sourceTree = "<group>"; };
+		48CC45D4818E4656860444AA /* MinifluxAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MinifluxAPIClient.swift; sourceTree = "<group>"; };
+		F1148D49574E4747804D9C13 /* GotifyAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GotifyAPIClient.swift; sourceTree = "<group>"; };
+		16573A0AD8EE466EA0B601AC /* MealieAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealieAPIClient.swift; sourceTree = "<group>"; };
+		7F8B8DDF48F9E98A868B5703 /* JellyfinAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JellyfinAPIClient.swift; sourceTree = "<group>"; };
 		A69EDC601F02DCA97FEBAC18 /* NginxProxyManagerModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NginxProxyManagerModels.swift; sourceTree = "<group>"; };
 		A8C246817EA53ED0E3950005 /* ProxmoxBackupJobsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxmoxBackupJobsView.swift; sourceTree = "<group>"; };
 		AA26C2B4C3B48757F16F0E7B /* ProxmoxPoolDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxmoxPoolDetailView.swift; sourceTree = "<group>"; };
@@ -624,6 +684,86 @@
 			path = TrueNAS;
 			sourceTree = "<group>";
 		};
+		AC399965404E4CF0ACFFA836 /* Unraid */ = {
+			isa = PBXGroup;
+			children = (
+				40B8DE8C4F3743BBB0258448 /* UnraidModels.swift */,
+			);
+			path = Unraid;
+			sourceTree = "<group>";
+		};
+		9F1F6C602D0842408D252E91 /* HomeAssistant */ = {
+			isa = PBXGroup;
+			children = (
+				B613F77A5DF94B7290BC7111 /* HomeAssistantModels.swift */,
+			);
+			path = HomeAssistant;
+			sourceTree = "<group>";
+		};
+		BE71E004BC3F76E7C384F7F2 /* Immich */ = {
+			isa = PBXGroup;
+			children = (
+				86163F8E545A0B5BA8DACC3F /* ImmichModels.swift */,
+			);
+			path = Immich;
+			sourceTree = "<group>";
+		};
+		0CAEFC8CAE8745F67A38D8B5 /* Paperless */ = {
+			isa = PBXGroup;
+			children = (
+				96F435168B9270B59003C2B1 /* PaperlessModels.swift */,
+			);
+			path = Paperless;
+			sourceTree = "<group>";
+		};
+		220D52A962DD4BDBA41E79DC /* Linkding */ = {
+			isa = PBXGroup;
+			children = (
+				F999C3EDE9344892997E444A /* LinkdingModels.swift */,
+			);
+			path = Linkding;
+			sourceTree = "<group>";
+		};
+		B2AF0A33C2E8494D9D25330D /* Audiobookshelf */ = {
+			isa = PBXGroup;
+			children = (
+				7CB1AAFDC06247ADAFF18E19 /* AudiobookshelfModels.swift */,
+			);
+			path = Audiobookshelf;
+			sourceTree = "<group>";
+		};
+		112FC8BF1F2D46CC9491A7E8 /* Miniflux */ = {
+			isa = PBXGroup;
+			children = (
+				E5EBA39311AA4090B7197398 /* MinifluxModels.swift */,
+			);
+			path = Miniflux;
+			sourceTree = "<group>";
+		};
+		8D6BC7FF78DB4CCCA74674DA /* Gotify */ = {
+			isa = PBXGroup;
+			children = (
+				DBCEC7D68FBD48678C823EE3 /* GotifyModels.swift */,
+			);
+			path = Gotify;
+			sourceTree = "<group>";
+		};
+		8A68C09BD59E4983931178E8 /* Mealie */ = {
+			isa = PBXGroup;
+			children = (
+				D6B8E12786FA47C38B768CAB /* MealieModels.swift */,
+			);
+			path = Mealie;
+			sourceTree = "<group>";
+		};
+		1E4A717DCC5994A0B9E3AC57 /* Jellyfin */ = {
+			isa = PBXGroup;
+			children = (
+				540A81C67A6C8C09CF5C709F /* JellyfinModels.swift */,
+			);
+			path = Jellyfin;
+			sourceTree = "<group>";
+		};
 		48AAFFAA1096205CCB4685B8 /* Gitea */ = {
 			isa = PBXGroup;
 			children = (
@@ -672,6 +812,16 @@
 				1E866E8511A219B4C76B9235 /* Portainer */,
 				95BCC083816D8AA934FDC8F5 /* Proxmox */,
 				4813335162F54D748D7BB96C /* TrueNAS */,
+				AC399965404E4CF0ACFFA836 /* Unraid */,
+				9F1F6C602D0842408D252E91 /* HomeAssistant */,
+				BE71E004BC3F76E7C384F7F2 /* Immich */,
+				0CAEFC8CAE8745F67A38D8B5 /* Paperless */,
+				220D52A962DD4BDBA41E79DC /* Linkding */,
+				B2AF0A33C2E8494D9D25330D /* Audiobookshelf */,
+				112FC8BF1F2D46CC9491A7E8 /* Miniflux */,
+				8D6BC7FF78DB4CCCA74674DA /* Gotify */,
+				8A68C09BD59E4983931178E8 /* Mealie */,
+				1E4A717DCC5994A0B9E3AC57 /* Jellyfin */,
 				E4365D1267750E9B89EF936F /* UptimeKuma */,
 			);
 			path = Models;
@@ -842,6 +992,86 @@
 			path = TrueNAS;
 			sourceTree = "<group>";
 		};
+		CBE0C3AED39641D78E9843D0 /* Unraid */ = {
+			isa = PBXGroup;
+			children = (
+				91B1B807642C49BB8DBC5A5D /* UnraidDashboard.swift */,
+			);
+			path = Unraid;
+			sourceTree = "<group>";
+		};
+		3505F222327B4FC9AF778D7E /* HomeAssistant */ = {
+			isa = PBXGroup;
+			children = (
+				4DE6D5A5230D41DD832B4394 /* HomeAssistantDashboard.swift */,
+			);
+			path = HomeAssistant;
+			sourceTree = "<group>";
+		};
+		02F6177212D0D0CE1C669692 /* Immich */ = {
+			isa = PBXGroup;
+			children = (
+				EF732CBBD0188C9105AB5FA6 /* ImmichDashboard.swift */,
+			);
+			path = Immich;
+			sourceTree = "<group>";
+		};
+		08CC1C20A66EA3C48A65A0D4 /* Paperless */ = {
+			isa = PBXGroup;
+			children = (
+				DEBA1C75C77F9BC2F3E3ECC7 /* PaperlessDashboard.swift */,
+			);
+			path = Paperless;
+			sourceTree = "<group>";
+		};
+		9421919BD78242A1B04876B7 /* Linkding */ = {
+			isa = PBXGroup;
+			children = (
+				929AB65884694887BBCAE2E1 /* LinkdingDashboard.swift */,
+			);
+			path = Linkding;
+			sourceTree = "<group>";
+		};
+		52B8BF57F857470983B6FB6A /* Audiobookshelf */ = {
+			isa = PBXGroup;
+			children = (
+				AC27B3066228437D8559D763 /* AudiobookshelfDashboard.swift */,
+			);
+			path = Audiobookshelf;
+			sourceTree = "<group>";
+		};
+		4F1BADA3AAB24B81A5174B26 /* Miniflux */ = {
+			isa = PBXGroup;
+			children = (
+				994DCFB285A047A5B809DFA5 /* MinifluxDashboard.swift */,
+			);
+			path = Miniflux;
+			sourceTree = "<group>";
+		};
+		46FB6EDC9B274627AABBAFA9 /* Gotify */ = {
+			isa = PBXGroup;
+			children = (
+				AF9D8DEB17664EF8AAC35E9E /* GotifyDashboard.swift */,
+			);
+			path = Gotify;
+			sourceTree = "<group>";
+		};
+		8D831B3ACE52470F9E4D0E49 /* Mealie */ = {
+			isa = PBXGroup;
+			children = (
+				E1F8C6A6BA9548D9A35FE188 /* MealieDashboard.swift */,
+			);
+			path = Mealie;
+			sourceTree = "<group>";
+		};
+		F6AD02097ECAA1DDA9B4A713 /* Jellyfin */ = {
+			isa = PBXGroup;
+			children = (
+				0232ABC6532911032570D83E /* JellyfinDashboard.swift */,
+			);
+			path = Jellyfin;
+			sourceTree = "<group>";
+		};
 		83DA3DAE15FBB9494FDF9EAD /* UptimeKuma */ = {
 			isa = PBXGroup;
 			children = (
@@ -902,12 +1132,12 @@
 		8CBB7F6BE424A7B126D2FFD6 /* DesignSystem */ = {
 			isa = PBXGroup;
 			children = (
-				486E817863BA2B5DA5318488 /* GlassCard.swift */,
-				735477DB04233B4FDA23469D /* GlassStatCard.swift */,
+				486E817863BA2B5DA5318488 /* Panels.swift */,
+				735477DB04233B4FDA23469D /* Meters.swift */,
 				BB7A6237B741BF62F16D9F8B /* OfflineBanner.swift */,
 				7432B8C8ACBE47BDF26570DC /* ServiceDashboardLayout.swift */,
-				3CC9947203975F8072646659 /* SkeletonLoader.swift */,
-				3F5B6FAE42892F4BEB3097FD /* StatusBadge.swift */,
+				3CC9947203975F8072646659 /* StateViews.swift */,
+				3F5B6FAE42892F4BEB3097FD /* Status.swift */,
 			);
 			path = DesignSystem;
 			sourceTree = "<group>";
@@ -1080,6 +1310,16 @@
 				971DDC6643DF517A71F1E0AA /* Sonarr */,
 				1B3FF86FA121ED2FFB8BC270 /* Technitium */,
 				80077F50E6CE23F9E89F7AEA /* TrueNAS */,
+				CBE0C3AED39641D78E9843D0 /* Unraid */,
+				3505F222327B4FC9AF778D7E /* HomeAssistant */,
+				02F6177212D0D0CE1C669692 /* Immich */,
+				08CC1C20A66EA3C48A65A0D4 /* Paperless */,
+				9421919BD78242A1B04876B7 /* Linkding */,
+				52B8BF57F857470983B6FB6A /* Audiobookshelf */,
+				4F1BADA3AAB24B81A5174B26 /* Miniflux */,
+				46FB6EDC9B274627AABBAFA9 /* Gotify */,
+				8D831B3ACE52470F9E4D0E49 /* Mealie */,
+				F6AD02097ECAA1DDA9B4A713 /* Jellyfin */,
 				C7EDDE8C2FB40CF792552D6B /* UniFi */,
 				83DA3DAE15FBB9494FDF9EAD /* UptimeKuma */,
 				84FA10F3C1B14B2C55E58EE3 /* Wakapi */,
@@ -1135,6 +1375,86 @@
 				A61734EE1BC78B3E2BA95622 /* TrueNASAPIClient.swift */,
 			);
 			path = TrueNAS;
+			sourceTree = "<group>";
+		};
+		88F89B94AC304660999DCE74 /* Unraid */ = {
+			isa = PBXGroup;
+			children = (
+				C35B54F1BF0E41E096CF5BEA /* UnraidAPIClient.swift */,
+			);
+			path = Unraid;
+			sourceTree = "<group>";
+		};
+		9DD58917481B40CF84F6FBAB /* HomeAssistant */ = {
+			isa = PBXGroup;
+			children = (
+				BEBD23ECCCEE454B8A1EFB5D /* HomeAssistantAPIClient.swift */,
+			);
+			path = HomeAssistant;
+			sourceTree = "<group>";
+		};
+		2A8A9278482A1D376B1A9AE6 /* Immich */ = {
+			isa = PBXGroup;
+			children = (
+				2B731847C76E03DF79683B06 /* ImmichAPIClient.swift */,
+			);
+			path = Immich;
+			sourceTree = "<group>";
+		};
+		1DB973FDB2B97A8B97E349EA /* Paperless */ = {
+			isa = PBXGroup;
+			children = (
+				4439B049E47C7FD35DA28EE8 /* PaperlessAPIClient.swift */,
+			);
+			path = Paperless;
+			sourceTree = "<group>";
+		};
+		9D916D3A5866459B91DACCDD /* Linkding */ = {
+			isa = PBXGroup;
+			children = (
+				02CA972A8B204A948C44B08D /* LinkdingAPIClient.swift */,
+			);
+			path = Linkding;
+			sourceTree = "<group>";
+		};
+		C4CE1381ACC24A0D9A72584F /* Audiobookshelf */ = {
+			isa = PBXGroup;
+			children = (
+				EB5190EDB8044ECDBD6391C2 /* AudiobookshelfAPIClient.swift */,
+			);
+			path = Audiobookshelf;
+			sourceTree = "<group>";
+		};
+		18D9E369DE5E42D4985F6786 /* Miniflux */ = {
+			isa = PBXGroup;
+			children = (
+				48CC45D4818E4656860444AA /* MinifluxAPIClient.swift */,
+			);
+			path = Miniflux;
+			sourceTree = "<group>";
+		};
+		B08F046180284E94A2BE2A8D /* Gotify */ = {
+			isa = PBXGroup;
+			children = (
+				F1148D49574E4747804D9C13 /* GotifyAPIClient.swift */,
+			);
+			path = Gotify;
+			sourceTree = "<group>";
+		};
+		2180D2E0004A47719142AAE1 /* Mealie */ = {
+			isa = PBXGroup;
+			children = (
+				16573A0AD8EE466EA0B601AC /* MealieAPIClient.swift */,
+			);
+			path = Mealie;
+			sourceTree = "<group>";
+		};
+		59D46509AB1B62E33F8CF1E7 /* Jellyfin */ = {
+			isa = PBXGroup;
+			children = (
+				7F8B8DDF48F9E98A868B5703 /* JellyfinAPIClient.swift */,
+			);
+			path = Jellyfin;
 			sourceTree = "<group>";
 		};
 		D43D23351242B6BFC6E743DC /* PiHole */ = {
@@ -1209,6 +1529,16 @@
 				02E6C0863A40CA732CDE1B37 /* Sonarr */,
 				084D2436AFFE34C15D089A1D /* Technitium */,
 				CA4177AE3C7D1E3CE3DC065B /* TrueNAS */,
+				88F89B94AC304660999DCE74 /* Unraid */,
+				9DD58917481B40CF84F6FBAB /* HomeAssistant */,
+				2A8A9278482A1D376B1A9AE6 /* Immich */,
+				1DB973FDB2B97A8B97E349EA /* Paperless */,
+				9D916D3A5866459B91DACCDD /* Linkding */,
+				C4CE1381ACC24A0D9A72584F /* Audiobookshelf */,
+				18D9E369DE5E42D4985F6786 /* Miniflux */,
+				B08F046180284E94A2BE2A8D /* Gotify */,
+				2180D2E0004A47719142AAE1 /* Mealie */,
+				59D46509AB1B62E33F8CF1E7 /* Jellyfin */,
 				37812033DFDA5B72BB1A466F /* UniFi */,
 				12DB927C145E608B87596524 /* UptimeKuma */,
 				ABC55F19459A78E216C60C0A /* Wakapi */,
@@ -1482,8 +1812,8 @@
 				253B46BF21904B59477F2E8E /* GiteaDashboard.swift in Sources */,
 				AD2F16BDA6D33B25BA1DD4B7 /* GiteaModels.swift in Sources */,
 				B52CC2ACDDD34ADB9ECCF77B /* GiteaRepoDetail.swift in Sources */,
-				C18B23568F81455E4164835D /* GlassCard.swift in Sources */,
-				0F634D9389BDB5467A64C25E /* GlassStatCard.swift in Sources */,
+				C18B23568F81455E4164835D /* Panels.swift in Sources */,
+				0F634D9389BDB5467A64C25E /* Meters.swift in Sources */,
 				366228A5C9000FF822E289FB /* HapticManager.swift in Sources */,
 				8FF92C956D7D4D43C9F1547F /* HealthchecksAPIClient.swift in Sources */,
 				825A29FD831832ED501CF764 /* HealthchecksCheckEditor.swift in Sources */,
@@ -1585,11 +1915,11 @@
 				BAA4219103CC83A339C434BD /* ServicesStore.swift in Sources */,
 				7EBB5603EC5B23E166D98E33 /* SettingsStore.swift in Sources */,
 				7E861F79CA67DDAD2078A333 /* SettingsView.swift in Sources */,
-				8EADC34444DEB43F553D0513 /* SkeletonLoader.swift in Sources */,
+				8EADC34444DEB43F553D0513 /* StateViews.swift in Sources */,
 				D2668B335DA6FE0CD64E6594 /* SonarrAPIClient.swift in Sources */,
 				1C0109D4A2A8C323B6741167 /* SonarrDashboard.swift in Sources */,
 				9FEE4CC03CF99116B5067700 /* SonarrModels.swift in Sources */,
-				0E5566DAE01FB0E9F10E98C8 /* StatusBadge.swift in Sources */,
+				0E5566DAE01FB0E9F10E98C8 /* Status.swift in Sources */,
 				B75BA3C1B775D95298E0933B /* SyntaxHighlighter.swift in Sources */,
 				3F93EE54AF0FCD4CFFF0969D /* TechnitiumAPIClient.swift in Sources */,
 				9FAF7E857BCB519244B79DD0 /* TechnitiumDashboard.swift in Sources */,
@@ -1600,8 +1930,38 @@
 				3C9BDFAE94048BBD360AF601 /* Translations+Spanish.swift in Sources */,
 				AAA9BC382610A55D8E374C95 /* Translations.swift in Sources */,
 				53AE4DC63535738D1804E28B /* TrueNASAPIClient.swift in Sources */,
+				9F646A78CDA847D5B105D7EC /* UnraidAPIClient.swift in Sources */,
+				47497F964A1F4593B0D37BEC /* HomeAssistantAPIClient.swift in Sources */,
+				F93BE3F0C809AB8C55ACC7E3 /* ImmichAPIClient.swift in Sources */,
+				09053331B173C00B0121C26F /* PaperlessAPIClient.swift in Sources */,
+				E7DB3A2F76B54E60B813402E /* LinkdingAPIClient.swift in Sources */,
+				DEE14E53FF9F42D39F8A5E11 /* AudiobookshelfAPIClient.swift in Sources */,
+				D3370871F1B64914B289FC40 /* MinifluxAPIClient.swift in Sources */,
+				50E08D622DAA4BA88C0AB65D /* GotifyAPIClient.swift in Sources */,
+				C6CA8E89FD494BD3BB7E965B /* MealieAPIClient.swift in Sources */,
+				50850FBDF04BDFF67429D72E /* JellyfinAPIClient.swift in Sources */,
 				0B2C4949117F87CDA9133773 /* TrueNASDashboard.swift in Sources */,
+				A9780FEDA4134F5FA884D86F /* UnraidDashboard.swift in Sources */,
+				B2AFF47B00B34A47A28E66BE /* HomeAssistantDashboard.swift in Sources */,
+				F75C5C3B44FCE6F61D73FA85 /* ImmichDashboard.swift in Sources */,
+				28284DA26B0AAAD7784C039C /* PaperlessDashboard.swift in Sources */,
+				6B8053466D08405D89FB4F4C /* LinkdingDashboard.swift in Sources */,
+				7BCAE3B2EF664862A97B30AA /* AudiobookshelfDashboard.swift in Sources */,
+				FDFF9662EEFD447185029428 /* MinifluxDashboard.swift in Sources */,
+				3264729ECDC9400B97E7A31D /* GotifyDashboard.swift in Sources */,
+				3E71EFEB5DE146428F0B9E7C /* MealieDashboard.swift in Sources */,
+				B677185030C09980E8D19234 /* JellyfinDashboard.swift in Sources */,
 				2A2B324A3BEE70896105D4DA /* TrueNASModels.swift in Sources */,
+				0D69874E4B48427B88732E36 /* UnraidModels.swift in Sources */,
+				F1C5B14C90234242883B58C6 /* HomeAssistantModels.swift in Sources */,
+				9B16D3C28007AB8F2CFC4B37 /* ImmichModels.swift in Sources */,
+				BCA0B5E637D20758A24CF0A6 /* PaperlessModels.swift in Sources */,
+				20DB49D66C294FEFBCC1BF9B /* LinkdingModels.swift in Sources */,
+				15F5406BA0594ABCA1ADEB0D /* AudiobookshelfModels.swift in Sources */,
+				D4DE8B70930D4377B40A873F /* MinifluxModels.swift in Sources */,
+				D09ABE670E844E5AAF256407 /* GotifyModels.swift in Sources */,
+				C8D08F99BB764A1AA1744782 /* MealieModels.swift in Sources */,
+				B74ECDB9F60F2EACE718E317 /* JellyfinModels.swift in Sources */,
 				B3475959350ADC58148C2E6A /* UniFiAPIClient.swift in Sources */,
 				C97E7FCF77033F146747AF2E /* UniFiClientsView.swift in Sources */,
 				00623F9E5FFF09815953B86C /* UniFiDashboard.swift in Sources */,

@@ -44,33 +44,18 @@ struct ProxmoxHAView: View {
     private var summarySection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(localizer.t.proxmoxOverview.sentenceCased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             HStack(spacing: 10) {
                 summaryCard(icon: "shield.lefthalf.filled", label: localizer.t.proxmoxHaResources, value: "\(resources.count)", color: proxmoxColor)
-                summaryCard(icon: "person.3.fill", label: localizer.t.proxmoxHaGroups, value: "\(groups.count)", color: .blue)
-                summaryCard(icon: "arrow.triangle.2.circlepath", label: localizer.t.proxmoxReplicationJobs, value: "\(replicationJobs.count)", color: .purple)
+                summaryCard(icon: "person.3.fill", label: localizer.t.proxmoxHaGroups, value: "\(groups.count)", color: AppTheme.info)
+                summaryCard(icon: "arrow.triangle.2.circlepath", label: localizer.t.proxmoxReplicationJobs, value: "\(replicationJobs.count)", color: AppTheme.violet)
             }
         }
     }
 
     private func summaryCard(icon: String, label: String, value: String, color: Color) -> some View {
-        VStack(spacing: 6) {
-            Image(systemName: icon)
-                .font(.title3)
-                .foregroundStyle(color)
-            Text(value)
-                .font(.title2.bold())
-            Text(label)
-                .font(.caption2)
-                .foregroundStyle(AppTheme.textMuted)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 14)
-        .glassCard()
+        MetricTile(label: label, value: value, icon: icon, tint: color)
     }
 
     // MARK: - HA Resources
@@ -78,29 +63,19 @@ struct ProxmoxHAView: View {
     private var resourcesSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("\(localizer.t.proxmoxHaResources) (\(resources.count))")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             VStack(spacing: 0) {
                 ForEach(resources) { res in
                     HStack(spacing: 10) {
-                        Image(systemName: res.resourceType == "vm" ? "desktopcomputer" : "shippingbox.fill")
-                            .font(.caption)
-                            .foregroundStyle(proxmoxColor)
-                            .frame(width: 28, height: 28)
-                            .background(proxmoxColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                        IconTile(icon: res.resourceType == "vm" ? "desktopcomputer" : "shippingbox.fill", tint: proxmoxColor, size: 28)
 
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(spacing: 4) {
                                 Text(res.sid)
-                                    .font(.subheadline.bold())
+                                    .font(.subheadline.weight(.semibold))
                                 if let group = res.group, !group.isEmpty {
-                                    Text(group)
-                                        .font(.system(size: 9, weight: .bold))
-                                        .foregroundStyle(proxmoxColor)
-                                        .padding(.horizontal, 5)
-                                        .padding(.vertical, 2)
-                                        .background(proxmoxColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                                    Tag(group, color: proxmoxColor)
                                 }
                             }
                             HStack(spacing: 6) {
@@ -122,12 +97,12 @@ struct ProxmoxHAView: View {
                         VStack(alignment: .trailing, spacing: 2) {
                             if let maxRestart = res.max_restart {
                                 Text("↻ \(maxRestart)")
-                                    .font(.system(size: 9, weight: .medium, design: .monospaced))
+                                    .font(.caption2.weight(.medium).monospaced())
                                     .foregroundStyle(AppTheme.textMuted)
                             }
                             if let maxRelocate = res.max_relocate {
                                 Text("⇄ \(maxRelocate)")
-                                    .font(.system(size: 9, weight: .medium, design: .monospaced))
+                                    .font(.caption2.weight(.medium).monospaced())
                                     .foregroundStyle(AppTheme.textMuted)
                             }
                         }
@@ -136,11 +111,11 @@ struct ProxmoxHAView: View {
                     .padding(.vertical, 10)
 
                     if res.id != resources.last?.id {
-                        Divider().padding(.leading, 50)
+                        Hairline().padding(.leading, 50)
                     }
                 }
             }
-            .glassCard()
+            .panelSurface()
         }
     }
 
@@ -149,25 +124,19 @@ struct ProxmoxHAView: View {
     private var groupsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("\(localizer.t.proxmoxHaGroups) (\(groups.count))")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             ForEach(groups) { group in
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         Image(systemName: "person.3.fill")
                             .font(.subheadline)
-                            .foregroundStyle(.blue)
+                            .foregroundStyle(AppTheme.info)
                         Text(group.group)
-                            .font(.subheadline.bold())
+                            .font(.subheadline.weight(.semibold))
                         Spacer()
                         if group.restricted == 1 {
-                            Text(localizer.t.proxmoxRestricted)
-                                .font(.system(size: 9, weight: .bold))
-                                .foregroundStyle(.orange)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 2)
-                                .background(Color.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                            ToneBadge(tone: .warning, label: localizer.t.proxmoxRestricted)
                         }
                     }
 
@@ -178,7 +147,7 @@ struct ProxmoxHAView: View {
                                 .foregroundStyle(AppTheme.textMuted)
                             Text(group.nodeList.joined(separator: ", "))
                                 .font(.caption2)
-                                .foregroundStyle(AppTheme.textSecondary)
+                                .foregroundStyle(AppTheme.textMuted)
                         }
                     }
 
@@ -191,13 +160,13 @@ struct ProxmoxHAView: View {
                     HStack(spacing: 12) {
                         if group.nofailback == 1 {
                             Label(localizer.t.proxmoxNoFailback, systemImage: "arrow.uturn.backward.circle")
-                                .font(.system(size: 9, weight: .medium))
+                                .font(.caption2.weight(.medium))
                                 .foregroundStyle(AppTheme.textMuted)
                         }
                     }
                 }
-                .padding(12)
-                .glassCard()
+                .padding(AppTheme.innerPadding)
+                .panelSurface()
             }
         }
     }
@@ -207,42 +176,36 @@ struct ProxmoxHAView: View {
     private var replicationSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("\(localizer.t.proxmoxReplicationJobs) (\(replicationJobs.count))")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             VStack(spacing: 0) {
                 ForEach(replicationJobs) { job in
                     HStack(spacing: 10) {
                         Image(systemName: "arrow.triangle.2.circlepath")
                             .font(.caption)
-                            .foregroundStyle(job.isEnabled ? .purple : AppTheme.textMuted)
+                            .foregroundStyle(job.isEnabled ? AppTheme.violet : AppTheme.textMuted)
 
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(spacing: 4) {
                                 Text(job.id)
-                                    .font(.subheadline.bold())
+                                    .font(.subheadline.weight(.semibold))
                                 if !job.isEnabled {
-                                    Text(localizer.t.proxmoxDisabled)
-                                        .font(.system(size: 9, weight: .bold))
-                                        .foregroundStyle(AppTheme.stopped)
-                                        .padding(.horizontal, 5)
-                                        .padding(.vertical, 2)
-                                        .background(AppTheme.stopped.opacity(0.1), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                                    ToneBadge(tone: .error, label: localizer.t.proxmoxDisabled)
                                 }
                             }
                             HStack(spacing: 4) {
                                 if let source = job.source {
                                     Text(source)
                                         .font(.caption2)
-                                        .foregroundStyle(AppTheme.textSecondary)
+                                        .foregroundStyle(AppTheme.textMuted)
                                 }
                                 Image(systemName: "arrow.right")
-                                    .font(.system(size: 7, weight: .bold))
+                                    .font(.caption2.weight(.semibold))
                                     .foregroundStyle(AppTheme.textMuted)
                                 if let target = job.target {
                                     Text(target)
                                         .font(.caption2)
-                                        .foregroundStyle(AppTheme.textSecondary)
+                                        .foregroundStyle(AppTheme.textMuted)
                                 }
                             }
                             if let schedule = job.schedule {
@@ -257,18 +220,18 @@ struct ProxmoxHAView: View {
                         if let error = job.error, !error.isEmpty {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .font(.caption)
-                                .foregroundStyle(.red)
+                                .foregroundStyle(AppTheme.danger)
                         }
                     }
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
 
                     if job.id != replicationJobs.last?.id {
-                        Divider().padding(.leading, 30)
+                        Hairline().padding(.leading, 30)
                     }
                 }
             }
-            .glassCard()
+            .panelSurface()
         }
     }
 

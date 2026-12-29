@@ -8,6 +8,7 @@ struct ProxmoxServicesView: View {
     @Environment(Localizer.self) private var localizer
 
     @State private var services: [ProxmoxService] = []
+    @State private var aptError: String?
     @State private var aptPackages: [ProxmoxAptPackage] = []
     @State private var state: LoadableState<Void> = .idle
     @State private var showError: String?
@@ -23,7 +24,15 @@ struct ProxmoxServicesView: View {
             onRefresh: fetchData
         ) {
             // APT updates
-            if !aptPackages.isEmpty {
+            if let aptError {
+                VStack(spacing: 8) {
+                    Text(localizer.t.proxmoxAvailableUpdates).font(.headline)
+                    Text(aptError).foregroundStyle(AppTheme.warning)
+                    Button(localizer.t.retry) { Task { await fetchData() } }
+                }
+                .padding()
+                .panelSurface()
+            } else if !aptPackages.isEmpty {
                 aptSection
             }
 
@@ -46,81 +55,24 @@ struct ProxmoxServicesView: View {
     // MARK: - APT Updates
 
     private var aptSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("\(localizer.t.proxmoxAvailableUpdates) (\(aptPackages.count))")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
-
-                Spacer()
-
-                Image(systemName: "arrow.down.circle.fill")
-                    .font(.caption)
-                    .foregroundStyle(.orange)
-            }
-
-            VStack(spacing: 0) {
-                ForEach(aptPackages.prefix(15)) { pkg in
-                    HStack(spacing: 8) {
-                        Image(systemName: "shippingbox.fill")
-                            .font(.caption2)
-                            .foregroundStyle(.orange)
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(pkg.package ?? localizer.t.proxmoxUnknownPackage)
-                                .font(.subheadline.bold())
-                                .lineLimit(1)
-
-                            HStack(spacing: 4) {
-                                if let old = pkg.old_version {
-                                    Text(old)
-                                        .font(.system(size: 9, design: .monospaced))
-                                        .foregroundStyle(AppTheme.stopped)
-                                        .lineLimit(1)
-                                }
-                                Image(systemName: "arrow.right")
-                                    .font(.system(size: 7, weight: .bold))
-                                    .foregroundStyle(AppTheme.textMuted)
-                                if let ver = pkg.version {
-                                    Text(ver)
-                                        .font(.system(size: 9, design: .monospaced))
-                                        .foregroundStyle(AppTheme.running)
-                                        .lineLimit(1)
-                                }
-                            }
-                        }
-
-                        Spacer()
-
+        HomelabPanel(title: localizer.t.proxmoxAvailableUpdates, icon: "arrow.down.circle", accent: proxmoxColor) {
+            HeaderCount(value: aptPackages.count)
+        } content: {
+            LazyVStack(spacing: 0) {
+                ForEach(aptPackages) { pkg in
+                    PanelRow(
+                        title: pkg.package ?? localizer.t.proxmoxUnknownPackage,
+                        detail: [pkg.old_version, pkg.version].compactMap { $0 }.joined(separator: " → ")
+                    ) {
                         if let section = pkg.section {
-                            Text(section)
-                                .font(.system(size: 9, weight: .medium))
-                                .foregroundStyle(AppTheme.textMuted)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 2)
-                                .background(AppTheme.textMuted.opacity(0.08), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                            Tag(section)
                         }
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
-
-                    if pkg.id != aptPackages.prefix(15).last?.id {
-                        Divider().padding(.leading, 30)
+                    if pkg.id != aptPackages.last?.id {
+                        Hairline()
                     }
-                }
-
-                if aptPackages.count > 15 {
-                    HStack {
-                        Spacer()
-                        Text("+ \(aptPackages.count - 15)")
-                            .font(.caption2)
-                            .foregroundStyle(AppTheme.textMuted)
-                        Spacer()
-                    }
-                    .padding(.vertical, 8)
                 }
             }
-            .glassCard()
         }
     }
 
@@ -129,8 +81,7 @@ struct ProxmoxServicesView: View {
     private var servicesSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("\(localizer.t.proxmoxSystemServices) (\(services.count))")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
+                .sectionLabel()
 
             if services.isEmpty {
                 HStack {
@@ -146,17 +97,17 @@ struct ProxmoxServicesView: View {
                     .padding(.vertical, 30)
                     Spacer()
                 }
-                .glassCard()
+                .panelSurface()
             } else {
                 VStack(spacing: 0) {
                     ForEach(sortedServices) { svc in
                         serviceRow(svc)
                         if svc.id != sortedServices.last?.id {
-                            Divider().padding(.leading, 50)
+                            Hairline().padding(.leading, 50)
                         }
                     }
                 }
-                .glassCard()
+                .panelSurface()
             }
         }
     }
@@ -170,13 +121,11 @@ struct ProxmoxServicesView: View {
 
     private func serviceRow(_ svc: ProxmoxService) -> some View {
         HStack(spacing: 10) {
-            Circle()
-                .fill(svc.isRunning ? AppTheme.running : AppTheme.stopped)
-                .frame(width: 8, height: 8)
+
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(svc.name ?? svc.service)
-                    .font(.subheadline.bold())
+                    .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
                 if let desc = svc.desc, !desc.isEmpty {
                     Text(desc)
@@ -192,15 +141,7 @@ struct ProxmoxServicesView: View {
                 ProgressView()
                     .controlSize(.small)
             } else {
-                Text(localizedStatus(svc))
-                    .font(.caption2.bold())
-                    .foregroundStyle(svc.isRunning ? AppTheme.running : AppTheme.stopped)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(
-                        (svc.isRunning ? AppTheme.running : AppTheme.stopped).opacity(0.1),
-                        in: RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    )
+                StatusMark(tone: svc.isRunning ? .ok : .unknown, label: localizedStatus(svc))
             }
         }
         .padding(.horizontal, 14)
@@ -246,7 +187,12 @@ struct ProxmoxServicesView: View {
                 return
             }
             services = try await client.getNodeServices(node: nodeName)
-            aptPackages = (try? await client.getNodeAptUpdates(node: nodeName)) ?? []
+            do {
+                aptPackages = try await client.getNodeAptUpdates(node: nodeName)
+                aptError = nil
+            } catch {
+                aptError = error.localizedDescription
+            }
             state = .loaded(())
         } catch let apiError as APIError {
             state = .error(apiError)

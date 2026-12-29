@@ -5,10 +5,12 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -24,7 +26,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Label
@@ -65,18 +66,24 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
+import com.homelab.app.ui.components.Notice
 import com.homelab.app.ui.components.ServiceIcon
+import com.homelab.app.ui.theme.FieldShape
+import com.homelab.app.ui.theme.Spacing
+import com.homelab.app.ui.theme.StatusTone
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.util.ServiceType
 import kotlinx.coroutines.launch
 
@@ -186,14 +193,15 @@ fun ServiceLoginScreen(
                 type = serviceType,
                 size = 80.dp,
                 iconSize = 52.dp,
-                cornerRadius = 24.dp
+                cornerRadius = 20.dp
             )
 
             androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp))
 
             Text(
                 text = if (isEditing) stringResource(R.string.login_edit_title, serviceType.displayName) else String.format(stringResource(R.string.login_title), serviceType.displayName),
-                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold)
+                style = MaterialTheme.typography.headlineMedium,
+                textAlign = TextAlign.Center
             )
 
             Text(
@@ -205,7 +213,8 @@ fun ServiceLoginScreen(
                     stringResource(R.string.login_create_subtitle)
                 },
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
             )
 
             androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(24.dp))
@@ -240,152 +249,39 @@ fun ServiceLoginScreen(
                 ServiceType.GLUETUN -> stringResource(R.string.login_hint_gluetun)
                 ServiceType.FLARESOLVERR -> stringResource(R.string.login_hint_flaresolverr)
                 ServiceType.TRUENAS -> stringResource(R.string.login_hint_truenas)
+                ServiceType.HOME_ASSISTANT -> stringResource(R.string.login_hint_homeassistant)
+                ServiceType.IMMICH -> stringResource(R.string.login_hint_immich)
+                ServiceType.MINIFLUX -> stringResource(R.string.login_hint_miniflux)
+                ServiceType.LINKDING -> stringResource(R.string.login_hint_linkding)
+                ServiceType.GOTIFY -> stringResource(R.string.login_hint_gotify)
+                ServiceType.MEALIE -> stringResource(R.string.login_hint_mealie)
+                ServiceType.AUDIOBOOKSHELF -> stringResource(R.string.login_hint_audiobookshelf)
+                ServiceType.PAPERLESS -> stringResource(R.string.login_hint_paperless)
+                ServiceType.JELLYFIN -> stringResource(R.string.login_hint_jellyfin)
+                ServiceType.UNRAID -> stringResource(R.string.login_hint_unraid)
                 ServiceType.PTERODACTYL -> stringResource(R.string.login_hint_pterodactyl)
                 ServiceType.CALAGOPUS -> stringResource(R.string.login_hint_calagopus)
                 else -> null
             }
 
             if (hint != null) {
-                Surface(
-                    color = MaterialTheme.colorScheme.tertiaryContainer,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 12.dp)
-                ) {
-                    androidx.compose.foundation.layout.Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        Icon(
-                            Icons.Default.Info,
-                            contentDescription = hint,
-                            tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = hint,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer
-                        )
-                    }
-                }
+                Notice(StatusTone.Info, hint, Modifier.padding(bottom = Spacing.m))
 
                 if (serviceType == ServiceType.NGINX_PROXY_MANAGER) {
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(8.dp))
-                    Surface(
-                        color = MaterialTheme.colorScheme.errorContainer,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 12.dp)
-                    ) {
-                        androidx.compose.foundation.layout.Row(
-                            modifier = Modifier.padding(14.dp),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Icon(
-                                Icons.Default.Warning,
-                                contentDescription = stringResource(R.string.warning),
-                                tint = MaterialTheme.colorScheme.onErrorContainer,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(10.dp))
-                            Text(
-                                text = stringResource(R.string.login_npm_2fa_warning),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onErrorContainer
-                            )
-                        }
-                    }
+                    Notice(StatusTone.Warning, stringResource(R.string.login_npm_2fa_warning), Modifier.padding(bottom = Spacing.m))
                 }
             }
 
             if (serviceType == ServiceType.HEALTHCHECKS) {
-                androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(8.dp))
-                Surface(
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 12.dp)
-                ) {
-                    androidx.compose.foundation.layout.Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        Icon(
-                            Icons.Default.Info,
-                            contentDescription = stringResource(R.string.login_healthchecks_api_key_help),
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = stringResource(R.string.login_healthchecks_api_key_help),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                    }
-                }
+                Notice(StatusTone.Info, stringResource(R.string.login_healthchecks_api_key_help), Modifier.padding(bottom = Spacing.m))
             }
 
             if (serviceType == ServiceType.PATCHMON) {
-                androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(8.dp))
-                Surface(
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 12.dp)
-                ) {
-                    androidx.compose.foundation.layout.Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        Icon(
-                            Icons.Default.Info,
-                            contentDescription = stringResource(R.string.patchmon_login_help),
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = stringResource(R.string.patchmon_login_help),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                    }
-                }
+                Notice(StatusTone.Info, stringResource(R.string.patchmon_login_help), Modifier.padding(bottom = Spacing.m))
             }
 
             AnimatedVisibility(visible = error != null) {
-                Surface(
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 12.dp)
-                ) {
-                    androidx.compose.foundation.layout.Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        Icon(
-                            Icons.Default.Warning,
-                            contentDescription = error.orEmpty(),
-                            tint = MaterialTheme.colorScheme.onErrorContainer,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = error.orEmpty(),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onErrorContainer
-                        )
-                    }
-                }
+                Notice(StatusTone.Error, error.orEmpty(), Modifier.padding(bottom = Spacing.m))
             }
 
             fun submit() {
@@ -418,7 +314,7 @@ fun ServiceLoginScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 14.dp),
-                shape = RoundedCornerShape(14.dp)
+                shape = FieldShape
             )
 
             OutlinedTextField(
@@ -432,7 +328,7 @@ fun ServiceLoginScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 14.dp),
-                shape = RoundedCornerShape(14.dp)
+                shape = FieldShape
             )
 
             OutlinedTextField(
@@ -445,12 +341,12 @@ fun ServiceLoginScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 14.dp),
-                shape = RoundedCornerShape(14.dp)
+                shape = FieldShape
             )
 
             Surface(
                 color = if (allowSelfSigned) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.primaryContainer,
-                shape = RoundedCornerShape(14.dp),
+                shape = FieldShape,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 14.dp)
@@ -510,13 +406,33 @@ fun ServiceLoginScreen(
                 serviceType == ServiceType.BAZARR ||
                 serviceType == ServiceType.WAKAPI ||
                 serviceType == ServiceType.TRUENAS ||
+                serviceType == ServiceType.HOME_ASSISTANT ||
+                serviceType == ServiceType.IMMICH ||
+                serviceType == ServiceType.MINIFLUX ||
+                serviceType == ServiceType.LINKDING ||
+                serviceType == ServiceType.GOTIFY ||
+                serviceType == ServiceType.MEALIE ||
+                serviceType == ServiceType.AUDIOBOOKSHELF ||
+                serviceType == ServiceType.PAPERLESS ||
+                serviceType == ServiceType.JELLYFIN ||
+                serviceType == ServiceType.UNRAID ||
                 serviceType == ServiceType.PTERODACTYL ||
                 serviceType == ServiceType.CALAGOPUS
             ) {
                 SecretField(
                     value = apiKey,
                     onValueChange = { apiKey = it },
-                    label = stringResource(R.string.login_api_key_label),
+                    label = stringResource(
+                        when (serviceType) {
+                            ServiceType.HOME_ASSISTANT -> R.string.ha_token
+                            ServiceType.LINKDING -> R.string.linkding_token
+                            ServiceType.GOTIFY -> R.string.gotify_token
+                            ServiceType.MEALIE -> R.string.mealie_token
+                            ServiceType.AUDIOBOOKSHELF -> R.string.audiobookshelf_token
+                            ServiceType.PAPERLESS -> R.string.paperless_token
+                            else -> R.string.login_api_key_label
+                        }
+                    ),
                     showSecret = showSecret,
                     onToggleSecret = { showSecret = !showSecret }
                 )
@@ -543,7 +459,7 @@ fun ServiceLoginScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(bottom = 14.dp),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = FieldShape
                     )
                 }
             } else if (urlOnlyLogin) {
@@ -561,56 +477,18 @@ fun ServiceLoginScreen(
                 )
             } else {
                 if (serviceType == ServiceType.PROXMOX) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 12.dp)
-                    ) {
-                        androidx.compose.foundation.layout.Row(
-                            modifier = Modifier.padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                if (proxmoxUseApiToken) Icons.Default.Key else Icons.Default.Lock,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(10.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.login_proxmox_auth_mode),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                                )
-                                Text(
-                                    text = if (proxmoxUseApiToken) {
-                                        stringResource(R.string.login_proxmox_api_token_hint)
-                                    } else {
-                                        stringResource(R.string.login_proxmox_credentials_hint)
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                                )
-                            }
-                            Switch(
-                                checked = proxmoxUseApiToken,
-                                onCheckedChange = {
-                                    proxmoxUseApiToken = it
-                                    proxmoxOtp = ""
-                                    if (it) {
-                                        password = ""
-                                    } else {
-                                        apiKey = ""
-                                    }
-                                }
-                            )
-                        }
-                    }
+                    Notice(StatusTone.Info, stringResource(R.string.login_proxmox_auth_mode), Modifier.padding(bottom = Spacing.m))
                 }
 
+                if (serviceType == ServiceType.QBITTORRENT) {
+                    SecretField(
+                        value = apiKey,
+                        onValueChange = { apiKey = it },
+                        label = stringResource(R.string.login_api_key_optional_label),
+                        showSecret = showSecret,
+                        onToggleSecret = { showSecret = !showSecret }
+                    )
+                }
                 if (serviceType == ServiceType.PROXMOX && proxmoxUseApiToken) {
                     SecretField(
                         value = apiKey,
@@ -621,32 +499,8 @@ fun ServiceLoginScreen(
                         placeholder = stringResource(R.string.login_proxmox_api_token_placeholder)
                     )
 
-                    Surface(
-                        color = MaterialTheme.colorScheme.tertiaryContainer,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 12.dp)
-                    ) {
-                        androidx.compose.foundation.layout.Row(
-                            modifier = Modifier.padding(14.dp),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Icon(
-                                Icons.Default.Info,
-                                contentDescription = stringResource(R.string.login_proxmox_api_token_hint),
-                                tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(10.dp))
-                            Text(
-                                text = stringResource(R.string.login_proxmox_api_token_hint),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onTertiaryContainer
-                            )
-                        }
-                    }
-                } else {
+                    Notice(StatusTone.Info, stringResource(R.string.login_proxmox_api_token_hint), Modifier.padding(bottom = Spacing.m))
+                } else if (serviceType != ServiceType.QBITTORRENT || apiKey.isBlank()) {
                 if (serviceType != ServiceType.PIHOLE) {
                     val isEmailField = serviceType == ServiceType.BESZEL || serviceType == ServiceType.NGINX_PROXY_MANAGER
                     val usernameLabel = when {
@@ -668,7 +522,7 @@ fun ServiceLoginScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(bottom = 14.dp),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = FieldShape
                     )
                 }
 
@@ -718,7 +572,7 @@ fun ServiceLoginScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(bottom = 14.dp),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = FieldShape
                     )
                 }
 
@@ -733,7 +587,7 @@ fun ServiceLoginScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(bottom = 14.dp),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = FieldShape
                     )
 
                     OutlinedTextField(
@@ -749,7 +603,7 @@ fun ServiceLoginScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(bottom = 14.dp),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = FieldShape
                     )
                 }
                 }
@@ -778,7 +632,7 @@ fun ServiceLoginScreen(
                     .heightIn(min = 56.dp)
                     .padding(bottom = 24.dp),
                 interactionSource = interactionSource,
-                shape = RoundedCornerShape(14.dp),
+                shape = FieldShape,
                 enabled = !isLoading,
                 contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp)
             ) {
@@ -801,6 +655,7 @@ fun ServiceLoginScreen(
     }
 }
 
+/** What the service needs before it can be connected: credentials, permissions, limits. */
 @Composable
 private fun SecretField(
     value: String,
@@ -833,6 +688,6 @@ private fun SecretField(
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 14.dp),
-        shape = RoundedCornerShape(14.dp)
+        shape = FieldShape
     )
 }

@@ -1,11 +1,9 @@
 package com.homelab.app.ui.proxmox
 import com.homelab.app.R
-
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
-import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceError
 import android.webkit.WebView
@@ -22,13 +20,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
+import com.homelab.app.ui.components.PanelCard
+import com.homelab.app.ui.components.ServicePage
+import com.homelab.app.ui.theme.FieldShape
+import com.homelab.app.ui.theme.StatusTone
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
+import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.common.StateMessage
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,7 +50,7 @@ fun ProxmoxConsoleScreen(
     var loadingError by remember { mutableStateOf<String?>(null) }
     var sslError by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val consoleColor = Color(0xFF3F51B5)
+    val consoleColor = ServiceType.PROXMOX.primaryColor
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(node, vmid, isQemu) {
@@ -67,26 +73,28 @@ fun ProxmoxConsoleScreen(
         sslError = false
     }
 
-    Scaffold(
+    ServicePage(
+        ServiceType.PROXMOX,
         topBar = {
             TopAppBar(
-                title = { Text("Console - ${if (isQemu) "VM" else "CT"} $vmid") },
+                title = { Text("${stringResource(R.string.proxmox_console)} - ${if (isQemu) "VM" else "CT"} $vmid") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
                 actions = {
                     if (vncTicketState is UiState.Success) {
                         val ticketData = (vncTicketState as UiState.Success<ProxmoxVncTicketData>).data
                         IconButton(onClick = { openInBrowser(ticketData) }) {
-                            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = "Open in Browser")
+                            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = stringResource(R.string.proxmox_open_browser))
                         }
                     }
                     IconButton(onClick = { retryConsole() }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh")
+                        Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -100,37 +108,20 @@ fun ProxmoxConsoleScreen(
                 is UiState.Idle,
                 is UiState.Loading,
                 is UiState.Offline -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            CircularProgressIndicator()
-                            Spacer(Modifier.height(16.dp))
-                            Text("Fetching VNC ticket...", color = Color.Gray)
-                        }
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Error -> {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                    StateMessage(
+                        icon = Icons.Default.Error,
+                        title = stringResource(R.string.proxmox_failed_fetch_vnc_ticket),
+                        message = state.message,
+                        tint = StatusTone.Error.color,
+                        iconContainer = StatusTone.Error.containerColor
                     ) {
-                        Icon(
-                            Icons.Default.Error,
-                            contentDescription = null,
-                            tint = Color.Red,
-                            modifier = Modifier.size(48.dp)
-                        )
-                        Spacer(Modifier.height(16.dp))
-                        Text(stringResource(R.string.proxmox_failed_fetch_vnc_ticket), color = Color.Red, fontSize = 18.sp, fontWeight = FontWeight.Medium)
-                        Spacer(Modifier.height(8.dp))
-                        Text(state.message, color = Color.Gray, fontSize = 14.sp)
-                        Spacer(Modifier.height(24.dp))
-                        Button(onClick = { viewModel.fetchVncTicket(node, vmid, isQemu) }) {
+                        Button(onClick = { viewModel.fetchVncTicket(node, vmid, isQemu) }, shape = FieldShape) {
                             Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("Retry")
+                            Text(stringResource(R.string.proxmox_retry))
                         }
                     }
                 }
@@ -138,101 +129,47 @@ fun ProxmoxConsoleScreen(
                     val ticketData = state.data
 
                     if (sslError) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
+                        StateMessage(
+                            icon = Icons.Default.Warning,
+                            title = stringResource(R.string.proxmox_ssl_error),
+                            message = listOf("The WebView could not verify the server's SSL certificate. This may happen with self-signed certificates.", "Try opening the console in your browser instead.").joinToString("\n"),
+                            tint = StatusTone.Warning.color,
+                            iconContainer = StatusTone.Warning.containerColor
                         ) {
-                            Icon(
-                                Icons.Default.Warning,
-                                contentDescription = null,
-                                tint = Color(0xFFFF9800),
-                                modifier = Modifier.size(48.dp)
-                            )
-                            Spacer(Modifier.height(16.dp))
-                            Text("SSL Certificate Error", color = Color(0xFFFF9800), fontSize = 18.sp, fontWeight = FontWeight.Medium)
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                "The WebView could not verify the server's SSL certificate. This may happen with self-signed certificates.",
-                                color = Color.Gray,
-                                fontSize = 14.sp
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                "Try opening the console in your browser instead.",
-                                color = Color.Gray,
-                                fontSize = 14.sp
-                            )
-                            Spacer(Modifier.height(24.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                OutlinedButton(onClick = { retryConsole() }) {
+                                OutlinedButton(onClick = { retryConsole() }, shape = FieldShape) {
                                     Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
-                                    Text("Retry")
+                                    Text(stringResource(R.string.proxmox_retry))
                                 }
-                                Button(onClick = { openInBrowser(ticketData) }) {
+                                Button(onClick = { openInBrowser(ticketData) }, shape = FieldShape) {
                                     Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
-                                    Text("Open in Browser")
+                                    Text(stringResource(R.string.proxmox_open_browser))
                                 }
                             }
                         }
                     } else if (loadingError != null) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
+                        StateMessage(
+                            icon = Icons.Default.Error,
+                            title = stringResource(R.string.proxmox_console_failed),
+                            message = loadingError!!,
+                            tint = StatusTone.Error.color,
+                            iconContainer = StatusTone.Error.containerColor
                         ) {
-                            Icon(
-                                Icons.Default.Error,
-                                contentDescription = null,
-                                tint = Color.Red,
-                                modifier = Modifier.size(48.dp)
-                            )
-                            Spacer(Modifier.height(16.dp))
-                            Text("Failed to load console", color = Color.Red, fontSize = 18.sp, fontWeight = FontWeight.Medium)
-                            Spacer(Modifier.height(8.dp))
-                            Text(loadingError!!, color = Color.Gray, fontSize = 14.sp)
-                            Spacer(Modifier.height(24.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                OutlinedButton(onClick = { retryConsole() }) {
-                                    Text("Retry")
+                                OutlinedButton(onClick = { retryConsole() }, shape = FieldShape) {
+                                    Text(stringResource(R.string.proxmox_retry))
                                 }
-                                Button(onClick = { openInBrowser(ticketData) }) {
+                                Button(onClick = { openInBrowser(ticketData) }, shape = FieldShape) {
                                     Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
-                                    Text("Open in Browser")
+                                    Text(stringResource(R.string.proxmox_open_browser))
                                 }
                             }
                         }
                     } else {
                         // Set the PVEAuthCookie before loading the WebView
-                        LaunchedEffect(ticketData.ticket) {
-                            val cookieManager = CookieManager.getInstance()
-                            cookieManager.setAcceptCookie(true)
-                            cookieManager.setAcceptThirdPartyCookies(
-                                android.webkit.WebView(context),
-                                true
-                            )
-                            val baseUri = runCatching { java.net.URI(ticketData.baseUrl) }.getOrNull()
-                            val cookieOrigin = baseUri?.scheme?.takeIf { it.isNotBlank() }?.let { scheme ->
-                                val authority = baseUri.authority?.takeIf { it.isNotBlank() } ?: return@let null
-                                "$scheme://$authority"
-                            }
-                            if (!cookieOrigin.isNullOrBlank()) {
-                                val secureAttribute = if (baseUri?.scheme.equals("https", ignoreCase = true)) "; Secure" else ""
-                                cookieManager.setCookie(
-                                    cookieOrigin,
-                                    "PVEAuthCookie=${ticketData.ticket}; Path=/$secureAttribute"
-                                )
-                                cookieManager.flush()
-                            }
-                        }
-
                         AndroidView(
                             factory = { ctx ->
                                 WebView(ctx).apply {
@@ -279,6 +216,11 @@ fun ProxmoxConsoleScreen(
                                         }
                                     }
 
+                                    val secure = if (ticketData.baseUrl.startsWith("https://", true)) "; Secure" else ""
+                                    android.webkit.CookieManager.getInstance().apply {
+                                        setAcceptCookie(true)
+                                        setCookie(ticketData.baseUrl, "PVEAuthCookie=${ticketData.ticket}; Path=/$secure")
+                                    }
                                     loadUrl(ticketData.buildConsoleUrl())
                                 }
                             },
@@ -295,10 +237,8 @@ fun ProxmoxConsoleScreen(
                                     .padding(bottom = 100.dp),
                                 contentAlignment = Alignment.BottomCenter
                             ) {
-                                Card(
-                                    colors = CardDefaults.cardColors(
-                                        containerColor = consoleColor.copy(alpha = 0.1f)
-                                    )
+                                PanelCard(
+                                    color = consoleColor.copy(alpha = 0.1f)
                                 ) {
                                     Text(
                                         "Loading console...",

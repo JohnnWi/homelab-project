@@ -21,7 +21,7 @@ struct AdGuardHomeBlockedServicesView: View {
             let key = service.groupId ?? "other"
             buckets[key, default: []].append(service)
         }
-        return buckets.keys.sorted().map { key in
+        return buckets.keys.sorted(by: { $0.localizedStandardCompare($1) == .orderedAscending }).map { key in
             let name = groupNames[key] ?? localizer.t.adguardBlockedServicesOther
             let items = buckets[key]?.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending } ?? []
             return (name, items)
@@ -31,46 +31,33 @@ struct AdGuardHomeBlockedServicesView: View {
     var body: some View {
         Group {
             if isLoading {
-                ProgressView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                SkeletonList()
             } else if let error {
-                VStack(spacing: 12) {
-                    Image(systemName: "exclamationmark.triangle")
-                        .font(.largeTitle)
-                        .foregroundStyle(AppTheme.stopped)
-                        .accessibilityHidden(true)
-                    Text(error.localizedDescription)
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .multilineTextAlignment(.center)
-                    Button(localizer.t.retry) {
-                        Task { await fetchBlockedServices() }
-                    }
-                    .buttonStyle(.bordered)
+                RetryMessage(message: error.localizedDescription) {
+                    await fetchBlockedServices()
                 }
-                .padding()
             } else if services.isEmpty {
-                ContentUnavailableView(localizer.t.adguardNoBlockedServices, systemImage: "nosign")
+                StateMessage(icon: "nosign", title: localizer.t.adguardNoBlockedServices)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                List {
+                HomelabList {
                     ForEach(groupedServices, id: \.0) { groupName, items in
                         Section(groupName) {
                             ForEach(items) { service in
                                 Toggle(isOn: binding(for: service.id)) {
                                     Text(service.name)
                                 }
-                                .tint(AppTheme.stopped)
+                                .tint(AppTheme.danger)
                             }
                         }
                     }
                 }
-                .listStyle(.insetGrouped)
+
                 .overlay(alignment: .bottom) {
                     if isSaving {
                         ProgressView()
                             .padding(12)
-                            .background(.ultraThinMaterial, in: Capsule())
+                            .panelSurface(cornerRadius: AppTheme.smallRadius)
                             .padding(.bottom, 8)
                     }
                 }

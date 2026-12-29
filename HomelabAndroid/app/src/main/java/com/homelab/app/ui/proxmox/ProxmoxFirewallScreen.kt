@@ -1,12 +1,9 @@
 package com.homelab.app.ui.proxmox
+import androidx.compose.ui.res.stringResource
 import com.homelab.app.R
-
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -14,20 +11,30 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.data.remote.dto.proxmox.ProxmoxFirewallRule
+import com.homelab.app.ui.theme.ChipShape
+import com.homelab.app.ui.theme.StatusTone
+import com.homelab.app.ui.theme.TileShape
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.isThemeDark
+import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.ui.proxmox.components.ProxmoxEmptyState
+import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.components.PanelCard
+import com.homelab.app.ui.components.ServicePage
+import com.homelab.app.ui.components.StatusBadge
+import com.homelab.app.ui.components.StatusDot
+import com.homelab.app.ui.components.Tag
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -43,6 +50,7 @@ fun ProxmoxFirewallScreen(
     val isDark = isThemeDark()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val resources = androidx.compose.ui.platform.LocalContext.current.resources
     var isRefreshing by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
@@ -59,20 +67,22 @@ fun ProxmoxFirewallScreen(
         }
     }
 
-    Scaffold(
+    ServicePage(
+        ServiceType.PROXMOX,
         topBar = {
             TopAppBar(
-                title = { Text("Cluster Firewall") },
+                title = { Text(stringResource(R.string.proxmox_firewall)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
                 actions = {
                     IconButton(onClick = { refresh() }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh")
+                        Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -91,7 +101,7 @@ fun ProxmoxFirewallScreen(
                         enable = enable,
                         onSuccess = {
                             scope.launch {
-                                snackbarHostState.showSnackbar("Firewall ${if (enable) "enabled" else "disabled"}")
+                                snackbarHostState.showSnackbar(resources.getString(if (enable) R.string.proxmox_firewall_on else R.string.proxmox_firewall_off))
                             }
                         }
                     )
@@ -101,9 +111,7 @@ fun ProxmoxFirewallScreen(
             // Firewall Rules List
             when (val state = firewallRulesState) {
                 is UiState.Idle, is UiState.Loading -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Error -> {
                     ErrorScreen(
@@ -116,7 +124,7 @@ fun ProxmoxFirewallScreen(
                     if (rules.isEmpty()) {
                         ProxmoxEmptyState(
                             icon = Icons.Default.Shield,
-                            title = "No firewall rules defined"
+                            title = stringResource(R.string.proxmox_no_rules)
                         )
                     } else {
                         LazyColumn(
@@ -131,9 +139,7 @@ fun ProxmoxFirewallScreen(
                     }
                 }
                 else -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingScreen()
                 }
             }
             }
@@ -146,12 +152,8 @@ private fun FirewallToggleCard(
     optionsState: UiState<com.homelab.app.data.remote.dto.proxmox.ProxmoxFirewallOptions>,
     onToggle: (Boolean) -> Unit
 ) {
-    val cardBg = if (isThemeDark()) Color(0xFF1E1E1E) else Color(0xFFF5F5F5)
-
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(16.dp, 8.dp, 16.dp, 8.dp),
-        colors = CardDefaults.cardColors(containerColor = cardBg)
-    ) {
+    PanelCard(
+        modifier = Modifier.padding(16.dp, 8.dp, 16.dp, 8.dp)) {
         Row(
             modifier = Modifier.padding(16.dp).fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -159,23 +161,22 @@ private fun FirewallToggleCard(
             Icon(
                 Icons.Default.Shield,
                 contentDescription = null,
-                tint = Color(0xFF2196F3),
+                tint = ServiceType.PROXMOX.primaryColor,
                 modifier = Modifier.size(24.dp)
             )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = "Enable Firewall",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium
+                    text = stringResource(R.string.proxmox_enable_firewall),
+                    style = MaterialTheme.typography.labelLarge
                 )
                 Text(
                     text = when (optionsState) {
-                        is UiState.Success -> if (optionsState.data.isEnabled) "Firewall is active" else "Firewall is disabled"
-                        else -> "Loading..."
+                        is UiState.Success -> if (optionsState.data.isEnabled) stringResource(R.string.proxmox_firewall_active) else stringResource(R.string.proxmox_firewall_disabled)
+                        else -> stringResource(R.string.proxmox_loading_dots)
                     },
-                    fontSize = 12.sp,
-                    color = Color.Gray
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
                 )
             }
             when (optionsState) {
@@ -198,46 +199,26 @@ private fun FirewallRuleCard(
     rule: ProxmoxFirewallRule,
     isDark: Boolean
 ) {
-    val actionColor = when (rule.action?.uppercase()) {
-        "ACCEPT" -> Color(0xFF4CAF50)
-        "DROP" -> Color(0xFFF44336)
-        "REJECT" -> Color(0xFFFF9800)
-        else -> Color.Gray
+    val actionTone = when (rule.action?.uppercase()) {
+        "ACCEPT" -> StatusTone.Ok
+        "DROP" -> StatusTone.Error
+        "REJECT" -> StatusTone.Warning
+        else -> StatusTone.Unknown
     }
 
-    val cardBg = if (isDark) Color(0xFF1E1E1E) else Color(0xFFF5F5F5)
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = cardBg)
-    ) {
-        Column(Modifier.padding(14.dp)) {
+    PanelCard {
+        Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // Action badge
-                Surface(
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)),
-                    color = actionColor.copy(alpha = 0.15f)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(actionColor)
-                        )
-                        Text(
-                            text = rule.action?.uppercase() ?: "N/A",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = actionColor,
-                            fontFamily = FontFamily.Monospace
-                        )
+                StatusBadge(
+                    actionTone,
+                    when (val value = rule.action?.uppercase()) {
+                        "ACCEPT" -> stringResource(R.string.proxmox_accept)
+                        "DROP" -> stringResource(R.string.proxmox_drop)
+                        "REJECT" -> stringResource(R.string.proxmox_reject)
+                        else -> value ?: stringResource(R.string.proxmox_na_label)
                     }
-                }
+                )
 
                 Spacer(Modifier.width(10.dp))
 
@@ -250,44 +231,42 @@ private fun FirewallRuleCard(
                 Icon(
                     directionIcon,
                     contentDescription = null,
-                    tint = Color.Gray,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(Modifier.width(4.dp))
                 Text(
-                    text = (rule.type?.uppercase() ?: "N/A"),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = Color.Gray,
-                    modifier = Modifier.weight(1f)
+                    text = when (val value = rule.type?.uppercase()) {
+                            "IN" -> stringResource(R.string.proxmox_in)
+                            "OUT" -> stringResource(R.string.proxmox_out)
+                            else -> value ?: stringResource(R.string.proxmox_na_label)
+                        },
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelSmall
                 )
 
                 // Enabled indicator
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(if (rule.isEnabled) Color.Green else Color.Gray)
-                )
+                StatusDot(if (rule.isEnabled) StatusTone.Ok else StatusTone.Unknown)
             }
 
             // Source / Dest / Protocol / Port
             Column(Modifier.padding(top = 10.dp)) {
                 if (!rule.source.isNullOrBlank()) {
-                    DetailRow(icon = Icons.Default.LocationOn, label = "Source", value = rule.source)
+                    DetailRow(icon = Icons.Default.LocationOn, label = stringResource(R.string.proxmox_source), value = rule.source)
                 }
                 if (!rule.dest.isNullOrBlank()) {
-                    DetailRow(icon = Icons.Default.LocationOn, label = "Dest", value = rule.dest)
+                    DetailRow(icon = Icons.Default.LocationOn, label = stringResource(R.string.proxmox_dest), value = rule.dest)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 4.dp)) {
                     if (!rule.proto.isNullOrBlank()) {
                         SmallChip(text = rule.proto.uppercase())
                     }
                     if (!rule.dport.isNullOrBlank()) {
-                        SmallChip(text = "Port: ${rule.dport}")
+                        SmallChip(text = stringResource(R.string.proxmox_port, rule.dport.toString()))
                     }
                     if (!rule.iface.isNullOrBlank()) {
-                        SmallChip(text = "IF: ${rule.iface}")
+                        SmallChip(text = stringResource(R.string.proxmox_interface, rule.iface.toString()))
                     }
                 }
 
@@ -295,10 +274,10 @@ private fun FirewallRuleCard(
                     Spacer(Modifier.height(6.dp))
                     Text(
                         text = rule.comment,
-                        fontSize = 11.sp,
-                        color = Color.Gray,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.bodySmall
                     )
                 }
             }
@@ -313,30 +292,28 @@ private fun DetailRow(icon: androidx.compose.ui.graphics.vector.ImageVector, lab
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(13.dp))
-        Text(text = "$label:", fontSize = 11.sp, color = Color.Gray, fontWeight = FontWeight.Medium)
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(13.dp)
+        )
+        Text(
+            text = "$label:",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall
+        )
         Text(
             text = value,
-            fontSize = 11.sp,
-            color = Color.Unspecified,
+            color = MaterialTheme.colorScheme.onSurface,
             fontFamily = FontFamily.Monospace,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodySmall
         )
     }
 }
 
 @Composable
 private fun SmallChip(text: String) {
-    Surface(
-        modifier = Modifier.clip(RoundedCornerShape(10.dp)),
-        color = Color.Gray.copy(alpha = 0.12f)
-    ) {
-        Text(
-            text = text,
-            fontSize = 10.sp,
-            color = Color.Gray,
-            fontFamily = FontFamily.Monospace,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-        )
-    }
+    Tag(text)
 }

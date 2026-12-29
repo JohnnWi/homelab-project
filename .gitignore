@@ -95,3 +95,15 @@ HomelabAndroid/.kotlin/
 
 # Media / Docs (keep screenshots, ignore API docs)
 media-docs/docs-api-services/
+
+# Graphify
+graphify-out/cache/
+graphify-out/.rebuild.lock
+
+# Signing and service configuration (never commit)
+**/key.properties
+**/google-services.json
+
+# AI tooling local state
+.codex/
+graphify-out/.pending_changes

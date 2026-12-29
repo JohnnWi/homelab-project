@@ -89,14 +89,6 @@ interface DockhandApi {
         @Query("env") env: String? = null
     ): JsonElement
 
-    @GET("api/stacks/{name}/compose")
-    suspend fun getStackCompose(
-        @Path("name", encoded = true) stackName: String,
-        @Header("X-Homelab-Service") service: String = "Dockhand",
-        @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Query("env") env: String? = null
-    ): ResponseBody
-
     @POST("api/stacks/{name}/start")
     suspend fun startStack(
         @Path("name", encoded = true) stackName: String,

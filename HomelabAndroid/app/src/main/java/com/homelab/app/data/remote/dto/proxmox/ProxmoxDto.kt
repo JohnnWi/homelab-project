@@ -218,6 +218,8 @@ data class ProxmoxPoolDetail(
 
 @Serializable
 data class ProxmoxClusterResource(
+    val id: String? = null,
+    val shared: Int? = null,
     val type: String? = null,
     val status: String? = null,
     val node: String? = null,
@@ -287,16 +289,6 @@ data class ProxmoxBackupJob(
 data class ProxmoxTaskLogEntry(
     val n: Int,
     val t: String? = null
-)
-
-// MARK: - VNC Proxy
-
-@Serializable
-data class ProxmoxVncProxyResponse(
-    val ticket: String,
-    val port: Int? = null,
-    val user: String? = null,
-    val cert: String? = null
 )
 
 // MARK: - VM/LXC Config
@@ -657,4 +649,12 @@ data class ProxmoxJournalLine(
     val t: Double? = null, // timestamp
     val n: Int? = null, // line number
     val text: String? = null
+)
+
+@Serializable
+data class ProxmoxNodeService(
+    val service: String,
+    val name: String? = null,
+    val state: String? = null,
+    @SerialName("desc") val description: String? = null
 )

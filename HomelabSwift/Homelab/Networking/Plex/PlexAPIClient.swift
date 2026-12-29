@@ -193,7 +193,7 @@ actor PlexAPIClient {
         _ = try await engine.requestData(
             baseURL: cleanedURL,
             fallbackURL: cleanedFallback,
-            path: "/identity",
+            path: "/library/sections",
             headers: authHeaders(for: trimmedToken)
         )
     }

@@ -1,0 +1,61 @@
+# Prepared locally on 2026-12-29 and never executed.
+# Requires the shared Homelab scheme and HomelabUITests target in project.yml.
+# Delete this file to disable the workflow.
+name: ios-tests
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'HomelabSwift/**'
+
+jobs:
+  ios-test:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Create signing configuration for XcodeGen
+        working-directory: HomelabSwift
+        run: |
+          mkdir -p Config
+          cat > Config/Signing.xcconfig <<'EOF_CONFIG'
+          DEVELOPMENT_TEAM =
+          PRODUCT_BUNDLE_IDENTIFIER = homelab.foreverhomelab
+          EOF_CONFIG
+
+      - name: Regenerate project
+        working-directory: HomelabSwift
+        run: xcodegen generate
+
+      - name: Run unit and UI tests
+        working-directory: HomelabSwift
+        run: |
+          xcodebuild test \
+            -project Homelab.xcodeproj \
+            -scheme Homelab \
+            -configuration Debug \
+            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -resultBundlePath "$RUNNER_TEMP/Homelab.xcresult" \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY="-"
+          # Firma ad-hoc (identita "-"): serve perche l app usa i gruppi
+          # Keychain degli entitlements. Con CODE_SIGNING_ALLOWED=NO gli
+          # entitlements non vengono applicati, le query Keychain lanciano
+          # errSecMissingEntitlement e l app resta sulla schermata di
+          # blocco (isPinSet e fail-closed): i test UI non possono
+          # superare l onboarding. Nel simulatore la firma ad-hoc basta.
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Homelab-test-results
+          path: ${{ runner.temp }}/Homelab.xcresult

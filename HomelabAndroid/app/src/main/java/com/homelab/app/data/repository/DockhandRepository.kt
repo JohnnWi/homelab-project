@@ -667,7 +667,7 @@ class DockhandRepository @Inject constructor(
         allowSelfSigned: Boolean
     ): String = withContext(Dispatchers.IO) {
         if (username.isBlank() && password.isBlank()) {
-            if (canAccessDashboard(baseUrl, cookie = null)) {
+            if (canAccessDashboard(baseUrl, cookie = null, allowSelfSigned = allowSelfSigned)) {
                 return@withContext ""
             }
             throw IllegalStateException("Username and password are required when Dockhand authentication is enabled")
@@ -788,7 +788,10 @@ class DockhandRepository @Inject constructor(
                 else -> tlsClientSelector.forAllowSelfSigned(false)
             }
             client.newCall(builder.build()).execute().use { response ->
-                response.code in 200..399
+                if (!response.isSuccessful) return@use false
+                val body = response.body?.string() ?: return@use false
+                val stats = Json.parseToJsonElement(body) as? JsonObject ?: return@use false
+                !isAuthFailure(stats)
             }
         }.getOrDefault(false)
     }
@@ -942,7 +945,17 @@ class DockhandRepository @Inject constructor(
         }
     }
 
+    private fun isAuthFailure(payload: JsonObject): Boolean =
+        listOf("error", "message", "status").any { key ->
+            val message = (payload[key] as? JsonPrimitive)?.contentOrNull?.lowercase().orEmpty()
+            message.contains("unauthorized") || message.contains("forbidden") || message.contains("login")
+        }
+
     private fun parseContainers(element: JsonElement, environmentId: String?): List<DockhandContainer> {
+        // Let the dashboard retry authentication before treating the result as an empty list.
+        if (element is JsonObject && isAuthFailure(element)) {
+            throw IllegalStateException("Dockhand login required")
+        }
         return extractObjectArray(element, "containers", "items", "data")
             .mapNotNull { parseContainerObject(it, environmentId) }
             .sortedBy { it.name.lowercase() }

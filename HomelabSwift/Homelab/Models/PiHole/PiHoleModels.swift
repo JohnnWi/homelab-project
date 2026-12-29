@@ -45,7 +45,8 @@ struct PiholeQueryHistory: Codable {
 
 struct PiholeHistoryEntry: Codable, Identifiable {
     var id = UUID()
-    let timestamp: Int
+    let timestamp: Double
+    var date: Date { Date(timeIntervalSince1970: timestamp) }
     let total: Int
     let blocked: Int
 
@@ -68,15 +69,15 @@ struct PiholeQueryLogEntry: Identifiable, Sendable, Hashable {
 }
 
 struct PiholeUpstream: Codable {
-    let upstreams: [String: PiholeUpstreamEntry]
+    let upstreams: [PiholeUpstreamEntry]
     let total_queries: Int
     let forwarded_queries: Int
 }
 
 struct PiholeUpstreamEntry: Codable {
     let count: Int
-    let ip: String
-    let name: String
+    let ip: String?
+    let name: String?
     let port: Int
 }
 

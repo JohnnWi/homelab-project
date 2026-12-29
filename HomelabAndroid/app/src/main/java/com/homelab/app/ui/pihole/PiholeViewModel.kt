@@ -25,6 +25,7 @@ import java.util.Date
 import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -71,6 +72,7 @@ class PiholeViewModel @Inject constructor(
     private val _queriesState = MutableStateFlow<UiState<List<PiholeQueryLogEntry>>>(UiState.Loading)
     val queriesState: StateFlow<UiState<List<PiholeQueryLogEntry>>> = _queriesState
 
+    private var fetchAllJob: Job? = null
     private var queryFetchJob: Job? = null
 
     private val _isToggling = MutableStateFlow(false)
@@ -90,12 +92,14 @@ class PiholeViewModel @Inject constructor(
     }
 
     fun fetchAll() {
-        viewModelScope.launch {
+        fetchAllJob?.cancel()
+        fetchAllJob = viewModelScope.launch {
             _uiState.value = UiState.Loading
             try {
                 val statsResult = repository.getStats(instanceId)
                 val blockingResult = repository.getBlockingStatus(instanceId)
 
+                ensureActive()
                 _stats.value = statsResult
                 _blocking.value = blockingResult
 
@@ -111,6 +115,7 @@ class PiholeViewModel @Inject constructor(
 
                 _uiState.value = UiState.Success(Unit)
             } catch (error: Exception) {
+                ensureActive()
                 val message = ErrorHandler.getMessage(context, error)
                 _uiState.value = UiState.Error(message, retryAction = { fetchAll() })
             }
@@ -170,10 +175,10 @@ class PiholeViewModel @Inject constructor(
         }
     }
 
-    fun removeDomain(domain: String, listType: PiholeDomainListType) {
+    fun removeDomain(domain: String, listType: PiholeDomainListType, kind: String) {
         viewModelScope.launch {
             try {
-                repository.removeDomain(instanceId, domain, listType)
+                repository.removeDomain(instanceId, domain, listType, kind)
                 _domainsState.value = UiState.Success(repository.getDomains(instanceId))
             } catch (error: Exception) {
                 _actionError.value = ErrorHandler.getMessage(context, error)
