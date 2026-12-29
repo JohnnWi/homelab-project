@@ -4,6 +4,7 @@ actor QbittorrentAPIClient {
     private let instanceId: UUID
     private var engine: BaseNetworkEngine
     private var storedAllowSelfSigned = true
+    private var serverVersion: String?
     private var baseURL: String = ""
     private var fallbackURL: String = ""
     private var apiKey = ""
@@ -30,7 +31,9 @@ actor QbittorrentAPIClient {
         username: String? = nil,
         password: String? = nil
     , allowSelfSigned: Bool? = nil) {
-        self.baseURL = Self.cleanURL(url)
+        let newURL = Self.cleanURL(url)
+        if baseURL != newURL { serverVersion = nil }
+        self.baseURL = newURL
         self.fallbackURL = Self.cleanURL(fallbackUrl ?? "")
         self.sid = sid
         self.apiKey = Self.cleanCredential(apiKey)
@@ -104,53 +107,44 @@ actor QbittorrentAPIClient {
     }
 
     func pauseAll() async throws {
-        try await requestVoidWithSessionRefresh {
-            try await engine.requestVoid(
-                baseURL: baseURL,
-                fallbackURL: fallbackURL,
-                path: "/api/v2/torrents/pause",
-                method: "POST",
-                headers: formHeaders(),
-                body: formBody(["hashes": "all"])
-            )
-        }
+        try await setPaused(true, hashes: "all")
     }
 
     func resumeAll() async throws {
-        try await requestVoidWithSessionRefresh {
-            try await engine.requestVoid(
-                baseURL: baseURL,
-                fallbackURL: fallbackURL,
-                path: "/api/v2/torrents/resume",
-                method: "POST",
-                headers: formHeaders(),
-                body: formBody(["hashes": "all"])
-            )
-        }
+        try await setPaused(false, hashes: "all")
     }
 
     func pauseTorrent(hash: String) async throws {
-        try await requestVoidWithSessionRefresh {
-            try await engine.requestVoid(
-                baseURL: baseURL,
-                fallbackURL: fallbackURL,
-                path: "/api/v2/torrents/pause",
-                method: "POST",
-                headers: formHeaders(),
-                body: formBody(["hashes": hash])
-            )
-        }
+        try await setPaused(true, hashes: hash)
     }
 
     func resumeTorrent(hash: String) async throws {
+        try await setPaused(false, hashes: hash)
+    }
+
+    private func setPaused(_ paused: Bool, hashes: String) async throws {
+        if serverVersion == nil {
+            serverVersion = try? await requestWithSessionRefresh {
+                try await engine.requestString(
+                    baseURL: baseURL,
+                    fallbackURL: fallbackURL,
+                    path: "/api/v2/app/version",
+                    headers: authHeaders()
+                )
+            }
+        }
+        try Task.checkCancellation()
+        let version = serverVersion?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
+        let legacy = version.hasPrefix("v4.") || version.hasPrefix("4.")
+        let command = legacy ? (paused ? "pause" : "resume") : (paused ? "stop" : "start")
         try await requestVoidWithSessionRefresh {
             try await engine.requestVoid(
                 baseURL: baseURL,
                 fallbackURL: fallbackURL,
-                path: "/api/v2/torrents/resume",
+                path: "/api/v2/torrents/\(command)",
                 method: "POST",
                 headers: formHeaders(),
-                body: formBody(["hashes": hash])
+                body: formBody(["hashes": hashes])
             )
         }
     }

@@ -15,6 +15,7 @@ struct QbittorrentDashboard: View {
     @State private var isFetching = false
     @State private var isViewVisible = false
     @State private var isRunningTorrentAction = false
+    @State private var pendingDelete: (torrent: QbittorrentTorrent, deleteFiles: Bool)?
     @State private var actionMessage: String?
     private var arr: ArrStrings { localizer.arr }
     
@@ -48,6 +49,28 @@ struct QbittorrentDashboard: View {
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.top, 40)
             }
+        }
+        .alert(
+            pendingDelete?.deleteFiles == true ? arr.deleteWithData : localizer.t.delete,
+            isPresented: Binding(
+                get: { pendingDelete != nil },
+                set: { if !$0 { pendingDelete = nil } }
+            ),
+            presenting: pendingDelete
+        ) { deletion in
+            Button(deletion.deleteFiles ? arr.deleteWithData : localizer.t.delete, role: .destructive) {
+                Task {
+                    let message = deletion.deleteFiles ? arr.torrentAndDataDeleted : arr.torrentDeleted
+                    await performTorrentAction(successMessage: message) {
+                        try await requireClient().deleteTorrent(
+                            hash: deletion.torrent.hash, deleteFiles: deletion.deleteFiles
+                        )
+                    }
+                }
+            }
+            Button(localizer.t.cancel, role: .cancel) {}
+        } message: { deletion in
+            Text(deletion.torrent.name)
         }
         .task {
             self.client = await servicesStore.qbittorrentClient(instanceId: instanceId)
@@ -447,19 +470,11 @@ struct QbittorrentDashboard: View {
                     }
 
                     Button(localizer.t.delete) {
-                        Task {
-                            await performTorrentAction(successMessage: arr.torrentDeleted) {
-                                try await requireClient().deleteTorrent(hash: torrent.hash, deleteFiles: false)
-                            }
-                        }
+                        pendingDelete = (torrent, false)
                     }
 
                     Button(arr.deleteWithData, role: .destructive) {
-                        Task {
-                            await performTorrentAction(successMessage: arr.torrentAndDataDeleted) {
-                                try await requireClient().deleteTorrent(hash: torrent.hash, deleteFiles: true)
-                            }
-                        }
+                        pendingDelete = (torrent, true)
                     }
                 } label: {
                     Image(systemName: "ellipsis")

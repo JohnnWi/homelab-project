@@ -3677,6 +3677,31 @@ private fun QbTorrentRow(
     onAction: (MediaArrAction) -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
+    var pendingDelete by remember(torrent.hash) { mutableStateOf<MediaArrAction?>(null) }
+    pendingDelete?.let { action ->
+        val label = stringResource(
+            if (action == MediaArrAction.QBITTORRENT_DELETE_TORRENT_WITH_DATA) {
+                R.string.media_action_qb_delete_torrent_with_data
+            } else {
+                R.string.media_action_qb_delete_torrent
+            }
+        )
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text(label) },
+            text = { Text(torrent.name) },
+            confirmButton = {
+                TextButton(enabled = actionsEnabled, onClick = {
+                    pendingDelete = null
+                    onAction(action)
+                }) { Text(label, color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) { Text(stringResource(R.string.cancel)) }
+            }
+        )
+    }
+
     val statusColor = when {
         torrent.isError -> MaterialTheme.colorScheme.error
         torrent.isPaused -> MaterialTheme.colorScheme.tertiary
@@ -3770,7 +3795,7 @@ private fun QbTorrentRow(
                             enabled = actionsEnabled,
                             onClick = {
                                 menuExpanded = false
-                                onAction(MediaArrAction.QBITTORRENT_DELETE_TORRENT)
+                                pendingDelete = MediaArrAction.QBITTORRENT_DELETE_TORRENT
                             }
                         )
                         DropdownMenuItem(
@@ -3779,7 +3804,7 @@ private fun QbTorrentRow(
                             enabled = actionsEnabled,
                             onClick = {
                                 menuExpanded = false
-                                onAction(MediaArrAction.QBITTORRENT_DELETE_TORRENT_WITH_DATA)
+                                pendingDelete = MediaArrAction.QBITTORRENT_DELETE_TORRENT_WITH_DATA
                             }
                         )
                     }

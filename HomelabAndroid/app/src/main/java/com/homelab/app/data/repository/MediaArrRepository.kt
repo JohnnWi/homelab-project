@@ -379,13 +379,13 @@ class MediaArrRepository @Inject constructor(
         when (action) {
             MediaArrAction.QBITTORRENT_PAUSE_ALL -> {
                 qbittorrentRequestWithSessionRecovery(instance) {
-                    requestInstance(it, "/api/v2/torrents/pause", method = "POST", body = "hashes=all", extraHeaders = mapOf("Content-Type" to "application/x-www-form-urlencoded"))
+                    requestInstance(it, qbittorrentRunPath(it, pause = true), method = "POST", body = "hashes=all", extraHeaders = mapOf("Content-Type" to "application/x-www-form-urlencoded"))
                 }
                 MediaArrActionResult(action)
             }
             MediaArrAction.QBITTORRENT_RESUME_ALL -> {
                 qbittorrentRequestWithSessionRecovery(instance) {
-                    requestInstance(it, "/api/v2/torrents/resume", method = "POST", body = "hashes=all", extraHeaders = mapOf("Content-Type" to "application/x-www-form-urlencoded"))
+                    requestInstance(it, qbittorrentRunPath(it, pause = false), method = "POST", body = "hashes=all", extraHeaders = mapOf("Content-Type" to "application/x-www-form-urlencoded"))
                 }
                 MediaArrActionResult(action)
             }
@@ -625,13 +625,13 @@ class MediaArrRepository @Inject constructor(
         when (action) {
             MediaArrAction.QBITTORRENT_PAUSE_TORRENT -> {
                 qbittorrentRequestWithSessionRecovery(activeInstance) {
-                    requestInstance(it, "/api/v2/torrents/pause", method = "POST", body = "hashes=$safeHash", extraHeaders = formHeaders)
+                    requestInstance(it, qbittorrentRunPath(it, pause = true), method = "POST", body = "hashes=$safeHash", extraHeaders = formHeaders)
                 }.also { activeInstance = it.second }
                 MediaArrActionResult(action, detail = torrentName)
             }
             MediaArrAction.QBITTORRENT_RESUME_TORRENT -> {
                 qbittorrentRequestWithSessionRecovery(activeInstance) {
-                    requestInstance(it, "/api/v2/torrents/resume", method = "POST", body = "hashes=$safeHash", extraHeaders = formHeaders)
+                    requestInstance(it, qbittorrentRunPath(it, pause = false), method = "POST", body = "hashes=$safeHash", extraHeaders = formHeaders)
                 }.also { activeInstance = it.second }
                 MediaArrActionResult(action, detail = torrentName)
             }
@@ -1353,11 +1353,36 @@ class MediaArrRepository @Inject constructor(
         }
     }
 
+    private val qbittorrentVersions = java.util.concurrent.ConcurrentHashMap<Pair<String, String>, String>()
+
+    private suspend fun qbittorrentVersion(instance: ServiceInstance): Pair<String, ServiceInstance> {
+        val key = instance.id to instance.url
+        qbittorrentVersions[key]?.let { return it to instance }
+        return try {
+            qbittorrentRequestWithSessionRecovery(instance) {
+                requestInstance(it, "/api/v2/app/version", expectJson = false).body.trim()
+            }.also { (version, _) -> qbittorrentVersions[key] = version }
+        } catch (error: kotlinx.coroutines.CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            "" to instance
+        }
+    }
+
+    private suspend fun qbittorrentRunPath(instance: ServiceInstance, pause: Boolean): String {
+        val version = qbittorrentVersion(instance).first
+        val legacy = version.startsWith("v4.", ignoreCase = true) || version.startsWith("4.")
+        val command = if (legacy) {
+            if (pause) "pause" else "resume"
+        } else {
+            if (pause) "stop" else "start"
+        }
+        return "/api/v2/torrents/$command"
+    }
+
     private suspend fun qbittorrentSnapshot(instance: ServiceInstance): MediaArrSnapshot {
-        var activeInstance = instance
-        val versionText = qbittorrentRequestWithSessionRecovery(activeInstance) {
-            requestInstance(it, "/api/v2/app/version", expectJson = false).body.trim()
-        }.also { activeInstance = it.second }.first
+        val (versionText, versionInstance) = qbittorrentVersion(instance)
+        var activeInstance = versionInstance
         val transferInfo = qbittorrentRequestWithSessionRecovery(activeInstance) {
             requestInstance(it, "/api/v2/transfer/info").asJsonObject ?: JSONObject()
         }.also { activeInstance = it.second }.first
