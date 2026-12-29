@@ -65,20 +65,10 @@ struct ContainerListView: View {
 
             // Content
             if isLoading {
-                Spacer()
-                ProgressView()
-                    .tint(portainerColor)
-                Spacer()
+                SkeletonList()
             } else if filteredContainers.isEmpty {
-                Spacer()
-                ContentUnavailableView {
-                    Label(localizer.t.containersEmpty, systemImage: "line.3.horizontal.decrease.circle")
-                } description: {
-                    Text(localizer.t.containersEmpty)
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.textMuted)
-                }
-                Spacer()
+                StateMessage(icon: "line.3.horizontal.decrease.circle", title: localizer.t.containersEmpty)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 containerList
             }
@@ -107,30 +97,7 @@ struct ContainerListView: View {
     // MARK: - Search Bar
 
     private var searchBar: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass")
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.textMuted)
-                .accessibilityHidden(true)
-            TextField(localizer.t.containersSearch, text: $search)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-            if !search.isEmpty {
-                Button { search = "" } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.textMuted)
-                }
-                .accessibilityLabel(localizer.t.actionClear)
-            }
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 12)
-        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
-                .stroke(Color(.separator), lineWidth: 1)
-        )
+        SearchField(prompt: localizer.t.containersSearch, text: $search)
         .padding(.horizontal, 16)
         .padding(.top, 12)
     }
@@ -139,33 +106,16 @@ struct ContainerListView: View {
 
     private var filterChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            HStack(spacing: AppTheme.tileSpacing) {
                 ForEach(FilterType.allCases, id: \.self) { f in
-                    Button {
+                    FilterChip(title: filterLabel(f), count: filterCount(f), selected: filter == f, tint: portainerColor) {
                         HapticManager.light()
                         filter = f
-                    } label: {
-                        Text("\(filterLabel(f)) (\(filterCount(f)))")
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(filter == f ? portainerColor : AppTheme.textMuted)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 7)
-                            .background(
-                                filter == f
-                                    ? portainerColor.opacity(0.1)
-                                    : AppTheme.surfaceHigh
-                            )
-                            .clipShape(Capsule())
-                            .overlay(
-                                Capsule()
-                                    .stroke(filter == f ? portainerColor.opacity(0.3) : .clear, lineWidth: 1)
-                            )
                     }
-                    .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            .padding(.horizontal, AppTheme.padding)
+            .padding(.vertical, AppTheme.tileSpacing)
         }
     }
 
@@ -299,34 +249,28 @@ struct ContainerRow: View {
         VStack(alignment: .leading, spacing: 12) {
             // Header: status dot + name + actions
             HStack(alignment: .center, spacing: 8) {
-                Circle()
-                    .fill(AppTheme.statusColor(for: container.State ?? ""))
-                    .frame(width: 8, height: 8)
-                    .shadow(color: AppTheme.statusColor(for: container.State ?? "").opacity(0.5), radius: 2)
-                
+                StatusDot(tone: AppTheme.statusTone(for: container.State ?? ""), label: (container.State ?? "—").capitalized)
+
                 Text(container.displayName)
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
-                
+
                 Spacer(minLength: 4)
-                
+
                 // Action Toolbar
-                HStack(spacing: 12) {
+                HStack(spacing: 0) {
                     if actionInProgress {
-                        ProgressView()
-                            .tint(portainerColor)
-                            .scaleEffect(0.8)
-                            .frame(width: 32, height: 32)
+                        ProgressView().controlSize(.small).frame(width: AppTheme.minTarget, height: AppTheme.minTarget)
                     } else {
                         let state = container.State ?? ""
                         if state == "running" {
                             actionIconButton(action: .stop, color: AppTheme.danger)
-                            actionIconButton(action: .pause, color: AppTheme.info)
-                            actionIconButton(action: .restart, color: AppTheme.warning)
+                            actionIconButton(action: .pause, color: portainerColor)
+                            actionIconButton(action: .restart, color: portainerColor)
                         } else if state == "paused" {
                             actionIconButton(action: .stop, color: AppTheme.danger)
                             actionIconButton(action: .unpause, color: AppTheme.running)
-                            actionIconButton(action: .restart, color: AppTheme.warning)
+                            actionIconButton(action: .restart, color: portainerColor)
                         } else {
                             actionIconButton(action: .start, color: AppTheme.running)
                         }
@@ -359,7 +303,7 @@ struct ContainerRow: View {
                 if !visiblePorts.isEmpty {
                     HStack(spacing: 6) {
                         ForEach(Array(visiblePorts.enumerated()), id: \.offset) { _, port in
-                            ToneBadge(tone: .info, label: "\(port.PublicPort ?? 0):\(port.PrivatePort)/\(port.portType)")
+                            Tag("\(port.PublicPort ?? 0):\(port.PrivatePort)/\(port.portType)")
                         }
                     }
                 }
@@ -368,7 +312,7 @@ struct ContainerRow: View {
             // Stats section
             let state = container.State ?? ""
             if state == "running" || state == "paused" {
-                Divider().opacity(0.5)
+                Hairline()
                 statsGrid
             }
         }
@@ -410,38 +354,21 @@ struct ContainerRow: View {
 
     private func horizontalStatItem(icon: String, label: String, value: String, percent: Double? = nil, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 4) {
-                Image(systemName: icon)
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(color)
-                Text(label)
-                    .font(.caption2)
-                    .foregroundStyle(AppTheme.textMuted)
-            }
-            
+            Text(label)
+                .font(.caption)
+                .foregroundStyle(AppTheme.textMuted)
+                .lineLimit(1)
             Text(value)
-                .font(.caption2.weight(.semibold))
+                .font(.caption.weight(.semibold).monospacedDigit())
                 .foregroundStyle(AppTheme.text)
                 .lineLimit(1)
-            
-            if let percent = percent {
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
-                            .fill(color.opacity(0.1))
-                        RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
-                            .fill(color.gradient)
-                            .frame(width: geo.size.width * CGFloat(min(max(percent / 100, 0), 1)))
-                    }
-                }
-                .frame(height: 2)
-            } else {
-                Spacer(minLength: 2)
+                .minimumScaleFactor(0.8)
+            if let percent {
+                Meter(percent: percent, fill: AppTheme.loadColor(percent, normal: portainerColor), height: 4)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(8)
-        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.chipRadius, style: .continuous))
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .accessibilityElement(children: .combine)
     }
 
     private var cpuPercent: Double {
@@ -489,11 +416,12 @@ struct ContainerRow: View {
             onAction(action)
         } label: {
             Image(systemName: action.symbolName)
-                .font(.subheadline.weight(.semibold))
+                .font(.subheadline.weight(.medium))
                 .foregroundStyle(color)
-                .frame(width: 32, height: 32)
-                .contentShape(Circle())
+                .frame(width: 40, height: AppTheme.minTarget)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(action.displayName)
     }
 }

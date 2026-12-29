@@ -72,37 +72,27 @@ struct PortainerDashboard: View {
     // MARK: - Endpoint Picker
 
     private var endpointPicker: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(localizer.t.portainerEndpoints.sentenceCased())
-                .sectionLabel()
-
-            ForEach(endpoints) { ep in
+        HomelabPanel(title: localizer.t.portainerEndpoints.sentenceCased(), icon: "server.rack", accent: portainerColor) {
+            PanelRows(endpoints) { ep in
                 Button {
                     HapticManager.light()
                     selectedEndpoint = ep
                     Task { await fetchContainers() }
                 } label: {
-                    HStack(spacing: 10) {
-                        Circle()
-                            .fill(ep.isOnline ? AppTheme.running : AppTheme.danger)
-                            .frame(width: 10, height: 10)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(ep.Name)
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(AppTheme.text)
-                            Text(ep.URL ?? localizer.t.notAvailable)
-                                .font(.caption)
-                                .foregroundStyle(AppTheme.textMuted)
-                        }
-                        Spacer()
+                    PanelRow(title: ep.Name, detail: ep.URL) {
+                        StatusDot(tone: ep.isOnline ? .ok : .error, label: ep.isOnline ? localizer.t.portainerOnline : localizer.t.portainerOffline)
+                    } trailing: {
                         if selectedEndpoint?.Id == ep.Id {
-                            Tag(localizer.t.portainerActive, color: portainerColor)
+                            Image(systemName: "checkmark")
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(AppTheme.accent)
+                                .accessibilityLabel(localizer.t.portainerActive)
                         }
                     }
-                    .padding(AppTheme.padding)
-                    .panelSurface(highlight: selectedEndpoint?.Id == ep.Id ? AppTheme.accent : nil)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(selectedEndpoint?.Id == ep.Id ? .isSelected : [])
             }
         }
     }
@@ -135,16 +125,7 @@ struct PortainerDashboard: View {
     }
 
     private func serverInfoRow(label: String, value: String) -> some View {
-        HStack {
-            Text(label)
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.textMuted)
-            Spacer()
-            Text(value)
-                .font(.subheadline.weight(.medium))
-                .lineLimit(1)
-        }
-        .padding(.vertical, 10)
+        KeyValueRow(label: label, value: value)
     }
 
     // MARK: - Container Stats
@@ -152,63 +133,28 @@ struct PortainerDashboard: View {
     private var containerStatsSection: some View {
         let running = containers.filter { ($0.State ?? "") == "running" }.count
         let stopped = containers.filter { let s = $0.State ?? ""; return s == "exited" || s == "dead" }.count
-        let total = containers.count
         let stacks = selectedEndpoint?.Snapshots?.first?.StackCount ?? 0
 
-        return VStack(alignment: .leading, spacing: 12) {
+        return VStack(alignment: .leading, spacing: AppTheme.tileSpacing) {
             Text(localizer.t.portainerContainers.sentenceCased())
                 .sectionLabel()
 
-            VStack(spacing: 0) {
-                HStack(spacing: 8) {
-                    miniStatChip(label: localizer.t.portainerTotal, value: total, color: AppTheme.info)
-                    miniStatChip(label: localizer.t.portainerStacks, value: stacks, color: portainerColor)
-                    miniStatChip(label: localizer.t.portainerRunning, value: running, color: AppTheme.running)
-                    miniStatChip(label: localizer.t.portainerStopped, value: stopped, color: AppTheme.danger)
-                }
-                .padding(12)
-
-                if let ep = selectedEndpoint {
-                    Divider().padding(.leading, 12)
-
-                    NavigationLink(value: PortainerRoute.containers(instanceId: selectedInstanceId, endpointId: ep.Id)) {
-                        HStack(spacing: 8) {
-                            Image(systemName: "list.bullet.indent")
-                            Text(localizer.t.portainerViewAll)
-                                .fontWeight(.semibold)
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                                .font(.caption.weight(.semibold))
-                                .accessibilityHidden(true)
-                        }
-                        .foregroundStyle(portainerColor)
-                        .padding(12)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
+            LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
+                MetricTile(label: localizer.t.portainerTotal, value: "\(containers.count)", icon: "shippingbox", tint: portainerColor)
+                MetricTile(label: localizer.t.portainerRunning, value: "\(running)", icon: "play", tint: AppTheme.running)
+                MetricTile(label: localizer.t.portainerStopped, value: "\(stopped)", icon: "stop", tint: AppTheme.unknown)
+                MetricTile(label: localizer.t.portainerStacks, value: "\(stacks)", icon: "square.stack.3d.up", tint: portainerColor)
             }
-            .panelSurface()
-        }
-    }
 
-    private func miniStatChip(label: String, value: Int, color: Color) -> some View {
-        VStack(alignment: .center, spacing: 6) {
-            Text(label.sentenceCased())
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
-                .lineLimit(2)
-                .minimumScaleFactor(0.6)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            Text("\(value)")
-                .font(.title3.weight(.semibold).monospacedDigit())
-                .foregroundStyle(AppTheme.text)
+            if let ep = selectedEndpoint {
+                NavigationLink(value: PortainerRoute.containers(instanceId: selectedInstanceId, endpointId: ep.Id)) {
+                    NavigationRow(icon: "list.bullet.indent", title: localizer.t.portainerViewAll, tint: portainerColor)
+                        .padding(.horizontal, AppTheme.padding)
+                        .panelSurface()
+                }
+                .buttonStyle(.plain)
+            }
         }
-        .frame(maxWidth: .infinity, minHeight: 72, alignment: .center)
-        .padding(.vertical, 12)
-        .padding(.horizontal, 8)
-        .panelSurface(cornerRadius: AppTheme.smallRadius)
     }
 
     // MARK: - Resources
@@ -228,20 +174,7 @@ struct PortainerDashboard: View {
     }
 
     private func resourceCard(icon: String, value: String, label: String, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            IconTile(icon: icon, tint: color, size: 36)
-
-            Text(value)
-                .font(.title3.weight(.semibold).monospacedDigit())
-            Text(label)
-                .font(.caption)
-                .foregroundStyle(AppTheme.textMuted)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(AppTheme.padding)
-        .panelSurface()
+        MetricTile(label: label, value: value, icon: icon, tint: color)
     }
 
     // MARK: - Health
@@ -266,21 +199,7 @@ struct PortainerDashboard: View {
     }
 
     private func healthCard(icon: String, value: String, label: String, color: Color) -> some View {
-        VStack(spacing: 6) {
-            Image(systemName: icon)
-                .font(.body)
-                .foregroundStyle(color)
-            Text(value)
-                .font(.title3.weight(.semibold).monospacedDigit())
-            Text(label)
-                .font(.caption2.weight(.medium))
-                .foregroundStyle(AppTheme.textMuted)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(AppTheme.padding)
-        .panelSurface()
+        MetricTile(label: label, value: value, icon: icon, tint: color)
     }
 
     // MARK: - Data Fetching

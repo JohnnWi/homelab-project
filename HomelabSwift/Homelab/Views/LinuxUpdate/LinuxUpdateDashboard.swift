@@ -137,41 +137,15 @@ struct LinuxUpdateDashboard: View {
                 VStack(alignment: .leading, spacing: AppTheme.gridSpacing) {
                     switch selectedSystemDetail {
                     case .idle, .loading:
-                        VStack(spacing: 12) {
-                            ProgressView()
-                            Text(localizer.t.loading)
-                                .font(.caption)
-                                .foregroundStyle(AppTheme.textMuted)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 36)
+                        SkeletonPanel()
 
                     case .error(let error):
-                        VStack(spacing: 10) {
-                            Image(systemName: "exclamationmark.triangle")
-                                .font(.title3)
-                                .foregroundStyle(AppTheme.warning)
-                            Text(error.localizedDescription)
-                                .font(.subheadline)
-                                .foregroundStyle(AppTheme.textMuted)
-                                .multilineTextAlignment(.center)
-                            Button(localizer.t.retry) {
-                                Task { await fetchSystemDetail(systemId: systemId, forceLoading: true) }
-                            }
-                            .buttonStyle(.borderedProminent)
+                        RetryMessage(message: error.localizedDescription) {
+                            Task { await fetchSystemDetail(systemId: systemId, forceLoading: true) }
                         }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 24)
 
                     case .offline:
-                        VStack(spacing: 10) {
-                            Image(systemName: "wifi.slash")
-                                .font(.title3)
-                                .foregroundStyle(AppTheme.warning)
-                            Text(localizer.t.error)
-                                .font(.subheadline)
-                                .foregroundStyle(AppTheme.textMuted)
-                        }
+                        StateMessage(icon: "wifi.slash", title: localizer.t.error, tone: .warning)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 24)
 
@@ -217,7 +191,7 @@ struct LinuxUpdateDashboard: View {
                     title: localizer.t.patchmonUpdates,
                     value: Formatters.formatNumber(currentStats.totalUpdates),
                     icon: "arrow.triangle.2.circlepath",
-                    iconColor: AppTheme.warning,
+                    iconColor: linuxUpdateColor,
                     filter: .updates
                 )
 
@@ -225,7 +199,7 @@ struct LinuxUpdateDashboard: View {
                     title: localizer.t.statusUnreachable,
                     value: "\(currentStats.unreachable)",
                     icon: "wifi.exclamationmark",
-                    iconColor: AppTheme.danger,
+                    iconColor: currentStats.unreachable > 0 ? AppTheme.danger : AppTheme.unknown,
                     filter: .issues
                 )
 
@@ -247,121 +221,59 @@ struct LinuxUpdateDashboard: View {
         iconColor: Color,
         filter: LinuxUpdateFilter
     ) -> some View {
-        let isSelected = selectedFilter == filter
-
-        return Button {
+        Button {
             HapticManager.light()
             withAnimation(AppTheme.motion) {
                 selectedFilter = (selectedFilter == filter && filter != .all) ? .all : filter
             }
         } label: {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 6) {
-                    Image(systemName: icon)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(iconColor)
-
-                    Text(title)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.78)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                Text(value)
-                    .font(.title2.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(AppTheme.text)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-            }
-            .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
-            .padding(AppTheme.innerPadding)
-            .background {
-                RoundedRectangle(cornerRadius: AppTheme.cardRadius, style: .continuous)
-                    .fill(Color.clear)
-                    .glassEffect(
-                        Glass.regular.tint(isSelected ? linuxUpdateColor.opacity(0.14) : .clear),
-                        in: RoundedRectangle(cornerRadius: AppTheme.cardRadius, style: .continuous)
-                    )
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: AppTheme.cardRadius, style: .continuous)
-                    .stroke(
-                        isSelected ? linuxUpdateColor.opacity(0.55) : AppTheme.surfaceRaised,
-                        lineWidth: isSelected ? 1.8 : 1
-                    )
-            }
-            .contentShape(RoundedRectangle(cornerRadius: AppTheme.cardRadius, style: .continuous))
+            MetricTile(label: title, value: value, icon: icon, tint: iconColor, selected: selectedFilter == filter)
         }
         .buttonStyle(.plain)
     }
 
     private func systemCard(_ system: LinuxUpdateSystem) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(system.name)
-                    .font(.headline)
-                    .lineLimit(1)
-
-                Spacer()
-
-                if system.securityCount > 0 {
-                    metricBadge(value: system.securityCount, tint: AppTheme.danger)
-                }
-                if system.updateCount > 0 {
-                    metricBadge(value: system.updateCount, tint: AppTheme.warning)
-                }
-
+        HomelabPanel(spacing: AppTheme.innerPadding) {
+            PanelRow(title: system.name, detail: system.osSummary) {
+                statusPill(for: system)
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(AppTheme.textMuted)
+                    .accessibilityHidden(true)
             }
 
-            Text(system.osSummary)
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.textMuted)
-                .lineLimit(2)
-
-            HStack(spacing: 8) {
-                miniMetric(title: localizer.t.patchmonSecurity, value: system.securityCount, tint: AppTheme.danger)
-                miniMetric(title: localizer.t.patchmonUpdates, value: system.updateCount, tint: AppTheme.warning)
-                miniMetric(title: localizer.t.patchmonHostGroups, value: system.keptBackCount, tint: AppTheme.info)
+            HStack(alignment: .top, spacing: AppTheme.tileSpacing) {
+                miniMetric(title: localizer.t.patchmonSecurity, value: system.securityCount)
+                miniMetric(title: localizer.t.patchmonUpdates, value: system.updateCount)
+                miniMetric(title: localizer.t.patchmonHostGroups, value: system.keptBackCount)
             }
 
-            HStack(spacing: 8) {
-                statusPill(for: system)
-
-                if system.needsRebootFlag {
-                    Label(localizer.t.patchmonReboot, systemImage: "arrow.clockwise.circle")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(linuxUpdateColor)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(linuxUpdateColor.opacity(0.12), in: Capsule())
-                }
-
-                Spacer()
-
-                if let age = system.cacheAge, !age.isEmpty {
-                    Text(age)
-                        .font(.caption2)
-                        .foregroundStyle(AppTheme.textMuted)
+            if system.securityCount > 0 || system.needsRebootFlag {
+                HStack(spacing: AppTheme.tileSpacing) {
+                    if system.securityCount > 0 {
+                        ToneBadge(tone: .error, label: localizer.t.patchmonSecurity)
+                    }
+                    if system.needsRebootFlag {
+                        ToneBadge(tone: .warning, label: localizer.t.patchmonReboot)
+                    }
                 }
             }
 
             if let op = system.activeOperation {
-                HStack(spacing: 6) {
-                    ProgressView()
-                        .controlSize(.small)
+                HStack(spacing: AppTheme.tileSpacing) {
+                    ProgressView().controlSize(.small)
                     Text(opLabel(op))
-                        .font(.caption2)
+                        .font(.caption)
                         .foregroundStyle(AppTheme.textMuted)
                 }
             }
+
+            if let age = system.cacheAge, !age.isEmpty {
+                Text(age)
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(AppTheme.textMuted)
+            }
         }
-        .padding(AppTheme.padding)
-        .panelSurface()
     }
 
     private func detailContent(_ detail: LinuxUpdateSystemDetailResponse) -> some View {
@@ -379,21 +291,21 @@ struct LinuxUpdateDashboard: View {
                     Task { await fetchSystemDetail(systemId: detail.system.id, forceLoading: false) }
                 }
 
-                actionButton(title: localizer.t.linuxUpdateActionCheck, icon: "checkmark.seal", tint: AppTheme.running, enabled: !isRunningAction) {
+                actionButton(title: localizer.t.linuxUpdateActionCheck, icon: "checkmark.seal", tint: linuxUpdateColor, enabled: !isRunningAction) {
                     Task { await runAction(.check, systemId: detail.system.id) }
                 }
 
-                actionButton(title: localizer.t.linuxUpdateActionUpgrade, icon: "arrow.up.circle", tint: AppTheme.info, enabled: !isRunningAction) {
+                actionButton(title: localizer.t.linuxUpdateActionUpgrade, icon: "arrow.up.circle", tint: linuxUpdateColor, enabled: !isRunningAction) {
                     Task { await runAction(.upgradeAll, systemId: detail.system.id) }
                 }
 
                 if detail.system.supportsFullUpgrade {
-                    actionButton(title: localizer.t.linuxUpdateActionFullUpgrade, icon: "arrow.triangle.2.circlepath", tint: AppTheme.warning, enabled: !isRunningAction) {
+                    actionButton(title: localizer.t.linuxUpdateActionFullUpgrade, icon: "arrow.triangle.2.circlepath", tint: linuxUpdateColor, enabled: !isRunningAction) {
                         Task { await runAction(.fullUpgrade, systemId: detail.system.id) }
                     }
                 }
 
-                actionButton(title: localizer.t.patchmonReboot, icon: "power", tint: linuxUpdateColor, enabled: !isRunningAction) {
+                actionButton(title: localizer.t.patchmonReboot, icon: "power", tint: AppTheme.danger, enabled: !isRunningAction) {
                     Task { await runAction(.reboot, systemId: detail.system.id) }
                 }
             }
@@ -476,51 +388,48 @@ struct LinuxUpdateDashboard: View {
     }
 
     private func packageRow(_ update: LinuxUpdatePackageUpdate, allowUpgrade: Bool, systemId: Int) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top) {
+        VStack(alignment: .leading, spacing: AppTheme.tileSpacing) {
+            HStack(spacing: AppTheme.tileSpacing) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(update.packageName)
                         .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppTheme.text)
                         .lineLimit(1)
-
-                    Text("\(update.currentVersion ?? "-") -> \(update.newVersion ?? "-")")
+                    Text("\(update.currentVersion ?? "—") → \(update.newVersion ?? "—")")
+                        .font(.caption.monospaced())
+                        .foregroundStyle(AppTheme.textMuted)
+                    Text(update.pkgManager.isEmpty ? localizer.t.dockhandSystemLabel.lowercased() : update.pkgManager)
                         .font(.caption)
                         .foregroundStyle(AppTheme.textMuted)
                 }
-
-                Spacer()
-
-                if update.isSecurityFlag {
-                    metricBadge(value: 1, tint: AppTheme.danger)
-                }
-                if update.isKeptBackFlag {
-                    ToneBadge(tone: .warning, label: localizer.t.linuxUpdateKeptBack)
-                }
-            }
-
-            HStack(spacing: 8) {
-                Text(update.pkgManager.isEmpty ? localizer.t.dockhandSystemLabel.lowercased() : update.pkgManager)
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
-
-                Spacer()
+                .frame(maxWidth: .infinity, alignment: .leading)
 
                 if allowUpgrade {
                     Button {
                         Task { await runAction(.upgradePackage(update.packageName), systemId: systemId) }
                     } label: {
-                        Text(localizer.t.linuxUpdateActionUpgrade)
-                            .font(.caption2.weight(.semibold))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(AppTheme.info.opacity(0.14), in: Capsule())
+                        Image(systemName: "arrow.up")
+                            .font(.body.weight(.medium))
+                            .foregroundStyle(AppTheme.accent)
+                            .frame(width: AppTheme.minTarget, height: AppTheme.minTarget)
+                            .iconTileBackground()
                     }
                     .buttonStyle(.plain)
                     .disabled(isRunningAction)
+                    .accessibilityLabel(localizer.t.linuxUpdateActionUpgrade)
                 } else {
-                    Text(localizer.t.linuxUpdateHidden)
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(AppTheme.textMuted)
+                    Tag(localizer.t.linuxUpdateHidden)
+                }
+            }
+
+            if update.isSecurityFlag || update.isKeptBackFlag {
+                HStack(spacing: AppTheme.tileSpacing) {
+                    if update.isSecurityFlag {
+                        ToneBadge(tone: .error, label: localizer.t.patchmonSecurity)
+                    }
+                    if update.isKeptBackFlag {
+                        ToneBadge(tone: .warning, label: localizer.t.linuxUpdateKeptBack)
+                    }
                 }
             }
         }
@@ -566,28 +475,8 @@ struct LinuxUpdateDashboard: View {
         enabled: Bool,
         action: @escaping () -> Void
     ) -> some View {
-        Button(action: action) {
-            HStack(spacing: 7) {
-                Image(systemName: icon)
-                    .font(.subheadline.weight(.semibold))
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                    .allowsTightening(true)
-            }
-            .foregroundStyle(enabled ? tint : AppTheme.textMuted)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .padding(.horizontal, 10)
-            .background(
-                RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous)
-                    .fill(enabled ? tint.opacity(0.14) : AppTheme.surfaceHigh)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.65)
+        ActionTile(icon: icon, label: title, tint: enabled ? tint : AppTheme.textMuted, action: action)
+            .disabled(!enabled)
     }
 
     private func sectionTitle(_ title: String, trailing: String?) -> some View {
@@ -604,78 +493,48 @@ struct LinuxUpdateDashboard: View {
     }
 
     private func detailRow(_ label: String, _ value: String) -> some View {
-        HStack(alignment: .top) {
-            Text(label)
-                .font(.caption)
-                .foregroundStyle(AppTheme.textMuted)
-            Spacer()
-            Text(value)
-                .font(.caption)
-                .foregroundStyle(AppTheme.textMuted)
-                .multilineTextAlignment(.trailing)
-        }
+        KeyValueRow(label: label, value: value)
     }
 
     private func placeholder(_ text: String) -> some View {
-        Text(text)
-            .font(.caption)
-            .foregroundStyle(AppTheme.textMuted)
-            .frame(maxWidth: .infinity, alignment: .leading)
+        PanelNote(text)
             .padding(AppTheme.padding)
             .panelSurface()
     }
 
-    private func metricBadge(value: Int, tint: Color) -> some View {
-        Tag("\(value)", color: tint)
-    }
-
-    private func miniMetric(title: String, value: Int, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text("\(value)")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(tint)
+    private func miniMetric(title: String, value: Int) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value, format: .number)
+                .font(.headline.monospacedDigit())
+                .foregroundStyle(AppTheme.text)
             Text(title)
-                .font(.caption2)
+                .font(.caption)
                 .foregroundStyle(AppTheme.textMuted)
-                .lineLimit(1)
+                .lineLimit(2)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(10)
-        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .accessibilityElement(children: .combine)
     }
 
     private func statusPill(for system: LinuxUpdateSystem) -> some View {
-        let color: Color
+        let tone: StatusTone
         let title: String
 
         if system.hasCheckIssue {
-            color = AppTheme.warning
+            tone = .warning
             title = localizer.t.error
         } else if system.isReachableFlag == false {
-            color = AppTheme.danger
+            tone = .error
             title = localizer.t.statusUnreachable
         } else if system.updateCount > 0 {
-            color = AppTheme.warning
+            tone = .info
             title = localizer.t.patchmonUpdates
         } else {
-            color = AppTheme.running
+            tone = .ok
             title = localizer.t.statusOnline
         }
 
-        return Tag(title, color: color)
-    }
-
-    private func tintForSystem(_ system: LinuxUpdateSystem) -> Color? {
-        if system.hasCheckIssue {
-            return AppTheme.warning.opacity(0.08)
-        }
-        if system.isReachableFlag == false {
-            return AppTheme.danger.opacity(0.08)
-        }
-        if system.updateCount > 0 {
-            return AppTheme.warning.opacity(0.05)
-        }
-        return nil
+        return StatusMark(tone: tone, label: title)
     }
 
     private func openSystemDetail(_ system: LinuxUpdateSystem) {
@@ -828,21 +687,11 @@ struct LinuxUpdateDashboard: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: 10) {
-            Image(systemName: "tray")
-                .font(.title2)
-                .foregroundStyle(AppTheme.textMuted)
-            Text(localizer.t.noData)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(AppTheme.textMuted)
-            Text(selectedFilter == .all ? localizer.t.launcherNotConfigured : localizer.t.healthchecksNoChecks)
-                .font(.caption)
-                .foregroundStyle(AppTheme.textMuted)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 32)
-        .panelSurface()
+        StateMessage(
+            icon: "tray",
+            title: localizer.t.noData,
+            message: selectedFilter == .all ? localizer.t.launcherNotConfigured : localizer.t.healthchecksNoChecks
+        )
     }
 
     @MainActor

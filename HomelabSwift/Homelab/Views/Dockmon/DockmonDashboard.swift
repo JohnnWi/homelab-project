@@ -85,41 +85,21 @@ struct DockmonDashboard: View {
     }
 
     private var overviewCard: some View {
-        let dashboard = dashboard
         let total = dashboard?.totalContainers ?? 0
         let running = dashboard?.runningContainers ?? 0
         let updates = dashboard?.updateCount ?? 0
         let autoRestart = dashboard?.autoRestartCount ?? 0
-
-        return VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .center, spacing: 12) {
-                ServiceIconView(type: .dockmon, size: 52)
-                    .padding(6)
-                    .background(
-                        dockmonColor.opacity(colorScheme == .dark ? 0.18 : 0.12),
-                        in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous)
-                    )
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(localizer.t.dockmonContainers)
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.textMuted)
-                    Text("\(running) / \(total)")
-                        .font(.title.weight(.semibold).monospacedDigit())
-                        .contentTransition(.numericText())
-                }
-
-                Spacer()
-            }
-
-            HStack(spacing: 10) {
-                metricCell(title: localizer.t.containersRunning, value: "\(running)", tint: AppTheme.running)
-                metricCell(title: localizer.t.dockmonUpdates, value: "\(updates)", tint: updates > 0 ? AppTheme.warning : dockmonColor)
-                metricCell(title: localizer.t.dockmonAutoRestart, value: "\(autoRestart)", tint: AppTheme.info)
-            }
+        return LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
+            MetricTile(label: localizer.t.dockmonContainers, value: "\(total)", icon: "shippingbox", tint: dockmonColor)
+            MetricTile(label: localizer.t.containersRunning, value: "\(running)", icon: "play", tint: AppTheme.running)
+            MetricTile(
+                label: localizer.t.dockmonUpdates,
+                value: "\(updates)",
+                icon: "arrow.up.circle",
+                tint: updates > 0 ? AppTheme.info : AppTheme.unknown
+            )
+            MetricTile(label: localizer.t.dockmonAutoRestart, value: "\(autoRestart)", icon: "arrow.clockwise", tint: dockmonColor)
         }
-        .padding(AppTheme.padding)
-        .panelSurface()
     }
 
     private var hostFilter: some View {
@@ -130,8 +110,8 @@ struct DockmonDashboard: View {
                     .sectionLabel()
                 Spacer()
                 Text("\(hosts.count)")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(dockmonColor)
+                    .font(.subheadline.weight(.medium).monospacedDigit())
+                    .foregroundStyle(AppTheme.textMuted)
             }
 
             if hosts.isEmpty {
@@ -161,8 +141,8 @@ struct DockmonDashboard: View {
                     .sectionLabel()
                 Spacer()
                 Text("\(selectedContainers.count)")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(dockmonColor)
+                    .font(.subheadline.weight(.medium).monospacedDigit())
+                    .foregroundStyle(AppTheme.textMuted)
             }
 
             if selectedContainers.isEmpty {
@@ -175,51 +155,19 @@ struct DockmonDashboard: View {
         }
     }
 
-    private func metricCell(title: String, value: String, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(value)
-                .font(.title3.weight(.semibold).monospacedDigit())
-                .foregroundStyle(tint)
-                .contentTransition(.numericText())
-            Text(title)
-                .font(.caption2)
-                .foregroundStyle(AppTheme.textMuted)
-                .lineLimit(2)
-                .minimumScaleFactor(0.82)
-        }
-        .frame(maxWidth: .infinity, minHeight: 72, alignment: .topLeading)
-        .padding(.vertical, 6)
-    }
-
     private func hostChip(title: String, hostId: String?, isOnline: Bool) -> some View {
-        let selected = selectedHostId == hostId
-        return Button {
+        FilterChip(
+            title: title,
+            icon: hostId == nil ? nil : (isOnline ? "circle.fill" : "exclamationmark.triangle.fill"),
+            iconTint: isOnline ? AppTheme.running : AppTheme.unknown,
+            selected: selectedHostId == hostId,
+            tint: dockmonColor
+        ) {
             HapticManager.light()
             withAnimation(AppTheme.motion) {
                 selectedHostId = hostId
             }
-        } label: {
-            HStack(spacing: 7) {
-                Circle()
-                    .fill(isOnline ? AppTheme.running : AppTheme.textMuted)
-                    .frame(width: 7, height: 7)
-                Text(title)
-                    .font(.caption.weight(.semibold))
-                    .lineLimit(1)
-            }
-            .foregroundStyle(selected ? dockmonColor : AppTheme.textMuted)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(
-                selected ? dockmonColor.opacity(0.15) : AppTheme.surfaceRaised,
-                in: Capsule(style: .continuous)
-            )
-            .overlay(
-                Capsule(style: .continuous)
-                    .stroke(selected ? dockmonColor.opacity(0.42) : AppTheme.surfaceRaised, lineWidth: 1)
-            )
         }
-        .buttonStyle(.plain)
     }
 
     private func containerCard(_ container: DockmonContainer) -> some View {
@@ -228,71 +176,34 @@ struct DockmonDashboard: View {
             logsState = .idle
             selectedContainer = container
         } label: {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .top, spacing: 10) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
-                            .fill((container.isRunning ? AppTheme.running : AppTheme.textMuted).opacity(0.12))
-                            .frame(width: 42, height: 42)
-                        Image(systemName: container.isRunning ? "play.circle.fill" : "pause.circle.fill")
-                            .font(.title3)
-                            .foregroundStyle(container.isRunning ? AppTheme.running : AppTheme.textMuted)
-                    }
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(container.name)
-                            .font(.headline)
-                            .foregroundStyle(AppTheme.text)
-                            .lineLimit(1)
-                        Text(container.image)
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.textMuted)
-                            .lineLimit(1)
-                    }
-
-                    Spacer(minLength: 8)
-
-                    if container.updateAvailable {
-                        Image(systemName: "arrow.down.circle.fill")
-                            .foregroundStyle(AppTheme.warning)
-                            .accessibilityLabel(localizer.t.dockmonUpdateAvailable)
-                    }
+            VStack(alignment: .leading, spacing: AppTheme.tileSpacing) {
+                PanelRow(title: container.name, detail: container.image) {
+                    IconTile(icon: "shippingbox", tint: container.isRunning ? dockmonColor : AppTheme.unknown)
+                } trailing: {
+                    StatusMark(tone: container.isRunning ? .ok : .unknown, label: container.isRunning ? localizer.t.containersRunning : localizer.t.containersStopped)
                 }
-
-                HStack(spacing: 8) {
-                    pill(container.isRunning ? localizer.t.containersRunning : localizer.t.containersStopped, tint: container.isRunning ? AppTheme.running : AppTheme.textMuted)
-                    if container.autoRestart {
-                        pill(localizer.t.dockmonAutoRestart, tint: AppTheme.info)
+                if container.autoRestart || container.updateAvailable {
+                    HStack(spacing: AppTheme.tileSpacing) {
+                        if container.updateAvailable {
+                            ToneBadge(tone: .info, label: localizer.t.dockmonUpdateAvailable)
+                        }
+                        if container.autoRestart {
+                            Tag(localizer.t.dockmonAutoRestart)
+                        }
                     }
-                    if container.updateAvailable {
-                        pill(localizer.t.dockmonUpdateAvailable, tint: AppTheme.warning)
-                    }
-                    Spacer(minLength: 0)
                 }
             }
-            .padding(AppTheme.padding)
+            .padding(.horizontal, AppTheme.padding)
+            .padding(.vertical, AppTheme.innerPadding)
             .panelSurface()
         }
         .buttonStyle(.plain)
     }
 
-    private func pill(_ text: String, tint: Color) -> some View {
-        Tag(text, color: tint)
-    }
-
     private var emptyContainers: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "shippingbox")
-                .font(.system(size: 42))
-                .foregroundStyle(AppTheme.textMuted)
-                .accessibilityHidden(true)
-            Text(localizer.t.dockmonNoContainers)
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.textMuted)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 42)
-        .panelSurface()
+        StateMessage(icon: "shippingbox", title: localizer.t.dockmonNoContainers)
+            .frame(maxWidth: .infinity)
+            .panelSurface()
     }
 
     private func containerDetailSheet(_ container: DockmonContainer) -> some View {
@@ -303,7 +214,7 @@ struct DockmonDashboard: View {
                     actionPanel(container)
                     logsPanel(container)
                 }
-                .padding(18)
+                .padding(AppTheme.padding)
             }
             .background(AppTheme.background)
             .navigationTitle(container.name)
@@ -328,7 +239,7 @@ struct DockmonDashboard: View {
                     .font(.title3.weight(.semibold).monospacedDigit())
                     .lineLimit(1)
                 Spacer()
-                pill(container.isRunning ? localizer.t.containersRunning : localizer.t.containersStopped, tint: container.isRunning ? AppTheme.running : AppTheme.textMuted)
+                StatusMark(tone: container.isRunning ? .ok : .unknown, label: container.isRunning ? localizer.t.containersRunning : localizer.t.containersStopped)
             }
 
             detailRow(localizer.t.dockmonCurrentImage, container.image)
@@ -392,20 +303,15 @@ struct DockmonDashboard: View {
 
             switch logsState {
             case .idle, .loading:
-                ProgressView()
-                    .frame(maxWidth: .infinity, minHeight: 120)
+                SkeletonPanel(rows: 3)
             case .error(let error):
-                Text(error.localizedDescription)
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.danger)
+                Notice(tone: .error, text: error.localizedDescription)
             case .offline:
-                Text(String(format: localizer.t.offlineUnreachable, ServiceType.dockmon.displayName))
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.danger)
+                Notice(tone: .warning, text: String(format: localizer.t.offlineUnreachable, ServiceType.dockmon.displayName))
             case .loaded(let logs):
                 Text(logs.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? localizer.t.detailNoLogs : logs)
-                    .font(.system(.caption, design: .monospaced))
-                    .foregroundStyle(AppTheme.textMuted)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(AppTheme.text)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -516,26 +422,6 @@ private struct DockmonActionButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 8) {
-                if isLoading {
-                    ProgressView()
-                        .controlSize(.small)
-                } else {
-                    Image(systemName: icon)
-                        .font(.subheadline.weight(.semibold))
-                }
-                Text(title)
-                    .font(.caption.weight(.semibold))
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.82)
-            }
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .padding(.horizontal, 10)
-            .foregroundStyle(tint)
-            .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .disabled(isLoading)
+        ActionTile(icon: icon, label: title, tint: tint, isLoading: isLoading, action: action)
     }
 }

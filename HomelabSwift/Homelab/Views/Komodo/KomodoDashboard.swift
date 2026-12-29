@@ -74,45 +74,19 @@ struct KomodoDashboard: View {
 
     private var overviewCard: some View {
         let data = dashboard
-        let running = data?.containers.running ?? 0
-        let total = data?.containers.total ?? 0
-
-        return VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .center, spacing: 12) {
-                ServiceIconView(type: .komodo, size: 52)
-                    .padding(6)
-                    .background(
-                        komodoColor.opacity(colorScheme == .dark ? 0.18 : 0.12),
-                        in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous)
-                    )
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(localizer.t.komodoContainers)
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.textMuted)
-                    Text("\(running) / \(total)")
-                        .font(.title.weight(.semibold).monospacedDigit())
-                        .contentTransition(.numericText())
-                    if let version = data?.version, !version.isEmpty {
-                        Text("\(localizer.t.komodoVersion) \(version)")
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.textMuted)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.78)
-                    }
-                }
-
-                Spacer()
+        return VStack(alignment: .leading, spacing: AppTheme.tileSpacing) {
+            LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
+                MetricTile(label: localizer.t.komodoContainers, value: "\(data?.containers.total ?? 0)", icon: "shippingbox", tint: komodoColor)
+                MetricTile(label: localizer.t.containersRunning, value: "\(data?.containers.running ?? 0)", icon: "play", tint: AppTheme.running)
+                MetricTile(label: localizer.t.komodoDeployments, value: "\(data?.deployments.total ?? 0)", icon: "square.stack.3d.up", tint: komodoColor)
+                MetricTile(label: localizer.t.komodoServers, value: "\(data?.servers.total ?? 0)", icon: "server.rack", tint: komodoColor)
             }
-
-            HStack(spacing: 10) {
-                metricCell(title: localizer.t.containersRunning, value: "\(running)", tint: AppTheme.running)
-                metricCell(title: localizer.t.komodoDeployments, value: "\(data?.deployments.total ?? 0)", tint: komodoColor)
-                metricCell(title: localizer.t.komodoServers, value: "\(data?.servers.total ?? 0)", tint: AppTheme.info)
+            if let version = data?.version, !version.isEmpty {
+                Text("\(localizer.t.komodoVersion) \(version)")
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.textMuted)
             }
         }
-        .padding(AppTheme.padding)
-        .panelSurface()
     }
 
     private var resourceGrid: some View {
@@ -121,13 +95,13 @@ struct KomodoDashboard: View {
                 .sectionLabel()
 
             LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
-                resourceCard(title: localizer.t.komodoServers, summary: dashboard?.servers ?? .empty, icon: "server.rack", tint: AppTheme.info)
+                resourceCard(title: localizer.t.komodoServers, summary: dashboard?.servers ?? .empty, icon: "server.rack", tint: komodoColor)
                 resourceCard(title: localizer.t.komodoDeployments, summary: dashboard?.deployments ?? .empty, icon: "shippingbox.fill", tint: komodoColor)
-                resourceCard(title: localizer.t.komodoStacks, summary: dashboard?.stacks ?? .empty, icon: "square.stack.3d.up.fill", tint: AppTheme.warning) {
+                resourceCard(title: localizer.t.komodoStacks, summary: dashboard?.stacks ?? .empty, icon: "square.stack.3d.up", tint: komodoColor) {
                     isShowingStacks = true
                     Task { await loadStacks() }
                 }
-                resourceCard(title: localizer.t.komodoContainers, summary: resourceSummary(from: dashboard?.containers ?? .empty), icon: "cube.box.fill", tint: AppTheme.running)
+                resourceCard(title: localizer.t.komodoContainers, summary: resourceSummary(from: dashboard?.containers ?? .empty), icon: "cube.box", tint: komodoColor)
             }
         }
     }
@@ -135,124 +109,49 @@ struct KomodoDashboard: View {
     private var containerStateCard: some View {
         let containers = dashboard?.containers ?? .empty
         let total = max(containers.total, 1)
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Label(localizer.t.komodoContainerStates, systemImage: "chart.bar.fill")
-                    .sectionLabel()
-                Spacer()
-                Text("\(containers.total)")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(komodoColor)
+        return HomelabPanel(title: localizer.t.komodoContainerStates, icon: "chart.bar", accent: komodoColor, spacing: AppTheme.innerPadding) {
+            HeaderCount(value: containers.total)
+        } content: {
+            stateRow(title: localizer.t.containersRunning, value: containers.running, total: total, tint: AppTheme.running)
+            stateRow(title: localizer.t.containersStopped, value: containers.stopped + containers.exited, total: total, tint: AppTheme.unknown)
+            stateRow(title: localizer.t.komodoPaused, value: containers.paused, total: total, tint: AppTheme.paused)
+            stateRow(title: localizer.t.komodoUnhealthy, value: containers.unhealthy + containers.restarting, total: total, tint: AppTheme.danger)
+            if containers.unknown > 0 {
+                stateRow(title: localizer.t.komodoUnknown, value: containers.unknown, total: total, tint: AppTheme.unknown)
             }
+        }
+    }
 
-            VStack(spacing: 8) {
-                stateRow(title: localizer.t.containersRunning, value: containers.running, total: total, tint: AppTheme.running)
-                stateRow(title: localizer.t.containersStopped, value: containers.stopped + containers.exited, total: total, tint: AppTheme.textMuted)
-                stateRow(title: localizer.t.komodoPaused, value: containers.paused, total: total, tint: AppTheme.warning)
-                stateRow(title: localizer.t.komodoUnhealthy, value: containers.unhealthy + containers.restarting, total: total, tint: AppTheme.danger)
-                if containers.unknown > 0 {
-                    stateRow(title: localizer.t.komodoUnknown, value: containers.unknown, total: total, tint: AppTheme.textMuted)
+    @ViewBuilder
+    private func resourceCard(title: String, summary: KomodoResourceSummary, icon: String, tint: Color, action: (() -> Void)? = nil) -> some View {
+        let tile = MetricTile(
+            label: title,
+            value: "\(summary.total)",
+            detail: summary.unhealthy > 0
+                ? "\(localizer.t.komodoUnhealthy): \(summary.unhealthy)"
+                : "\(localizer.t.komodoHealthy): \(summary.healthy)",
+            icon: summary.unhealthy > 0 ? "exclamationmark.triangle" : icon,
+            tint: summary.unhealthy > 0 ? AppTheme.danger : tint
+        )
+        if let action {
+            Button(action: action) {
+                tile.overlay(alignment: .topTrailing) {
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AppTheme.textMuted)
+                        .padding(AppTheme.innerPadding)
+                        .accessibilityHidden(true)
                 }
             }
+            .buttonStyle(.plain)
+            .accessibilityHint(localizer.t.komodoOpenStacks)
+        } else {
+            tile
         }
-        .padding(AppTheme.padding)
-        .panelSurface()
-    }
-
-    private func resourceCard(title: String, summary: KomodoResourceSummary, icon: String, tint: Color, action: (() -> Void)? = nil) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                IconTile(icon: icon, tint: tint, size: 30)
-                Spacer()
-                Text("\(summary.total)")
-                    .font(.title3.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(tint)
-                    .contentTransition(.numericText())
-            }
-
-            Text(title)
-                .font(.subheadline.weight(.semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.78)
-
-            HStack(spacing: 8) {
-                miniStat(title: localizer.t.komodoHealthy, value: summary.healthy, tint: AppTheme.running)
-                miniStat(title: localizer.t.komodoUnhealthy, value: summary.unhealthy, tint: AppTheme.danger)
-            }
-
-            if action != nil {
-                Label(localizer.t.komodoOpenStacks, systemImage: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(tint)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.78)
-            }
-        }
-        .frame(maxWidth: .infinity, minHeight: 126, alignment: .topLeading)
-        .padding(AppTheme.padding)
-        .panelSurface()
-        .onTapGesture {
-            action?()
-        }
-    }
-
-    private func metricCell(title: String, value: String, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(value)
-                .font(.title3.weight(.semibold).monospacedDigit())
-                .foregroundStyle(tint)
-                .contentTransition(.numericText())
-                .lineLimit(1)
-                .minimumScaleFactor(0.78)
-            Text(title)
-                .font(.caption2)
-                .foregroundStyle(AppTheme.textMuted)
-                .lineLimit(2)
-                .minimumScaleFactor(0.78)
-        }
-        .frame(maxWidth: .infinity, minHeight: 72, alignment: .topLeading)
-        .padding(.vertical, 6)
-    }
-
-    private func miniStat(title: String, value: Int, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("\(value)")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(tint)
-            Text(title)
-                .font(.caption2)
-                .foregroundStyle(AppTheme.textMuted)
-                .lineLimit(1)
-                .minimumScaleFactor(0.72)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func stateRow(title: String, value: Int, total: Int, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(title)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.78)
-                Spacer()
-                Text("\(value)")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(tint)
-            }
-
-            GeometryReader { proxy in
-                ZStack(alignment: .leading) {
-                    Capsule(style: .continuous)
-                        .fill(Color.primary.opacity(colorScheme == .dark ? 0.12 : 0.08))
-                    Capsule(style: .continuous)
-                        .fill(tint)
-                        .frame(width: max(4, proxy.size.width * CGFloat(value) / CGFloat(total)))
-                }
-            }
-            .frame(height: 7)
-        }
+        ShareRow(label: title, value: "\(value)", percent: Double(value) / Double(total) * 100, tint: tint)
     }
 
     private func resourceSummary(from containers: KomodoContainerSummary) -> KomodoResourceSummary {
@@ -361,7 +260,7 @@ private struct KomodoStacksSheet: View {
                     stackList
                 }
             }
-            .padding(18)
+            .padding(AppTheme.padding)
             .navigationTitle(localizer.t.komodoStackManagement)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -398,7 +297,7 @@ private struct KomodoStacksSheet: View {
             switch stacksState {
             case .loaded(let stacks):
                 if stacks.isEmpty {
-                    ContentUnavailableView(localizer.t.komodoNoStacks, systemImage: "square.stack.3d.up.slash")
+                    StateMessage(icon: "square.stack.3d.up.slash", title: localizer.t.komodoNoStacks)
                 } else {
                     ScrollView {
                         LazyVStack(spacing: 10) {
@@ -423,7 +322,7 @@ private struct KomodoStacksSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 12) {
-                    IconTile(icon: "square.stack.3d.up.fill", tint: statusColor(detail.stack.status), size: 40)
+                    IconTile(icon: "square.stack.3d.up", tint: ServiceType.komodo.colors.primary, size: 48)
 
                     VStack(alignment: .leading, spacing: 3) {
                         Text(detail.stack.name)
@@ -470,105 +369,61 @@ private struct KomodoStacksSheet: View {
                 onAction(stackId, .deploy)
             }
             actionButton(localizer.t.komodoStart, icon: "play.fill", tint: AppTheme.running) {
-                onAction(stackId, .start)
+                    onAction(stackId, .start)
             }
             actionButton(localizer.t.komodoStop, icon: "stop.fill", tint: AppTheme.danger) {
                 onAction(stackId, .stop)
             }
-            actionButton(localizer.t.komodoRestart, icon: "arrow.clockwise", tint: AppTheme.warning) {
+            actionButton(localizer.t.komodoRestart, icon: "arrow.clockwise", tint: ServiceType.komodo.colors.primary) {
                 onAction(stackId, .restart)
             }
         }
     }
 
     private func actionButton(_ title: String, icon: String, tint: Color, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: icon)
-                .font(.subheadline.weight(.semibold))
-                .frame(maxWidth: .infinity, minHeight: 42)
-                .lineLimit(1)
-                .minimumScaleFactor(0.78)
-        }
-        .buttonStyle(.bordered)
-        .tint(tint)
-        .disabled(isRunningAction)
+        ActionTile(icon: icon, label: title, tint: tint, action: action)
+            .disabled(isRunningAction)
     }
 
     private func stackRow(_ stack: KomodoStackItem) -> some View {
         Button {
             onSelectStack(stack)
         } label: {
-            HStack(spacing: 12) {
-                IconTile(icon: "square.stack.3d.up.fill", tint: statusColor(stack.status), size: 34)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(stack.name)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color.primary)
-                        .lineLimit(1)
-                    Text([stack.server, stack.project].compactMap { $0 }.joined(separator: " · ").ifEmpty(stack.id))
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textMuted)
-                        .lineLimit(1)
-                }
-                Spacer()
+            PanelRow(title: stack.name, detail: [stack.server, stack.project].compactMap { $0 }.joined(separator: " · ").ifEmpty(stack.id)) {
+                IconTile(icon: "square.stack.3d.up", tint: ServiceType.komodo.colors.primary)
+            } trailing: {
                 statusPill(stack.status)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.textMuted)
+                    .accessibilityHidden(true)
             }
-            .padding(AppTheme.innerPadding)
+            .padding(.horizontal, AppTheme.padding)
+            .padding(.vertical, AppTheme.tileSpacing)
             .panelSurface()
         }
         .buttonStyle(.plain)
     }
 
     private func serviceRow(_ service: KomodoStackService) -> some View {
-        HStack(spacing: 10) {
-            Circle()
-                .fill(statusColor(service.status))
-                .frame(width: 9, height: 9)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(service.name)
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-                Text(service.image ?? service.containerName ?? "-")
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textMuted)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.76)
-            }
-            Spacer()
+        PanelRow(title: service.name, detail: service.image ?? service.containerName) {
             if service.updateAvailable {
-                ToneBadge(tone: .warning, label: localizer.t.komodoUpdateAvailable)
-            } else {
-                statusPill(service.status)
+                ToneBadge(tone: .info, label: localizer.t.komodoUpdateAvailable)
             }
+            statusPill(service.status)
         }
-        .padding(AppTheme.innerPadding)
+        .padding(.horizontal, AppTheme.padding)
+        .padding(.vertical, 4)
         .panelSurface()
     }
 
     private var loadingView: some View {
-        VStack(spacing: 12) {
-            ProgressView()
-                .tint(ServiceType.komodo.colors.primary)
-            Text(localizer.t.loading)
-                .font(.caption)
-                .foregroundStyle(AppTheme.textMuted)
-        }
-        .frame(maxWidth: .infinity, minHeight: 240)
+        SkeletonPanel()
+            .frame(maxHeight: .infinity, alignment: .top)
     }
 
     private func errorView(_ error: APIError) -> some View {
-        VStack(spacing: 12) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.title2)
-                .foregroundStyle(AppTheme.danger)
-            Text(error.localizedDescription)
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.textMuted)
-                .multilineTextAlignment(.center)
-            Button(localizer.t.retry, action: onRefreshList)
-                .buttonStyle(.borderedProminent)
-        }
-        .frame(maxWidth: .infinity, minHeight: 240)
+        RetryMessage(message: error.localizedDescription, retry: onRefreshList)
     }
 
     private func statusPill(_ status: String) -> some View {
