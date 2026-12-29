@@ -146,7 +146,7 @@ class MaltrailRepository @Inject constructor(
         val date = selectedDate?.takeIf { it.isNotBlank() }
             ?: counts.firstOrNull()?.apiDate
             ?: LocalDate.now(ZoneOffset.UTC).format(DateTimeFormatter.ISO_LOCAL_DATE)
-        val events = runCatching { getEvents(instanceId, date) }.getOrDefault(emptyList())
+        val events = getEvents(instanceId, date)
         MaltrailDashboardData(counts = counts, selectedDate = date, events = events)
     }
 

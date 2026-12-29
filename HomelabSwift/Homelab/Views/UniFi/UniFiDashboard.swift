@@ -1006,7 +1006,7 @@ struct UniFiDashboard: View {
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(AppTheme.textMuted)
 
-            NavigationLink(destination: UniFiClientsView(instanceId: selectedInstanceId, initialClients: data.clients, sites: sites, selectedSiteId: selectedSiteId)) {
+            NavigationLink(destination: UniFiClientsView(instanceId: selectedInstanceId, initialClients: data.clients, sites: sites, selectedSiteId: selectedSiteId, onRefresh: { self.data = $0 })) {
                 HStack(spacing: 14) {
                     Image(systemName: "person.2.fill")
                         .font(.body.bold())

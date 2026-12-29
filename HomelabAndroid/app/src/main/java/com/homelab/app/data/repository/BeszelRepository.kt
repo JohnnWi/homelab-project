@@ -85,10 +85,17 @@ class BeszelRepository @Inject constructor(
         return response.items
     }
 
-    suspend fun getSmartDevices(instanceId: String, systemId: String, limit: Int = 10): List<BeszelSmartDevice> {
+    suspend fun getSmartDevices(instanceId: String, systemId: String): List<BeszelSmartDevice> {
         val filter = "system='$systemId'"
-        val response = api.getSmartDevices(instanceId = instanceId, filter = filter, limit = limit)
-        return response.items
+        val perPage = 50
+        val devices = mutableListOf<BeszelSmartDevice>()
+        for (page in 1..20) {
+            val response = api.getSmartDevices(instanceId = instanceId, filter = filter, page = page, perPage = perPage)
+            devices.addAll(response.items)
+            val total = response.totalItems
+            if (response.items.isEmpty() || (if (total != null) devices.size >= total else response.items.size < perPage)) break
+        }
+        return devices
     }
 
     suspend fun getContainers(instanceId: String, systemId: String): List<BeszelContainerRecord> {

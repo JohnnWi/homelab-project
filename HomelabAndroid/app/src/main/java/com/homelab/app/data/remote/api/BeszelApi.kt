@@ -62,7 +62,8 @@ interface BeszelApi {
         @Header("X-Homelab-Service") service: String = "Beszel",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Query("filter", encoded = true) filter: String,
-        @Query("perPage") limit: Int = 10
+        @Query("page") page: Int = 1,
+        @Query("perPage") perPage: Int = 50
     ): BeszelSmartDevicesResponse
 
     @GET("api/collections/containers/records")

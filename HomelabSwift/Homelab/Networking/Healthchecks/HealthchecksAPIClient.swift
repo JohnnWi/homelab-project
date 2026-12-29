@@ -68,15 +68,6 @@ actor HealthchecksAPIClient {
         _ = try await sendPing(urlString: url, body: body, runId: runId, create: create)
     }
 
-    func signal(pingKey: String, slug: String, kind: HealthchecksPingSignal, body: String? = nil, runId: UUID? = nil, create: Bool? = nil) async throws {
-        let cleanKey = pingKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        let cleanSlug = slug.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !cleanKey.isEmpty, !cleanSlug.isEmpty else { throw APIError.invalidURL }
-        let base = "https://hc-ping.com/\(cleanKey)/\(cleanSlug)"
-        let url = buildPingURL(base: base, signal: kind)
-        _ = try await sendPing(urlString: url, body: body, runId: runId, create: create)
-    }
-
     // MARK: - Checks
 
     func listChecks(slug: String? = nil, tags: [String] = []) async throws -> [HealthchecksCheck] {

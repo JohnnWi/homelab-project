@@ -2,6 +2,7 @@ import SwiftUI
 
 struct UniFiClientsView: View {
     let instanceId: UUID
+    let onRefresh: (UniFiDashboardData) -> Void
     let initialClients: [UniFiClient]
     let sites: [UniFiSite]
 
@@ -21,7 +22,8 @@ struct UniFiClientsView: View {
 
     private let color = ServiceType.unifiNetwork.colors.primary
 
-    init(instanceId: UUID, initialClients: [UniFiClient], sites: [UniFiSite] = [], selectedSiteId: String? = nil) {
+    init(instanceId: UUID, initialClients: [UniFiClient], sites: [UniFiSite] = [], selectedSiteId: String? = nil, onRefresh: @escaping (UniFiDashboardData) -> Void) {
+        self.onRefresh = onRefresh
         self.instanceId = instanceId
         self.initialClients = initialClients
         self.sites = sites
@@ -299,6 +301,14 @@ struct UniFiClientsView: View {
                 actionMessage = String(format: localizer.t.unifiGuestAuthorizedFormat, client.displayName)
                 clients = clients.map { c in
                     c.id == client.id ? c.withAuthorized() : c
+                }
+                do {
+                    let fresh = try await api.getDashboard()
+                    clients = fresh.clients
+                    onRefresh(fresh)
+                } catch {
+                    actionTint = AppTheme.warning
+                    actionMessage = error.localizedDescription
                 }
                 try? await Task.sleep(for: .seconds(3))
                 actionMessage = nil

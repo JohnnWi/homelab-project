@@ -205,11 +205,7 @@ actor LinuxUpdateAPIClient {
 
     private func startCheckAll() async throws -> LinuxUpdateJobStartResponse {
         try await startDashboardAction(
-            candidatePaths: [
-                "/api/systems/check-all",
-                "/api/updates/check-all",
-                "/api/check-all"
-            ],
+            path: "/api/systems/check-all",
             fallbackStatus: "checking_all"
         )
     }
@@ -236,69 +232,49 @@ actor LinuxUpdateAPIClient {
 
     private func startRefreshCache() async throws -> LinuxUpdateJobStartResponse {
         try await startDashboardAction(
-            candidatePaths: [
-                "/api/cache/refresh",
-                "/api/updates/cache/refresh",
-                "/api/refresh-cache"
-            ],
+            path: "/api/cache/refresh",
             fallbackStatus: "refreshing"
         )
     }
 
     private func startDashboardAction(
-        candidatePaths: [String],
+        path: String,
         fallbackStatus: String
     ) async throws -> LinuxUpdateJobStartResponse {
-        var lastError: Error = APIError.custom("Action failed to start")
+        let data = try await engine.requestData(
+            baseURL: baseURL,
+            fallbackURL: fallbackURL,
+            path: path,
+            method: "POST",
+            headers: authHeaders()
+        )
 
-        for path in candidatePaths {
-            do {
-                let data = try await engine.requestData(
-                    baseURL: baseURL,
-                    fallbackURL: fallbackURL,
-                    path: path,
-                    method: "POST",
-                    headers: authHeaders()
-                )
-
-                if data.isEmpty {
-                    return LinuxUpdateJobStartResponse(status: fallbackStatus)
-                }
-
-                if let decoded = try? JSONDecoder().decode(LinuxUpdateJobStartResponse.self, from: data) {
-                    if decoded.status.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-                        decoded.error?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false {
-                        return LinuxUpdateJobStartResponse(
-                            status: fallbackStatus,
-                            job: decoded.job,
-                            jobAlias: decoded.jobAlias,
-                            id: decoded.id,
-                            jobId: decoded.jobId,
-                            error: decoded.error,
-                            message: decoded.message
-                        )
-                    }
-                    return decoded
-                }
-
-                let rawText = String(data: data, encoding: .utf8)?
-                    .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                return LinuxUpdateJobStartResponse(
-                    status: fallbackStatus,
-                    message: rawText.isEmpty ? nil : rawText
-                )
-            } catch let error as APIError {
-                if case .httpError(let statusCode, _) = error, [404, 405].contains(statusCode) {
-                    lastError = error
-                    continue
-                }
-                throw error
-            } catch {
-                lastError = error
-            }
+        if data.isEmpty {
+            return LinuxUpdateJobStartResponse(status: fallbackStatus)
         }
 
-        throw lastError
+        if let decoded = try? JSONDecoder().decode(LinuxUpdateJobStartResponse.self, from: data) {
+            if decoded.status.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+                decoded.error?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false {
+                return LinuxUpdateJobStartResponse(
+                    status: fallbackStatus,
+                    job: decoded.job,
+                    jobAlias: decoded.jobAlias,
+                    id: decoded.id,
+                    jobId: decoded.jobId,
+                    error: decoded.error,
+                    message: decoded.message
+                )
+            }
+            return decoded
+        }
+
+        let rawText = String(data: data, encoding: .utf8)?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return LinuxUpdateJobStartResponse(
+            status: fallbackStatus,
+            message: rawText.isEmpty ? nil : rawText
+        )
     }
 
     private func startUpgradePackages(systemId: Int, body: Data) async throws -> LinuxUpdateJobStartResponse {

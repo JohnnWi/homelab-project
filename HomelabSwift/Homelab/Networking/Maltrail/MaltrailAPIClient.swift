@@ -117,7 +117,7 @@ actor MaltrailAPIClient {
         let counts = try await getCounts()
         let fallbackDate = counts.sorted { $0.timestamp > $1.timestamp }.first?.date ?? Date()
         let date = selectedDate ?? fallbackDate
-        let events = (try? await getEvents(date: date)) ?? []
+        let events = try await getEvents(date: date)
         return MaltrailDashboardData(counts: counts, selectedDate: date, events: events)
     }
 
