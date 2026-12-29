@@ -65,6 +65,7 @@ val ServiceType.primaryColor: Color
         ServiceType.PTERODACTYL -> Color(0xFF5D87FF)
         ServiceType.CALAGOPUS -> Color(0xFF16A34A)
         ServiceType.TRUENAS -> if (isThemeDark()) Color(0xFF0095D5) else Color(0xFF0078B0)
+        ServiceType.UNRAID -> if (isThemeDark()) Color(0xFFFF895A) else Color(0xFFBB420D)
         ServiceType.UNKNOWN -> if (isThemeDark()) Color.LightGray else Color.Gray
     }
 
@@ -105,6 +106,7 @@ val ServiceType.backgroundColor: Color
         ServiceType.PTERODACTYL -> Color(0xFF5D87FF).copy(alpha = 0.12f)
         ServiceType.CALAGOPUS -> Color(0xFF16A34A).copy(alpha = 0.12f)
         ServiceType.TRUENAS -> (if (isThemeDark()) Color(0xFF0095D5) else Color(0xFF0078B0)).copy(alpha = 0.12f)
+        ServiceType.UNRAID -> (if (isThemeDark()) Color(0xFFFF895A) else Color(0xFFBB420D)).copy(alpha = 0.12f)
         ServiceType.UNKNOWN -> if (isThemeDark()) Color(0xFF334155) else Color(0xFFF1F5F9)
     }
 
@@ -144,6 +146,7 @@ val ServiceType.iconUrl: String
         ServiceType.PTERODACTYL -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/pterodactyl.png"
         ServiceType.CALAGOPUS -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/calagopus.png"
         ServiceType.TRUENAS -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/truenas-scale.png"
+        ServiceType.UNRAID -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/unraid.png"
         ServiceType.UNKNOWN -> ""
     }
 
@@ -245,6 +248,7 @@ val ServiceType.fallbackIcon: ImageVector
         ServiceType.WAKAPI -> Icons.Default.CheckCircle
         ServiceType.PROXMOX -> Icons.Default.Dns
         ServiceType.TRUENAS -> Icons.Default.Storage
+        ServiceType.UNRAID -> Icons.Default.Storage
         ServiceType.PTERODACTYL -> Icons.Default.Dns
         ServiceType.CALAGOPUS -> Icons.Default.Dns
         ServiceType.UNKNOWN -> Icons.Default.Widgets

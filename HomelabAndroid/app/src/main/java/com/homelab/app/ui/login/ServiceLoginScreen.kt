@@ -240,6 +240,7 @@ fun ServiceLoginScreen(
                 ServiceType.GLUETUN -> stringResource(R.string.login_hint_gluetun)
                 ServiceType.FLARESOLVERR -> stringResource(R.string.login_hint_flaresolverr)
                 ServiceType.TRUENAS -> stringResource(R.string.login_hint_truenas)
+                ServiceType.UNRAID -> stringResource(R.string.login_hint_unraid)
                 ServiceType.PTERODACTYL -> stringResource(R.string.login_hint_pterodactyl)
                 ServiceType.CALAGOPUS -> stringResource(R.string.login_hint_calagopus)
                 else -> null
@@ -510,6 +511,7 @@ fun ServiceLoginScreen(
                 serviceType == ServiceType.BAZARR ||
                 serviceType == ServiceType.WAKAPI ||
                 serviceType == ServiceType.TRUENAS ||
+                serviceType == ServiceType.UNRAID ||
                 serviceType == ServiceType.PTERODACTYL ||
                 serviceType == ServiceType.CALAGOPUS
             ) {

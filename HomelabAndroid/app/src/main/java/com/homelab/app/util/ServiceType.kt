@@ -38,6 +38,7 @@ enum class ServiceType(val displayName: String) {
     WAKAPI("Wakapi"),
     PROXMOX("Proxmox VE"),
     TRUENAS("TrueNAS"),
+    UNRAID("Unraid"),
     PTERODACTYL("Pterodactyl"),
     CALAGOPUS("Calagopus"),
     UNKNOWN("Unknown");
@@ -79,6 +80,7 @@ enum class ServiceType(val displayName: String) {
                 "UNIFI_NETWORK" -> UNIFI_NETWORK
                 "CRAFTY",
                 "CRAFTY_CONTROLLER" -> CRAFTY_CONTROLLER
+                "UNRAID" -> UNRAID
                 "TRUENAS",
                 "TRUENAS_SCALE",
                 "TRUENASSCALE",

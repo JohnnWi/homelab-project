@@ -424,6 +424,7 @@ internal fun serviceDisplayNameForSettings(type: ServiceType): String {
         ServiceType.WAKAPI -> stringResource(R.string.service_wakapi)
         ServiceType.PROXMOX -> stringResource(R.string.service_proxmox)
         ServiceType.TRUENAS -> stringResource(R.string.service_truenas)
+        ServiceType.UNRAID -> stringResource(R.string.service_unraid)
         ServiceType.PTERODACTYL -> stringResource(R.string.service_pterodactyl)
         ServiceType.CALAGOPUS -> stringResource(R.string.service_calagopus)
         ServiceType.UNKNOWN -> type.displayName

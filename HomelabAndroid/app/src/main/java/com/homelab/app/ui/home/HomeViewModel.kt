@@ -27,6 +27,9 @@ import com.homelab.app.data.repository.PortainerRepository
 import com.homelab.app.data.repository.ServicesRepository
 import com.homelab.app.data.repository.TechnitiumRepository
 import com.homelab.app.data.repository.TrueNasRepository
+import com.homelab.app.data.repository.UnraidRepository
+import com.homelab.app.data.repository.unraidBytes
+import com.homelab.app.util.ResourceFormatters
 import com.homelab.app.data.repository.UptimeKumaRepository
 import com.homelab.app.domain.model.ServiceInstance
 import com.homelab.app.util.ServiceType
@@ -70,6 +73,8 @@ class HomeViewModel @Inject constructor(
     private val plexRepository: PlexRepository,
     private val proxmoxRepository: ProxmoxRepository,
     private val trueNasRepository: TrueNasRepository,
+    @param:dagger.hilt.android.qualifiers.ApplicationContext private val unraidContext: android.content.Context,
+    private val unraidRepository: UnraidRepository,
     private val pangolinRepository: PangolinRepository,
     private val wakapiRepository: com.homelab.app.data.repository.WakapiRepository,
     private val pterodactylRepository: PterodactylRepository,
@@ -366,6 +371,13 @@ class HomeViewModel @Inject constructor(
                 } else {
                     InstanceSummary("$running", "/ $total", "proxmox_guests_running")
                 }
+            }
+            ServiceType.UNRAID -> {
+                val snapshot = unraidRepository.getSummary(instanceId)
+                val capacity = snapshot.array?.capacity?.kilobytes
+                fun bytes(value: String?) = value.unraidBytes()?.let { ResourceFormatters.formatBytes(it, unraidContext) } ?: "—"
+                val running = snapshot.containers?.let { list -> "${list.count { it.state == "RUNNING" }}/${list.size}" } ?: "—"
+                InstanceSummary(snapshot.array?.state ?: "—", "${bytes(capacity?.used)} / ${bytes(capacity?.total)}", running)
             }
             ServiceType.TRUENAS -> {
                 val dashboard = trueNasRepository.getSummary(instanceId)

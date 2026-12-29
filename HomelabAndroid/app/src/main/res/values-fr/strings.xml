@@ -1937,4 +1937,17 @@
     <string name="proxmox_nodes_lower">nœuds</string>
     <string name="proxmox_unknown_lower">inconnu</string>
     <string name="proxmox_na_label">N/D</string>
+    <string name="service_unraid">Unraid</string>
+    <string name="login_hint_unraid">Unraid 7.2+ nécessite HTTPS et une clé API.</string>
+    <string name="unraid_instance_label">Instance Unraid</string>
+    <string name="unraid_unavailable">Données indisponibles</string>
+    <string name="unraid_empty">Aucun élément</string>
+    <string name="unraid_array">Grappe</string>
+    <string name="unraid_parity">Disques de parité</string>
+    <string name="unraid_data">Disques de données</string>
+    <string name="unraid_cache">Disques de cache</string>
+    <string name="unraid_errors">Erreurs</string>
+    <string name="unraid_docker">Conteneurs Docker</string>
+    <string name="unraid_running">Docker · %1$s actifs</string>
+    <string name="unraid_cores">%1$d cœurs</string>
 </resources>

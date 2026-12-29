@@ -352,7 +352,13 @@ private fun InstanceCard(
 
                     Spacer(modifier = Modifier.weight(1f))
 
-                    if (resolvedReachable == true && summary != null) {
+                    if (resolvedReachable == true && summary != null && type == ServiceType.UNRAID) {
+                        Column(horizontalAlignment = Alignment.End, modifier = Modifier.weight(4f)) {
+                            Text(summary.value, color = type.primaryColor, style = MaterialTheme.typography.labelMedium)
+                            Text(summary.subValue.orEmpty(), style = MaterialTheme.typography.labelSmall)
+                            Text(stringResource(R.string.unraid_running, summary.label), style = MaterialTheme.typography.labelSmall)
+                        }
+                    } else if (resolvedReachable == true && summary != null) {
                         Column(
                             horizontalAlignment = Alignment.End,
                             modifier = Modifier.widthIn(max = 108.dp),

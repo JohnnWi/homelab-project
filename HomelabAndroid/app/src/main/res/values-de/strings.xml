@@ -1934,4 +1934,17 @@
     <string name="proxmox_nodes_lower">Knoten</string>
     <string name="proxmox_unknown_lower">unbekannt</string>
     <string name="proxmox_na_label">k. A.</string>
+    <string name="service_unraid">Unraid</string>
+    <string name="login_hint_unraid">Unraid 7.2+ erfordert HTTPS und einen API-Schlüssel.</string>
+    <string name="unraid_instance_label">Unraid-Instanz</string>
+    <string name="unraid_unavailable">Daten nicht verfügbar</string>
+    <string name="unraid_empty">Keine Einträge</string>
+    <string name="unraid_array">Array</string>
+    <string name="unraid_parity">Paritätslaufwerke</string>
+    <string name="unraid_data">Datenlaufwerke</string>
+    <string name="unraid_cache">Cache-Laufwerke</string>
+    <string name="unraid_errors">Fehler</string>
+    <string name="unraid_docker">Docker-Container</string>
+    <string name="unraid_running">Docker · %1$s aktiv</string>
+    <string name="unraid_cores">%1$d Kerne</string>
 </resources>
