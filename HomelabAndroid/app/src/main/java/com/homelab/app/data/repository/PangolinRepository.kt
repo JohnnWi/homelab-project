@@ -317,7 +317,7 @@ class PangolinRepository @Inject constructor(
             put("sso", sso)
             put("ssl", ssl)
         }
-        return api.updateResource(resourceId = resourceId, instanceId = instanceId, body = body).data
+        return requireNotNull(api.updateResource(resourceId = resourceId, instanceId = instanceId, body = body).data)
     }
 
     suspend fun updateTarget(
@@ -381,7 +381,7 @@ class PangolinRepository @Inject constructor(
             }
             authDaemonMode?.takeIf { it.isNotBlank() }?.let { put("authDaemonMode", it) }
         }
-        return api.updateSiteResource(siteResourceId = siteResourceId, instanceId = instanceId, body = body).data
+        return requireNotNull(api.updateSiteResource(siteResourceId = siteResourceId, instanceId = instanceId, body = body).data)
     }
 
     suspend fun createResource(
@@ -397,7 +397,6 @@ class PangolinRepository @Inject constructor(
         val normalizedProtocol = protocol.trim().lowercase()
         val body = buildJsonObject {
             put("name", name)
-            put("enabled", enabled)
             put("http", normalizedProtocol == "http")
             put("protocol", normalizedProtocol)
             when (normalizedProtocol) {
@@ -412,7 +411,13 @@ class PangolinRepository @Inject constructor(
                 "tcp", "udp" -> put("proxyPort", proxyPort ?: 0)
             }
         }
-        return api.createResource(orgId = orgId, instanceId = instanceId, body = body).data
+        val created = api.createResource(orgId = orgId, instanceId = instanceId, body = body).data
+        if (enabled) return created
+        return api.updateResource(
+            resourceId = created.resourceId,
+            instanceId = instanceId,
+            body = buildJsonObject { put("enabled", false) }
+        ).data ?: created
     }
 
     suspend fun createSiteResource(
@@ -435,10 +440,7 @@ class PangolinRepository @Inject constructor(
             put("siteId", siteId)
             put("mode", mode)
             put("destination", destination)
-            put("enabled", enabled)
-            if (alias.isBlank()) {
-                put("alias", JsonNull)
-            } else {
+            if (alias.isNotBlank()) {
                 put("alias", alias)
             }
             putStringArray("userIds", emptyList())
@@ -447,14 +449,18 @@ class PangolinRepository @Inject constructor(
             put("tcpPortRangeString", tcpPortRangeString.ifBlank { "*" })
             put("udpPortRangeString", udpPortRangeString.ifBlank { "*" })
             put("disableIcmp", disableIcmp)
-            if (authDaemonPort == null) {
-                put("authDaemonPort", JsonNull)
-            } else {
+            if (authDaemonPort != null) {
                 put("authDaemonPort", authDaemonPort)
             }
             authDaemonMode?.takeIf { it.isNotBlank() }?.let { put("authDaemonMode", it) }
         }
-        return api.createSiteResource(orgId = orgId, instanceId = instanceId, body = body).data
+        val created = api.createSiteResource(orgId = orgId, instanceId = instanceId, body = body).data
+        if (enabled) return created
+        return api.updateSiteResource(
+            siteResourceId = created.siteResourceId,
+            instanceId = instanceId,
+            body = buildJsonObject { put("enabled", false) }
+        ).data ?: created
     }
 
     suspend fun createTarget(

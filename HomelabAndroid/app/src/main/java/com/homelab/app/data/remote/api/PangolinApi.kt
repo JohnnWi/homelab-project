@@ -121,7 +121,7 @@ interface PangolinApi {
         @Header("X-Homelab-Instance-Id") instanceId: String
     ): PangolinSiteResourceClientsResponse
 
-    @POST("v1/org/{orgId}/site-resources")
+    @PUT("v1/org/{orgId}/site-resource")
     suspend fun createSiteResource(
         @Path("orgId") orgId: String,
         @Header("X-Homelab-Service") service: String = "Pangolin",
@@ -135,7 +135,7 @@ interface PangolinApi {
         @Header("X-Homelab-Service") service: String = "Pangolin",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Body body: JsonObject
-    ): PangolinEnvelope<PangolinResource>
+    ): PangolinEnvelope<PangolinResource?>
 
     @PUT("v1/org/{orgId}/resource")
     suspend fun createResource(
@@ -167,7 +167,7 @@ interface PangolinApi {
         @Header("X-Homelab-Service") service: String = "Pangolin",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Body body: JsonObject
-    ): PangolinEnvelope<PangolinSiteResource>
+    ): PangolinEnvelope<PangolinSiteResource?>
 
     @DELETE("v1/resource/{resourceId}")
     suspend fun deleteResource(
