@@ -654,7 +654,7 @@ private fun IssuesTabContent(viewModel: GiteaRepoDetailViewModel) {
                             Text("#${issue.number} ${issue.title}", style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(issue.user?.login ?: stringResource(R.string.not_available), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(ResourceFormatters.formatDate(issue.created_at), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(formatRelativeDate(issue.created_at, LocalContext.current), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 if (issue.comments > 0) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Icon(Icons.Default.ChatBubbleOutline, contentDescription = stringResource(R.string.gitea_issues), modifier = Modifier.size(10.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)

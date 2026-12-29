@@ -56,7 +56,7 @@ import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.ui.theme.trackColor
-import java.text.SimpleDateFormat
+import java.time.OffsetDateTime
 import java.util.*
 import kotlin.math.max
 
@@ -539,24 +539,19 @@ private fun buildHeatmapGrid(heatmap: List<GiteaHeatmapItem>): List<List<Int>> {
     return weeks
 }
 
-private fun formatRelativeDate(dateString: String?, context: android.content.Context): String {
-    // Basic approximate parsing for ISO format mostly used by Gitea
+internal fun formatRelativeDate(dateString: String?, context: android.content.Context): String {
     val safeDate = dateString ?: return ""
-    try {
-        val formatter = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.getDefault())
-        val date = formatter.parse(safeDate.take(19)) ?: return safeDate
-        val diff = (System.currentTimeMillis() - date.time) / 1000
-        val days = (diff / 86400).toInt()
-
-        if (days == 0) {
-            val hours = (diff / 3600).toInt()
-            if (hours > 0) return context.getString(R.string.gitea_date_hours_ago).format(hours)
-            return context.getString(R.string.gitea_date_today)
-        }
-        if (days < 30) return context.getString(R.string.gitea_date_days_ago).format(days)
-        val months = days / 30
-        return context.getString(R.string.gitea_date_months_ago).format(months)
-    } catch (e: Exception) {
+    val instant = try {
+        OffsetDateTime.parse(safeDate).toInstant()
+    } catch (_: java.time.format.DateTimeParseException) {
         return safeDate
+    }
+    val hours = (System.currentTimeMillis() - instant.toEpochMilli()).coerceAtLeast(0) / 3_600_000
+    val days = hours / 24
+    return when {
+        hours == 0L -> context.getString(R.string.gitea_date_today)
+        days == 0L -> context.getString(R.string.gitea_date_hours_ago, hours)
+        days < 30 -> context.getString(R.string.gitea_date_days_ago, days)
+        else -> context.getString(R.string.gitea_date_months_ago, days / 30)
     }
 }
