@@ -1,6 +1,16 @@
 package com.homelab.app.ui.paperless
 
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -70,7 +80,12 @@ fun PaperlessDashboardScreen(
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val accent = ServiceType.PAPERLESS.primaryColor
 
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(viewModel) {
+        viewModel.actionMessages.collect { snackbar.showSnackbar(it) }
+    }
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = {
@@ -120,6 +135,10 @@ fun PaperlessDashboardScreen(
                 )
                 is UiState.Success -> PaperlessContent(
                     data = state.data,
+                    enabled = !isRefreshing,
+                    onCorrespondent = viewModel::assignCorrespondent,
+                    onType = viewModel::assignDocumentType,
+                    onReprocess = viewModel::reprocess,
                     instances = instances,
                     selectedInstanceId = viewModel.instanceId,
                     onInstanceSelected = {
@@ -137,6 +156,10 @@ private const val MAX_FILE_TYPES = 5
 @Composable
 private fun PaperlessContent(
     data: PaperlessDashboardSnapshot,
+    enabled: Boolean,
+    onCorrespondent: (Long, Long) -> Unit,
+    onType: (Long, Long) -> Unit,
+    onReprocess: (Long) -> Unit,
     instances: List<com.homelab.app.domain.model.ServiceInstance>,
     selectedInstanceId: String,
     onInstanceSelected: (com.homelab.app.domain.model.ServiceInstance) -> Unit
@@ -206,8 +229,17 @@ private fun PaperlessContent(
                             title = document.title,
                             detail = listOfNotNull(correspondent, type, tagNames).joinToString("\n"),
                             detailLines = 4,
-                            trailing = document.created?.let { created ->
-                                { Text(created.format(dates), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                            trailing = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    document.created?.let {
+                                        Text(it.format(dates), style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    DocumentMenu(
+                                        document.id, enabled, correspondents, documentTypes,
+                                        onCorrespondent, onType, onReprocess
+                                    )
+                                }
                             }
                         )
                     }
@@ -234,5 +266,57 @@ private fun <T> PaperlessPanelContent(panel: PaperlessPanel<T>, content: @Compos
         is PaperlessPanel.Available -> content(panel.data)
         PaperlessPanel.Forbidden -> PanelNote(stringResource(R.string.paperless_forbidden))
         PaperlessPanel.Failed -> PanelNote(stringResource(R.string.paperless_failed))
+    }
+}
+
+private enum class DocumentMenuPage { Actions, Correspondents, Types }
+
+@Composable
+private fun DocumentMenu(
+    id: Long,
+    enabled: Boolean,
+    correspondents: Map<Long, String>,
+    types: Map<Long, String>,
+    onCorrespondent: (Long, Long) -> Unit,
+    onType: (Long, Long) -> Unit,
+    onReprocess: (Long) -> Unit
+) {
+    var page by remember(id, enabled) { mutableStateOf<DocumentMenuPage?>(null) }
+    Box {
+        IconButton(enabled = enabled, onClick = { page = DocumentMenuPage.Actions }) {
+            Icon(Icons.Default.MoreVert, stringResource(R.string.proxmox_actions))
+        }
+        DropdownMenu(expanded = page != null, onDismissRequest = { page = null }) {
+            when (page) {
+                DocumentMenuPage.Actions -> {
+                    if (correspondents.isNotEmpty()) DropdownMenuItem(
+                        text = { Text(stringResource(R.string.paperless_assign_correspondent)) },
+                        onClick = { page = DocumentMenuPage.Correspondents }
+                    )
+                    if (types.isNotEmpty()) DropdownMenuItem(
+                        text = { Text(stringResource(R.string.paperless_assign_type)) },
+                        onClick = { page = DocumentMenuPage.Types }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.paperless_reprocess)) },
+                        onClick = { page = null; onReprocess(id) }
+                    )
+                }
+                DocumentMenuPage.Correspondents, DocumentMenuPage.Types -> {
+                    val isCorrespondent = page == DocumentMenuPage.Correspondents
+                    val names = if (isCorrespondent) correspondents else types
+                    names.forEach { (value, name) ->
+                        DropdownMenuItem(
+                            text = { Text(name) },
+                            onClick = {
+                                page = null
+                                if (isCorrespondent) onCorrespondent(id, value) else onType(id, value)
+                            }
+                        )
+                    }
+                }
+                null -> Unit
+            }
+        }
     }
 }

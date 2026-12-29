@@ -1,6 +1,10 @@
 package com.homelab.app.ui.paperless
 
 import android.content.Context
+import com.homelab.app.R
+import org.json.JSONObject
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -46,26 +50,60 @@ class PaperlessViewModel @Inject constructor(
         fetchDashboard(forceLoading = true)
     }
 
+    private val messages = Channel<String>(Channel.BUFFERED)
+    val actionMessages = messages.receiveAsFlow()
+
+    fun assignCorrespondent(id: Long, value: Long) =
+        edit(id, "set_correspondent", JSONObject().put("correspondent", value))
+
+    fun assignDocumentType(id: Long, value: Long) =
+        edit(id, "set_document_type", JSONObject().put("document_type", value))
+
+    fun reprocess(id: Long) = edit(id, "reprocess", null)
+
+    private fun edit(id: Long, method: String, parameters: JSONObject?) {
+        if (!_isRefreshing.compareAndSet(false, true)) return
+        viewModelScope.launch {
+            try {
+                repository.bulkEdit(instanceId, id, method, parameters)
+                messages.send(context.getString(R.string.paperless_action_accepted))
+                loadDashboard()
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                messages.send(ErrorHandler.getMessage(context, error))
+            } finally {
+                _isRefreshing.value = false
+            }
+        }
+    }
+
     fun fetchDashboard(forceLoading: Boolean = false) {
+        if (!_isRefreshing.compareAndSet(false, true)) return
         viewModelScope.launch {
             if (forceLoading || _uiState.value !is UiState.Success) {
                 _uiState.value = UiState.Loading
             }
-            _isRefreshing.value = true
             try {
-                val data = repository.getDashboard(instanceId)
-                _uiState.value = UiState.Success(data)
-                servicesRepository.markInstanceReachable(instanceId)
-            } catch (error: kotlinx.coroutines.CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                _uiState.value = UiState.Error(
-                    message = ErrorHandler.getMessage(context, error),
-                    retryAction = { fetchDashboard(forceLoading = true) }
-                )
+                loadDashboard()
             } finally {
                 _isRefreshing.value = false
             }
+        }
+    }
+
+    private suspend fun loadDashboard() {
+        try {
+            val data = repository.getDashboard(instanceId)
+            _uiState.value = UiState.Success(data)
+            servicesRepository.markInstanceReachable(instanceId)
+        } catch (error: kotlinx.coroutines.CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            _uiState.value = UiState.Error(
+                message = ErrorHandler.getMessage(context, error),
+                retryAction = { fetchDashboard(forceLoading = true) }
+            )
         }
     }
 

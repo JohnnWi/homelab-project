@@ -2036,6 +2036,10 @@
     <string name="paperless_tags">Tags</string>
     <string name="paperless_correspondents">Correspondents</string>
     <string name="paperless_document_types">Document types</string>
+    <string name="paperless_assign_correspondent">Assign correspondent</string>
+    <string name="paperless_assign_type">Assign document type</string>
+    <string name="paperless_reprocess">Reprocess</string>
+    <string name="paperless_action_accepted">Request accepted</string>
     <string name="paperless_recent">Recent documents</string>
     <string name="paperless_no_documents">No documents found</string>
     <string name="paperless_correspondent">Correspondent: %1$s</string>

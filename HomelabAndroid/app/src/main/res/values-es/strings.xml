@@ -2029,6 +2029,10 @@
     <string name="paperless_tags">Etiquetas</string>
     <string name="paperless_correspondents">Interlocutores</string>
     <string name="paperless_document_types">Tipos de documento</string>
+    <string name="paperless_assign_correspondent">Asignar corresponsal</string>
+    <string name="paperless_assign_type">Asignar tipo de documento</string>
+    <string name="paperless_reprocess">Reprocesar</string>
+    <string name="paperless_action_accepted">Solicitud aceptada</string>
     <string name="paperless_recent">Documentos recientes</string>
     <string name="paperless_no_documents">No se encontraron documentos</string>
     <string name="paperless_correspondent">Interlocutor: %1$s</string>

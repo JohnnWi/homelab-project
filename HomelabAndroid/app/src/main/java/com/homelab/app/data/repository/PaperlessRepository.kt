@@ -26,6 +26,9 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
 
 /** Result of a single endpoint: users can lack model permissions, so each panel succeeds or fails on its own. */
 sealed interface PaperlessPanel<out T> {
@@ -115,6 +118,24 @@ internal fun parsePaperlessNames(element: JsonElement): PaperlessNamesPage {
     return PaperlessNamesPage(page.requiredLong("count"), page.text("next") != null, names.toMap())
 }
 
+internal const val PAPERLESS_BULK_PATH = "documents/bulk_edit/"
+
+internal fun paperlessBulkBody(documentId: Long, method: String, parameters: JsonObject?): JsonObject {
+    val key = when (method) {
+        "set_correspondent" -> "correspondent"
+        "set_document_type" -> "document_type"
+        "reprocess" -> null
+        else -> throw IllegalArgumentException("Unsupported Paperless method")
+    }
+    if (key == null) require(parameters.isNullOrEmpty())
+    else require(parameters?.keys == setOf(key) && (parameters[key] as? JsonPrimitive)?.longOrNull != null)
+    return JsonObject(buildMap {
+        put("documents", JsonArray(listOf(JsonPrimitive(documentId))))
+        put("method", JsonPrimitive(method))
+        parameters?.let { put("parameters", it) }
+    })
+}
+
 @Singleton
 class PaperlessRepository @Inject constructor(
     private val instances: ServiceInstancesRepository,
@@ -129,17 +150,28 @@ class PaperlessRepository @Inject constructor(
         private val root: HttpUrl,
         private val token: String
     ) {
-        fun get(path: String, vararg query: Pair<String, String>): JsonElement {
+        private fun request(path: String, vararg query: Pair<String, String>): Request.Builder {
             val endpoint = root.newBuilder().query(null).fragment(null)
                 .encodedPath(root.encodedPath.trimEnd('/') + "/api/" + path)
                 .apply { query.forEach { (name, value) -> addQueryParameter(name, value) } }
                 .build()
-            val request = Request.Builder().url(endpoint)
+            return Request.Builder().url(endpoint)
                 .header("Authorization", "Token $token")
                 .header("Accept", "application/json")
-                .get().build()
-            return client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) {
+        }
+
+        fun get(path: String, vararg query: Pair<String, String>): JsonElement =
+            execute(request(path, *query).get().build()) { json.parseToJsonElement(it.body?.string().orEmpty()) }
+
+        fun post(path: String, jsonBody: JsonObject) {
+            val body = jsonBody.toString().toRequestBody("application/json".toMediaType())
+            execute(request(path).post(body).build()) { Unit }
+        }
+
+        private fun <T> execute(request: Request, read: (okhttp3.Response) -> T): T =
+            client.newCall(request).execute().use { response ->
+                val success = if (request.method == "POST") response.code == 200 else response.isSuccessful
+                if (!success) {
                     val message = when (response.code) {
                         401 -> R.string.error_invalid_credentials
                         403 -> R.string.error_forbidden
@@ -147,9 +179,8 @@ class PaperlessRepository @Inject constructor(
                     }
                     throw HttpStatusException(response.code, context.getString(message))
                 }
-                json.parseToJsonElement(response.body?.string().orEmpty())
+                read(response)
             }
-        }
 
         fun recentDocuments(): List<PaperlessDocument> = parsePaperlessDocuments(
             get(
@@ -209,6 +240,11 @@ class PaperlessRepository @Inject constructor(
                 documentTypes = documentTypes.await()
             )
         }
+
+    suspend fun bulkEdit(instanceId: String, documentId: Long, method: String, parameters: JSONObject?) {
+        val body = paperlessBulkBody(documentId, method, parameters?.let { json.parseToJsonElement(it.toString()).jsonObject })
+        withInstance(instanceId) { server, _ -> server.post(PAPERLESS_BULK_PATH, body) }
+    }
 
     suspend fun getSummary(instanceId: String): PaperlessStatistics =
         withInstance(instanceId) { _, statistics -> statistics }

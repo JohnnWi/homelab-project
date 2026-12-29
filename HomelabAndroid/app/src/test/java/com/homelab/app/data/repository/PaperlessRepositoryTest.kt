@@ -6,9 +6,28 @@ import junit.framework.TestCase.assertFalse
 import junit.framework.TestCase.assertNull
 import junit.framework.TestCase.assertTrue
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import org.junit.Test
 
 class PaperlessRepositoryTest {
+    @Test
+    fun `bulk edits target one document and use the official parameters`() {
+        assertEquals("documents/bulk_edit/", PAPERLESS_BULK_PATH)
+        for (field in listOf("correspondent", "document_type")) {
+            val params = json("""{"$field":42}""").jsonObject
+            assertEquals(
+                json("""{"documents":[7],"method":"set_$field","parameters":{"$field":42}}"""),
+                paperlessBulkBody(7, "set_$field", params)
+            )
+        }
+        assertEquals(json("""{"documents":[7],"method":"reprocess"}"""), paperlessBulkBody(7, "reprocess", null))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `unsupported edits are rejected`() {
+        paperlessBulkBody(7, "delete", null)
+    }
+
     private fun json(raw: String) = Json.parseToJsonElement(raw)
 
     @Test
