@@ -17,6 +17,11 @@ struct HomelabApp: App {
         }
     }
 
+    /// Hides app content in the app switcher while a PIN is set and the scene is not active.
+    private var showsPrivacyCover: Bool {
+        settingsStore.isPinSet && scenePhase != .active
+    }
+
     var body: some Scene {
         WindowGroup {
             Group {
@@ -33,6 +38,12 @@ struct HomelabApp: App {
                     LoadingScreen().pageBackground()
                 } else {
                     ContentView()
+                }
+            }
+            .overlay {
+                if showsPrivacyCover {
+                    PrivacyCoverView()
+                        .transition(.identity)
                 }
             }
             .environment(servicesStore)
@@ -75,5 +86,21 @@ struct HomelabApp: App {
                 }
             }
         }
+    }
+}
+
+// MARK: - Privacy Cover
+
+/// Neutral full-screen cover, free of any user data.
+private struct PrivacyCoverView: View {
+    var body: some View {
+        ZStack {
+            AppTheme.background
+            Image(systemName: "lock.fill")
+                .font(.largeTitle)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+        }
+        .ignoresSafeArea()
     }
 }

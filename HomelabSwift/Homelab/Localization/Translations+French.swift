@@ -1195,6 +1195,7 @@ extension Translations {
         backupImportDecrypt: "Déchiffrer",
         backupImportPasswordDesc: "Entrez le mot de passe utilisé lors de la création de la sauvegarde.",
         backupImportFileError: "Impossible d'accéder au fichier sélectionné.",
+        backupFileTooLarge: "Le fichier sélectionné est trop volumineux pour une sauvegarde.",
         backupImportApply: "Restaurer la sélection",
         backupImportSuccess: "%d services restaurés avec succès",
         backupImportPreviewTitle: "Aperçu de la Restauration",

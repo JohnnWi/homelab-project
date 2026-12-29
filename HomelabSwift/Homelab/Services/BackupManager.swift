@@ -15,6 +15,9 @@ enum BackupImportResult {
 @MainActor
 final class BackupManager {
 
+    /// Largest backup file accepted on import (32 MiB).
+    private nonisolated static let maxBackupFileSize: Int64 = 32 * 1024 * 1024
+
     private let servicesStore: ServicesStore
 
     @MainActor
@@ -52,6 +55,13 @@ final class BackupManager {
 
     /// Decrypts and parses a .homelab file, returning the envelope for preview.
     nonisolated func previewBackup(from url: URL, password: String) throws -> BackupPreviewResult {
+        // Check the size before loading the file into memory.
+        // Symlinks are resolved because attributesOfItem does not follow them.
+        let attributes = try FileManager.default.attributesOfItem(atPath: url.resolvingSymlinksInPath().path)
+        if let fileSize = (attributes[.size] as? NSNumber)?.int64Value, fileSize > Self.maxBackupFileSize {
+            throw BackupCrypto.CryptoError.fileTooLarge
+        }
+
         let data = try Data(contentsOf: url)
         let decrypted = try BackupCrypto.decrypt(data: data, password: password)
 

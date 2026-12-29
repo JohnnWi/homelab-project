@@ -726,7 +726,14 @@ struct BeszelContainerDetailSheet: View {
         formatter.formatOptions = [.withInternetDateTime]
         if let date = formatter.date(from: value) { return date }
         if let date = pbDateFormatter.date(from: value) { return date }
-        return pbDateFormatterNoMillis.date(from: value)
+        if let date = pbDateFormatterNoMillis.date(from: value) { return date }
+        // Last resort: "yyyy-MM-dd HH:mm:ss+02:00" (space separator with a UTC offset)
+        guard let space = value.firstIndex(of: " ") else { return nil }
+        let isoValue = value.replacingCharacters(in: space...space, with: "T")
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = formatter.date(from: isoValue) { return date }
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter.date(from: isoValue)
     }
 
     // MARK: - Helpers

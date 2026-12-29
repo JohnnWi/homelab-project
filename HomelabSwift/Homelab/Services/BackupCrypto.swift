@@ -31,6 +31,7 @@ enum BackupCrypto {
         case unsupportedVersion
         case decryptionFailed
         case keyDerivationFailed
+        case fileTooLarge
 
         var errorDescription: String? {
             switch self {
@@ -38,6 +39,7 @@ enum BackupCrypto {
             case .unsupportedVersion:  return "Unsupported backup file version."
             case .decryptionFailed:    return "Decryption failed. Check your password and verify the file is not corrupted."
             case .keyDerivationFailed: return "Key derivation failed."
+            case .fileTooLarge:        return "The selected file is too large to be a backup."
             }
         }
     }

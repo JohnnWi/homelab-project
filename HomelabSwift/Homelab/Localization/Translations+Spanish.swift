@@ -1195,6 +1195,7 @@ extension Translations {
         backupImportDecrypt: "Descifrar",
         backupImportPasswordDesc: "Introduce la contraseña utilizada al crear la copia de seguridad.",
         backupImportFileError: "No se puede acceder al archivo seleccionado.",
+        backupFileTooLarge: "El archivo seleccionado es demasiado grande para una copia de seguridad.",
         backupImportApply: "Restaurar seleccionados",
         backupImportSuccess: "%d servicios restaurados correctamente",
         backupImportPreviewTitle: "Vista Previa de Restauración",

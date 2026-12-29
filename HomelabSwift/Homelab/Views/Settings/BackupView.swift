@@ -676,6 +676,11 @@ struct BackupView: View {
                     showPreview = true
                     isImporting = false
                 }
+            } catch BackupCrypto.CryptoError.fileTooLarge {
+                await MainActor.run {
+                    importError = localizer.t.backupFileTooLarge
+                    isImporting = false
+                }
             } catch {
                 await MainActor.run {
                     importError = error.localizedDescription

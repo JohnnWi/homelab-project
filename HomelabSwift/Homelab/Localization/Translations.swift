@@ -1265,6 +1265,7 @@ struct Translations {
     let backupImportDecrypt: String
     let backupImportPasswordDesc: String
     let backupImportFileError: String
+    let backupFileTooLarge: String
     let backupImportApply: String
     let backupImportSuccess: String
     let backupImportPreviewTitle: String

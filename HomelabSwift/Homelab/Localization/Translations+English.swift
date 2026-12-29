@@ -1193,6 +1193,7 @@ extension Translations {
         backupImportDecrypt: "Decrypt",
         backupImportPasswordDesc: "Enter the password used when the backup was created.",
         backupImportFileError: "Unable to access the selected file.",
+        backupFileTooLarge: "The selected file is too large to be a backup.",
         backupImportApply: "Restore Selected",
         backupImportSuccess: "%d services restored successfully",
         backupImportPreviewTitle: "Restore Preview",
