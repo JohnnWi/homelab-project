@@ -2,6 +2,7 @@ package com.homelab.app.data.remote
 
 import com.homelab.app.data.repository.PortainerRepository
 import com.homelab.app.data.repository.BeszelRepository
+import com.homelab.app.data.repository.CraftyRepository
 import com.homelab.app.data.repository.DockhandRepository
 import com.homelab.app.data.repository.MaltrailRepository
 import com.homelab.app.data.repository.NginxProxyManagerRepository
@@ -32,7 +33,8 @@ class AuthInterceptorTest {
         eventBus: GlobalEventBus = mockk(relaxed = true),
         instancesRepository: ServiceInstancesRepository = mockk(),
         beszelRepository: BeszelRepository = mockk(),
-        portainerRepository: PortainerRepository = mockk()
+        portainerRepository: PortainerRepository = mockk(),
+        craftyRepository: CraftyRepository = mockk()
     ): Triple<AuthInterceptor, GlobalEventBus, ServiceInstancesRepository> {
         val beszelRepo = mockk<dagger.Lazy<BeszelRepository>>()
         every { beszelRepo.get() } returns beszelRepository
@@ -45,7 +47,54 @@ class AuthInterceptorTest {
         val proxmoxRepo = mockk<dagger.Lazy<ProxmoxRepository>>()
         every { proxmoxRepo.get() } returns mockk()
         val portainerRepo = dagger.Lazy { portainerRepository }
-        return Triple(AuthInterceptor(eventBus, instancesRepository, beszelRepo, dockhandRepo, maltrailRepo, npmRepo, proxmoxRepo, portainerRepo), eventBus, instancesRepository)
+        return Triple(AuthInterceptor(eventBus, instancesRepository, beszelRepo, dockhandRepo, maltrailRepo, npmRepo, proxmoxRepo, portainerRepo, dagger.Lazy { craftyRepository }), eventBus, instancesRepository)
+    }
+
+    @Test
+    fun `Crafty preserves forbidden and token-only unauthorized responses`() {
+        val crafty = mockk<CraftyRepository>()
+        val (interceptor, _, instances) = createInterceptor(craftyRepository = crafty)
+        for (code in listOf(403, 401)) {
+            val instance = ServiceInstance(
+                id = "sample", type = ServiceType.CRAFTY_CONTROLLER, label = "Sample",
+                url = "https://sample.invalid", token = "saved",
+                username = if (code == 403) "demo" else null,
+                password = if (code == 403) "placeholder" else null
+            )
+            coEvery { instances.getInstance(instance.id) } returns instance
+            val chain = mockk<Interceptor.Chain>()
+            val request = Request.Builder().url(instance.url)
+                .header("X-Homelab-Instance-Id", instance.id).build()
+            every { chain.request() } returns request
+            every { chain.proceed(any()) } returns response(request, code)
+
+            interceptor.intercept(chain).use { assertEquals(code, it.code) }
+            verify(exactly = 1) { chain.proceed(any()) }
+        }
+        io.mockk.coVerify(exactly = 0) { crafty.authenticate(any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `Crafty saves refreshed JWT and retries only once even on another 401`() {
+        val instance = ServiceInstance(
+            id = "sample", type = ServiceType.CRAFTY_CONTROLLER, label = "Sample",
+            url = "https://sample.invalid", username = "demo", password = "placeholder", token = "expired"
+        )
+        val crafty = mockk<CraftyRepository>()
+        val (interceptor, _, instances) = createInterceptor(craftyRepository = crafty)
+        coEvery { instances.getInstance(instance.id) } returns instance
+        coEvery { instances.saveInstance(any()) } returns Unit
+        coEvery { crafty.authenticate(instance.url, "demo", "placeholder", instance.fallbackUrl, instance.allowSelfSigned) } returns "renewed"
+        val chain = mockk<Interceptor.Chain>()
+        val requests = mutableListOf<Request>()
+        every { chain.request() } returns Request.Builder().url(instance.url)
+            .header("X-Homelab-Instance-Id", instance.id).build()
+        every { chain.proceed(capture(requests)) } answers { response(requests.last(), 401) }
+
+        interceptor.intercept(chain).use { assertEquals(401, it.code) }
+
+        assertEquals(listOf("Bearer expired", "Bearer renewed"), requests.map { it.header("Authorization") })
+        io.mockk.coVerify(exactly = 1) { instances.saveInstance(instance.copy(token = "renewed")) }
     }
 
     @Test

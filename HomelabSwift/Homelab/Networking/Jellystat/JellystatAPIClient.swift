@@ -90,6 +90,16 @@ actor JellystatAPIClient {
         engine = BaseNetworkEngine(serviceType: .jellystat, instanceId: self.instanceId, allowSelfSigned: self.storedAllowSelfSigned)
     }
 
+    static func statsNotFound(_ error: Error) -> Bool {
+        guard let apiError = error as? APIError else { return false }
+        switch apiError {
+        case .httpError(404, _): return true
+        case .bothURLsFailed(let primary, let fallback):
+            return statsNotFound(primary) || statsNotFound(fallback)
+        default: return false
+        }
+    }
+
     func ping() async -> Bool {
         guard !baseURL.isEmpty, !apiKey.isEmpty else { return false }
         let path = statsPath(endpoint: "getViewsByLibraryType", queryItems: [URLQueryItem(name: "days", value: "1")])

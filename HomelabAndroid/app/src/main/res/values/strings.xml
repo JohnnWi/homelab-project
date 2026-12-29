@@ -1225,6 +1225,7 @@
     <string name="onboarding_welcome_button">Continue</string>
 
     <string name="service_jellystat">Jellystat</string>
+    <string name="jellystat_v1_required">Jellystat v2 is not yet supported. Jellystat v1.x is required.</string>
     <string name="login_hint_jellystat">Use the Jellystat API key and instance URL.</string>
     <string name="jellystat_instance_label">Jellystat instance</string>
     <string name="jellystat_overview_title">Watch overview</string>

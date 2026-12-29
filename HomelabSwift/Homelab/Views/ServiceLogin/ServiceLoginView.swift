@@ -1645,6 +1645,9 @@ struct ServiceLoginView: View {
     }
 
     private func resolveErrorMessage(_ error: Error) -> String {
+        if serviceType == .jellystat && JellystatAPIClient.statsNotFound(error) {
+            return localizer.t.jellystatV1Required
+        }
         let message = error.localizedDescription.lowercased()
         if message.contains("webauthn") || message.contains("u2f") || message.contains("tfa-challenge") {
             return localizer.t.proxmoxCredentialsHint

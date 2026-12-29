@@ -189,6 +189,7 @@ extension Translations {
         loginHintUptimeKuma: "Usa l'URL base di Uptime Kuma. Se hai abilitato le API key, inserisci la API key come password; altrimenti usa username e password, oppure lascia entrambi vuoti se l'autenticazione è disattivata.",
         loginHintHealthchecks: "Usa l'URL base di Healthchecks e una API key da Impostazioni progetto.",
         loginHintPatchmon: "1) Apri PatchMon → Integrations → Scoped Credentials.\n2) Crea un token con permessi Host: solo GET e DELETE.\n3) Lascia Allowed IP vuoto (oppure inserisci il tuo IP), poi incolla Token Key e Token Secret.",
+        jellystatV1Required: "Jellystat v2 non è ancora supportato. È necessario Jellystat v1.x.",
         loginHintJellystat: "Usa l'API key generata in Jellystat (Impostazioni → API Key).",
         loginHintPlex: "Usa il tuo X-Plex-Token. Trovalo in: Plex Web → qualsiasi media → Ottieni Info → Visualizza XML → parametro token nell'URL.",
         loginHintPangolin: "Usa una Integration API key di Pangolin. Per una chiave con accesso a una sola organizzazione, inserisci anche l'ID Organizzazione.",

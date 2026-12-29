@@ -2,6 +2,7 @@ package com.homelab.app.data.remote
 
 import com.homelab.app.data.repository.PortainerRepository
 import com.homelab.app.data.repository.BeszelRepository
+import com.homelab.app.data.repository.CraftyRepository
 import com.homelab.app.data.repository.DockhandRepository
 import com.homelab.app.data.repository.MaltrailRepository
 import com.homelab.app.data.repository.NginxProxyManagerRepository
@@ -28,9 +29,10 @@ class AuthInterceptor @Inject constructor(
     private val maltrailRepository: dagger.Lazy<MaltrailRepository>,
     private val nginxProxyManagerRepository: dagger.Lazy<NginxProxyManagerRepository>,
     private val proxmoxRepository: dagger.Lazy<ProxmoxRepository>,
-    private val portainerRepository: dagger.Lazy<PortainerRepository>
+    private val portainerRepository: dagger.Lazy<PortainerRepository>,
+    private val craftyRepository: dagger.Lazy<CraftyRepository>
 ) : Interceptor {
-    private val beszelRefreshes = ConcurrentHashMap<ServiceInstance, FutureTask<String?>>()
+    private val tokenRefreshes = ConcurrentHashMap<ServiceInstance, FutureTask<String?>>()
 
     override fun intercept(chain: Interceptor.Chain): Response {
         var request = chain.request()
@@ -81,6 +83,9 @@ class AuthInterceptor @Inject constructor(
         if (effectiveInstance != null) {
             val hasAuthorization = request.header("Authorization") != null
             addAuthHeaders(requestBuilder, effectiveInstance, hasAuthorization)
+            if (effectiveInstance.type == ServiceType.CRAFTY_CONTROLLER) {
+                requestBuilder.tag(ServiceType::class.java, effectiveInstance.type)
+            }
         }
 
         request = requestBuilder.build()
@@ -114,10 +119,10 @@ class AuthInterceptor @Inject constructor(
             }
         }
 
-        // Serialize Beszel recovery and reuse a token already renewed by another request.
+        // Serialize Beszel and Crafty recovery and reuse a token already renewed by another request.
         if (effectiveInstance != null &&
-            effectiveInstance.type == ServiceType.BESZEL &&
-            shouldAttemptBeszelReauth(response) &&
+            ((effectiveInstance.type == ServiceType.BESZEL && shouldAttemptBeszelReauth(response)) ||
+                (effectiveInstance.type == ServiceType.CRAFTY_CONTROLLER && response.code == 401)) &&
             bypassHeader != "true" &&
             !effectiveInstance.username.isNullOrBlank() &&
             !effectiveInstance.password.isNullOrBlank()
@@ -129,12 +134,20 @@ class AuthInterceptor @Inject constructor(
                     if (current.copy(token = effectiveInstance.token) != effectiveInstance) return@runBlocking null
                     if (current.token.isNotBlank() && current.token != effectiveInstance.token) {
                         current.token
+                    } else if (current.type == ServiceType.CRAFTY_CONTROLLER) {
+                        val jwt = craftyRepository.get().authenticate(
+                            current.url, current.username.orEmpty(), current.password.orEmpty(),
+                            current.fallbackUrl, current.allowSelfSigned
+                        )
+                        if (serviceInstancesRepository.getInstance(id) != current) return@runBlocking null
+                        serviceInstancesRepository.saveInstance(current.copy(token = jwt))
+                        jwt
                     } else {
                         beszelRepository.get().refreshStoredToken(id)
                     }
                 }
             }
-            val pending = beszelRefreshes.putIfAbsent(effectiveInstance, refresh)
+            val pending = tokenRefreshes.putIfAbsent(effectiveInstance, refresh)
             val newToken = try {
                 if (pending == null) refresh.run()
                 (pending ?: refresh).get()
@@ -144,7 +157,7 @@ class AuthInterceptor @Inject constructor(
             } catch (_: java.util.concurrent.ExecutionException) {
                 null
             } finally {
-                if (pending == null) beszelRefreshes.remove(effectiveInstance, refresh)
+                if (pending == null) tokenRefreshes.remove(effectiveInstance, refresh)
             }
 
             if (newToken != null) {

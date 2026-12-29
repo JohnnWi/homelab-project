@@ -204,6 +204,7 @@ struct Translations {
     let loginHintHealthchecks: String
     let loginHintPatchmon: String
     let loginHintJellystat: String
+    let jellystatV1Required: String
     let loginHintPlex: String
     let loginHintPangolin: String
     let loginPangolinOrgIdPlaceholder: String

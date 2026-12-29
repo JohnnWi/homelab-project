@@ -857,6 +857,7 @@
     <string name="retry">Erneut versuchen</string>
 
     <string name="service_jellystat">Jellystat</string>
+    <string name="jellystat_v1_required">Jellystat v2 wird noch nicht unterstützt. Jellystat v1.x ist erforderlich.</string>
     <string name="login_hint_jellystat">Verwenden Sie den Jellystat API-Key und die Instanz-URL.</string>
     <string name="jellystat_instance_label">Jellystat-Instanz</string>
     <string name="jellystat_overview_title">Wiedergabe-Ubersicht</string>

@@ -986,6 +986,7 @@
     <string name="error_rate_limited">Troppe richieste. Attendi e riprova.</string>
 
     <string name="service_jellystat">Jellystat</string>
+    <string name="jellystat_v1_required">Jellystat v2 non è ancora supportato. È necessario Jellystat v1.x.</string>
     <string name="login_hint_jellystat">Usa la API key di Jellystat e l\'URL dell\'istanza.</string>
     <string name="jellystat_instance_label">Istanza Jellystat</string>
     <string name="jellystat_overview_title">Panoramica visione</string>

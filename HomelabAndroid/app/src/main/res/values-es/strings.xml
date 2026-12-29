@@ -859,6 +859,7 @@
     <string name="retry">Reintentar</string>
 
     <string name="service_jellystat">Jellystat</string>
+    <string name="jellystat_v1_required">Jellystat v2 aún no es compatible. Se requiere Jellystat v1.x.</string>
     <string name="login_hint_jellystat">Usa la API key de Jellystat y la URL de la instancia.</string>
     <string name="jellystat_instance_label">Instancia Jellystat</string>
     <string name="jellystat_overview_title">Resumen de visionado</string>

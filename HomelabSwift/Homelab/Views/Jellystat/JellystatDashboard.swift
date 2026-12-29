@@ -692,7 +692,8 @@ struct JellystatDashboard: View {
             }
             state = .loaded(())
         } catch let apiError as APIError {
-            state = .error(apiError)
+            state = .error(JellystatAPIClient.statsNotFound(apiError)
+                ? .custom(localizer.t.jellystatV1Required) : apiError)
         } catch {
             state = .error(.custom(error.localizedDescription))
         }
