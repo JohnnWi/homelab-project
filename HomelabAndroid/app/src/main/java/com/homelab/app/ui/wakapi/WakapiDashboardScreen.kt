@@ -16,9 +16,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Code
@@ -28,14 +30,12 @@ import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SettingsApplications
 import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,10 +50,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -64,8 +64,16 @@ import com.homelab.app.data.remote.dto.wakapi.WakapiGrandTotal
 import com.homelab.app.data.remote.dto.wakapi.WakapiStatItem
 import com.homelab.app.data.remote.dto.wakapi.WakapiSummaryResponse
 import com.homelab.app.data.repository.WakapiSummaryFilter
+import com.homelab.app.ui.components.PanelCard
 import com.homelab.app.ui.components.ServiceInstancePicker
+import com.homelab.app.ui.components.ServicePage
+import com.homelab.app.ui.components.Tag
+import com.homelab.app.ui.components.panelBorder
 import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.theme.TileShape
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
+import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import java.time.Instant
@@ -93,14 +101,14 @@ fun WakapiDashboardScreen(
     val currentInstance = instances.find { it.id == viewModel.instanceId }
     val label = currentInstance?.label?.takeIf { it.isNotBlank() } ?: ServiceType.WAKAPI.displayName
 
-    Scaffold(
+    ServicePage(
+        ServiceType.WAKAPI,
         topBar = {
             TopAppBar(
                 title = {
                     Text(
                         text = label,
                         style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -125,14 +133,13 @@ fun WakapiDashboardScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
+                    containerColor = Color.Transparent,
                     titleContentColor = MaterialTheme.colorScheme.onSurface,
                     navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
                     actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             )
-        },
-        containerColor = MaterialTheme.colorScheme.background
+        }
     ) { padding ->
         PullToRefreshBox(
             isRefreshing = isRefreshing,
@@ -363,19 +370,13 @@ private fun WakapiIntervalSelector(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         options.forEach { (value, label) ->
             FilterChip(
                 selected = activeInterval == value,
                 onClick = { onIntervalSelected(value) },
-                label = {
-                    Text(
-                        text = label,
-                        fontWeight = if (activeInterval == value) FontWeight.Bold else FontWeight.Normal
-                    )
-                }
+                label = { Text(label) }
             )
         }
     }
@@ -386,7 +387,7 @@ private fun ActiveFilterCard(
     filter: WakapiSummaryFilter,
     onClearFilter: () -> Unit
 ) {
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    PanelCard {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -397,8 +398,7 @@ private fun ActiveFilterCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.wakapi_active_filter),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleSmall
                 )
                 Text(
                     text = filter.value,
@@ -421,12 +421,12 @@ private fun WakapiGrandTotalCard(
     activeInterval: String,
     activeFilter: WakapiSummaryFilter?
 ) {
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    PanelCard {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -438,20 +438,19 @@ private fun WakapiGrandTotalCard(
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = grandTotal.resolvedText,
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.headlineLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
                 Icon(
                     imageVector = Icons.Default.Timer,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = ServiceType.WAKAPI.primaryColor,
                     modifier = Modifier.padding(start = 12.dp)
                 )
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 WakapiSummaryPill(
                     title = stringResource(R.string.wakapi_interval_label),
                     value = intervalLabel(activeInterval)
@@ -470,9 +469,9 @@ private fun WakapiGrandTotalCard(
 @Composable
 private fun WakapiSummaryPill(title: String, value: String) {
     Surface(
-        shape = MaterialTheme.shapes.medium,
-        tonalElevation = 1.dp,
-        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.65f)
+        shape = TileShape,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = panelBorder()
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -486,7 +485,6 @@ private fun WakapiSummaryPill(title: String, value: String) {
             Text(
                 text = value,
                 style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -499,19 +497,18 @@ private fun WakapiActivityTrendCard(
     snapshot: WakapiActivitySnapshot,
     activity: WakapiDailySummariesResponse?
 ) {
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    PanelCard {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(18.dp),
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(verticalAlignment = Alignment.Top) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.wakapi_recent_activity),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleMedium
                     )
                     Text(
                         text = stringResource(R.string.wakapi_activity_last_30_days),
@@ -520,25 +517,14 @@ private fun WakapiActivityTrendCard(
                     )
                 }
 
-                Surface(
-                    shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                ) {
-                    Text(
-                        text = activity?.dailyAverage?.textIncludingOtherLanguage
+                Tag(activity?.dailyAverage?.textIncludingOtherLanguage
                             ?: activity?.dailyAverage?.text
-                            ?: formatDuration(snapshot.averageSeconds),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                    )
-                }
+                            ?: formatDuration(snapshot.averageSeconds), color = ServiceType.WAKAPI.primaryColor)
             }
 
             WakapiRecentActivityChart(snapshot = snapshot)
 
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 WakapiMetricCard(
                     modifier = Modifier.weight(1f),
                     title = stringResource(R.string.wakapi_average_per_day),
@@ -564,7 +550,7 @@ private fun WakapiActivityTrendCard(
 
 @Composable
 private fun WakapiRecentActivityChart(snapshot: WakapiActivitySnapshot) {
-    val accent = MaterialTheme.colorScheme.primary
+    val accent = ServiceType.WAKAPI.primaryColor
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val maxHours = maxOf(
         snapshot.recentPoints.maxOfOrNull { it.totalHours } ?: 0.0,
@@ -601,7 +587,7 @@ private fun WakapiRecentActivityChart(snapshot: WakapiActivitySnapshot) {
                     color = if (point.date == bestDate) accent else accent.copy(alpha = 0.36f),
                     topLeft = Offset(left, size.height - barHeight),
                     size = Size(barWidth, barHeight),
-                    cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx())
+                    cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
                 )
             }
         }
@@ -644,8 +630,9 @@ private fun WakapiMetricCard(
 ) {
     Surface(
         modifier = modifier,
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.55f)
+        shape = TileShape,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = panelBorder()
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
@@ -659,7 +646,6 @@ private fun WakapiMetricCard(
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -678,18 +664,17 @@ private fun WakapiMetricCard(
 
 @Composable
 private fun WakapiActivityHeatmapCard(snapshot: WakapiActivitySnapshot) {
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    PanelCard {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = stringResource(R.string.wakapi_activity_heatmap_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleMedium
                 )
                 Text(
                     text = stringResource(R.string.wakapi_heatmap_last_20_weeks),
@@ -761,7 +746,7 @@ private fun WakapiStatsCard(
 ) {
     val sectionTotalSeconds = items.sumOf { it.resolvedTotalSeconds }
 
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    PanelCard {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -770,13 +755,12 @@ private fun WakapiStatsCard(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = ServiceType.WAKAPI.primaryColor
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleMedium
                 )
             }
 
@@ -838,7 +822,7 @@ private fun WakapiStatsCard(
                                 imageVector = Icons.Default.FilterList,
                                 contentDescription = stringResource(R.string.wakapi_apply_filter),
                                 tint = if (isActiveFilter) {
-                                    MaterialTheme.colorScheme.primary
+                                    ServiceType.WAKAPI.primaryColor
                                 } else {
                                     MaterialTheme.colorScheme.onSurfaceVariant
                                 }
@@ -850,7 +834,7 @@ private fun WakapiStatsCard(
                 if (index < items.take(10).size - 1) {
                     HorizontalDivider(
                         modifier = Modifier.padding(vertical = 4.dp),
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
+                        color = MaterialTheme.colorScheme.outlineVariant
                     )
                 }
             }
@@ -885,10 +869,10 @@ private data class WakapiActivitySnapshot(
 @Composable
 private fun wakapiHeatmapColors() = listOf(
     MaterialTheme.colorScheme.surfaceContainerHighest,
-    MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
-    MaterialTheme.colorScheme.primary.copy(alpha = 0.42f),
-    MaterialTheme.colorScheme.primary.copy(alpha = 0.62f),
-    MaterialTheme.colorScheme.primary.copy(alpha = 0.82f)
+    ServiceType.WAKAPI.primaryColor.copy(alpha = 0.22f),
+    ServiceType.WAKAPI.primaryColor.copy(alpha = 0.42f),
+    ServiceType.WAKAPI.primaryColor.copy(alpha = 0.62f),
+    ServiceType.WAKAPI.primaryColor.copy(alpha = 0.82f)
 )
 
 @Composable
