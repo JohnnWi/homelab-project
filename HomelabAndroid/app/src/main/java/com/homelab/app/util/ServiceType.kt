@@ -40,6 +40,7 @@ enum class ServiceType(val displayName: String) {
     TRUENAS("TrueNAS"),
     HOME_ASSISTANT("Home Assistant"),
     IMMICH("Immich"),
+    AUDIOBOOKSHELF("Audiobookshelf"),
     PAPERLESS("Paperless-ngx"),
     JELLYFIN("Jellyfin"),
     UNRAID("Unraid"),

@@ -81,6 +81,7 @@ object BackupServiceTypeMapper {
             ServiceType.TRUENAS -> "truenas"
             ServiceType.HOME_ASSISTANT -> "homeassistant"
             ServiceType.IMMICH -> "immich"
+            ServiceType.AUDIOBOOKSHELF -> "audiobookshelf"
             ServiceType.PAPERLESS -> "paperless"
             ServiceType.JELLYFIN -> "jellyfin"
             ServiceType.UNRAID -> "unraid"
@@ -127,6 +128,7 @@ object BackupServiceTypeMapper {
             "proxmox" -> ServiceType.PROXMOX
             "homeassistant", "home_assistant", "home-assistant" -> ServiceType.HOME_ASSISTANT
             "immich" -> ServiceType.IMMICH
+            "audiobookshelf" -> ServiceType.AUDIOBOOKSHELF
             "paperless", "paperless_ngx", "paperless-ngx", "paperlessngx" -> ServiceType.PAPERLESS
             "jellyfin" -> ServiceType.JELLYFIN
             "unraid" -> ServiceType.UNRAID

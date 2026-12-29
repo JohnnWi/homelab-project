@@ -2095,4 +2095,18 @@
     <string name="jellyfin_scan_started">Analyse de la bibliothèque demandée</string>
     <string name="jellyfin_action_forbidden">Accès refusé (403). Vérifiez que la clé API autorise le contrôle à distance ou les opérations d’administration.</string>
     <string name="jellyfin_action_failed">Échec de l’action (HTTP %1$d)</string>
+    <string name="service_audiobookshelf">Audiobookshelf</string>
+    <string name="login_hint_audiobookshelf">Saisissez un jeton ou une clé API.</string>
+    <string name="audiobookshelf_token">Jeton ou clé API</string>
+    <string name="audiobookshelf_token_required">Saisissez un jeton ou une clé API.</string>
+    <string name="audiobookshelf_instance">Instance Audiobookshelf</string>
+    <string name="audiobookshelf_libraries">Bibliothèques</string>
+    <string name="audiobookshelf_recent">Ajouts récents</string>
+    <string name="audiobookshelf_progress">En cours</string>
+    <string name="audiobookshelf_items">Éléments</string>
+    <string name="audiobookshelf_books">Livres</string>
+    <string name="audiobookshelf_podcasts">Podcasts</string>
+    <string name="audiobookshelf_empty">Aucun élément</string>
+    <string name="audiobookshelf_limit">Les totaux et les ajouts récents concernent les 20 premières bibliothèques.</string>
+    <string name="audiobookshelf_summary">Bibliothèques %1$s\nÉléments %2$s</string>
 </resources>

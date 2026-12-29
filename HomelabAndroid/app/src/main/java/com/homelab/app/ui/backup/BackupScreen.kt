@@ -623,6 +623,7 @@ private fun backupServiceDisplayName(type: ServiceType): String {
         ServiceType.TRUENAS -> stringResource(R.string.service_truenas)
         ServiceType.HOME_ASSISTANT -> stringResource(R.string.service_home_assistant)
         ServiceType.IMMICH -> stringResource(R.string.service_immich)
+        ServiceType.AUDIOBOOKSHELF -> stringResource(R.string.service_audiobookshelf)
         ServiceType.PAPERLESS -> stringResource(R.string.service_paperless)
         ServiceType.JELLYFIN -> stringResource(R.string.service_jellyfin)
         ServiceType.UNRAID -> stringResource(R.string.service_unraid)

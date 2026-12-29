@@ -2092,4 +2092,18 @@
     <string name="jellyfin_scan_started">Scan der Mediathek angefordert</string>
     <string name="jellyfin_action_forbidden">Zugriff verweigert (403). Prüfe, ob der API-Schlüssel Fernsteuerung oder Verwaltungsaktionen erlaubt.</string>
     <string name="jellyfin_action_failed">Aktion fehlgeschlagen (HTTP %1$d)</string>
+    <string name="service_audiobookshelf">Audiobookshelf</string>
+    <string name="login_hint_audiobookshelf">API-Token oder API-Schlüssel eingeben.</string>
+    <string name="audiobookshelf_token">API-Token oder API-Schlüssel</string>
+    <string name="audiobookshelf_token_required">API-Token oder API-Schlüssel eingeben.</string>
+    <string name="audiobookshelf_instance">Audiobookshelf-Instanz</string>
+    <string name="audiobookshelf_libraries">Bibliotheken</string>
+    <string name="audiobookshelf_recent">Zuletzt hinzugefügt</string>
+    <string name="audiobookshelf_progress">In Bearbeitung</string>
+    <string name="audiobookshelf_items">Einträge</string>
+    <string name="audiobookshelf_books">Bücher</string>
+    <string name="audiobookshelf_podcasts">Podcasts</string>
+    <string name="audiobookshelf_empty">Keine Einträge</string>
+    <string name="audiobookshelf_limit">Anzahl und neue Einträge beziehen sich auf die ersten 20 Bibliotheken.</string>
+    <string name="audiobookshelf_summary">Bibliotheken %1$s\nEinträge %2$s</string>
 </resources>

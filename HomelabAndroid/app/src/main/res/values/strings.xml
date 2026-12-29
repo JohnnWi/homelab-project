@@ -2102,4 +2102,18 @@
     <string name="jellyfin_scan_started">Library scan requested</string>
     <string name="jellyfin_action_forbidden">Access denied (403). Check whether the API key allows remote control or administrative actions.</string>
     <string name="jellyfin_action_failed">Action failed (HTTP %1$d)</string>
+    <string name="service_audiobookshelf">Audiobookshelf</string>
+    <string name="login_hint_audiobookshelf">Enter an API token or key.</string>
+    <string name="audiobookshelf_token">API token or key</string>
+    <string name="audiobookshelf_token_required">Enter an API token or key.</string>
+    <string name="audiobookshelf_instance">Audiobookshelf instance</string>
+    <string name="audiobookshelf_libraries">Libraries</string>
+    <string name="audiobookshelf_recent">Recently added</string>
+    <string name="audiobookshelf_progress">In progress</string>
+    <string name="audiobookshelf_items">Items</string>
+    <string name="audiobookshelf_books">Books</string>
+    <string name="audiobookshelf_podcasts">Podcasts</string>
+    <string name="audiobookshelf_empty">No entries</string>
+    <string name="audiobookshelf_limit">Counts and recent items cover the first 20 libraries.</string>
+    <string name="audiobookshelf_summary">Libraries %1$s\nItems %2$s</string>
 </resources>
