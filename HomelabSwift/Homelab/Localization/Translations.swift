@@ -1261,6 +1261,19 @@ struct Translations {
     let serviceProxmox: String
     let serviceProxmoxDesc: String
     let loginHintProxmox: String
+    let loginHintUnraid: String
+    let unraidMemory: String
+    let unraidInstanceLabel: String
+    let unraidUnavailable: String
+    let unraidEmpty: String
+    let unraidArray: String
+    let unraidParity: String
+    let unraidData: String
+    let unraidCache: String
+    let unraidErrors: String
+    let unraidDocker: String
+    let unraidRunning: String
+    let unraidCores: String
     let serviceTruenasDesc: String
     let loginHintTruenas: String
     let truenasDashboard: String

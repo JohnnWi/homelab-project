@@ -329,6 +329,7 @@ struct HomeView: View {
         case .lidarr:            LidarrDashboard(instanceId: route.instanceId)
         case .wakapi:            WakapiDashboard(instanceId: route.instanceId)
         case .proxmox:           ProxmoxDashboard(instanceId: route.instanceId)
+        case .unraid:           UnraidDashboard(instanceId: route.instanceId)
         case .truenas:           TrueNASDashboard(instanceId: route.instanceId)
         case .pterodactyl:       PterodactylDashboard(instanceId: route.instanceId)
         case .calagopus:         CalagopusDashboard(instanceId: route.instanceId)
@@ -528,6 +529,14 @@ struct HomeView: View {
                     value: "\(totalRunning)",
                     subValue: "/ \(totalGuests)\(warning)",
                     label: localizer.t.proxmoxGuestsRunning
+                )
+            case .unraid:
+                guard let client = await servicesStore.unraidClient(instanceId: instanceId) else { return nil }
+                let snapshot = try await client.getDashboardSnapshot(full: false)
+                return ServiceSummaryInfo(
+                    value: snapshot.array?.state ?? "—",
+                    subValue: snapshot.usage,
+                    label: String(format: localizer.t.unraidRunning, snapshot.running)
                 )
             case .truenas:
                 guard let client = await servicesStore.truenasClient(instanceId: instanceId) else { return nil }

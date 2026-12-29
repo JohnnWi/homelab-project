@@ -200,6 +200,14 @@ extension ButtonStyle where Self == AppTheme.LiquidGlass {
 // MARK: - Adaptive status color (light/dark aware)
 
 extension Color {
+    static var unraidAccessibleAccent: Color {
+        Color(UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(red: 1, green: 0.48, blue: 0.19, alpha: 1)
+                : UIColor(red: 0.73, green: 0.22, blue: 0.04, alpha: 1)
+        })
+    }
+
     static var truenasAccessibleAccent: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark

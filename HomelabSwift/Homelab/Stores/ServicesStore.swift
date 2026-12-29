@@ -30,6 +30,7 @@ private final class ServiceClientManager {
     private var genericClients: [UUID: GenericAPIClient] = [:]
     private var wakapiClients: [UUID: WakapiAPIClient] = [:]
     private var proxmoxClients: [UUID: ProxmoxAPIClient] = [:]
+    private var unraidClients: [UUID: UnraidAPIClient] = [:]
     private var truenasClients: [UUID: TrueNASAPIClient] = [:]
     private var pterodactylClients: [UUID: PterodactylAPIClient] = [:]
     private var calagopusClients: [UUID: CalagopusAPIClient] = [:]
@@ -267,6 +268,15 @@ private final class ServiceClientManager {
         return client
     }
 
+    func unraidClient(id: UUID) -> UnraidAPIClient {
+        if let client = unraidClients[id] {
+            return client
+        }
+        let client = UnraidAPIClient(instanceId: id)
+        unraidClients[id] = client
+        return client
+    }
+
     func truenasClient(id: UUID) -> TrueNASAPIClient {
         if let client = truenasClients[id] {
             return client
@@ -357,6 +367,8 @@ private final class ServiceClientManager {
             wakapiClients.removeValue(forKey: id)
         case .proxmox:
             proxmoxClients.removeValue(forKey: id)
+        case .unraid:
+            unraidClients.removeValue(forKey: id)
         case .truenas:
             truenasClients.removeValue(forKey: id)
         case .pterodactyl:
@@ -397,6 +409,7 @@ private final class ServiceClientManager {
         lidarrClients = lidarrClients.filter { knownInstanceIds.contains($0.key) }
         wakapiClients = wakapiClients.filter { knownInstanceIds.contains($0.key) }
         proxmoxClients = proxmoxClients.filter { knownInstanceIds.contains($0.key) }
+        unraidClients = unraidClients.filter { knownInstanceIds.contains($0.key) }
         truenasClients = truenasClients.filter { knownInstanceIds.contains($0.key) }
         pterodactylClients = pterodactylClients.filter { knownInstanceIds.contains($0.key) }
         calagopusClients = calagopusClients.filter { knownInstanceIds.contains($0.key) }
@@ -802,6 +815,11 @@ final class ServicesStore {
         return clientManager.proxmoxClient(id: instance.id)
     }
 
+    func unraidClient(instanceId: UUID) async -> UnraidAPIClient? {
+        guard let instance = instancesById[instanceId], instance.type == .unraid else { return nil }
+        return clientManager.unraidClient(id: instance.id)
+    }
+
     func truenasClient(instanceId: UUID) async -> TrueNASAPIClient? {
         guard let instance = instancesById[instanceId], instance.type == .truenas else { return nil }
         return clientManager.truenasClient(id: instance.id)
@@ -886,6 +904,8 @@ final class ServicesStore {
             ok = await clientManager.wakapiClient(id: instanceId).ping()
         case .proxmox:
             ok = await clientManager.proxmoxClient(id: instanceId).ping()
+        case .unraid:
+            ok = await clientManager.unraidClient(id: instanceId).ping()
         case .truenas:
             ok = await clientManager.truenasClient(id: instanceId).ping()
         case .pterodactyl:
@@ -1368,6 +1388,15 @@ final class ServicesStore {
         case .jellyseerr, .prowlarr, .bazarr, .gluetun, .flaresolverr:
             let client = clientManager.genericClient(id: instance.id, type: instance.type)
             await client.configure(url: instance.url, fallbackUrl: instance.fallbackUrl, apiKey: instance.apiKey, allowSelfSigned: instance.allowSelfSigned)
+
+        case .unraid:
+            let client = clientManager.unraidClient(id: instance.id)
+            await client.configure(
+                url: instance.url,
+                apiKey: instance.apiKey ?? "",
+                fallbackUrl: instance.fallbackUrl,
+                allowSelfSigned: instance.allowSelfSigned
+            )
 
         case .truenas:
             let client = clientManager.truenasClient(id: instance.id)

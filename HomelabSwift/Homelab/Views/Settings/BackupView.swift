@@ -481,6 +481,7 @@ struct BackupView: View {
         case .flaresolverr: return localizer.t.serviceFlaresolverr
         case .wakapi: return localizer.t.serviceWakapi
         case .proxmox: return localizer.t.serviceProxmox
+        case .unraid: return ServiceType.unraid.displayName
         case .truenas: return ServiceType.truenas.displayName
         case .pterodactyl: return ServiceType.pterodactyl.displayName
         case .calagopus: return ServiceType.calagopus.displayName
