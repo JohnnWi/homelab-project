@@ -1,6 +1,6 @@
 # Homelab Dashboard
 
-Monitor and control 39 self-hosted services from your phone. Homelab Dashboard runs natively on iPhone with SwiftUI and on Android with Jetpack Compose.
+Monitor and control 44 self-hosted services from your phone. Homelab Dashboard runs natively on iPhone with SwiftUI and on Android with Jetpack Compose.
 
 [Installation](#installation) · [Supported services](#supported-services) · [Support](#support)
 
@@ -31,11 +31,12 @@ Download **Homelab.apk** from [GitHub Releases](https://github.com/JohnnWi/homel
 
 ## Supported services
 
-The table lists all **39 services**. The controls column shows examples of actions you can take with the appropriate permissions.
+The table lists all **44 services**. The controls column shows examples of actions you can take with the appropriate permissions.
 
 | Service | What you can see | Controls |
 | --- | --- | --- |
 | AdGuard Home | DNS queries, filtering statistics, and blocked services | Toggle protection, edit rules, and manage DNS rewrites |
+| Audiobookshelf | Libraries, item counts, recently added titles, and in-progress listening | Read-only |
 | Bazarr | Missing subtitle counts, health warnings, and scheduled tasks | Search and download subtitles, run tasks, and manage the blacklist |
 | Beszel | System metrics, disk health, and container logs | Read-only |
 | Calagopus | Game server status and resource usage | Start, stop, or restart servers |
@@ -45,6 +46,7 @@ The table lists all **39 services**. The controls column shows examples of actio
 | FlareSolverr | Service health and browser sessions | Create or close sessions |
 | Gitea | Repositories, files, commits, issues, and notifications | Read-only |
 | Gluetun | VPN connection status | Restart the VPN |
+| Gotify | Server health and version, applications, clients, and recent push messages | Read-only |
 | Healthchecks | Check status, ping history, and state changes | Create, edit, pause, or resume checks |
 | Home Assistant | Entity states | Switch entities on or off, activate scenes, and run automations or scripts |
 | Immich | Photo and video counts, albums, and storage usage | Read-only |
@@ -53,8 +55,11 @@ The table lists all **39 services**. The controls column shows examples of actio
 | Jellystat | Viewing activity and watch statistics | Read-only |
 | Komodo | Stack status and deployment details | Run stack actions |
 | Lidarr | Music library, download queue, and history | Add artists and search for missing albums |
+| Linkding | Bookmarks, archived bookmarks, and tags | Read-only |
 | Linux Update | Available package updates by host | Check for updates, upgrade packages, and reboot hosts |
 | Maltrail | Threat counts and detection events | Read-only |
+| Mealie | Recipe statistics, recent recipes, and today's meal plan | Read-only |
+| Miniflux | Feeds, categories, read/unread totals, and the latest unread entries | Read-only |
 | Nginx Proxy Manager | Proxy hosts, streams, certificates, and audit logs | Edit hosts, manage access lists, and renew certificates |
 | Pangolin | Organizations, sites, resources, and targets | Create or edit resources and targets |
 | Paperless-ngx | Documents and their metadata | Assign metadata and reprocess documents |
