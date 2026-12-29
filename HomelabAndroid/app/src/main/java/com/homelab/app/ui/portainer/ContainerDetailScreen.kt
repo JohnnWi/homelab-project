@@ -189,7 +189,7 @@ private fun InfoTabContent(
         icon = Icons.Default.Dns
     ) {
         InfoRow(stringResource(R.string.portainer_id_label), detail.id.ifBlank { stringResource(R.string.not_available) })
-        InfoRow(stringResource(R.string.portainer_created), detail.created.takeIf { it.isNotBlank() }?.take(10) ?: stringResource(R.string.not_available))
+        InfoRow(stringResource(R.string.portainer_created), detail.created.takeIf { it.isNotBlank() }?.let(ResourceFormatters::formatDateTime) ?: stringResource(R.string.not_available))
         InfoRow(stringResource(R.string.portainer_hostname_label), detail.config.hostname.ifBlank { stringResource(R.string.not_available) })
         InfoRow(stringResource(R.string.portainer_workdir_label), detail.config.workingDir ?: stringResource(R.string.not_available))
         InfoRow(stringResource(R.string.portainer_image), detail.config.image.ifBlank { stringResource(R.string.not_available) })

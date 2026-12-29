@@ -48,7 +48,7 @@ import com.homelab.app.ui.components.StatusDot
 import com.homelab.app.ui.components.Tag
 import com.homelab.app.ui.components.panelBorder
 import com.homelab.app.util.ServiceType
-import java.text.SimpleDateFormat
+import com.homelab.app.util.ResourceFormatters
 import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -296,7 +296,7 @@ fun ContainerRowCard(
                 )
                 Spacer(modifier = Modifier.weight(1f))
                 Text(
-                    text = formatUnixDateTime(container.created),
+                    text = ResourceFormatters.formatDateTime(java.time.Instant.ofEpochSecond(container.created)),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -485,9 +485,4 @@ private fun calculateNetworkBytes(stats: com.homelab.app.data.remote.dto.portain
     return total.toDouble()
 }
 
-private fun formatUnixDateTime(unixTime: Long): String {
-    val date = java.util.Date(unixTime * 1000)
-    val formatter = java.text.SimpleDateFormat("dd/MM/yy, HH:mm", java.util.Locale.getDefault())
-    return formatter.format(date)
-}
 // --- Local formatters ---

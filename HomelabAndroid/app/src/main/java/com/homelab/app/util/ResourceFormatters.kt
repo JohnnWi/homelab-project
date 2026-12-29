@@ -1,6 +1,11 @@
 package com.homelab.app.util
 
 import android.content.Context
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+import java.time.format.FormatStyle
 import com.homelab.app.R
 
 object ResourceFormatters {
@@ -41,6 +46,17 @@ object ResourceFormatters {
         val m = (seconds % 3600 / 60).toInt()
         if (h > 0) return "${h}$hUnit ${m}$mUnit"
         return "${m}$mUnit"
+    }
+
+    fun formatDateTime(instant: Instant): String =
+        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
+            .withZone(ZoneId.systemDefault())
+            .format(instant)
+
+    fun formatDateTime(timestamp: String): String = try {
+        formatDateTime(Instant.parse(timestamp))
+    } catch (_: DateTimeParseException) {
+        timestamp
     }
 
     fun formatUnixDate(unixTime: Long): String {
