@@ -58,7 +58,7 @@ data class PiholeDomainListResponse(
                 val obj = item as? JsonObject ?: return@mapNotNull null
                 val domain = obj["domain"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
                 val kind = obj["kind"]?.jsonPrimitive?.contentOrNull ?: "exact"
-                val list = obj["list"]?.jsonPrimitive?.contentOrNull
+                val list = (obj["type"] ?: obj["list"])?.jsonPrimitive?.contentOrNull
                 val id = obj["id"]?.jsonPrimitive?.intOrNull
                     ?: obj["id"]?.jsonPrimitive?.contentOrNull?.toIntOrNull()
                     ?: syntheticId(domain = domain, kind = kind, list = list)

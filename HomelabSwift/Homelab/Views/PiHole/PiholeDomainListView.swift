@@ -151,7 +151,7 @@ struct PiholeDomainListView: View {
             guard let client = await servicesStore.piholeClient(instanceId: instanceId) else {
                 throw APIError.notConfigured
             }
-            try await client.removeDomain(domain: item.domain, from: type)
+            try await client.removeDomain(domain: item.domain, from: type, kind: item.kind)
             if let index = domains.firstIndex(where: { $0.id == item.id }) {
                 domains.remove(at: index)
             }

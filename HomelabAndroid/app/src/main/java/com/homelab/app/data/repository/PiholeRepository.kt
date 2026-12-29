@@ -21,8 +21,8 @@ class PiholeRepository @Inject constructor(
     private fun getAuth(instance: ServiceInstance?): String? {
         if (instance == null || instance.token.isBlank()) return null
         return when (instance.piholeAuthMode) {
-            PiHoleAuthMode.SESSION -> null
-            PiHoleAuthMode.LEGACY, null -> instance.token
+            PiHoleAuthMode.SESSION, null -> null
+            PiHoleAuthMode.LEGACY -> instance.token
         }
     }
 
@@ -76,8 +76,10 @@ class PiholeRepository @Inject constructor(
                 allowSelfSigned = allowSelfSigned.toString(),
                 credentials = mapOf("password" to password)
             )
+            check(response.session.valid && response.session.sid.isNotBlank()) { "Invalid Pi-hole session" }
             return response.session.sid
         } catch (e: Exception) {
+            if (e !is HttpException || e.code() != 404) throw e
             authFailure = e
         }
 
@@ -117,6 +119,7 @@ class PiholeRepository @Inject constructor(
                 val raw = api.getDomainsRaw(instanceId = instanceId, auth = auth)
                 PiholeDomainListResponse.fromJson(raw).domains
             } catch (e: Exception) {
+                if (auth == null || isUnauthorized(e)) throw e
                 val raw = api.getDomainsLegacy(instanceId = instanceId, auth = auth)
                 PiholeDomainListResponse.fromJson(raw).domains
             }
@@ -128,17 +131,20 @@ class PiholeRepository @Inject constructor(
             try {
                 api.addDomain(instanceId = instanceId, list = list.value, auth = auth, request = PiholeAddDomainRequest(domain = domain))
             } catch (e: Exception) {
+                if (auth == null || isUnauthorized(e)) throw e
                 val legacyList = if (list == PiholeDomainListType.ALLOW) "white" else "black"
                 api.addDomainLegacy(instanceId = instanceId, list = legacyList, domain = domain, auth = auth)
             }
         }
     }
 
-    suspend fun removeDomain(instanceId: String, domain: String, list: PiholeDomainListType) {
+    suspend fun removeDomain(instanceId: String, domain: String, list: PiholeDomainListType, kind: String) {
+        require(kind == "exact" || kind == "regex")
         withAuthRetry(instanceId) { auth ->
             try {
-                api.removeDomain(instanceId = instanceId, list = list.value, domain = domain, auth = auth)
+                api.removeDomain(instanceId = instanceId, kind = kind, list = list.value, domain = domain, auth = auth)
             } catch (e: Exception) {
+                if (auth == null || isUnauthorized(e)) throw e
                 val legacyList = if (list == PiholeDomainListType.ALLOW) "white" else "black"
                 api.removeDomainLegacy(instanceId = instanceId, list = legacyList, domain = domain, auth = auth)
             }
@@ -151,6 +157,7 @@ class PiholeRepository @Inject constructor(
                 val raw = api.getTopDomains(instanceId = instanceId, auth = auth, count = count)
                 parseTopItems(raw, listOf("top_domains", "top_queries", "domains", "queries"))
             } catch (e: Exception) {
+                if (auth == null || isUnauthorized(e)) throw e
                 val raw = api.getTopQueries(instanceId = instanceId, auth = auth, count = count)
                 parseTopItems(raw, listOf("top_domains", "top_queries", "domains", "queries"))
             }
@@ -161,10 +168,11 @@ class PiholeRepository @Inject constructor(
         return withAuthRetry(instanceId) { auth ->
             try {
                 val raw = api.getTopBlocked(instanceId = instanceId, auth = auth, count = count)
-                parseTopItems(raw, listOf("top_blocked", "top_ads", "blocked", "ads"))
+                parseTopItems(raw, listOf("domains", "top_blocked", "top_ads", "blocked", "ads"))
             } catch (e: Exception) {
+                if (auth == null || isUnauthorized(e)) throw e
                 val raw = api.getTopAds(instanceId = instanceId, auth = auth, count = count)
-                parseTopItems(raw, listOf("top_blocked", "top_ads", "blocked", "ads"))
+                parseTopItems(raw, listOf("domains", "top_blocked", "top_ads", "blocked", "ads"))
             }
         }
     }
@@ -175,6 +183,7 @@ class PiholeRepository @Inject constructor(
                 val raw = api.getTopClients(instanceId = instanceId, auth = auth, count = count)
                 parseTopClients(raw)
             } catch (e: Exception) {
+                if (auth == null || isUnauthorized(e)) throw e
                 val raw = api.getTopSources(instanceId = instanceId, auth = auth, count = count)
                 parseTopClients(raw)
             }
@@ -188,11 +197,12 @@ class PiholeRepository @Inject constructor(
             try {
                 val raw = api.getQueries(instanceId = instanceId, auth = auth, from = from, until = until)
                 val parsed = parseQueryEntries(raw)
-                if (parsed.isNotEmpty()) parsed else {
+                if (auth == null || parsed.isNotEmpty()) parsed else {
                     val legacy = api.getQueriesLegacy(instanceId = instanceId, auth = auth, from = from, until = until)
                     parseQueryEntries(legacy)
                 }
             } catch (e: Exception) {
+                if (auth == null || isUnauthorized(e)) throw e
                 val legacy = api.getQueriesLegacy(instanceId = instanceId, auth = auth, from = from, until = until)
                 parseQueryEntries(legacy)
             }
@@ -354,7 +364,7 @@ class PiholeRepository @Inject constructor(
 
     private fun parseTimestamp(element: JsonElement?): Long? {
         return when (element) {
-            is JsonPrimitive -> element.longOrNull ?: element.contentOrNull?.toLongOrNull()
+            is JsonPrimitive -> element.longOrNull ?: element.doubleOrNull?.toLong()
             else -> null
         }
     }

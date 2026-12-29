@@ -170,10 +170,10 @@ class PiholeViewModel @Inject constructor(
         }
     }
 
-    fun removeDomain(domain: String, listType: PiholeDomainListType) {
+    fun removeDomain(domain: String, listType: PiholeDomainListType, kind: String) {
         viewModelScope.launch {
             try {
-                repository.removeDomain(instanceId, domain, listType)
+                repository.removeDomain(instanceId, domain, listType, kind)
                 _domainsState.value = UiState.Success(repository.getDomains(instanceId))
             } catch (error: Exception) {
                 _actionError.value = ErrorHandler.getMessage(context, error)

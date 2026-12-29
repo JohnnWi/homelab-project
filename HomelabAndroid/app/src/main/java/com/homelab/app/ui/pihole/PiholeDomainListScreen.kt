@@ -151,7 +151,7 @@ fun PiholeDomainListScreen(
                                 val dismissState = rememberSwipeToDismissBoxState()
                                 LaunchedEffect(dismissState.currentValue) {
                                     if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart) {
-                                        viewModel.removeDomain(domain.domain, selectedListType)
+                                        viewModel.removeDomain(domain.domain, selectedListType, domain.kind)
                                     }
                                 }
                                 

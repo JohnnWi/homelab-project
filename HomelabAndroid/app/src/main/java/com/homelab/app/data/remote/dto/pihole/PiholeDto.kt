@@ -48,7 +48,7 @@ data class PiholeHistoryEntry(
 
 @Serializable
 data class PiholeUpstream(
-    val upstreams: Map<String, PiholeUpstreamEntry>,
+    val upstreams: List<PiholeUpstreamEntry>,
     val total_queries: Int,
     val forwarded_queries: Int
 )
@@ -56,8 +56,8 @@ data class PiholeUpstream(
 @Serializable
 data class PiholeUpstreamEntry(
     val count: Int,
-    val ip: String,
-    val name: String,
+    val ip: String?,
+    val name: String?,
     val port: Int
 )
 

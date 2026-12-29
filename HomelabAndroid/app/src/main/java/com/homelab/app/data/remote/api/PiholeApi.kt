@@ -85,9 +85,10 @@ interface PiholeApi {
         @Query("auth") auth: String? = null
     ): JsonElement
 
-    @DELETE("api/domains/{list}/exact/{domain}")
+    @DELETE("api/domains/{list}/{kind}/{domain}")
     suspend fun removeDomain(
         @Path("list") list: String,
+        @Path("kind") kind: String,
         @Path("domain") domain: String,
         @Header("X-Homelab-Service") service: String = "Pihole",
         @Header("X-Homelab-Instance-Id") instanceId: String,
@@ -122,7 +123,7 @@ interface PiholeApi {
         @Query("count") count: Int = 10
     ): JsonElement
 
-    @GET("api/stats/top_blocked")
+    @GET("api/stats/top_domains?blocked=true")
     suspend fun getTopBlocked(
         @Header("X-Homelab-Service") service: String = "Pihole",
         @Header("X-Homelab-Instance-Id") instanceId: String,
