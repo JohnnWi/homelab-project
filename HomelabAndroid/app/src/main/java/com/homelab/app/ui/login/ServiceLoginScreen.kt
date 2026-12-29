@@ -242,6 +242,7 @@ fun ServiceLoginScreen(
                 ServiceType.TRUENAS -> stringResource(R.string.login_hint_truenas)
                 ServiceType.HOME_ASSISTANT -> stringResource(R.string.login_hint_homeassistant)
                 ServiceType.IMMICH -> stringResource(R.string.login_hint_immich)
+                ServiceType.PAPERLESS -> stringResource(R.string.login_hint_paperless)
                 ServiceType.UNRAID -> stringResource(R.string.login_hint_unraid)
                 ServiceType.PTERODACTYL -> stringResource(R.string.login_hint_pterodactyl)
                 ServiceType.CALAGOPUS -> stringResource(R.string.login_hint_calagopus)
@@ -515,6 +516,7 @@ fun ServiceLoginScreen(
                 serviceType == ServiceType.TRUENAS ||
                 serviceType == ServiceType.HOME_ASSISTANT ||
                 serviceType == ServiceType.IMMICH ||
+                serviceType == ServiceType.PAPERLESS ||
                 serviceType == ServiceType.UNRAID ||
                 serviceType == ServiceType.PTERODACTYL ||
                 serviceType == ServiceType.CALAGOPUS
@@ -522,7 +524,13 @@ fun ServiceLoginScreen(
                 SecretField(
                     value = apiKey,
                     onValueChange = { apiKey = it },
-                    label = stringResource(if (serviceType == ServiceType.HOME_ASSISTANT) R.string.ha_token else R.string.login_api_key_label),
+                    label = stringResource(
+                        when (serviceType) {
+                            ServiceType.HOME_ASSISTANT -> R.string.ha_token
+                            ServiceType.PAPERLESS -> R.string.paperless_token
+                            else -> R.string.login_api_key_label
+                        }
+                    ),
                     showSecret = showSecret,
                     onToggleSecret = { showSecret = !showSecret }
                 )

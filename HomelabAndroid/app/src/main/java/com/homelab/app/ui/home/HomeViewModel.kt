@@ -29,6 +29,7 @@ import com.homelab.app.data.repository.TechnitiumRepository
 import com.homelab.app.data.repository.TrueNasRepository
 import com.homelab.app.data.repository.HomeAssistantRepository
 import com.homelab.app.data.repository.ImmichRepository
+import com.homelab.app.data.repository.PaperlessRepository
 import com.homelab.app.data.repository.UnraidRepository
 import com.homelab.app.data.repository.unraidBytes
 import com.homelab.app.util.ResourceFormatters
@@ -78,6 +79,7 @@ class HomeViewModel @Inject constructor(
     @param:dagger.hilt.android.qualifiers.ApplicationContext private val unraidContext: android.content.Context,
     private val homeAssistantRepository: HomeAssistantRepository,
     private val immichRepository: ImmichRepository,
+    private val paperlessRepository: PaperlessRepository,
     private val unraidRepository: UnraidRepository,
     private val pangolinRepository: PangolinRepository,
     private val wakapiRepository: com.homelab.app.data.repository.WakapiRepository,
@@ -385,6 +387,11 @@ class HomeViewModel @Inject constructor(
                 fun count(value: Long?) = value?.let { java.text.NumberFormat.getIntegerInstance().format(it) } ?: "—"
                 val usage = data.serverUsage?.let { ResourceFormatters.formatBytes(it.toDouble(), unraidContext) }
                 InstanceSummary(listOfNotNull(data.version, usage).joinToString(" · "), count(data.assets?.images), count(data.assets?.videos))
+            }
+            ServiceType.PAPERLESS -> {
+                val data = paperlessRepository.getSummary(instanceId)
+                val numbers = java.text.NumberFormat.getIntegerInstance()
+                InstanceSummary(numbers.format(data.total), null, data.inbox?.takeIf { it > 0 }?.let { numbers.format(it) }.orEmpty())
             }
             ServiceType.UNRAID -> {
                 val snapshot = unraidRepository.getSummary(instanceId)

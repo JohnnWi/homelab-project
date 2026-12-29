@@ -2018,4 +2018,26 @@
     <string name="immich_shared">Shared</string>
     <string name="immich_forbidden">Data not available: the API key lacks the required permission.</string>
     <string name="immich_failed">Data temporarily unavailable.</string>
+    <string name="service_paperless">Paperless-ngx</string>
+    <string name="login_hint_paperless">In the Paperless-ngx web interface, open the user menu → My Profile and create or copy the API auth token.</string>
+    <string name="paperless_token">API token</string>
+    <string name="paperless_token_required">API token required.</string>
+    <string name="paperless_instance">Paperless-ngx instance</string>
+    <string name="paperless_documents">documents</string>
+    <string name="paperless_statistics">Statistics</string>
+    <string name="paperless_total_count">Documents: %1$s</string>
+    <string name="paperless_inbox_count">Inbox: %1$s</string>
+    <string name="paperless_characters_count">Total characters: %1$s</string>
+    <string name="paperless_file_types">Main file types</string>
+    <string name="paperless_organization">Organization</string>
+    <string name="paperless_tags">Tags</string>
+    <string name="paperless_correspondents">Correspondents</string>
+    <string name="paperless_document_types">Document types</string>
+    <string name="paperless_recent">Recent documents</string>
+    <string name="paperless_no_documents">No documents found</string>
+    <string name="paperless_correspondent">Correspondent: %1$s</string>
+    <string name="paperless_document_type">Type: %1$s</string>
+    <string name="paperless_document_tags">Tags: %1$s</string>
+    <string name="paperless_forbidden">Data not available: the user lacks the required permission.</string>
+    <string name="paperless_failed">Data temporarily unavailable.</string>
 </resources>

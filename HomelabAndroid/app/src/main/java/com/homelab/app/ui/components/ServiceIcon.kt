@@ -48,6 +48,8 @@ fun ServiceIcon(
             com.homelab.app.R.drawable.service_home_assistant
         } else if (type == ServiceType.IMMICH) {
             com.homelab.app.R.drawable.service_immich
+        } else if (type == ServiceType.PAPERLESS) {
+            com.homelab.app.R.drawable.service_paperless_ngx
         } else if (type == ServiceType.UNRAID) {
             com.homelab.app.R.drawable.service_unraid
         } else if (type == ServiceType.UNIFI_NETWORK) {

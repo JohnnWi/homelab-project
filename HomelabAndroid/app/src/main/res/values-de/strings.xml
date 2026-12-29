@@ -2008,4 +2008,26 @@
     <string name="immich_shared">Geteilt</string>
     <string name="immich_forbidden">Daten nicht verfügbar: Dem API-Schlüssel fehlt die erforderliche Berechtigung.</string>
     <string name="immich_failed">Daten vorübergehend nicht verfügbar.</string>
+    <string name="service_paperless">Paperless-ngx</string>
+    <string name="login_hint_paperless">Öffne in der Weboberfläche von Paperless-ngx das Benutzermenü → Mein Profil und erstelle oder kopiere das API-Authentifizierungstoken.</string>
+    <string name="paperless_token">API-Token</string>
+    <string name="paperless_token_required">API-Token erforderlich.</string>
+    <string name="paperless_instance">Paperless-ngx-Instanz</string>
+    <string name="paperless_documents">Dokumente</string>
+    <string name="paperless_statistics">Statistiken</string>
+    <string name="paperless_total_count">Dokumente: %1$s</string>
+    <string name="paperless_inbox_count">Posteingang: %1$s</string>
+    <string name="paperless_characters_count">Zeichen insgesamt: %1$s</string>
+    <string name="paperless_file_types">Häufigste Dateitypen</string>
+    <string name="paperless_organization">Organisation</string>
+    <string name="paperless_tags">Tags</string>
+    <string name="paperless_correspondents">Korrespondenten</string>
+    <string name="paperless_document_types">Dokumenttypen</string>
+    <string name="paperless_recent">Neueste Dokumente</string>
+    <string name="paperless_no_documents">Keine Dokumente gefunden</string>
+    <string name="paperless_correspondent">Korrespondent: %1$s</string>
+    <string name="paperless_document_type">Typ: %1$s</string>
+    <string name="paperless_document_tags">Tags: %1$s</string>
+    <string name="paperless_forbidden">Daten nicht verfügbar: Dem Benutzer fehlt die erforderliche Berechtigung.</string>
+    <string name="paperless_failed">Daten vorübergehend nicht verfügbar.</string>
 </resources>

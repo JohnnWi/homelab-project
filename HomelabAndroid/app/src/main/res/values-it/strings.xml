@@ -2011,4 +2011,26 @@
     <string name="immich_shared">Condiviso</string>
     <string name="immich_forbidden">Dati non disponibili: la chiave API non ha il permesso necessario.</string>
     <string name="immich_failed">Dati temporaneamente non disponibili.</string>
+    <string name="service_paperless">Paperless-ngx</string>
+    <string name="login_hint_paperless">Nell\'interfaccia web di Paperless-ngx apri il menu utente → Il mio profilo e crea o copia il token di autenticazione API.</string>
+    <string name="paperless_token">Token API</string>
+    <string name="paperless_token_required">Token API obbligatorio.</string>
+    <string name="paperless_instance">Istanza Paperless-ngx</string>
+    <string name="paperless_documents">documenti</string>
+    <string name="paperless_statistics">Statistiche</string>
+    <string name="paperless_total_count">Documenti: %1$s</string>
+    <string name="paperless_inbox_count">In arrivo: %1$s</string>
+    <string name="paperless_characters_count">Caratteri totali: %1$s</string>
+    <string name="paperless_file_types">Tipi di file principali</string>
+    <string name="paperless_organization">Organizzazione</string>
+    <string name="paperless_tags">Tag</string>
+    <string name="paperless_correspondents">Corrispondenti</string>
+    <string name="paperless_document_types">Tipi di documento</string>
+    <string name="paperless_recent">Documenti recenti</string>
+    <string name="paperless_no_documents">Nessun documento trovato</string>
+    <string name="paperless_correspondent">Corrispondente: %1$s</string>
+    <string name="paperless_document_type">Tipo: %1$s</string>
+    <string name="paperless_document_tags">Tag: %1$s</string>
+    <string name="paperless_forbidden">Dati non disponibili: l\'utente non ha il permesso necessario.</string>
+    <string name="paperless_failed">Dati temporaneamente non disponibili.</string>
 </resources>

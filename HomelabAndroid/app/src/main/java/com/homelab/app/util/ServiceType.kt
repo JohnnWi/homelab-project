@@ -40,6 +40,7 @@ enum class ServiceType(val displayName: String) {
     TRUENAS("TrueNAS"),
     HOME_ASSISTANT("Home Assistant"),
     IMMICH("Immich"),
+    PAPERLESS("Paperless-ngx"),
     UNRAID("Unraid"),
     PTERODACTYL("Pterodactyl"),
     CALAGOPUS("Calagopus"),
@@ -84,6 +85,9 @@ enum class ServiceType(val displayName: String) {
                 "CRAFTY_CONTROLLER" -> CRAFTY_CONTROLLER
                 "HOMEASSISTANT", "HOME_ASSISTANT" -> HOME_ASSISTANT
                 "IMMICH" -> IMMICH
+                "PAPERLESS",
+                "PAPERLESS_NGX",
+                "PAPERLESSNGX" -> PAPERLESS
                 "UNRAID" -> UNRAID
                 "TRUENAS",
                 "TRUENAS_SCALE",

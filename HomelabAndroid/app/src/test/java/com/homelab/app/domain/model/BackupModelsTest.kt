@@ -75,6 +75,30 @@ class BackupModelsTest {
     }
 
     @Test
+    fun `paperless credentials and connection settings survive backup`() {
+        val entry = BackupServiceEntry(
+            type = "paperless",
+            label = "Paperless-ngx",
+            url = "https://primary.invalid/prefix",
+            apiKey = "test-token",
+            fallbackUrl = "https://fallback.invalid/prefix",
+            allowSelfSigned = true,
+            isPreferred = true
+        )
+        val instance = requireNotNull(entry.toServiceInstance())
+        assertEquals(ServiceType.PAPERLESS, instance.type)
+        listOf("PAPERLESS", "PAPERLESS_NGX", "PAPERLESSNGX", "paperless-ngx").forEach {
+            assertEquals(ServiceType.PAPERLESS, ServiceType.fromStoredName(it))
+        }
+        val restored = instance.toBackupEntry(isPreferred = true)
+        assertEquals(entry.type, restored.type)
+        assertEquals(entry.url, restored.url)
+        assertEquals(entry.fallbackUrl, restored.fallbackUrl)
+        assertEquals(entry.apiKey, restored.apiKey)
+        assertEquals(entry.allowSelfSigned, restored.allowSelfSigned)
+    }
+
+    @Test
     fun `backup mapper roundtrip covers home and arr services`() {
         val covered = ServiceType.entries.filter { it != ServiceType.UNKNOWN }
 

@@ -2011,4 +2011,26 @@
     <string name="immich_shared">Partagé</string>
     <string name="immich_forbidden">Données non disponibles : la clé API ne dispose pas de l\'autorisation requise.</string>
     <string name="immich_failed">Données temporairement indisponibles.</string>
+    <string name="service_paperless">Paperless-ngx</string>
+    <string name="login_hint_paperless">Dans l\'interface web de Paperless-ngx, ouvrez le menu utilisateur → Mon profil, puis créez ou copiez le jeton d\'authentification API.</string>
+    <string name="paperless_token">Jeton API</string>
+    <string name="paperless_token_required">Jeton API requis.</string>
+    <string name="paperless_instance">Instance Paperless-ngx</string>
+    <string name="paperless_documents">documents</string>
+    <string name="paperless_statistics">Statistiques</string>
+    <string name="paperless_total_count">Documents : %1$s</string>
+    <string name="paperless_inbox_count">Boîte de réception : %1$s</string>
+    <string name="paperless_characters_count">Total de caractères : %1$s</string>
+    <string name="paperless_file_types">Principaux types de fichiers</string>
+    <string name="paperless_organization">Organisation</string>
+    <string name="paperless_tags">Étiquettes</string>
+    <string name="paperless_correspondents">Correspondants</string>
+    <string name="paperless_document_types">Types de document</string>
+    <string name="paperless_recent">Documents récents</string>
+    <string name="paperless_no_documents">Aucun document trouvé</string>
+    <string name="paperless_correspondent">Correspondant : %1$s</string>
+    <string name="paperless_document_type">Type : %1$s</string>
+    <string name="paperless_document_tags">Étiquettes : %1$s</string>
+    <string name="paperless_forbidden">Données non disponibles : l\'utilisateur ne dispose pas de l\'autorisation requise.</string>
+    <string name="paperless_failed">Données temporairement indisponibles.</string>
 </resources>

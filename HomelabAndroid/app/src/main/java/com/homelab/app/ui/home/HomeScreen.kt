@@ -352,19 +352,27 @@ private fun InstanceCard(
 
                     Spacer(modifier = Modifier.weight(1f))
 
-                    if (resolvedReachable == true && summary != null && type in listOf(ServiceType.UNRAID, ServiceType.HOME_ASSISTANT, ServiceType.IMMICH)) {
+                    if (resolvedReachable == true && summary != null && type in listOf(ServiceType.UNRAID, ServiceType.HOME_ASSISTANT, ServiceType.IMMICH, ServiceType.PAPERLESS)) {
                         Column(horizontalAlignment = Alignment.End, modifier = Modifier.weight(4f)) {
                             Text(summary.value, color = type.primaryColor, style = MaterialTheme.typography.labelMedium)
                             Text(
-                                if (type == ServiceType.IMMICH) stringResource(R.string.immich_photos_count, summary.subValue.orEmpty()) else summary.subValue.orEmpty(),
+                                when (type) {
+                                    ServiceType.IMMICH -> stringResource(R.string.immich_photos_count, summary.subValue.orEmpty())
+                                    ServiceType.PAPERLESS -> stringResource(R.string.paperless_documents)
+                                    else -> summary.subValue.orEmpty()
+                                },
                                 style = MaterialTheme.typography.labelSmall
                             )
                             val labelRes = when (type) {
                                 ServiceType.HOME_ASSISTANT -> R.string.ha_count
                                 ServiceType.IMMICH -> R.string.immich_videos_count
+                                ServiceType.PAPERLESS -> R.string.paperless_inbox_count
                                 else -> R.string.unraid_running
                             }
-                            Text(stringResource(labelRes, summary.label), style = MaterialTheme.typography.labelSmall)
+                            // Paperless leaves the label empty when the inbox has no documents.
+                            if (type != ServiceType.PAPERLESS || summary.label.isNotEmpty()) {
+                                Text(stringResource(labelRes, summary.label), style = MaterialTheme.typography.labelSmall)
+                            }
                         }
                     } else if (resolvedReachable == true && summary != null) {
                         Column(
