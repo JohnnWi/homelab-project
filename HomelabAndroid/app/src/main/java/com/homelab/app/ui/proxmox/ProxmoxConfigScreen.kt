@@ -1,7 +1,6 @@
 package com.homelab.app.ui.proxmox
 import androidx.compose.ui.res.stringResource
 import com.homelab.app.R
-
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -11,17 +10,22 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.homelab.app.ui.theme.StatusGray
-import com.homelab.app.ui.theme.StatusRed
+import com.homelab.app.ui.theme.FieldShape
+import com.homelab.app.ui.theme.StatusTone
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
+import com.homelab.app.ui.components.Notice
+import com.homelab.app.ui.components.PanelCard
+import com.homelab.app.ui.components.ServicePage
+import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -48,7 +52,8 @@ fun ProxmoxConfigScreen(
     val nameLabel = if (isQemu) stringResource(R.string.proxmox_name) else stringResource(R.string.proxmox_hostname_label)
     val nameHelp = if (isQemu) stringResource(R.string.proxmox_guest_help) else stringResource(R.string.proxmox_hostname_help)
 
-    Scaffold(
+    ServicePage(
+        ServiceType.PROXMOX,
         topBar = {
             TopAppBar(
                 title = { Text("${stringResource(R.string.proxmox_edit_config)} - ${if (isQemu) "VM" else "CT"} $vmid") },
@@ -86,7 +91,8 @@ fun ProxmoxConfigScreen(
                             Icon(Icons.Default.Save, contentDescription = stringResource(R.string.proxmox_save))
                         }
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         }
     ) { padding ->
@@ -99,24 +105,10 @@ fun ProxmoxConfigScreen(
                 is UiState.Idle,
                 is UiState.Loading,
                 is UiState.Offline -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            CircularProgressIndicator()
-                            Spacer(Modifier.height(16.dp))
-                            Text(stringResource(R.string.proxmox_loading_config_dots), color = StatusGray)
-                        }
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Error -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("${stringResource(R.string.proxmox_error_status)}: ${state.message}", color = StatusRed)
-                            Spacer(Modifier.height(16.dp))
-                            Button(onClick = { viewModel.fetchGuestConfig(node, vmid, isQemu) }) {
-                                Text(stringResource(R.string.proxmox_retry))
-                            }
-                        }
-                    }
+                    ErrorScreen(message = state.message, onRetry = { viewModel.fetchGuestConfig(node, vmid, isQemu) })
                 }
                 is UiState.Success -> {
                     val rawConfig = state.data
@@ -144,17 +136,17 @@ fun ProxmoxConfigScreen(
                             label = { Text(nameLabel) },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            supportingText = { Text(nameHelp) }
+                            supportingText = { Text(nameHelp) },
+                            shape = FieldShape
                         )
 
-                        Divider()
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                         // CPU field
                         Text(
                             "CPU",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(top = 8.dp)
+                            modifier = Modifier.padding(top = 8.dp),
+                            style = MaterialTheme.typography.titleMedium
                         )
                         OutlinedTextField(
                             value = cores,
@@ -163,17 +155,17 @@ fun ProxmoxConfigScreen(
                             modifier = Modifier.fillMaxWidth(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
-                            supportingText = { Text(stringResource(R.string.proxmox_cores_help)) }
+                            supportingText = { Text(stringResource(R.string.proxmox_cores_help)) },
+                            shape = FieldShape
                         )
 
-                        Divider()
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                         // Memory field
                         Text(
                             "Memory",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(top = 8.dp)
+                            modifier = Modifier.padding(top = 8.dp),
+                            style = MaterialTheme.typography.titleMedium
                         )
                         OutlinedTextField(
                             value = memory,
@@ -182,7 +174,8 @@ fun ProxmoxConfigScreen(
                             modifier = Modifier.fillMaxWidth(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
-                            supportingText = { Text(stringResource(R.string.proxmox_memory_help)) }
+                            supportingText = { Text(stringResource(R.string.proxmox_memory_help)) },
+                            shape = FieldShape
                         )
 
                         Spacer(Modifier.height(32.dp))
@@ -205,7 +198,8 @@ fun ProxmoxConfigScreen(
                                 )
                             },
                             enabled = !isSaving && (name.isNotBlank() || cores.isNotBlank() || memory.isNotBlank()),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = FieldShape
                         ) {
                             if (isSaving) {
                                 CircularProgressIndicator(
@@ -220,18 +214,7 @@ fun ProxmoxConfigScreen(
 
                         // Error display
                         saveError?.let { error ->
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = StatusRed.copy(alpha = 0.1f)
-                                )
-                            ) {
-                                Text(
-                                    error,
-                                    modifier = Modifier.padding(12.dp),
-                                    color = StatusRed
-                                )
-                            }
+                            Notice(StatusTone.Error, error)
                         }
                     }
                 }

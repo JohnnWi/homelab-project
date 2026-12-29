@@ -12,18 +12,18 @@ import androidx.compose.material.icons.automirrored.filled.Article
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.data.remote.dto.proxmox.ProxmoxJournalLine
-import com.homelab.app.ui.theme.StatusGray
+import com.homelab.app.ui.theme.StatusOrange
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.ui.theme.servicePanelColor
@@ -32,6 +32,7 @@ import com.homelab.app.util.UiState
 import com.homelab.app.ui.common.ErrorScreen
 import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.ui.proxmox.components.ProxmoxEmptyState
+import com.homelab.app.ui.components.ServicePage
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -76,7 +77,8 @@ fun ProxmoxJournalScreen(
         }
     }
 
-    Scaffold(
+    ServicePage(
+        ServiceType.PROXMOX,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.proxmox_journal_title, node)) },
@@ -89,7 +91,8 @@ fun ProxmoxJournalScreen(
                     IconButton(onClick = { refresh() }) {
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         }
     ) { padding ->
@@ -137,9 +140,11 @@ fun ProxmoxJournalScreen(
                         }
                     }
                     is UiState.Offline -> {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(stringResource(R.string.proxmox_no_internet), color = StatusGray)
-                        }
+                        ErrorScreen(
+                            message = stringResource(R.string.error_network),
+                            onRetry = { refresh() },
+                            isOffline = true
+                        )
                     }
                 }
             }
@@ -167,22 +172,22 @@ private fun JournalLineItem(
         // Timestamp
         Text(
             text = formatTimestamp(line.t),
-            fontSize = 12.sp,
             fontFamily = FontFamily.Monospace,
-            color = accentColor.copy(alpha = 0.8f),
+            color = accentColor,
             modifier = Modifier.width(72.dp),
-            maxLines = 1
+            maxLines = 1,
+            style = MaterialTheme.typography.bodySmall
         )
 
         // Line number (optional)
         line.n?.let { n ->
             Text(
                 text = "#$n",
-                fontSize = 11.sp,
                 fontFamily = FontFamily.Monospace,
-                color = StatusGray,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.width(48.dp),
-                maxLines = 1
+                maxLines = 1,
+                style = MaterialTheme.typography.bodySmall
             )
         }
 
@@ -192,17 +197,16 @@ private fun JournalLineItem(
             logText.contains(Regex("\\b(error|fail|critical|emergency|alert)\\b", RegexOption.IGNORE_CASE)) ->
                 MaterialTheme.colorScheme.error
             logText.contains(Regex("\\b(warn|warning)\\b", RegexOption.IGNORE_CASE)) ->
-                Color(0xFFFFA500) // Orange
+                StatusOrange
             else -> MaterialTheme.colorScheme.onSurface
         }
 
         Text(
             text = logText,
-            fontSize = 12.sp,
             fontFamily = FontFamily.Monospace,
             color = logColor,
-            lineHeight = 16.sp,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodySmall
         )
     }
 }

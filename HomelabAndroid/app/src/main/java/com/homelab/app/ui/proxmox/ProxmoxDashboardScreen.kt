@@ -4,16 +4,13 @@ import android.widget.Toast
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -24,12 +21,10 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -37,12 +32,14 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.proxmox.*
-import com.homelab.app.ui.theme.StatusBlue
+import com.homelab.app.ui.theme.FieldShape
 import com.homelab.app.ui.theme.StatusGray
 import com.homelab.app.ui.theme.StatusGreen
 import com.homelab.app.ui.theme.StatusOrange
-import com.homelab.app.ui.theme.StatusPurple
 import com.homelab.app.ui.theme.StatusRed
+import com.homelab.app.ui.theme.StatusTone
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.ui.theme.servicePanelColor
@@ -50,7 +47,19 @@ import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import com.homelab.app.ui.common.ErrorScreen
 import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.common.StateMessage
+import com.homelab.app.ui.components.ActionTile
+import com.homelab.app.ui.components.CapacityMeter
+import com.homelab.app.ui.components.MeterRow
+import com.homelab.app.ui.components.MetricTile
+import com.homelab.app.ui.components.Notice
+import com.homelab.app.ui.components.PanelCard
+import com.homelab.app.ui.components.SectionHeader
 import com.homelab.app.ui.components.ServiceInstancePicker
+import com.homelab.app.ui.components.ServicePage
+import com.homelab.app.ui.components.StatusBadge
+import com.homelab.app.ui.components.StatusDot
+import com.homelab.app.ui.components.StatusMark
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
@@ -96,7 +105,8 @@ fun ProxmoxDashboardScreen(
         return this.lowercase().contains(lower)
     }
 
-    Scaffold(
+    ServicePage(
+        ServiceType.PROXMOX,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.service_proxmox)) },
@@ -112,7 +122,8 @@ fun ProxmoxDashboardScreen(
                     IconButton(onClick = { viewModel.pullToRefresh() }) {
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -186,7 +197,7 @@ fun ProxmoxDashboardScreen(
                         ) {
                         if (data.missing.isNotEmpty()) {
                             item(span = { GridItemSpan(2) }) {
-                                Text(stringResource(R.string.proxmox_partial_inventory, data.missing.joinToString()), color = MaterialTheme.colorScheme.error)
+                                Notice(StatusTone.Warning, stringResource(R.string.proxmox_partial_inventory, data.missing.joinToString()))
                             }
                         }
                         // Instance Picker
@@ -208,8 +219,15 @@ fun ProxmoxDashboardScreen(
                                 value = searchQuery,
                                 onValueChange = { searchQuery = it },
                                 modifier = Modifier.fillMaxWidth(),
-                                placeholder = { Text(stringResource(R.string.proxmox_search_placeholder), fontSize = 13.sp) },
-                                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = StatusGray) },
+                                placeholder = { Text(
+                                    stringResource(R.string.proxmox_search_placeholder),
+                                    style = MaterialTheme.typography.bodySmall
+                                ) },
+                                leadingIcon = { Icon(
+                                    Icons.Default.Search,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                ) },
                                 trailingIcon = {
                                     if (searchQuery.isNotBlank()) {
                                         IconButton(onClick = { searchQuery = "" }) {
@@ -218,7 +236,7 @@ fun ProxmoxDashboardScreen(
                                     }
                                 },
                                 singleLine = true,
-                                shape = RoundedCornerShape(12.dp),
+                                shape = FieldShape,
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedBorderColor = serviceColor,
                                     unfocusedBorderColor = StatusGray.copy(alpha = 0.3f)
@@ -236,13 +254,16 @@ fun ProxmoxDashboardScreen(
                                 FilterChip(
                                     selected = favoritesOnly,
                                     onClick = { favoritesOnly = !favoritesOnly },
-                                    label = { Text(stringResource(R.string.proxmox_favorites), fontSize = 12.sp) },
+                                    label = { Text(
+                                        stringResource(R.string.proxmox_favorites),
+                                        style = MaterialTheme.typography.bodySmall
+                                    ) },
                                     leadingIcon = {
                                         Icon(
                                             if (favoritesOnly) Icons.Default.Star else Icons.Outlined.StarOutline,
                                             contentDescription = null,
                                             modifier = Modifier.size(16.dp),
-                                            tint = if (favoritesOnly) StatusOrange else StatusGray
+                                            tint = if (favoritesOnly) StatusOrange else MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     },
                                     colors = FilterChipDefaults.filterChipColors(
@@ -254,9 +275,9 @@ fun ProxmoxDashboardScreen(
                                 if (favoriteIds.isNotEmpty()) {
                                     Text(
                                         "${favoriteIds.size} pinned",
-                                        fontSize = 11.sp,
-                                        color = StatusGray,
-                                        modifier = Modifier.align(Alignment.CenterVertically)
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.align(Alignment.CenterVertically),
+                                        style = MaterialTheme.typography.bodySmall
                                     )
                                 }
                             }
@@ -264,105 +285,63 @@ fun ProxmoxDashboardScreen(
 
                         // Quick Nav: Backup & Firewall
                         item {
-                            QuickNavCard(
-                                icon = Icons.Default.Backup,
-                                label = stringResource(R.string.proxmox_backup_jobs),
-                                color = serviceColor,
-                                isDark = isDark,
-                                onClick = onNavigateToBackup
-                            )
+                            ActionTile(icon = Icons.Default.Backup, label = stringResource(R.string.proxmox_backup_jobs), onClick = onNavigateToBackup, tint = serviceColor, modifier = Modifier.fillMaxWidth())
                         }
                         item {
-                            QuickNavCard(
-                                icon = Icons.Default.Shield,
-                                label = stringResource(R.string.proxmox_firewall),
-                                color = StatusPurple,
-                                isDark = isDark,
-                                onClick = onNavigateToFirewall
-                            )
+                            ActionTile(icon = Icons.Default.Shield, label = stringResource(R.string.proxmox_firewall), onClick = onNavigateToFirewall, tint = serviceColor, modifier = Modifier.fillMaxWidth())
                         }
                         item {
-                            QuickNavCard(
-                                icon = Icons.Default.Group,
-                                label = stringResource(R.string.proxmox_ha),
-                                color = StatusOrange,
-                                isDark = isDark,
-                                onClick = onNavigateToHA
-                            )
+                            ActionTile(icon = Icons.Default.Group, label = stringResource(R.string.proxmox_ha), onClick = onNavigateToHA, tint = serviceColor, modifier = Modifier.fillMaxWidth())
                         }
                         item {
-                            QuickNavCard(
-                                icon = Icons.Default.Dns,
-                                label = stringResource(R.string.proxmox_cluster_resources),
-                                color = Color(0xFF00BCD4),
-                                isDark = isDark,
-                                onClick = onNavigateToClusterResources
-                            )
+                            ActionTile(icon = Icons.Default.Dns, label = stringResource(R.string.proxmox_cluster_resources), onClick = onNavigateToClusterResources, tint = serviceColor, modifier = Modifier.fillMaxWidth())
                         }
                         item {
-                            QuickNavCard(
-                                icon = Icons.Default.Sync,
-                                label = stringResource(R.string.proxmox_replication),
-                                color = Color(0xFF673AB7),
-                                isDark = isDark,
-                                onClick = onNavigateToReplication
-                            )
+                            ActionTile(icon = Icons.Default.Sync, label = stringResource(R.string.proxmox_replication), onClick = onNavigateToReplication, tint = serviceColor, modifier = Modifier.fillMaxWidth())
                         }
                         item {
-                            QuickNavCard(
-                                icon = Icons.Default.Timeline,
-                                label = stringResource(R.string.proxmox_cluster_tasks),
-                                color = StatusGray,
-                                isDark = isDark,
-                                onClick = onNavigateToGlobalTasks
-                            )
+                            ActionTile(icon = Icons.Default.Timeline, label = stringResource(R.string.proxmox_cluster_tasks), onClick = onNavigateToGlobalTasks, tint = serviceColor, modifier = Modifier.fillMaxWidth())
                         }
 
                         // Version Card
                         item(span = { GridItemSpan(2) }) {
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(containerColor = proxmoxCardColor(isDark, serviceColor))
-                            ) {
-                                Row(Modifier.padding(16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            PanelCard {
+                                Row(Modifier.padding(16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     Column {
-                                        Text(stringResource(R.string.proxmox_dashboard), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                                        Text("v${data.version.version ?: "?"} (${data.version.release ?: "?"})", fontSize = 12.sp, color = StatusGray)
+                                        Text(
+                                            stringResource(R.string.proxmox_dashboard),
+                                            style = MaterialTheme.typography.titleLarge
+                                        )
+                                        Text(
+                                            "v${data.version.version ?: "?"} (${data.version.release ?: "?"})",
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
                                     }
-                                    Text("${data.onlineNodes}/${data.nodes.size} ${if (data.onlineNodes == 1) stringResource(R.string.proxmox_node) else stringResource(R.string.proxmox_nodes_lower)}", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = if (data.onlineNodes == data.nodes.size) StatusGreen else StatusRed)
+                                    StatusBadge(
+                                        if (data.onlineNodes == data.nodes.size) StatusTone.Ok else StatusTone.Error,
+                                        "${data.onlineNodes}/${data.nodes.size} ${if (data.onlineNodes == 1) stringResource(R.string.proxmox_node) else stringResource(R.string.proxmox_nodes_lower)}"
+                                    )
                                 }
                             }
                         }
 
                         // Quick Stats
                         item {
-                            StatCard(
-                                icon = Icons.Default.Computer,
-                                label = stringResource(R.string.proxmox_vms),
-                                value = "${data.runningVMs}/${data.totalVMs}",
-                                color = serviceColor,
-                                isDark = isDark
-                            )
+                            MetricTile(label = stringResource(R.string.proxmox_vms), value = "${data.runningVMs}/${data.totalVMs}", icon = Icons.Default.Computer, tint = serviceColor, modifier = Modifier.fillMaxWidth())
                         }
                         item {
-                            StatCard(
-                                icon = Icons.Default.Storage,
-                                label = stringResource(R.string.proxmox_containers),
-                                value = "${data.runningLXCs}/${data.totalLXCs}",
-                                color = StatusGreen,
-                                isDark = isDark
-                            )
+                            MetricTile(label = stringResource(R.string.proxmox_containers), value = "${data.runningLXCs}/${data.totalLXCs}", icon = Icons.Default.Storage, tint = serviceColor, modifier = Modifier.fillMaxWidth())
                         }
 
                         // Nodes
                         if (filteredNodes.isNotEmpty()) {
                             item(span = { GridItemSpan(2) }) {
-                                Text(stringResource(R.string.proxmox_nodes), fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
+                                SectionHeader(stringResource(R.string.proxmox_nodes))
                             }
                             items(filteredNodes, key = { it.node }) { node ->
-                                Card(
-                                    modifier = Modifier.fillMaxWidth().clickable { onNavigateToNode(node.node) },
-                                    colors = CardDefaults.cardColors(containerColor = proxmoxCardColor(isDark, serviceColor))
+                                PanelCard(
+                                    onClick = { onNavigateToNode(node.node) }
                                 ) {
                                     Column(Modifier.padding(12.dp)) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -374,20 +353,22 @@ fun ProxmoxDashboardScreen(
                                             )
                                             Spacer(Modifier.width(8.dp))
                                             Column(Modifier.weight(1f)) {
-                                                Text(node.node, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                                                Text("${node.formattedUptime} uptime", fontSize = 11.sp, color = StatusGray)
+                                                Text(node.node, style = MaterialTheme.typography.labelLarge)
+                                                Text(
+                                                    "${node.formattedUptime} uptime",
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    style = MaterialTheme.typography.bodySmall
+                                                )
                                             }
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(8.dp)
-                                                    .clip(CircleShape)
-                                                    .background(if (node.isOnline) StatusGreen else StatusRed)
+                                            StatusMark(
+                                                if (node.isOnline) StatusTone.Ok else StatusTone.Error,
+                                                stringResource(if (node.isOnline) R.string.home_status_online else R.string.home_status_offline)
                                             )
                                         }
                                         Spacer(Modifier.height(8.dp))
-                                        ProgressBar(label = stringResource(R.string.proxmox_cpu), percent = node.cpuPercent, color = serviceColor)
+                                        MeterRow(stringResource(R.string.proxmox_cpu), node.cpuPercent, accent = serviceColor)
                                         Spacer(Modifier.height(4.dp))
-                                        ProgressBar(label = stringResource(R.string.proxmox_ram), percent = node.memPercent, color = StatusBlue)
+                                        MeterRow(stringResource(R.string.proxmox_ram), node.memPercent, accent = serviceColor)
                                     }
                                 }
                             }
@@ -396,7 +377,7 @@ fun ProxmoxDashboardScreen(
                         // VMs
                         if (filteredVms.isNotEmpty()) {
                             item(span = { GridItemSpan(2) }) {
-                                Text(stringResource(R.string.proxmox_vms), fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
+                                SectionHeader(stringResource(R.string.proxmox_vms))
                             }
                             items(filteredVms, key = { it.first.vmid }) { (vm, node) ->
                                 GuestCard(vm = vm, node = node, isQemu = true, color = serviceColor, isDark = isDark, isFavorite = favoriteIds.contains("${node}-vm-${vm.vmid}"), onAction = { action -> viewModel.performAction(action, node, vm.vmid, true) }, onNavigate = { onNavigateToGuest(node, vm.vmid, true) }, snackbarHostState = snackbarHostState, context = context, scope = scope)
@@ -406,46 +387,71 @@ fun ProxmoxDashboardScreen(
                         // LXCs
                         if (filteredLxcs.isNotEmpty()) {
                             item(span = { GridItemSpan(2) }) {
-                                Text(stringResource(R.string.proxmox_containers), fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
+                                SectionHeader(stringResource(R.string.proxmox_containers))
                             }
                             items(filteredLxcs, key = { it.first.vmid }) { (lxc, node) ->
-                                GuestCard(vm = null, lxc = lxc, node = node, isQemu = false, color = StatusGreen, isDark = isDark, isFavorite = favoriteIds.contains("${node}-lxc-${lxc.vmid}"), onAction = { action -> viewModel.performAction(action, node, lxc.vmid, false) }, onNavigate = { onNavigateToGuest(node, lxc.vmid, false) }, snackbarHostState = snackbarHostState, context = context, scope = scope)
+                                GuestCard(vm = null, lxc = lxc, node = node, isQemu = false, color = serviceColor, isDark = isDark, isFavorite = favoriteIds.contains("${node}-lxc-${lxc.vmid}"), onAction = { action -> viewModel.performAction(action, node, lxc.vmid, false) }, onNavigate = { onNavigateToGuest(node, lxc.vmid, false) }, snackbarHostState = snackbarHostState, context = context, scope = scope)
                             }
                         }
 
                         if (searchQuery.isBlank() && !favoritesOnly && data.capacityRows.isNotEmpty()) {
-                            item(span = { GridItemSpan(2) }) { Text(stringResource(R.string.proxmox_storage), fontWeight = FontWeight.Bold) }
+                            item(span = { GridItemSpan(2) }) { SectionHeader(stringResource(R.string.proxmox_storage)) }
                             items(data.capacityRows, span = { GridItemSpan(2) }) { (node, disk) ->
                                 val context = androidx.compose.ui.platform.LocalContext.current
                                 val total = disk.total?.let { android.text.format.Formatter.formatFileSize(context, it) }
                                 val used = disk.used?.let { android.text.format.Formatter.formatFileSize(context, it) }
-                                Text(
-                                    "$node / ${disk.storage} · ${used ?: "—"} / ${total ?: "—"}",
-                                    modifier = Modifier.fillMaxWidth().clickable(enabled = disk.isActive) {
-                                        onNavigateToStorage(node, disk.storage)
-                                    }.padding(vertical = 8.dp)
-                                )
+                                val fraction = disk.used?.let { u -> disk.total?.takeIf { it > 0 }?.let { u.toFloat() / it } }
+                                PanelCard(
+                                    onClick = if (disk.isActive) ({ onNavigateToStorage(node, disk.storage) }) else null
+                                ) {
+                                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Text(
+                                                "$node / ${disk.storage}",
+                                                modifier = Modifier.weight(1f),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                style = MaterialTheme.typography.titleSmall
+                                            )
+                                            Text(
+                                                "${used ?: "—"} / ${total ?: "—"}",
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                style = MaterialTheme.typography.bodySmall
+                                            )
+                                        }
+                                        if (fraction != null) CapacityMeter(fraction, accent = serviceColor)
+                                    }
+                                }
                             }
                         }
 
                         // Pools
                         if (filteredPools.isNotEmpty()) {
                             item(span = { GridItemSpan(2) }) {
-                                Text(stringResource(R.string.proxmox_pools), fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
+                                SectionHeader(stringResource(R.string.proxmox_pools))
                             }
                             items(filteredPools, key = { it.poolid }) { pool ->
-                                Card(
-                                    modifier = Modifier.fillMaxWidth().clickable { onNavigateToPool(pool.poolid) },
-                                    colors = CardDefaults.cardColors(containerColor = proxmoxCardColor(isDark, StatusPurple))
+                                PanelCard(
+                                    onClick = { onNavigateToPool(pool.poolid) }
                                 ) {
                                     Column(Modifier.padding(12.dp)) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(Icons.Default.Folder, contentDescription = null, tint = StatusPurple)
+                                            Icon(Icons.Default.Folder, contentDescription = null, tint = serviceColor)
                                             Spacer(Modifier.width(8.dp))
-                                            Text(pool.poolid, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                                            Text(
+                                                pool.poolid,
+                                                modifier = Modifier.weight(1f),
+                                                style = MaterialTheme.typography.labelLarge
+                                            )
                                         }
                                         if (!pool.comment.isNullOrBlank()) {
-                                            Text(pool.comment, fontSize = 11.sp, color = StatusGray, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                            Text(
+                                                pool.comment,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                                style = MaterialTheme.typography.bodySmall
+                                            )
                                         }
                                     }
                                 }
@@ -455,14 +461,7 @@ fun ProxmoxDashboardScreen(
                         // Empty search result
                         if (searchQuery.isNotBlank() && filteredNodes.isEmpty() && filteredVms.isEmpty() && filteredLxcs.isEmpty() && filteredPools.isEmpty()) {
                             item(span = { GridItemSpan(2) }) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Icon(Icons.Default.Search, contentDescription = null, tint = StatusGray, modifier = Modifier.size(48.dp))
-                                    Spacer(Modifier.height(8.dp))
-                                    Text(stringResource(R.string.proxmox_no_results, searchQuery), color = StatusGray, fontSize = 14.sp)
-                                }
+                                StateMessage(Icons.Default.Search, stringResource(R.string.proxmox_no_results, searchQuery))
                             }
                         }
                     }
@@ -472,70 +471,6 @@ fun ProxmoxDashboardScreen(
                     LoadingScreen()
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun QuickNavCard(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    color: Color,
-    isDark: Boolean,
-    onClick: () -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth().clickable { onClick() },
-        colors = CardDefaults.cardColors(containerColor = color.copy(alpha = if (isDark) 0.02f else 0.03f))
-    ) {
-        Column(
-            Modifier.padding(12.dp).fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.height(4.dp))
-            Text(label, fontSize = 11.sp, fontWeight = FontWeight.Medium, color = color)
-        }
-    }
-}
-
-@Composable
-private fun StatCard(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, value: String, color: Color, isDark: Boolean) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = color.copy(alpha = if (isDark) 0.02f else 0.03f))
-    ) {
-        Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.height(4.dp))
-            Text(value, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Text(label, fontSize = 11.sp, color = StatusGray)
-        }
-    }
-}
-
-@Composable
-private fun ProgressBar(label: String, percent: Double, color: Color) {
-    Column {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, fontSize = 11.sp, color = StatusGray)
-            Text("${String.format("%.0f", percent)}%", fontSize = 11.sp, color = color, fontWeight = FontWeight.Medium)
-        }
-        Spacer(Modifier.height(2.dp))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(4.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(StatusGray.copy(alpha = 0.2f))
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth((percent.coerceIn(0.0, 100.0) / 100.0).toFloat())
-                    .height(4.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(color)
-            )
         }
     }
 }
@@ -569,16 +504,14 @@ private fun GuestCard(
         else -> null
     }
 
-    Card(
+    PanelCard(
         modifier = Modifier
-            .fillMaxWidth()
             .combinedClickable(
                 onClick = { onNavigate() },
                 onLongClick = { if (actionLabel != null) showMenu = true }
-            ),
-        colors = CardDefaults.cardColors(containerColor = proxmoxCardColor(isDark, color))
+            )
     ) {
-        Column(Modifier.padding(10.dp)) {
+        Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     if (isQemu) Icons.Default.Computer else Icons.Default.Storage,
@@ -589,7 +522,12 @@ private fun GuestCard(
                 Spacer(Modifier.width(6.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(name, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            name,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.labelMedium
+                        )
                         if (isFavorite) {
                             Spacer(Modifier.width(4.dp))
                             Icon(
@@ -600,19 +538,21 @@ private fun GuestCard(
                             )
                         }
                     }
-                    Text("#$vmid • $node", fontSize = 11.sp, color = StatusGray)
+                    Text(
+                        "#$vmid • $node",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
-                Box(
-                    modifier = Modifier
-                        .size(6.dp)
-                        .clip(CircleShape)
-                        .background(if (isRunning) StatusGreen else if (isStopped) StatusRed else StatusOrange)
+                StatusDot(
+                    tone = if (isRunning) StatusTone.Ok else if (isStopped) StatusTone.Unknown else StatusTone.Warning,
+                    label = stringResource(if (isRunning) R.string.proxmox_running else if (isStopped) R.string.proxmox_stopped else R.string.proxmox_unknown_status)
                 )
             }
             Spacer(Modifier.height(6.dp))
-            ProgressBar(label = stringResource(R.string.proxmox_cpu), percent = cpuPercent, color = color)
+            MeterRow(stringResource(R.string.proxmox_cpu), cpuPercent, accent = color)
             Spacer(Modifier.height(2.dp))
-            ProgressBar(label = stringResource(R.string.proxmox_ram), percent = memPercent, color = StatusBlue)
+            MeterRow(stringResource(R.string.proxmox_ram), memPercent, accent = color)
 
             if (actionLabel != null) {
                 Spacer(Modifier.height(6.dp))
@@ -621,7 +561,7 @@ private fun GuestCard(
                     modifier = Modifier.fillMaxWidth(),
                     contentPadding = PaddingValues(4.dp)
                 ) {
-                    Text(actionLabel, fontSize = 11.sp, color = color, fontWeight = FontWeight.Medium)
+                    Text(actionLabel, color = color, style = MaterialTheme.typography.labelSmall)
                 }
             }
         }

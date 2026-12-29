@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -14,10 +13,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -32,6 +29,9 @@ import com.homelab.app.ui.theme.StatusGray
 import com.homelab.app.ui.theme.StatusGreen
 import com.homelab.app.ui.theme.StatusOrange
 import com.homelab.app.ui.theme.StatusRed
+import com.homelab.app.ui.theme.TileShape
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.ui.theme.servicePanelColor
@@ -40,6 +40,9 @@ import com.homelab.app.util.UiState
 import com.homelab.app.ui.common.ErrorScreen
 import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.ui.proxmox.components.ProxmoxEmptyState
+import com.homelab.app.ui.components.PanelCard
+import com.homelab.app.ui.components.ServicePage
+import com.homelab.app.ui.components.Tag
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 
 private fun proxmoxCardColor(isDarkTheme: Boolean, accent: Color): Color =
@@ -50,7 +53,7 @@ private fun stateColor(state: String?): Color {
     return when (state?.lowercase()) {
         "started", "online", "active" -> StatusGreen
         "stopped", "offline" -> StatusRed
-        "error", "failed" -> Color(0xFFE53935)
+        "error", "failed" -> StatusRed
         "started_standalone", "fence", "fenced" -> StatusOrange
         else -> StatusGray
     }
@@ -94,7 +97,8 @@ fun ProxmoxHAScreen(
         }
     }
 
-    Scaffold(
+    ServicePage(
+        ServiceType.PROXMOX,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.proxmox_ha)) },
@@ -107,7 +111,8 @@ fun ProxmoxHAScreen(
                     IconButton(onClick = { refresh() }) {
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -121,26 +126,35 @@ fun ProxmoxHAScreen(
             // Tab Row
             PrimaryTabRow(
                 selectedTabIndex = selectedTab,
-                containerColor = MaterialTheme.colorScheme.surface,
+                containerColor = Color.Transparent,
                 contentColor = serviceColor
             ) {
                 Tab(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
-                    text = { Text(stringResource(R.string.proxmox_ha_resources), fontSize = 13.sp) },
-                    icon = { Icon(Icons.Default.Computer, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                    text = { Text(
+                        stringResource(R.string.proxmox_ha_resources),
+                        style = MaterialTheme.typography.bodySmall
+                    ) },
+                    icon = { Icon(Icons.Default.Computer, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Tab(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
-                    text = { Text(stringResource(R.string.proxmox_ha_groups), fontSize = 13.sp) },
-                    icon = { Icon(Icons.Default.Group, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                    text = { Text(stringResource(R.string.proxmox_ha_groups), style = MaterialTheme.typography.bodySmall) },
+                    icon = { Icon(Icons.Default.Group, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Tab(
                     selected = selectedTab == 2,
                     onClick = { selectedTab = 2 },
-                    text = { Text(stringResource(R.string.proxmox_replication), fontSize = 13.sp) },
-                    icon = { Icon(Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                    text = { Text(
+                        stringResource(R.string.proxmox_replication),
+                        style = MaterialTheme.typography.bodySmall
+                    ) },
+                    icon = { Icon(Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -205,11 +219,8 @@ private fun HAResourceCard(
 
     val resourceStateColor = stateColor(resource.state)
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = cardColor)
-    ) {
-        Row(Modifier.padding(14.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    PanelCard {
+        Row(Modifier.padding(12.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 imageVector = if (resource.isVm) Icons.Default.Computer else Icons.Default.Storage,
                 contentDescription = null,
@@ -220,44 +231,45 @@ private fun HAResourceCard(
             Column(Modifier.weight(1f)) {
                 Text(
                     text = resource.resourceId ?: resource.sid ?: stringResource(R.string.proxmox_unknown_status),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium
+                    style = MaterialTheme.typography.labelLarge
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = if (resource.isVm) "VM" else if (resource.isCt) stringResource(R.string.proxmox_container_label) else (resource.type ?: stringResource(R.string.proxmox_unknown_status)),
-                        fontSize = 11.sp,
-                        color = StatusGray
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
                     )
                     if (!resource.group.isNullOrBlank()) {
                         Spacer(Modifier.width(6.dp))
-                        Text("•", fontSize = 11.sp, color = StatusGray)
+                        Text(
+                            "•",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall
+                        )
                         Spacer(Modifier.width(6.dp))
-                        Text("${stringResource(R.string.proxmox_group_label)}: ${resource.group}", fontSize = 11.sp, color = StatusGray)
+                        Text(
+                            "${stringResource(R.string.proxmox_group_label)}: ${resource.group}",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall
+                        )
                     }
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(resourceStateColor)
-                )
+                Box(Modifier.size(8.dp).background(resourceStateColor, CircleShape))
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = resource.state ?: "unknown",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = resourceStateColor
+                    color = resourceStateColor,
+                    style = MaterialTheme.typography.labelSmall
                 )
             }
         }
 
         if (!resource.comment.isNullOrBlank() || resource.max_relocate != null || resource.max_restart != null) {
-            HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = StatusGray.copy(alpha = 0.15f))
+            HorizontalDivider(Modifier.padding(horizontal = 12.dp), color = StatusGray.copy(alpha = 0.15f))
             Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (resource.max_relocate != null) {
@@ -270,11 +282,11 @@ private fun HAResourceCard(
             if (!resource.comment.isNullOrBlank()) {
                 Text(
                     text = resource.comment,
-                    fontSize = 11.sp,
-                    color = StatusGray,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall
                 )
             }
         }
@@ -330,11 +342,8 @@ private fun HAGroupCard(
 ) {
     val cardColor = color.copy(alpha = if (isDark) 0.07f else 0.08f)
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = cardColor)
-    ) {
-        Column(Modifier.padding(14.dp)) {
+    PanelCard {
+        Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     Icons.Default.Group,
@@ -346,11 +355,14 @@ private fun HAGroupCard(
                 Column(Modifier.weight(1f)) {
                     Text(
                         text = group.group ?: stringResource(R.string.proxmox_unknown_status),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium
+                        style = MaterialTheme.typography.labelLarge
                     )
                     if (!group.type.isNullOrBlank()) {
-                        Text("${stringResource(R.string.proxmox_type)}: ${group.type}", fontSize = 11.sp, color = StatusGray)
+                        Text(
+                            "${stringResource(R.string.proxmox_type)}: ${group.type}",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall
+                        )
                     }
                 }
             }
@@ -359,10 +371,10 @@ private fun HAGroupCard(
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = group.comment,
-                    fontSize = 11.sp,
-                    color = StatusGray,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall
                 )
             }
 
@@ -370,7 +382,11 @@ private fun HAGroupCard(
 
             // Nodes
             if (group.nodeList.isNotEmpty()) {
-                Text(stringResource(R.string.proxmox_nodes), fontSize = 11.sp, fontWeight = FontWeight.Medium, color = StatusGray)
+                Text(
+                    stringResource(R.string.proxmox_nodes),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall
+                )
                 Spacer(Modifier.height(6.dp))
                 group.nodeList.forEach { nodeName ->
                     Row(
@@ -379,9 +395,14 @@ private fun HAGroupCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Dns, contentDescription = null, tint = StatusGray, modifier = Modifier.size(14.dp))
+                            Icon(
+                                Icons.Default.Dns,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(14.dp)
+                            )
                             Spacer(Modifier.width(6.dp))
-                            Text(nodeName, fontSize = 12.sp)
+                            Text(nodeName, style = MaterialTheme.typography.bodySmall)
                         }
                         // Parse priority from nodes string "node:priority"
                         val priority = group.nodes?.split(",")
@@ -466,11 +487,8 @@ private fun ReplicationJobCard(
     val resources = androidx.compose.ui.platform.LocalContext.current.resources
     val cardColor = color.copy(alpha = if (isDark) 0.07f else 0.08f)
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = cardColor)
-    ) {
-        Row(Modifier.padding(14.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    PanelCard {
+        Row(Modifier.padding(12.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 Icons.Default.Sync,
                 contentDescription = null,
@@ -481,20 +499,27 @@ private fun ReplicationJobCard(
             Column(Modifier.weight(1f)) {
                 Text(
                     text = "Job ${job.id ?: stringResource(R.string.proxmox_unknown_status)}",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium
+                    style = MaterialTheme.typography.labelLarge
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = "Guest: ${job.guestId ?: "-"}",
-                        fontSize = 11.sp,
-                        color = StatusGray
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
                     )
                     if (!job.source.isNullOrBlank()) {
                         Spacer(Modifier.width(6.dp))
-                        Text("->", fontSize = 11.sp, color = StatusGray)
+                        Text(
+                            "->",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall
+                        )
                         Spacer(Modifier.width(6.dp))
-                        Text("${stringResource(R.string.proxmox_target)}: ${job.target}", fontSize = 11.sp, color = StatusGray)
+                        Text(
+                            "${stringResource(R.string.proxmox_target)}: ${job.target}",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall
+                        )
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -533,15 +558,5 @@ private fun ReplicationJobCard(
 
 @Composable
 private fun Chip(text: String, fontSize: androidx.compose.ui.unit.TextUnit) {
-    Surface(
-        modifier = Modifier.clip(RoundedCornerShape(12.dp)),
-        color = StatusGray.copy(alpha = 0.15f)
-    ) {
-        Text(
-            text = text,
-            fontSize = fontSize,
-            color = StatusGray,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-        )
-    }
+    Tag(text)
 }

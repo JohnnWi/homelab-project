@@ -1,12 +1,9 @@
 package com.homelab.app.ui.proxmox
 import com.homelab.app.R
 import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -14,17 +11,20 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.data.remote.dto.proxmox.ProxmoxBackupJob
+import com.homelab.app.ui.theme.FieldShape
 import com.homelab.app.ui.theme.StatusGray
 import com.homelab.app.ui.theme.StatusGreen
+import com.homelab.app.ui.theme.StatusTone
+import com.homelab.app.ui.theme.TileShape
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.util.ServiceType
@@ -32,6 +32,10 @@ import com.homelab.app.util.UiState
 import com.homelab.app.ui.common.ErrorScreen
 import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.ui.proxmox.components.ProxmoxEmptyState
+import com.homelab.app.ui.components.PanelCard
+import com.homelab.app.ui.components.ServicePage
+import com.homelab.app.ui.components.StatusDot
+import com.homelab.app.ui.components.Tag
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import kotlinx.coroutines.launch
 
@@ -60,7 +64,8 @@ fun ProxmoxBackupScreen(
         }
     }
 
-    Scaffold(
+    ServicePage(
+        ServiceType.PROXMOX,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.proxmox_backup_jobs)) },
@@ -73,7 +78,8 @@ fun ProxmoxBackupScreen(
                     IconButton(onClick = { refresh() }) {
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         }
     ) { padding ->
@@ -134,13 +140,8 @@ private fun BackupJobCard(
     canRun: Boolean,
     onRunNow: () -> Unit
 ) {
-    val cardColor = color.copy(alpha = if (isDark) 0.07f else 0.08f)
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = cardColor)
-    ) {
-        Column(Modifier.padding(14.dp)) {
+    PanelCard {
+        Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     Icons.Default.Backup,
@@ -152,21 +153,15 @@ private fun BackupJobCard(
                 Column(Modifier.weight(1f)) {
                     Text(
                         text = job.id ?: stringResource(R.string.proxmox_unknown_status),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium
+                        style = MaterialTheme.typography.labelLarge
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(if (job.isEnabled) StatusGreen else StatusGray)
-                        )
+                        StatusDot(if (job.isEnabled) StatusTone.Ok else StatusTone.Unknown)
                         Spacer(Modifier.width(4.dp))
                         Text(
                             text = if (job.isEnabled) stringResource(R.string.proxmox_enabled) else stringResource(R.string.proxmox_disabled),
-                            fontSize = 11.sp,
-                            color = if (job.isEnabled) StatusGreen else StatusGray
+                            color = if (job.isEnabled) StatusGreen else StatusGray,
+                            style = MaterialTheme.typography.bodySmall
                         )
                     }
                 }
@@ -176,12 +171,17 @@ private fun BackupJobCard(
 
             // Schedule
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Schedule, contentDescription = null, tint = StatusGray, modifier = Modifier.size(14.dp))
+                Icon(
+                    Icons.Default.Schedule,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(14.dp)
+                )
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = job.schedule ?: stringResource(R.string.proxmox_no_schedule),
-                    fontSize = 12.sp,
-                    color = StatusGray
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
                 )
             }
 
@@ -189,12 +189,17 @@ private fun BackupJobCard(
 
             // Storage
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Storage, contentDescription = null, tint = StatusGray, modifier = Modifier.size(14.dp))
+                Icon(
+                    Icons.Default.Storage,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(14.dp)
+                )
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = job.storage ?: stringResource(R.string.proxmox_unknown_status),
-                    fontSize = 12.sp,
-                    color = StatusGray
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
                 )
             }
 
@@ -218,26 +223,26 @@ private fun BackupJobCard(
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = "${stringResource(R.string.proxmox_vms_list)}: ${job.vmidList.joinToString(", ")}",
-                    fontSize = 11.sp,
-                    color = StatusGray,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall
                 )
             }
 
             Spacer(Modifier.height(8.dp))
 
             // Run Now button
-            Button(
+            OutlinedButton(
                 onClick = onRunNow,
                 enabled = canRun,
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = color),
-                contentPadding = PaddingValues(vertical = 6.dp)
+
+                shape = FieldShape
             ) {
                 Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
-                Text(stringResource(R.string.proxmox_run_now), fontSize = 12.sp)
+                Text(stringResource(R.string.proxmox_run_now), style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -245,15 +250,5 @@ private fun BackupJobCard(
 
 @Composable
 private fun Chip(text: String, fontSize: androidx.compose.ui.unit.TextUnit) {
-    Surface(
-        modifier = Modifier.clip(RoundedCornerShape(12.dp)),
-        color = StatusGray.copy(alpha = 0.15f)
-    ) {
-        Text(
-            text = text,
-            fontSize = fontSize,
-            color = StatusGray,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-        )
-    }
+    Tag(text)
 }

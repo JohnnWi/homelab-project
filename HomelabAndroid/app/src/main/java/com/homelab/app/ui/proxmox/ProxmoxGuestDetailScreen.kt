@@ -1,12 +1,9 @@
 package com.homelab.app.ui.proxmox
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ListAlt
@@ -18,25 +15,26 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.proxmox.*
+import com.homelab.app.ui.theme.FieldShape
 import com.homelab.app.ui.theme.StatusBlue
 import com.homelab.app.ui.theme.StatusGray
 import com.homelab.app.ui.theme.StatusGreen
 import com.homelab.app.ui.theme.StatusOrange
 import com.homelab.app.ui.theme.StatusPurple
 import com.homelab.app.ui.theme.StatusRed
+import com.homelab.app.ui.theme.StatusTone
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.ui.theme.servicePanelColor
@@ -44,6 +42,13 @@ import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import com.homelab.app.ui.common.ErrorScreen
 import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.common.StateMessage
+import com.homelab.app.ui.components.ActionTile
+import com.homelab.app.ui.components.MeterRow
+import com.homelab.app.ui.components.PanelCard
+import com.homelab.app.ui.components.ServicePage
+import com.homelab.app.ui.components.StatusBadge
+import com.homelab.app.ui.components.TileCard
 import kotlinx.coroutines.launch
 
 private fun proxmoxCardColor(isDarkTheme: Boolean, accent: Color): Color =
@@ -154,7 +159,8 @@ fun ProxmoxGuestDetailScreen(
         }
     }
 
-    Scaffold(
+    ServicePage(
+        ServiceType.PROXMOX,
         topBar = {
             Column {
                 TopAppBar(
@@ -176,18 +182,21 @@ fun ProxmoxGuestDetailScreen(
                         IconButton(onClick = { viewModel.fetchGuestDetail(node, vmid, isQemu) }) {
                             Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                         }
-                    }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
                 )
                 PrimaryTabRow(
                     selectedTabIndex = selectedTabIndex,
-                    containerColor = MaterialTheme.colorScheme.surface
+                    containerColor = Color.Transparent,
+                    contentColor = guestColor
                 ) {
                     GuestTab.entries.forEachIndexed { index, tab ->
                         Tab(
                             selected = selectedTabIndex == index,
                             onClick = { selectedTabIndex = index },
-                            text = { Text(tab.label, fontSize = 12.sp) },
-                            icon = { Icon(tab.icon, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                            text = { Text(tab.label, style = MaterialTheme.typography.bodySmall) },
+                            icon = { Icon(tab.icon, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                            unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -209,9 +218,11 @@ fun ProxmoxGuestDetailScreen(
                     )
                 }
                 is UiState.Offline -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(stringResource(R.string.proxmox_no_internet), color = StatusGray)
-                    }
+                    ErrorScreen(
+                        message = stringResource(R.string.error_network),
+                        onRetry = { viewModel.fetchGuestDetail(node, vmid, isQemu) },
+                        isOffline = true
+                    )
                 }
                 is UiState.Success -> {
                     val data = state.data
@@ -292,7 +303,8 @@ fun ProxmoxGuestDetailScreen(
                             onValueChange = { snapshotName = it },
                             label = { Text(stringResource(R.string.proxmox_snapshot_name)) },
                             modifier = Modifier.fillMaxWidth(),
-                            singleLine = true
+                            singleLine = true,
+                            shape = FieldShape
                         )
                         Spacer(Modifier.height(8.dp))
                         OutlinedTextField(
@@ -300,7 +312,8 @@ fun ProxmoxGuestDetailScreen(
                             onValueChange = { snapshotDescription = it },
                             label = { Text(stringResource(R.string.proxmox_description)) },
                             modifier = Modifier.fillMaxWidth(),
-                            maxLines = 3
+                            maxLines = 3,
+                            shape = FieldShape
                         )
                     }
                 },
@@ -343,7 +356,8 @@ fun ProxmoxGuestDetailScreen(
                             onValueChange = { cloneNewId = it.filter { c -> c.isDigit() } },
                             label = { Text(stringResource(R.string.proxmox_new_id)) },
                             modifier = Modifier.fillMaxWidth(),
-                            singleLine = true
+                            singleLine = true,
+                            shape = FieldShape
                         )
                         Spacer(Modifier.height(8.dp))
                         OutlinedTextField(
@@ -351,11 +365,15 @@ fun ProxmoxGuestDetailScreen(
                             onValueChange = { cloneName = it },
                             label = { Text(stringResource(R.string.proxmox_name)) },
                             modifier = Modifier.fillMaxWidth(),
-                            singleLine = true
+                            singleLine = true,
+                            shape = FieldShape
                         )
                         Spacer(Modifier.height(8.dp))
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.proxmox_full_clone), fontSize = 14.sp)
+                            Text(
+                                stringResource(R.string.proxmox_full_clone),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
                             Checkbox(checked = cloneFullClone, onCheckedChange = { cloneFullClone = it })
                         }
                         Spacer(Modifier.height(4.dp))
@@ -364,7 +382,8 @@ fun ProxmoxGuestDetailScreen(
                             onValueChange = { cloneTargetNode = it },
                             label = { Text(stringResource(R.string.proxmox_target_node)) },
                             modifier = Modifier.fillMaxWidth(),
-                            singleLine = true
+                            singleLine = true,
+                            shape = FieldShape
                         )
                         Spacer(Modifier.height(8.dp))
                         OutlinedTextField(
@@ -372,7 +391,8 @@ fun ProxmoxGuestDetailScreen(
                             onValueChange = { cloneTargetStorage = it },
                             label = { Text(stringResource(R.string.proxmox_target_storage)) },
                             modifier = Modifier.fillMaxWidth(),
-                            singleLine = true
+                            singleLine = true,
+                            shape = FieldShape
                         )
                     }
                 },
@@ -434,12 +454,16 @@ fun ProxmoxGuestDetailScreen(
                             onValueChange = { migrateTargetNode = it },
                             label = { Text(stringResource(R.string.proxmox_target_node_label)) },
                             modifier = Modifier.fillMaxWidth(),
-                            singleLine = true
+                            singleLine = true,
+                            shape = FieldShape
                         )
                         if (isQemu) {
                             Spacer(Modifier.height(8.dp))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(R.string.proxmox_online_migration), fontSize = 14.sp)
+                                Text(
+                                    stringResource(R.string.proxmox_online_migration),
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
                                 Checkbox(enabled = !migrating, checked = migrateOnline, onCheckedChange = { migrateOnline = it })
                             }
                         }
@@ -482,7 +506,8 @@ fun ProxmoxGuestDetailScreen(
                             label = { Text(stringResource(R.string.proxmox_notes)) },
                             modifier = Modifier.fillMaxWidth(),
                             maxLines = 8,
-                            minLines = 4
+                            minLines = 4,
+                            shape = FieldShape
                         )
                     }
                 },
@@ -569,10 +594,7 @@ private fun GuestOverviewTab(
         ) {
             // Header Card
             item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = proxmoxCardColor(isDark, guestColor))
-                ) {
+                PanelCard {
                     Column(Modifier.padding(16.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -584,29 +606,31 @@ private fun GuestOverviewTab(
                                 )
                                 Spacer(Modifier.width(10.dp))
                                 Column {
-                                    Text(data.name, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text("${stringResource(R.string.proxmox_node_label)}: $node", fontSize = 11.sp, color = StatusGray)
+                                    Text(
+                                        data.name,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        style = MaterialTheme.typography.titleLarge
+                                    )
+                                    Text(
+                                        "${stringResource(R.string.proxmox_node_label)}: $node",
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
                                 }
                             }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(10.dp)
-                                        .clip(CircleShape)
-                                        .background(if (data.isRunning) StatusGreen else if (data.isStopped) StatusRed else StatusOrange)
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    if (data.isRunning) stringResource(R.string.proxmox_running_task) else if (data.isStopped) stringResource(R.string.proxmox_stopped) else stringResource(R.string.proxmox_unknown_status),
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = if (data.isRunning) StatusGreen else if (data.isStopped) StatusRed else StatusGray
-                                )
-                            }
+                            StatusBadge(
+                                if (data.isRunning) StatusTone.Ok else StatusTone.Unknown,
+                                if (data.isRunning) stringResource(R.string.proxmox_running_task) else if (data.isStopped) stringResource(R.string.proxmox_stopped) else stringResource(R.string.proxmox_unknown_status)
+                            )
                         }
                         Spacer(Modifier.height(8.dp))
                         if (data.uptime != "-") {
-                            Text("${stringResource(R.string.proxmox_uptime)}: ${data.uptime}", fontSize = 11.sp, color = StatusGray)
+                            Text(
+                                "${stringResource(R.string.proxmox_uptime)}: ${data.uptime}",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall
+                            )
                         }
                     }
                 }
@@ -614,18 +638,18 @@ private fun GuestOverviewTab(
 
             // Resource Bars
             item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = proxmoxCardColor(isDark, guestColor))
-                ) {
+                PanelCard {
                     Column(Modifier.padding(16.dp)) {
-                        Text(stringResource(R.string.proxmox_ha_resources), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            stringResource(R.string.proxmox_ha_resources),
+                            style = MaterialTheme.typography.titleSmall
+                        )
                         Spacer(Modifier.height(12.dp))
-                        ProgressBar(label = stringResource(R.string.proxmox_cpu), percent = data.cpuPercent, color = guestColor)
+                        MeterRow(stringResource(R.string.proxmox_cpu), data.cpuPercent, accent = guestColor)
                         Spacer(Modifier.height(10.dp))
-                        ProgressBar(label = stringResource(R.string.proxmox_ram), percent = data.memPercent, color = StatusBlue)
+                        MeterRow(stringResource(R.string.proxmox_ram), data.memPercent, accent = guestColor)
                         Spacer(Modifier.height(10.dp))
-                        ProgressBar(label = stringResource(R.string.proxmox_disk_label), percent = data.diskPercent, color = StatusPurple)
+                        MeterRow(stringResource(R.string.proxmox_disk_label), data.diskPercent, accent = guestColor, capacity = true)
                     }
                 }
             }
@@ -633,12 +657,12 @@ private fun GuestOverviewTab(
             // Action Buttons
             if (data.isRunning || data.isStopped) {
                 item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = proxmoxCardColor(isDark, guestColor))
-                    ) {
+                    PanelCard {
                         Column(Modifier.padding(16.dp)) {
-                            Text(stringResource(R.string.proxmox_actions), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                stringResource(R.string.proxmox_actions),
+                                style = MaterialTheme.typography.titleSmall
+                            )
                             Spacer(Modifier.height(8.dp))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 if (data.isStopped) {
@@ -681,12 +705,12 @@ private fun GuestOverviewTab(
             // Console & Config Buttons
             if (data.isRunning) {
                 item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = proxmoxCardColor(isDark, guestColor))
-                    ) {
+                    PanelCard {
                         Column(Modifier.padding(16.dp)) {
-                            Text(stringResource(R.string.proxmox_tools), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                stringResource(R.string.proxmox_tools),
+                                style = MaterialTheme.typography.titleSmall
+                            )
                             Spacer(Modifier.height(8.dp))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 if (onNavigateToConsole != null) {
@@ -702,7 +726,7 @@ private fun GuestOverviewTab(
                                     ActionButton(
                                         label = stringResource(R.string.proxmox_edit_config),
                                         icon = Icons.Default.Settings,
-                                        color = StatusGray,
+                                        color = guestColor,
                                         onClick = { onNavigateToConfig(node, data.vmid, isQemu) },
                                         modifier = Modifier.weight(1f)
                                     )
@@ -713,14 +737,14 @@ private fun GuestOverviewTab(
                                 ActionButton(
                                     label = stringResource(R.string.proxmox_clone),
                                     icon = Icons.Default.ContentCopy,
-                                    color = StatusPurple,
+                                    color = guestColor,
                                     onClick = onCloneClick,
                                     modifier = Modifier.weight(1f)
                                 )
                                 ActionButton(
                                     label = stringResource(R.string.proxmox_migrate),
                                     icon = Icons.Default.SwapHoriz,
-                                    color = Color(0xFF00BCD4),
+                                    color = guestColor,
                                     onClick = onMigrateClick,
                                     modifier = Modifier.weight(1f)
                                 )
@@ -730,7 +754,7 @@ private fun GuestOverviewTab(
                                 ActionButton(
                                     label = stringResource(R.string.proxmox_edit_notes),
                                     icon = Icons.Default.EditNote,
-                                    color = Color(0xFF795548),
+                                    color = guestColor,
                                     onClick = onEditNotesClick,
                                     modifier = Modifier.fillMaxWidth()
                                 )
@@ -770,16 +794,27 @@ private fun GuestSnapshotsTab(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("${stringResource(R.string.proxmox_snapshots)} (${snapshots.size})", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    Text(
+                        "${stringResource(R.string.proxmox_snapshots)} (${snapshots.size})",
+                        style = MaterialTheme.typography.labelLarge
+                    )
                     TextButton(onClick = onCreateSnapshot) {
-                        Text(stringResource(R.string.proxmox_create), fontSize = 12.sp, color = guestColor)
+                        Text(
+                            stringResource(R.string.proxmox_create),
+                            color = guestColor,
+                            style = MaterialTheme.typography.bodySmall
+                        )
                     }
                 }
             }
             if (snapshots.isEmpty()) {
                 item {
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.proxmox_empty_snapshots), Modifier.padding(16.dp), color = StatusGray)
+                    PanelCard {
+                        Text(
+                            stringResource(R.string.proxmox_empty_snapshots),
+                            Modifier.padding(16.dp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             } else {
@@ -843,27 +878,17 @@ private fun GuestConsoleTab(
                 is UiState.Idle,
                 is UiState.Loading,
                 is UiState.Offline -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            CircularProgressIndicator()
-                            Spacer(Modifier.height(16.dp))
-                            Text(stringResource(R.string.proxmox_fetched_vnc_dots), color = StatusGray)
-                        }
-                    }
+                    LoadingScreen()
                 }
                 is UiState.Error -> {
-                    Column(
-                        modifier = Modifier.fillMaxSize().padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                    StateMessage(
+                        icon = Icons.Default.Error,
+                        title = stringResource(R.string.proxmox_failed_fetch_vnc_ticket),
+                        message = state.message,
+                        tint = StatusTone.Error.color,
+                        iconContainer = StatusTone.Error.containerColor
                     ) {
-                        Icon(Icons.Default.Error, contentDescription = null, tint = StatusRed, modifier = Modifier.size(48.dp))
-                        Spacer(Modifier.height(16.dp))
-                        Text(stringResource(R.string.proxmox_failed_fetch_vnc_ticket), color = StatusRed, fontSize = 18.sp, fontWeight = FontWeight.Medium)
-                        Spacer(Modifier.height(8.dp))
-                        Text(state.message, color = StatusGray, fontSize = 14.sp)
-                        Spacer(Modifier.height(24.dp))
-                        Button(onClick = { viewModel.fetchVncTicket(node, vmid, isQemu) }) {
+                        Button(onClick = { viewModel.fetchVncTicket(node, vmid, isQemu) }, shape = FieldShape) {
                             Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.proxmox_retry))
@@ -874,38 +899,32 @@ private fun GuestConsoleTab(
                     val ticketData = state.data
 
                     if (sslError) {
-                        Column(
-                            modifier = Modifier.fillMaxSize().padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
+                        StateMessage(
+                            icon = Icons.Default.Warning,
+                            title = stringResource(R.string.proxmox_ssl_error),
+                            message = "The WebView could not verify the server's SSL certificate.",
+                            tint = StatusTone.Warning.color,
+                            iconContainer = StatusTone.Warning.containerColor
                         ) {
-                            Icon(Icons.Default.Warning, contentDescription = null, tint = StatusOrange, modifier = Modifier.size(48.dp))
-                            Spacer(Modifier.height(16.dp))
-                            Text(stringResource(R.string.proxmox_ssl_error), color = StatusOrange, fontSize = 18.sp, fontWeight = FontWeight.Medium)
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                "The WebView could not verify the server's SSL certificate.",
-                                color = StatusGray,
-                                fontSize = 14.sp
-                            )
-                            Spacer(Modifier.height(24.dp))
-                            Button(onClick = { viewModel.fetchVncTicket(node, vmid, isQemu); sslError = false }) {
+                            Button(
+                                onClick = { viewModel.fetchVncTicket(node, vmid, isQemu); sslError = false },
+                                shape = FieldShape
+                            ) {
                                 Text(stringResource(R.string.proxmox_retry))
                             }
                         }
                     } else if (loadingError != null) {
-                        Column(
-                            modifier = Modifier.fillMaxSize().padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
+                        StateMessage(
+                            icon = Icons.Default.Error,
+                            title = stringResource(R.string.proxmox_console_failed),
+                            message = loadingError!!,
+                            tint = StatusTone.Error.color,
+                            iconContainer = StatusTone.Error.containerColor
                         ) {
-                            Icon(Icons.Default.Error, contentDescription = null, tint = StatusRed, modifier = Modifier.size(48.dp))
-                            Spacer(Modifier.height(16.dp))
-                            Text(stringResource(R.string.proxmox_console_failed), color = StatusRed, fontSize = 18.sp, fontWeight = FontWeight.Medium)
-                            Spacer(Modifier.height(8.dp))
-                            Text(loadingError!!, color = StatusGray, fontSize = 14.sp)
-                            Spacer(Modifier.height(24.dp))
-                            Button(onClick = { viewModel.fetchVncTicket(node, vmid, isQemu); loadingError = null }) {
+                            Button(
+                                onClick = { viewModel.fetchVncTicket(node, vmid, isQemu); loadingError = null },
+                                shape = FieldShape
+                            ) {
                                 Text(stringResource(R.string.proxmox_retry))
                             }
                         }
@@ -966,12 +985,7 @@ private fun GuestConsoleTab(
                         )
 
                         if (!webViewReady && loadingError == null && !sslError) {
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                CircularProgressIndicator()
-                            }
+                            LoadingScreen()
                         }
                     }
                 }
@@ -1001,16 +1015,11 @@ private fun GuestLogsTab(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(stringResource(R.string.proxmox_task_log_title), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Text(stringResource(R.string.proxmox_task_log_title), style = MaterialTheme.typography.labelLarge)
         }
         Spacer(Modifier.height(12.dp))
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-            )
-        ) {
+        TileCard {
             Column(
                 modifier = Modifier.padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -1018,57 +1027,32 @@ private fun GuestLogsTab(
                 Icon(
                     Icons.AutoMirrored.Filled.ListAlt,
                     contentDescription = null,
-                    tint = StatusGray,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(48.dp)
                 )
                 Spacer(Modifier.height(12.dp))
                 Text(
                     "View the full task log for this ${if (isQemu) "VM" else "container"}.",
-                    color = StatusGray,
-                    fontSize = 13.sp
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
                 )
                 Spacer(Modifier.height(16.dp))
                 if (onNavigateToTaskLog != null) {
-                    // Note: Task log navigation requires a valid UPID. 
+                    // Note: Task log navigation requires a valid UPID.
                     // This button navigates to the task list for the current node where user can select a specific task.
-                    Text(stringResource(R.string.proxmox_task_log_hint), color = StatusGray, fontSize = 11.sp)
+                    Text(
+                        stringResource(R.string.proxmox_task_log_hint),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 } else {
                     Text(
                         "Task log navigation not available",
-                        color = StatusGray,
-                        fontSize = 12.sp
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
                     )
                 }
             }
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Shared Composables
-// ---------------------------------------------------------------------------
-@Composable
-private fun ProgressBar(label: String, percent: Double, color: Color) {
-    Column {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, fontSize = 11.sp, color = StatusGray)
-            Text("${String.format("%.0f", percent)}%", fontSize = 11.sp, color = color, fontWeight = FontWeight.Medium)
-        }
-        Spacer(Modifier.height(4.dp))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(8.dp)
-                .clip(RoundedCornerShape(4.dp))
-                .background(StatusGray.copy(alpha = 0.2f))
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth((percent.coerceIn(0.0, 100.0) / 100.0).toFloat())
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(color)
-            )
         }
     }
 }
@@ -1081,17 +1065,7 @@ private fun ActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    OutlinedButton(
-        onClick = onClick,
-        modifier = modifier,
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = color)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(4.dp))
-            Text(label, fontSize = 11.sp)
-        }
-    }
+    ActionTile(icon = icon, label = label, onClick = onClick, modifier = modifier, tint = color)
 }
 
 @Composable
@@ -1104,23 +1078,34 @@ private fun SnapshotRow(
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showRollbackConfirm by remember { mutableStateOf(false) }
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = if (isDark) StatusGray.copy(alpha = 0.3f) else StatusGray.copy(alpha = 0.3f))
-    ) {
+    PanelCard {
         Column(Modifier.padding(12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.PhotoCamera, contentDescription = null, tint = StatusPurple, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(snapshot.name, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    Text(snapshot.name, style = MaterialTheme.typography.labelMedium)
                     if (!snapshot.description.isNullOrBlank()) {
-                        Text(snapshot.description, fontSize = 11.sp, color = StatusGray, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            snapshot.description,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.bodySmall
+                        )
                     }
-                    Text(snapshot.formattedTime, fontSize = 11.sp, color = StatusGray)
+                    Text(
+                        snapshot.formattedTime,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
                 if (snapshot.vmstate == 1) {
-                    Text(stringResource(R.string.proxmox_ram), fontSize = 11.sp, color = StatusBlue, fontWeight = FontWeight.Medium)
+                    Text(
+                        stringResource(R.string.proxmox_ram),
+                        color = StatusBlue,
+                        style = MaterialTheme.typography.labelSmall
+                    )
                 }
                 Spacer(Modifier.width(4.dp))
                 IconButton(onClick = { showRollbackConfirm = true }, modifier = Modifier.size(32.dp)) {
