@@ -2094,4 +2094,8 @@
     <string name="unraid_confirm_cancel">Cancel parity check?</string>
     <string name="unraid_permission">API key requires UPDATE_ANY permission.</string>
     <string name="unraid_failed">Action failed</string>
+    <string name="jellyfin_scan_library">Scan library</string>
+    <string name="jellyfin_scan_started">Library scan requested</string>
+    <string name="jellyfin_action_forbidden">Access denied (403). Check whether the API key allows remote control or administrative actions.</string>
+    <string name="jellyfin_action_failed">Action failed (HTTP %1$d)</string>
 </resources>

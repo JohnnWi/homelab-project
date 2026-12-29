@@ -2084,4 +2084,8 @@
     <string name="unraid_confirm_cancel">Paritätsprüfung abbrechen?</string>
     <string name="unraid_permission">Der API-Schlüssel benötigt die Berechtigung UPDATE_ANY.</string>
     <string name="unraid_failed">Aktion fehlgeschlagen</string>
+    <string name="jellyfin_scan_library">Mediathek scannen</string>
+    <string name="jellyfin_scan_started">Scan der Mediathek angefordert</string>
+    <string name="jellyfin_action_forbidden">Zugriff verweigert (403). Prüfe, ob der API-Schlüssel Fernsteuerung oder Verwaltungsaktionen erlaubt.</string>
+    <string name="jellyfin_action_failed">Aktion fehlgeschlagen (HTTP %1$d)</string>
 </resources>

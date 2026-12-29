@@ -2087,4 +2087,8 @@
     <string name="unraid_confirm_cancel">¿Cancelar la comprobación de paridad?</string>
     <string name="unraid_permission">La clave API requiere el permiso UPDATE_ANY.</string>
     <string name="unraid_failed">Error en la acción</string>
+    <string name="jellyfin_scan_library">Escanear biblioteca</string>
+    <string name="jellyfin_scan_started">Escaneo de la biblioteca solicitado</string>
+    <string name="jellyfin_action_forbidden">Acceso denegado (403). Comprueba si la clave API permite el control remoto o las acciones de administración.</string>
+    <string name="jellyfin_action_failed">Error en la acción (HTTP %1$d)</string>
 </resources>

@@ -23,6 +23,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.longOrNull
 import okhttp3.HttpUrl
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -140,6 +141,20 @@ internal fun parseJellyfinSessions(element: JsonElement): List<JellyfinSession> 
     // Activity dates are ISO 8601 in UTC, so their text order is also the chronological one.
     .sortedWith(compareByDescending<JellyfinSession> { it.nowPlaying != null }.thenByDescending { it.lastActivity.orEmpty() })
 
+internal enum class JellyfinCommand {
+    Pause, Unpause, Stop, Refresh;
+
+    fun path(sessionId: String? = null): String {
+        if (this == Refresh) return "Library/Refresh"
+        require(!sessionId.isNullOrBlank() && sessionId != "." && sessionId != "..")
+        val segment = HttpUrl.Builder().scheme("https").host("localhost")
+            .addPathSegment(sessionId).build().encodedPath
+        return "Sessions$segment/Playing/$name"
+    }
+}
+
+internal fun jellyfinActionSucceeded(code: Int) = code == 200 || code == 204
+
 @Singleton
 class JellyfinRepository @Inject constructor(
     private val instances: ServiceInstancesRepository,
@@ -147,20 +162,37 @@ class JellyfinRepository @Inject constructor(
     private val json: Json,
     @param:ApplicationContext private val context: Context
 ) {
-    private class HttpStatusException(val code: Int, message: String) : IllegalStateException(message)
+    internal class HttpStatusException(val code: Int, message: String) : IllegalStateException(message)
 
     private inner class Server(
         private val client: OkHttpClient,
         private val root: HttpUrl,
         private val apiKey: String
     ) {
-        fun get(path: String): JsonElement {
+        private fun request(path: String): Request.Builder {
             val endpoint = root.newBuilder().query(null).fragment(null)
                 .encodedPath(root.encodedPath.trimEnd('/') + "/" + path).build()
-            val request = Request.Builder().url(endpoint)
+            return Request.Builder().url(endpoint)
                 .header("X-Emby-Token", apiKey)
                 .header("Accept", "application/json")
-                .get().build()
+        }
+
+        fun post(path: String) {
+            val request = request(path).post(ByteArray(0).toRequestBody()).build()
+            client.newCall(request).execute().use { response ->
+                if (!jellyfinActionSucceeded(response.code)) {
+                    val message = when (response.code) {
+                        403 -> context.getString(R.string.jellyfin_action_forbidden)
+                        401 -> context.getString(R.string.error_invalid_credentials)
+                        else -> context.getString(R.string.jellyfin_action_failed, response.code)
+                    }
+                    throw HttpStatusException(response.code, message)
+                }
+            }
+        }
+
+        fun get(path: String): JsonElement {
+            val request = request(path).get().build()
             return client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
                     val message = when (response.code) {
@@ -185,6 +217,18 @@ class JellyfinRepository @Inject constructor(
                 JellyfinPanel.Failed
             }
     }
+
+    suspend fun pauseSession(instanceId: String, sessionId: String) =
+        withInstance(instanceId) { server, _ -> server.post(JellyfinCommand.Pause.path(sessionId)) }
+
+    suspend fun resumeSession(instanceId: String, sessionId: String) =
+        withInstance(instanceId) { server, _ -> server.post(JellyfinCommand.Unpause.path(sessionId)) }
+
+    suspend fun stopSession(instanceId: String, sessionId: String) =
+        withInstance(instanceId) { server, _ -> server.post(JellyfinCommand.Stop.path(sessionId)) }
+
+    suspend fun refreshLibrary(instanceId: String) =
+        withInstance(instanceId) { server, _ -> server.post(JellyfinCommand.Refresh.path()) }
 
     suspend fun authenticate(url: String, apiKey: String, fallbackUrl: String?, allowSelfSigned: Boolean) {
         withServer(url, apiKey, fallbackUrl, allowSelfSigned) { _, _ -> }

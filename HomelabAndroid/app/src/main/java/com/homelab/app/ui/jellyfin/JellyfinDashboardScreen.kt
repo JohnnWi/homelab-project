@@ -1,6 +1,12 @@
 package com.homelab.app.ui.jellyfin
 
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -70,7 +76,14 @@ fun JellyfinDashboardScreen(
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val accent = ServiceType.JELLYFIN.primaryColor
 
+    val busy by viewModel.actionBusy.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(viewModel) {
+        viewModel.actionMessages.collect { snackbar.showSnackbar(it) }
+    }
+
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = {
@@ -86,7 +99,7 @@ fun JellyfinDashboardScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { viewModel.fetchDashboard(forceLoading = false) }, enabled = !isRefreshing) {
+                    IconButton(onClick = { viewModel.fetchDashboard(forceLoading = false) }, enabled = !isRefreshing && !busy) {
                         if (isRefreshing) {
                             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = accent)
                         } else {
@@ -120,6 +133,11 @@ fun JellyfinDashboardScreen(
                 )
                 is UiState.Success -> JellyfinContent(
                     data = state.data,
+                    enabled = !busy && !isRefreshing,
+                    onScan = viewModel::refreshLibrary,
+                    onPause = viewModel::pauseSession,
+                    onResume = viewModel::resumeSession,
+                    onStop = viewModel::stopSession,
                     instances = instances,
                     selectedInstanceId = viewModel.instanceId,
                     onInstanceSelected = {
@@ -135,6 +153,11 @@ fun JellyfinDashboardScreen(
 @Composable
 private fun JellyfinContent(
     data: JellyfinDashboardSnapshot,
+    enabled: Boolean,
+    onScan: () -> Unit,
+    onPause: (String) -> Unit,
+    onResume: (String) -> Unit,
+    onStop: (String) -> Unit,
     instances: List<com.homelab.app.domain.model.ServiceInstance>,
     selectedInstanceId: String,
     onInstanceSelected: (com.homelab.app.domain.model.ServiceInstance) -> Unit
@@ -175,6 +198,9 @@ private fun JellyfinContent(
                     ).mapNotNull { (label, value) -> value?.let { labelOf(label) to numbers.format(it) } }
                     MetricGrid(metrics)
                 }
+                Button(onClick = onScan, enabled = enabled) {
+                    Text(stringResource(R.string.jellyfin_scan_library))
+                }
             }
         }
         val sessions = data.sessions.dataOrNull()
@@ -182,7 +208,9 @@ private fun JellyfinContent(
             JellyfinCard(stringResource(R.string.jellyfin_sessions, sessions?.let { numbers.format(it.size) } ?: "—")) {
                 JellyfinPanelContent(data.sessions) { list ->
                     if (list.isEmpty()) PanelNote(stringResource(R.string.jellyfin_no_sessions))
-                    else PanelRows(list) { session -> JellyfinSessionRow(session) }
+                    else PanelRows(list) { session ->
+                        JellyfinSessionRow(session, enabled, if (session.isPaused) onResume else onPause, onStop)
+                    }
                 }
             }
         }
@@ -202,7 +230,12 @@ private fun JellyfinContent(
 
 /** What is playing leads the row; who and where follow. An idle session only shows the user. */
 @Composable
-private fun JellyfinSessionRow(session: JellyfinSession) {
+private fun JellyfinSessionRow(
+    session: JellyfinSession,
+    enabled: Boolean,
+    onToggle: (String) -> Unit,
+    onStop: (String) -> Unit
+) {
     val user = session.userName ?: stringResource(R.string.jellyfin_unknown_user)
     val device = listOfNotNull(session.client, session.deviceName).joinToString(" · ")
     val playing = session.nowPlaying
@@ -217,6 +250,16 @@ private fun JellyfinSessionRow(session: JellyfinSession) {
             }
         }
     )
+    if (playing != null) {
+        Row {
+            TextButton(onClick = { onToggle(session.id) }, enabled = enabled) {
+                Text(stringResource(if (session.isPaused) R.string.portainer_resume else R.string.portainer_pause))
+            }
+            TextButton(onClick = { onStop(session.id) }, enabled = enabled) {
+                Text(stringResource(R.string.portainer_stop))
+            }
+        }
+    }
 }
 
 /** Types introduced by future server versions are shown exactly as the server reports them. */

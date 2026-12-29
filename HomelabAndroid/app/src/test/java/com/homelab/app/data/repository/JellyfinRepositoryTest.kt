@@ -8,6 +8,20 @@ import kotlinx.serialization.json.Json
 import org.junit.Test
 
 class JellyfinRepositoryTest {
+    @Test
+    fun `action paths keep session ids in one segment`() {
+        assertEquals("Sessions/s1/Playing/Pause", JellyfinCommand.Pause.path("s1"))
+        assertEquals("Sessions/s1/Playing/Unpause", JellyfinCommand.Unpause.path("s1"))
+        assertEquals("Sessions/s1/Playing/Stop", JellyfinCommand.Stop.path("s1"))
+        assertEquals("Sessions/a%2Fb/Playing/Stop", JellyfinCommand.Stop.path("a/b"))
+        assertEquals("Library/Refresh", JellyfinCommand.Refresh.path())
+    }
+
+    @Test
+    fun `only 200 and 204 confirm actions`() {
+        assertEquals(listOf(200, 204), (100..599).filter(::jellyfinActionSucceeded))
+    }
+
     private fun json(raw: String) = Json.parseToJsonElement(raw)
 
     @Test
