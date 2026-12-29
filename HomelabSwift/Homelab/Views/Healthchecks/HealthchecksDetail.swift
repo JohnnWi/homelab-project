@@ -1,6 +1,6 @@
 import SwiftUI
 
-private let healthchecksColor = Color(hex: "#16A34A")
+private let healthchecksColor = ServiceType.healthchecks.colors.primary
 
 struct HealthchecksCheckDetail: View {
     let instanceId: UUID
@@ -86,11 +86,9 @@ struct HealthchecksCheckDetail: View {
         .sheet(isPresented: $showBody) {
             NavigationStack {
                 ScrollView {
-                    Text(bodyText)
-                        .font(.caption.monospaced())
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding()
+                    CodeBlock(bodyText).padding(AppTheme.padding)
                 }
+                .background(AppTheme.background)
                 .navigationTitle(localizer.t.healthchecksPingBody)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -124,233 +122,145 @@ struct HealthchecksCheckDetail: View {
     }
 
     private var headerCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
-                StatusBadge(status: detail.status)
+        HomelabPanel(spacing: AppTheme.innerPadding) {
+            HStack(alignment: .top, spacing: AppTheme.innerPadding) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(detail.name)
-                        .font(.title3.weight(.semibold).monospacedDigit())
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(AppTheme.text)
                     if !statusSubtitle.isEmpty {
                         Text(statusSubtitle)
-                            .font(.caption)
+                            .font(.caption.monospacedDigit())
                             .foregroundStyle(AppTheme.textMuted)
                             .lineLimit(2)
-                            .minimumScaleFactor(0.85)
                     }
                 }
-                Spacer()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                StatusBadge(status: detail.status)
             }
-
             if let desc = detail.desc, !desc.isEmpty {
                 Text(desc)
                     .font(.subheadline)
                     .foregroundStyle(AppTheme.textMuted)
             }
-
             if !detail.tagsList.isEmpty {
                 FlexibleTagRow(tags: detail.tagsList)
             }
-
             if let pingUrl = detail.pingUrl {
-                HStack(spacing: 8) {
+                HStack(spacing: AppTheme.tileSpacing) {
                     Image(systemName: "link")
-                        .foregroundStyle(AppTheme.textMuted)
-                    Text(pingUrl)
                         .font(.caption)
                         .foregroundStyle(AppTheme.textMuted)
+                        .accessibilityHidden(true)
+                    Text(pingUrl)
+                        .font(.caption.monospaced())
+                        .foregroundStyle(AppTheme.text)
                         .lineLimit(1)
-                    Spacer()
-                    Button {
-                        UIPasteboard.general.string = pingUrl
-                    } label: {
-                        Image(systemName: "doc.on.doc")
-                            .font(.caption)
-                    }
+                        .truncationMode(.middle)
+                    Spacer(minLength: 0)
+                    CopyButton(text: pingUrl)
                 }
-                .padding(AppTheme.innerPadding)
-                .panelSurface(cornerRadius: AppTheme.smallRadius)
+                .padding(.leading, AppTheme.innerPadding)
+                .panelSurface()
             }
         }
-        .padding(AppTheme.padding)
-        .panelSurface()
     }
 
     private var readOnlyBanner: some View {
-        HStack(spacing: 12) {
-            IconTile(icon: "lock.fill", tint: AppTheme.warning, size: 40)
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(localizer.t.healthchecksReadOnlyTitle)
-                    .font(.subheadline.weight(.semibold))
-                Text(localizer.t.healthchecksReadOnlyMessage)
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textMuted)
-            }
-            Spacer()
-        }
-        .padding(AppTheme.padding)
-        .panelSurface()
-        .transition(.opacity)
+        HealthchecksReadOnlyBanner()
     }
 
     private var infoGrid: some View {
         let hasSchedule = detail.schedule?.isEmpty == false
-        let items: [InfoItem] = [
-            InfoItem(title: localizer.t.healthchecksLastPing, value: formattedDate(detail.lastPing), icon: "clock.fill", color: AppTheme.info),
-            InfoItem(title: localizer.t.healthchecksNextPing, value: formattedDate(detail.nextPing), icon: "calendar.badge.clock", color: AppTheme.created),
-            InfoItem(title: localizer.t.healthchecksGracePeriod, value: secondsValue(detail.grace), icon: "hourglass", color: AppTheme.warning),
-            InfoItem(title: hasSchedule ? localizer.t.healthchecksSchedule : localizer.t.healthchecksTimeout, value: scheduleValue, icon: hasSchedule ? "calendar" : "timer", color: hasSchedule ? AppTheme.created : AppTheme.warning),
-            InfoItem(title: localizer.t.healthchecksTimezone, value: detail.tz ?? localizer.t.notAvailable, icon: "globe.europe.africa.fill", color: AppTheme.info),
-            InfoItem(title: localizer.t.healthchecksMethods, value: methodsLabel, icon: "arrow.up.right.square", color: AppTheme.info),
-            InfoItem(title: localizer.t.healthchecksManualResume, value: detail.manualResume == true ? localizer.t.yes : localizer.t.no, icon: "hand.raised.fill", color: AppTheme.paused),
-            InfoItem(title: localizer.t.healthchecksPings, value: detail.nPings.map(String.init) ?? localizer.t.notAvailable, icon: "waveform.path.ecg", color: AppTheme.running)
-        ]
-        let rows = stride(from: 0, to: items.count, by: 2).map { index in
-            Array(items[index..<min(index + 2, items.count)])
-        }
-
         return HomelabPanel {
-            VStack(spacing: 0) {
-                ForEach(Array(rows.enumerated()), id: \.offset) { rowIndex, rowItems in
-                    HStack(spacing: 0) {
-                        infoCell(rowItems[0])
-                        Divider()
-                            .background(AppTheme.textMuted.opacity(0.25))
-                        if rowItems.count > 1 {
-                            infoCell(rowItems[1])
-                        } else {
-                            Spacer()
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-                    if rowIndex < rows.count - 1 {
-                        Divider()
-                            .background(AppTheme.textMuted.opacity(0.25))
-                    }
-                }
+            PanelRows([
+                (localizer.t.healthchecksLastPing, formattedDate(detail.lastPing)),
+                (localizer.t.healthchecksNextPing, formattedDate(detail.nextPing)),
+                (hasSchedule ? localizer.t.healthchecksSchedule : localizer.t.healthchecksTimeout, scheduleValue),
+                (localizer.t.healthchecksGracePeriod, secondsValue(detail.grace)),
+                (localizer.t.healthchecksTimezone, detail.tz ?? "—"),
+                (localizer.t.healthchecksMethods, methodsLabel),
+                (localizer.t.healthchecksManualResume, detail.manualResume == true ? localizer.t.yes : localizer.t.no),
+                (localizer.t.healthchecksPings, detail.nPings.map(String.init) ?? "—")
+            ]) { label, value in
+                KeyValueRow(label: label, value: value).padding(.vertical, 4)
             }
         }
     }
 
     private var channelsSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(localizer.t.healthchecksIntegrations)
-                    .sectionLabel()
-                Spacer()
-                if detail.hasUUID {
-                    Button(localizer.t.actionEdit) {
-                        showIntegrationsEditor = true
-                    }
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
+        HomelabPanel(title: localizer.t.healthchecksIntegrations, icon: "bell", accent: healthchecksColor) {
+            if detail.hasUUID {
+                Button(localizer.t.actionEdit) {
+                    showIntegrationsEditor = true
                 }
+                .font(.subheadline.weight(.medium))
+                .tint(healthchecksColor)
+                .frame(minHeight: AppTheme.minTarget)
             }
-
+        } content: {
             if detail.channelsList.isEmpty {
-                Text(localizer.t.noData)
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textMuted)
-                    .padding(AppTheme.innerPadding)
-                    .panelSurface()
+                PanelNote(localizer.t.noData)
             } else {
-                VStack(spacing: 10) {
-                    ForEach(resolvedIntegrationRows, id: \.id) { row in
-                        integrationRow(row)
-                    }
+                PanelRows(resolvedIntegrationRows) { row in
+                    integrationRow(row)
                 }
             }
         }
     }
 
     private var pingsSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            sectionHeader(localizer.t.healthchecksPings, count: pings.count)
-
+        HomelabPanel(title: localizer.t.healthchecksPings, icon: "waveform.path.ecg", accent: healthchecksColor) {
+            HeaderCount(value: pings.count)
+        } content: {
             if pings.isEmpty {
-                Text(localizer.t.noData)
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textMuted)
-                    .padding(AppTheme.innerPadding)
-                    .panelSurface()
+                PanelNote(localizer.t.noData)
             } else {
                 let visible = min(pingVisibleCount, pings.count)
-                VStack(spacing: 10) {
-                    ForEach(Array(pings.prefix(visible).enumerated()), id: \.element.n) { _, ping in
-                        Button {
-                            if ping.bodyUrl != nil {
-                                Task { await fetchPingBody(ping) }
-                            }
-                        } label: {
-                            HealthchecksPingRow(ping: ping)
+                PanelRows(Array(pings.prefix(visible))) { ping in
+                    Button {
+                        if ping.bodyUrl != nil {
+                            Task { await fetchPingBody(ping) }
                         }
-                        .buttonStyle(PressableCardButtonStyle())
-                        .hoverEffect(.highlight)
-                        .disabled(ping.bodyUrl == nil)
+                    } label: {
+                        HealthchecksPingRow(ping: ping)
                     }
-
-                    if pings.count > visible {
-                        Button {
-                            withAnimation(AppTheme.motion) {
-                                pingVisibleCount += 30
-                            }
-                        } label: {
-                            Text(localizer.t.healthchecksLoadMorePings)
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(healthchecksColor)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 10)
-                        }
-                        .buttonStyle(.plain)
-                    }
+                    .buttonStyle(.plain)
+                    .allowsHitTesting(ping.bodyUrl != nil)
+                }
+                if pings.count > visible {
+                    loadMoreButton(localizer.t.healthchecksLoadMorePings) { pingVisibleCount += 30 }
                 }
             }
         }
     }
 
-    private var flipsSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            sectionHeader(localizer.t.healthchecksFlips, count: flips.count)
+    private func loadMoreButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button {
+            withAnimation(AppTheme.motion, action)
+        } label: {
+            Text(title)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(healthchecksColor)
+        }
+        .buttonStyle(.tile)
+    }
 
+    private var flipsSection: some View {
+        HomelabPanel(title: localizer.t.healthchecksFlips, icon: "arrow.left.arrow.right", accent: healthchecksColor) {
+            HeaderCount(value: flips.count)
+        } content: {
             if flips.isEmpty {
-                Text(localizer.t.noData)
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textMuted)
-                    .padding(AppTheme.innerPadding)
-                    .panelSurface()
+                PanelNote(localizer.t.noData)
             } else {
                 let visible = min(flipVisibleCount, flips.count)
-                VStack(spacing: 10) {
-                    ForEach(Array(flips.prefix(visible).enumerated()), id: \.element.timestamp) { _, flip in
-                        HStack(spacing: 10) {
-                            StatusBadge(status: flip.isUp ? "up" : "down", compact: true)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(Formatters.formatDate(flip.timestamp))
-                                    .font(.subheadline.weight(.semibold))
-                                Text(flip.isUp ? localizer.t.healthchecksUp : localizer.t.healthchecksDown)
-                                    .font(.caption2)
-                                    .foregroundStyle(AppTheme.textMuted)
-                            }
-                            Spacer()
-                        }
-                        .padding(AppTheme.innerPadding)
-                        .panelSurface()
+                PanelRows(Array(flips.prefix(visible))) { flip in
+                    PanelRow(title: Formatters.formatDate(flip.timestamp)) {
+                        StatusBadge(status: flip.isUp ? "up" : "down")
                     }
-
-                    if flips.count > visible {
-                        Button {
-                            withAnimation(AppTheme.motion) {
-                                flipVisibleCount += 30
-                            }
-                        } label: {
-                            Text(localizer.t.healthchecksLoadMoreFlips)
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(healthchecksColor)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 10)
-                        }
-                        .buttonStyle(.plain)
-                    }
+                }
+                if flips.count > visible {
+                    loadMoreButton(localizer.t.healthchecksLoadMoreFlips) { flipVisibleCount += 30 }
                 }
             }
         }
@@ -373,7 +283,7 @@ struct HealthchecksCheckDetail: View {
         if let grace = detail.grace {
             parts.append("\(localizer.t.healthchecksGracePeriod): \(grace)s")
         }
-        return parts.joined(separator: " • ")
+        return parts.joined(separator: " · ")
     }
 
     private var methodsLabel: String {
@@ -383,66 +293,31 @@ struct HealthchecksCheckDetail: View {
         return localizer.t.healthchecksMethodsAll
     }
 
-    private func sectionHeader(_ title: String, count: Int) -> some View {
-        HStack {
-            Text(title)
-                .sectionLabel()
-            Spacer()
-            if count > 0 {
-                Text("\(min(count, 15)) / \(count)")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
-            }
-        }
-    }
-
     private var resolvedIntegrationRows: [IntegrationRowData] {
         detail.channelsList.map { id in
             if let channel = channels.first(where: { $0.id == id || $0.name == id }) {
                 return IntegrationRowData(
                     id: channel.id,
                     name: channel.name,
-                    detail: "\(channel.kind) • \(channel.id)",
-                    icon: channel.iconName,
-                    color: channel.accentColor
-                )
+                    detail: "\(channel.kind) · \(channel.id)",
+                    icon: channel.iconName
+                    )
             }
             return IntegrationRowData(
                 id: id,
                 name: id,
                 detail: id,
-                icon: "bell.fill",
-                color: AppTheme.info
+                icon: "bell"
             )
         }
     }
 
     private func integrationRow(_ row: IntegrationRowData) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: row.icon)
-                .foregroundStyle(row.color)
-                .frame(width: 28, height: 28)
-                .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(row.name)
-                    .font(.subheadline.weight(.semibold))
-                Text(row.detail)
-                    .font(.caption2)
-                    .foregroundStyle(AppTheme.textMuted)
-                    .lineLimit(1)
-            }
-            Spacer()
-            Button {
-                UIPasteboard.general.string = row.id
-            } label: {
-                Image(systemName: "doc.on.doc")
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textMuted)
-            }
+        PanelRow(title: row.name, detail: row.detail, detailLines: 1) {
+            IconTile(icon: row.icon, tint: healthchecksColor)
+        } trailing: {
+            CopyButton(text: row.id)
         }
-        .padding(AppTheme.innerPadding)
-        .panelSurface()
     }
 
     private struct IntegrationRowData: Identifiable, Hashable {
@@ -450,37 +325,6 @@ struct HealthchecksCheckDetail: View {
         let name: String
         let detail: String
         let icon: String
-        let color: Color
-    }
-
-    private func infoCell(_ item: InfoItem) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                Image(systemName: item.icon)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(item.color)
-                Text(item.title)
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textMuted)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.85)
-            }
-            Text(item.value)
-                .font(.title3.weight(.semibold).monospacedDigit())
-                .foregroundStyle(AppTheme.text)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-    }
-
-    private struct InfoItem: Hashable, Identifiable {
-        let id = UUID()
-        let title: String
-        let value: String
-        let icon: String
-        let color: Color
     }
 
     private func formattedDate(_ value: String?) -> String {
@@ -580,32 +424,21 @@ private struct HealthchecksPingRow: View {
     let ping: HealthchecksPing
 
     var body: some View {
-        HStack(spacing: 12) {
-            StatusBadge(status: pingStatus, compact: true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(Formatters.formatDate(ping.date))
-                    .font(.subheadline.weight(.semibold))
-                if !pingMeta.isEmpty {
-                    Text(pingMeta)
-                        .font(.caption2)
-                        .foregroundStyle(AppTheme.textMuted)
-                        .lineLimit(1)
-                }
-            }
-            Spacer()
+        PanelRow(title: Formatters.formatDate(ping.date), detail: pingMeta, detailLines: 1) {
             if let duration = ping.duration {
-                Text(String(format: "%.2fs", duration))
-                    .font(.caption.weight(.semibold))
+                Text(String(format: "%.2f s", duration))
+                    .font(.caption.monospacedDigit())
                     .foregroundStyle(AppTheme.textMuted)
             }
             if ping.bodyUrl != nil {
-                Image(systemName: "doc.text.magnifyingglass")
+                Image(systemName: "doc.text")
                     .font(.caption)
                     .foregroundStyle(AppTheme.textMuted)
+                    .accessibilityHidden(true)
             }
+            StatusBadge(status: pingStatus, compact: true)
         }
-        .padding(AppTheme.innerPadding)
-        .panelSurface()
+        .contentShape(Rectangle())
     }
 
     private var pingStatus: String {
@@ -621,7 +454,7 @@ private struct HealthchecksPingRow: View {
         if let method = ping.method { parts.append(method) }
         if let remote = ping.remoteAddr { parts.append(remote) }
         if parts.isEmpty, let agent = ping.userAgent { parts.append(agent) }
-        return parts.joined(separator: " • ")
+        return parts.joined(separator: " · ")
     }
 }
 
@@ -646,24 +479,16 @@ private struct HealthchecksIntegrationsEditor: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     if let errorMessage {
-                        ToneBadge(tone: .error, label: errorMessage)
+                        Notice(tone: .error, text: errorMessage)
                     }
 
-                    Text(localizer.t.healthchecksIntegrations)
-                        .sectionLabel()
-
                     if isLoading {
-                        ProgressView()
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        SkeletonPanel()
                     } else if availableChannels.isEmpty {
-                        Text(localizer.t.noData)
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.textMuted)
-                            .padding(AppTheme.innerPadding)
-                            .panelSurface()
+                        HomelabPanel { PanelNote(localizer.t.noData) }
                     } else {
-                        VStack(spacing: 10) {
-                            ForEach(availableChannels) { channel in
+                        HomelabPanel {
+                            PanelRows(availableChannels) { channel in
                                 Toggle(isOn: Binding(
                                     get: { selectedChannelIds.contains(channel.id) },
                                     set: { newValue in
@@ -674,39 +499,24 @@ private struct HealthchecksIntegrationsEditor: View {
                                         }
                                     }
                                 )) {
-                                    HStack(spacing: 10) {
-                                        Image(systemName: channel.iconName)
-                                            .foregroundStyle(channel.accentColor)
-                                            .frame(width: 24)
-                                        VStack(alignment: .leading, spacing: 2) {
-                                            Text(channel.name)
-                                                .font(.subheadline.weight(.semibold))
-                                            Text("\(channel.kind) • \(channel.id)")
-                                                .font(.caption2)
-                                                .foregroundStyle(AppTheme.textMuted)
-                                                .lineLimit(1)
-                                        }
+                                    PanelRow(title: channel.name, detail: "\(channel.kind) · \(channel.id)", detailLines: 1) {
+                                        IconTile(icon: channel.iconName, tint: healthchecksColor)
+                                    } trailing: {
+                                        EmptyView()
                                     }
                                 }
-                                .toggleStyle(.switch)
-                                .padding(10)
-                                .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
+                                .tint(healthchecksColor)
                             }
                         }
                     }
 
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(localizer.t.healthchecksFieldChannels)
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.textMuted)
+                    VStack(alignment: .leading, spacing: AppTheme.tileSpacing) {
+                        Text(localizer.t.healthchecksFieldChannels).sectionLabel()
                         TextField(localizer.t.healthchecksChannelsHint, text: $customChannels)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
-                            .padding(10)
-                            .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
+                            .fieldSurface()
                     }
-                    .padding(AppTheme.innerPadding)
-                    .panelSurface()
                 }
                 .padding(AppTheme.padding)
             }
@@ -873,37 +683,24 @@ struct HealthchecksBadgesView: View {
         }
 
         var body: some View {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Text(tag == "*" ? localizer.t.healthchecksBadgeAll : tag)
-                        .font(.subheadline.weight(.semibold))
-                    Spacer()
-                }
+            HomelabPanel(title: tag == "*" ? localizer.t.healthchecksBadgeAll : tag, icon: "tag", accent: healthchecksColor) {
 
-                ForEach(entries, id: \.0) { entry in
-                    HStack(spacing: 8) {
-                        Text(entry.0)
-                            .font(.caption.weight(.semibold))
+                PanelRows(entries) { format, url in
+                    HStack(spacing: AppTheme.tileSpacing) {
+                        Text(format)
+                            .font(.subheadline)
                             .foregroundStyle(AppTheme.textMuted)
-                            .frame(width: 60, alignment: .leading)
-                        Text(entry.1)
-                            .font(.caption2)
-                            .foregroundStyle(AppTheme.textMuted)
+                            .frame(width: 68, alignment: .leading)
+                        Text(url)
+                            .font(.caption.monospaced())
+                            .foregroundStyle(AppTheme.text)
                             .lineLimit(1)
-                        Spacer()
-                        Button {
-                            UIPasteboard.general.string = entry.1
-                        } label: {
-                            Image(systemName: "doc.on.doc")
-                                .font(.caption)
-                        }
+                            .truncationMode(.middle)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        CopyButton(text: url)
                     }
-                    .padding(8)
-                    .panelSurface(cornerRadius: AppTheme.smallRadius)
                 }
             }
-            .padding(AppTheme.padding)
-            .panelSurface()
         }
     }
 }
@@ -936,35 +733,16 @@ struct HealthchecksChannelsView: View {
     private var channelsList: some View {
         Group {
             if channels.isEmpty && !state.isLoading {
-                Text(localizer.t.noData)
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textMuted)
+                StateMessage(icon: "bell", title: localizer.t.noData)
             } else {
-                ForEach(channels) { channel in
-                    HStack(spacing: 12) {
-                        Image(systemName: channel.iconName)
-                            .foregroundStyle(channel.accentColor)
-                            .frame(width: 28, height: 28)
-                            .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(channel.name)
-                                .font(.subheadline.weight(.semibold))
-                            Text("\(channel.kind) • \(channel.id)")
-                                .font(.caption2)
-                                .foregroundStyle(AppTheme.textMuted)
-                                .lineLimit(1)
-                        }
-                        Spacer()
-                        Button {
-                            UIPasteboard.general.string = channel.id
-                        } label: {
-                            Image(systemName: "doc.on.doc")
-                                .font(.caption)
-                                .foregroundStyle(AppTheme.textMuted)
+                HomelabPanel {
+                    PanelRows(channels) { channel in
+                        PanelRow(title: channel.name, detail: "\(channel.kind) · \(channel.id)", detailLines: 1) {
+                            IconTile(icon: channel.iconName, tint: healthchecksColor)
+                        } trailing: {
+                            CopyButton(text: channel.id)
                         }
                     }
-                    .padding(AppTheme.innerPadding)
-                    .panelSurface()
                 }
             }
         }
@@ -990,23 +768,13 @@ struct HealthchecksChannelsView: View {
 private extension HealthchecksChannel {
     var iconName: String {
         switch kind.lowercased() {
-        case "email": return "envelope.fill"
-        case "sms": return "message.fill"
-        case "slack": return "bubble.left.and.bubble.right.fill"
-        case "webhook": return "paperplane.fill"
-        case "discord": return "bubble.left.fill"
-        default: return "bell.fill"
+        case "email": return "envelope"
+        case "sms": return "message"
+        case "slack": return "bubble.left.and.bubble.right"
+        case "webhook": return "paperplane"
+        case "discord": return "bubble.left"
+        default: return "bell"
         }
     }
 
-    var accentColor: Color {
-        switch kind.lowercased() {
-        case "email": return AppTheme.info
-        case "sms": return AppTheme.warning
-        case "slack": return AppTheme.created
-        case "webhook": return AppTheme.running
-        case "discord": return AppTheme.created
-        default: return AppTheme.info
-        }
-    }
 }

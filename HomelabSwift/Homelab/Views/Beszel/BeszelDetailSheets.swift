@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 import Charts
 
-private let beszelColor = Color(hex: "#0EA5E9")
+private let beszelColor = ServiceType.beszel.colors.primary
 
 // MARK: - Extra Metric Detail Sheet
 
@@ -24,7 +24,7 @@ struct ExtraMetricDetailSheet: View {
                     case .swap: swapContent
                     }
                 }
-                .padding()
+                .padding(AppTheme.padding)
             }
             .background(AppTheme.background)
             .navigationTitle(sheetTitle)
@@ -50,26 +50,34 @@ struct ExtraMetricDetailSheet: View {
     private var temperatureContent: some View {
         let data = records.compactMap(\.maxTempCelsius)
         if data.count >= 2 {
-            SmoothLineGraph(data: data, graphColor: AppTheme.warning, height: 150,
+            SmoothLineGraph(data: data, graphColor: beszelColor, height: 150,
                            labelFormatter: { "\(Int($0))°C" })
         }
+
         if let latest = records.last {
             let sensors = latest.temperatureSensors
             if !sensors.isEmpty {
-                VStack(spacing: 0) {
-                    ForEach(sensors.sorted(by: { $0.key < $1.key }), id: \.key) { name, temp in
-                        HStack {
-                            Text(name).font(.subheadline)
-                            Spacer()
+                HomelabPanel {
+                    PanelRows(sensors.sorted(by: { $0.key < $1.key })) { name, temp in
+                        HStack(spacing: AppTheme.tileSpacing) {
+                            Text(name)
+                                .font(.subheadline)
+                                .foregroundStyle(AppTheme.textMuted)
+                            Spacer(minLength: AppTheme.tileSpacing)
+                            if temp > 60 {
+                                Image(systemName: "exclamationmark.triangle.fill")
+                                    .font(.caption)
+                                    .foregroundStyle(temp > 80 ? AppTheme.danger : AppTheme.warning)
+                                    .accessibilityHidden(true)
+                            }
                             Text("\(Int(temp))°C")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(temp > 80 ? AppTheme.danger : temp > 60 ? AppTheme.warning : AppTheme.running)
+                                .font(.subheadline.weight(.semibold).monospacedDigit())
+                                .foregroundStyle(AppTheme.text)
                         }
-                        .padding(.horizontal, 16)
                         .padding(.vertical, 10)
+                        .accessibilityElement(children: .combine)
                     }
                 }
-                .panelSurface()
             }
         }
     }
@@ -86,18 +94,11 @@ struct ExtraMetricDetailSheet: View {
                            secondaryLabelFormatter: { String(format: "5m: %.2f", $0) })
         }
         if let latest = records.last, !latest.loadAvgValues.isEmpty {
-            let labels = ["1 min", "5 min", "15 min"]
-            VStack(spacing: 0) {
-                ForEach(Array(zip(labels, latest.loadAvgValues)), id: \.0) { label, value in
-                    HStack {
-                        Text(label).font(.subheadline)
-                        Spacer()
-                        Text(String(format: "%.2f", value)).font(.subheadline.weight(.semibold))
-                    }
-                    .padding(.horizontal, 16).padding(.vertical, 10)
+            HomelabPanel {
+                PanelRows(Array(zip(["1 min", "5 min", "15 min"], latest.loadAvgValues))) { label, value in
+                    KeyValueRow(label: label, value: String(format: "%.2f", value))
                 }
             }
-            .panelSurface()
         }
     }
 
@@ -111,44 +112,30 @@ struct ExtraMetricDetailSheet: View {
             SmoothLineGraph(
                 data: up,
                 secondaryData: down.count == up.count ? down : nil,
-                graphColor: AppTheme.running,
-                secondaryColor: beszelColor,
+                graphColor: beszelColor,
+                secondaryColor: AppTheme.violet,
                 height: 150,
                 labelFormatter: { "\(localizer.t.beszelUpload): \(BeszelFormatters.formatBytesRate($0))" },
                 secondaryLabelFormatter: { "\(localizer.t.beszelDownload): \(BeszelFormatters.formatBytesRate($0))" }
             )
         }
+
         if let latest = records.last {
             let interfaces = latest.networkInterfaces
             if !interfaces.isEmpty {
-                Text(localizer.t.beszelNetworkInterfaces)
-                    .font(.subheadline.weight(.semibold))
-                    .padding(.horizontal, 4)
-
-                VStack(spacing: 0) {
-                    ForEach(interfaces.sorted(by: { $0.key < $1.key }), id: \.key) { name, iface in
-                        HStack {
-                            Text(name).font(.subheadline.weight(.medium))
-                            Spacer()
-                            VStack(alignment: .trailing, spacing: 2) {
-                                Text("\(localizer.t.beszelUpload) \(BeszelFormatters.formatBytesRate(iface.uploadRateBytesPerSec))")
-                                    .font(.caption).foregroundStyle(AppTheme.running)
-                                Text("\(localizer.t.beszelDownload) \(BeszelFormatters.formatBytesRate(iface.downloadRateBytesPerSec))")
-                                    .font(.caption).foregroundStyle(beszelColor)
-                                if let totalDown = iface.downloadTotalBytes {
-                                    Text("\(localizer.t.beszelTotalDownload) \(BeszelFormatters.formatBytes(totalDown))")
-                                        .font(.caption2).foregroundStyle(AppTheme.textMuted)
-                                }
-                                if let totalUp = iface.uploadTotalBytes {
-                                    Text("\(localizer.t.beszelTotalUpload) \(BeszelFormatters.formatBytes(totalUp))")
-                                        .font(.caption2).foregroundStyle(AppTheme.textMuted)
-                                }
-                            }
+                Text(localizer.t.beszelNetworkInterfaces).sectionLabel()
+                ForEach(interfaces.sorted(by: { $0.key < $1.key }), id: \.key) { name, iface in
+                    HomelabPanel(title: name, icon: "network", accent: beszelColor) {
+                        KeyValueRow(label: localizer.t.beszelUpload, value: BeszelFormatters.formatBytesRate(iface.uploadRateBytesPerSec))
+                        KeyValueRow(label: localizer.t.beszelDownload, value: BeszelFormatters.formatBytesRate(iface.downloadRateBytesPerSec))
+                        if let totalDown = iface.downloadTotalBytes {
+                            KeyValueRow(label: localizer.t.beszelTotalDownload, value: BeszelFormatters.formatBytes(totalDown))
                         }
-                        .padding(.horizontal, 16).padding(.vertical, 10)
+                        if let totalUp = iface.uploadTotalBytes {
+                            KeyValueRow(label: localizer.t.beszelTotalUpload, value: BeszelFormatters.formatBytes(totalUp))
+                        }
                     }
                 }
-                .panelSurface()
             }
         }
     }
@@ -163,8 +150,8 @@ struct ExtraMetricDetailSheet: View {
             SmoothLineGraph(
                 data: read,
                 secondaryData: write.count == read.count ? write : nil,
-                graphColor: AppTheme.running,
-                secondaryColor: AppTheme.warning,
+                graphColor: beszelColor,
+                secondaryColor: AppTheme.violet,
                 height: 150,
                 labelFormatter: { "\(localizer.t.beszelRead): \(BeszelFormatters.formatBytesRate($0))" },
                 secondaryLabelFormatter: { "\(localizer.t.beszelWrite): \(BeszelFormatters.formatBytesRate($0))" }
@@ -178,7 +165,7 @@ struct ExtraMetricDetailSheet: View {
     private var batteryContent: some View {
         let levels = records.compactMap(\.batteryLevel).map { Double($0) }
         if levels.count >= 2 {
-            SmoothLineGraph(data: levels, graphColor: AppTheme.running, height: 150,
+            SmoothLineGraph(data: levels, graphColor: beszelColor, height: 150,
                            labelFormatter: { "\(Int($0))%" })
         }
         if let latest = records.last {
@@ -190,6 +177,7 @@ struct ExtraMetricDetailSheet: View {
                     detailRow(localizer.t.beszelRemaining, "\(mins) min")
                 }
             }
+            .padding(.vertical, AppTheme.tileSpacing)
             .panelSurface()
         }
     }
@@ -200,7 +188,7 @@ struct ExtraMetricDetailSheet: View {
     private var swapContent: some View {
         let used = records.compactMap(\.swapUsedGb)
         if used.count >= 2 {
-            SmoothLineGraph(data: used, graphColor: AppTheme.violet, height: 150,
+            SmoothLineGraph(data: used, graphColor: beszelColor, height: 150,
                            labelFormatter: { BeszelFormatters.formatGB($0) })
         }
         if let latest = records.last {
@@ -212,18 +200,14 @@ struct ExtraMetricDetailSheet: View {
                     detailRow(localizer.t.beszelUsed, BeszelFormatters.formatGB(used))
                 }
             }
+            .padding(.vertical, AppTheme.tileSpacing)
             .panelSurface()
         }
     }
 
     private func detailRow(_ label: String, _ value: String) -> some View {
-        HStack {
-            Text(label).font(.subheadline)
-            Spacer()
-            Text(value).font(.subheadline.weight(.semibold))
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        KeyValueRow(label: label, value: value)
+            .padding(.horizontal, AppTheme.padding)
     }
 }
 
@@ -251,27 +235,16 @@ struct CpuDetailSheet: View {
                             localizer.t.beszelCpuWait,
                             localizer.t.beszelCpuIdle
                         ]
-                        let colors: [Color] = [beszelColor, AppTheme.warning, AppTheme.running, AppTheme.danger, AppTheme.unknown]
-                        Text(localizer.t.beszelCpuBreakdown)
-                            .font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, 4)
-                        VStack(spacing: 0) {
+
+
+                        HomelabPanel(title: localizer.t.beszelCpuBreakdown, icon: "cpu", accent: beszelColor, spacing: AppTheme.innerPadding) {
                             ForEach(Array(zip(labels, latest.cpuBreakdownValues).enumerated()), id: \.offset) { _, pair in
-                                let (label, value) = pair
-                                let color = colors[min(labels.firstIndex(of: label) ?? 0, colors.count - 1)]
-                                HStack {
-                                    Circle().fill(color).frame(width: 8, height: 8)
-                                    Text(label).font(.subheadline)
-                                    Spacer()
-                                    Text(String(format: "%.1f%%", value)).font(.subheadline.weight(.semibold))
-                                }
-                                .padding(.horizontal, 16).padding(.vertical, 8)
+                                ShareRow(label: pair.0, value: String(format: "%.1f%%", pair.1), percent: pair.1, tint: beszelColor)
                             }
                         }
-                        .panelSurface()
                     }
                 }
-                .padding()
+                .padding(AppTheme.padding)
             }
             .background(AppTheme.background)
             .navigationTitle(localizer.t.beszelCpu)
@@ -307,15 +280,15 @@ struct GpuDetailSheet: View {
                     switch metricType {
                     case .usage:
                         let _ = (data = records.compactMap { $0.gpuUsagePercent(forKey: gpuKey) },
-                                 color = AppTheme.running,
+                                 color = beszelColor,
                                  formatter = { String(format: "%.1f%%", $0) })
                     case .power:
                         let _ = (data = records.compactMap { $0.gpuPowerWatts(forKey: gpuKey) },
-                                 color = AppTheme.warning,
+                                 color = beszelColor,
                                  formatter = { String(format: "%.0fW", $0) })
                     case .vram:
                         let _ = (data = records.compactMap { $0.gpuVramPercent(forKey: gpuKey) },
-                                 color = AppTheme.violet,
+                                 color = beszelColor,
                                  formatter = { String(format: "%.1f%%", $0) })
                     }
 
@@ -324,7 +297,7 @@ struct GpuDetailSheet: View {
                                        labelFormatter: formatter)
                     }
                 }
-                .padding()
+                .padding(AppTheme.padding)
             }
             .background(AppTheme.background)
             .navigationTitle(sheetTitle)
@@ -344,24 +317,6 @@ struct GpuDetailSheet: View {
 
 // MARK: - Shared Sheet Header
 
-private struct SheetHeader: View {
-    let title: String
-    let subtitle: String?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.headline)
-            if let subtitle {
-                Text(subtitle)
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textMuted)
-            }
-        }
-        .padding(.horizontal, 4)
-    }
-}
-
 // MARK: - Resource Metric Detail Sheet
 
 struct ResourceMetricDetailSheet: View {
@@ -373,15 +328,13 @@ struct ResourceMetricDetailSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    SheetHeader(title: sheetTitle, subtitle: nil)
-
                     let (data, formatter, color): ([Double], (Double) -> String, Color) = {
                         switch metricType {
                         case .memory:
                             return (
                                 records.compactMap(\.memoryUsedGb),
                                 { BeszelFormatters.formatGB($0) },
-                                .purple
+                                beszelColor
                             )
                         case .cpu:
                             return (
@@ -410,10 +363,11 @@ struct ResourceMetricDetailSheet: View {
                                 infoRow(localizer.t.beszelTotalMemory, BeszelFormatters.formatGB(total))
                             }
                         }
+                        .padding(.vertical, AppTheme.tileSpacing)
                         .panelSurface()
                     }
                 }
-                .padding()
+                .padding(AppTheme.padding)
             }
             .background(AppTheme.background)
             .navigationTitle(sheetTitle)
@@ -430,13 +384,8 @@ struct ResourceMetricDetailSheet: View {
     }
 
     private func infoRow(_ label: String, _ value: String) -> some View {
-        HStack {
-            Text(label).font(.subheadline)
-            Spacer()
-            Text(value).font(.subheadline.weight(.semibold))
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        KeyValueRow(label: label, value: value)
+            .padding(.horizontal, AppTheme.padding)
     }
 }
 
@@ -464,7 +413,7 @@ struct BeszelContainerDetailSheet: View {
                     }
                 }
                 .pickerStyle(.segmented)
-                .padding()
+                .padding(AppTheme.padding)
 
                 switch selectedTab {
                 case .info:
@@ -475,6 +424,7 @@ struct BeszelContainerDetailSheet: View {
                     detailsTab
                 }
             }
+            .background(AppTheme.background)
             .navigationTitle(container.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -519,54 +469,42 @@ struct BeszelContainerDetailSheet: View {
 
     private var infoTab: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: AppTheme.gridSpacing) {
+                HomelabPanel {
                     if let health = container.health, health != .none {
-                        Text(healthLabel(health))
-                            .font(.caption2.weight(.medium))
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(healthColor(health).opacity(0.15), in: Capsule())
-                            .foregroundStyle(healthColor(health))
+                        ToneBadge(tone: health.tone, label: healthLabel(health))
                     }
                     if let status = container.status, !status.isEmpty {
                         Text(status)
-                            .font(.caption2.weight(.medium))
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(AppTheme.surfaceHigh, in: Capsule())
-                            .foregroundStyle(AppTheme.textMuted)
+                            .font(.subheadline)
+                            .foregroundStyle(AppTheme.text)
                     }
-                    Spacer()
-                }
-
-                if let image = container.image, !image.isEmpty {
-                    Label(image, systemImage: "shippingbox")
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textMuted)
-                        .lineLimit(2)
-                        .truncationMode(.middle)
+                    if let image = container.image, !image.isEmpty {
+                        Text(image)
+                            .font(.footnote.monospaced())
+                            .foregroundStyle(AppTheme.textMuted)
+                            .lineLimit(2)
+                            .truncationMode(.middle)
+                            .textSelection(.enabled)
+                    }
                 }
 
                 LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
                     ExtraMetricChip(
                         icon: "cpu",
                         label: localizer.t.beszelCpu,
-                        value: String(format: "%.1f%%", container.cpuValue),
-                        color: beszelColor
+                        value: String(format: "%.1f%%", container.cpuValue)
                     )
                     ExtraMetricChip(
                         icon: "memorychip",
                         label: localizer.t.beszelRam,
-                        value: BeszelFormatters.formatMB(container.memoryValue),
-                        color: AppTheme.violet
+                        value: BeszelFormatters.formatMB(container.memoryValue)
                     )
                     if container.netValue > 0 {
                         ExtraMetricChip(
                             icon: "network",
                             label: localizer.t.beszelNetworkTraffic,
-                            value: BeszelFormatters.formatBytesRate(container.netValue),
-                            color: AppTheme.running
+                            value: BeszelFormatters.formatBytesRate(container.netValue)
                         )
                     }
                 }
@@ -584,14 +522,13 @@ struct BeszelContainerDetailSheet: View {
                     ContainerDetailLineChart(
                         title: localizer.t.beszelRam,
                         data: memoryChartData,
-                        color: AppTheme.violet,
+                        color: beszelColor,
                         formatY: { BeszelFormatters.formatMB($0) }
                     )
                 }
             }
-            .padding()
+            .padding(AppTheme.padding)
         }
-        .background(AppTheme.background)
     }
 
     // MARK: - Chart Data
@@ -631,36 +568,26 @@ struct BeszelContainerDetailSheet: View {
         Group {
             switch state {
             case .idle, .loading:
-                centeredTab {
-                    ProgressView()
+                ScrollView {
+                    SkeletonPanel(rows: 6).padding(AppTheme.padding)
                 }
             case .error(let message):
                 centeredTab {
-                    VStack(spacing: 8) {
-                        Text(localizer.t.error)
-                            .font(.headline)
-                        Text(message)
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.textMuted)
-                    }
+                    StateMessage(icon: "exclamationmark.triangle", title: localizer.t.error, message: message, tone: .error)
                 }
             case .empty:
                 centeredTab {
-                    Text(emptyMessage)
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textMuted)
+                    StateMessage(icon: "doc.text", title: emptyMessage)
                 }
             case .loaded(let text):
                 GeometryReader { geometry in
                     ScrollView([.vertical, .horizontal], showsIndicators: true) {
-                        content(text)
-                            .padding(12)
-                            .frame(minWidth: geometry.size.width - 32, minHeight: geometry.size.height, alignment: .topLeading)
+                        content(text).padding(AppTheme.innerPadding).frame(minWidth: geometry.size.width - 32, minHeight: geometry.size.height, alignment: .topLeading)
                     }
                 }
-                .background(AppTheme.surface)
-                .clipShape(RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous))
-                .padding()
+                .panelSurface()
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.cardRadius, style: .continuous))
+                .padding(AppTheme.padding)
             }
         }
     }
@@ -813,15 +740,6 @@ struct BeszelContainerDetailSheet: View {
         }
     }
 
-    private func healthColor(_ health: BeszelContainerHealth) -> Color {
-        switch health {
-        case .none: return AppTheme.textMuted
-        case .starting: return AppTheme.warning
-        case .healthy: return AppTheme.running
-        case .unhealthy: return AppTheme.danger
-        }
-    }
-
     private enum ContainerDetailTab: String, CaseIterable {
         case info
         case logs
@@ -863,7 +781,8 @@ private struct ContainerDetailLineChart: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
-                .font(.subheadline.weight(.medium))
+                    .font(.headline)
+                    .foregroundStyle(AppTheme.text)
 
             let maxVal = max(data.map(\.value).max() ?? 0, 1)
             Chart(data) { point in
@@ -878,7 +797,7 @@ private struct ContainerDetailLineChart: View {
                     y: .value("Value", point.value)
                 )
                 .foregroundStyle(
-                    LinearGradient(colors: [color.opacity(0.3), color.opacity(0.02)], startPoint: .top, endPoint: .bottom)
+                    color.chartFill
                 )
             }
             .chartYScale(domain: 0...maxVal)
@@ -916,7 +835,6 @@ struct DockerDetailSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    SheetHeader(title: sheetTitle, subtitle: nil)
 
                     switch metricType {
                     case .cpu:
@@ -932,7 +850,7 @@ struct DockerDetailSheet: View {
                         if memorySeries.count >= 2 {
                             SmoothLineGraph(
                                 data: memorySeries,
-                                graphColor: AppTheme.violet,
+                                graphColor: beszelColor,
                                 height: 150,
                                 labelFormatter: { BeszelFormatters.formatMB($0) }
                             )
@@ -942,7 +860,7 @@ struct DockerDetailSheet: View {
                             SmoothLineGraph(
                                 data: downloadSeries,
                                 secondaryData: uploadSeries,
-                                graphColor: AppTheme.running,
+                                graphColor: beszelColor,
                                 secondaryColor: AppTheme.violet,
                                 height: 150,
                                 labelFormatter: { "\(localizer.t.beszelDownload): \(BeszelFormatters.formatBytesRate($0))" },
@@ -951,14 +869,14 @@ struct DockerDetailSheet: View {
                         } else if !downloadSeries.isEmpty {
                             SmoothLineGraph(
                                 data: downloadSeries,
-                                graphColor: AppTheme.running,
+                                graphColor: beszelColor,
                                 height: 150,
                                 labelFormatter: { "\(localizer.t.beszelDownload): \(BeszelFormatters.formatBytesRate($0))" }
                             )
                         }
                     }
                 }
-                .padding()
+                .padding(AppTheme.padding)
             }
             .background(AppTheme.background)
             .navigationTitle(sheetTitle)
@@ -1289,32 +1207,32 @@ struct DiskFsDetailSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    SheetHeader(
-                        title: "\(localizer.t.beszelDisk) • \(filesystem.label)",
-                        subtitle: String(format: "%.0f%%", filesystem.percent)
-                    )
+                    HomelabPanel {
+                        CapacityFigures(
+                            used: BeszelFormatters.formatGB(filesystem.usedGb),
+                            total: BeszelFormatters.formatGB(filesystem.totalGb),
+                            percent: filesystem.percent,
+                            accent: beszelColor
+                        )
+                    }
 
                     if usageHistory.count >= 2 {
                         SmoothLineGraph(
                             data: usageHistory,
-                            graphColor: AppTheme.warning,
+                            graphColor: beszelColor,
                             height: 150,
                             labelFormatter: { String(format: "%.0f%%", $0) }
                         )
                     }
 
-                    VStack(spacing: 0) {
-                        infoRow(localizer.t.beszelUsed, BeszelFormatters.formatGB(filesystem.usedGb))
-                        infoRow(localizer.t.beszelTotal, BeszelFormatters.formatGB(filesystem.totalGb))
-                    }
-                    .panelSurface()
+
 
                     if readHistory.count >= 2 {
                         SmoothLineGraph(
                             data: readHistory,
                             secondaryData: writeHistory,
-                            graphColor: AppTheme.running,
-                            secondaryColor: AppTheme.warning,
+                            graphColor: beszelColor,
+                            secondaryColor: AppTheme.violet,
                             height: 150,
                             labelFormatter: { "\(localizer.t.beszelRead): \(BeszelFormatters.formatBytesRate($0))" },
                             secondaryLabelFormatter: { "\(localizer.t.beszelWrite): \(BeszelFormatters.formatBytesRate($0))" }
@@ -1324,13 +1242,14 @@ struct DiskFsDetailSheet: View {
                             infoRow(localizer.t.beszelRead, BeszelFormatters.formatBytesRate(latestRead))
                             infoRow(localizer.t.beszelWrite, BeszelFormatters.formatBytesRate(latestWrite))
                         }
+                        .padding(.vertical, AppTheme.tileSpacing)
                         .panelSurface()
                     }
                 }
-                .padding()
+                .padding(AppTheme.padding)
             }
             .background(AppTheme.background)
-            .navigationTitle("\(localizer.t.beszelDisk) • \(filesystem.label)")
+            .navigationTitle("\(localizer.t.beszelDisk) · \(filesystem.label)")
             .navigationBarTitleDisplayMode(.inline)
         }
         .presentationDetents([.medium, .large])
@@ -1377,13 +1296,8 @@ struct DiskFsDetailSheet: View {
     }
 
     private func infoRow(_ label: String, _ value: String) -> some View {
-        HStack {
-            Text(label).font(.subheadline)
-            Spacer()
-            Text(value).font(.subheadline.weight(.semibold))
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        KeyValueRow(label: label, value: value)
+            .padding(.horizontal, AppTheme.padding)
     }
 }
 
@@ -1410,13 +1324,12 @@ struct SmartDetailSheet: View {
                         if let hours = device.hours { infoRow(localizer.t.beszelPowerOnHours, "\(hours)") }
                         if let cycles = device.cycles { infoRow(localizer.t.beszelPowerCycles, "\(cycles)") }
                     }
+                    .padding(.vertical, AppTheme.tileSpacing)
                     .panelSurface()
 
                     // Attributes
                     if let attrs = device.attributes, !attrs.isEmpty {
-                        Text(localizer.t.beszelSmartAttributes)
-                            .font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, 4)
+                        Text(localizer.t.beszelSmartAttributes).sectionLabel()
 
                         VStack(spacing: 0) {
                             ForEach(attrs, id: \.stableId) { attr in
@@ -1426,7 +1339,7 @@ struct SmartDetailSheet: View {
                                     attr.threshold.map { "Th \($0)" }
                                 ]
                                 .compactMap { $0 }
-                                .joined(separator: " • ")
+                                .joined(separator: " · ")
 
                                 let rawText = attr.rawString ?? attr.rawValue.map { "\($0)" } ?? ""
 
@@ -1468,7 +1381,7 @@ struct SmartDetailSheet: View {
                         .panelSurface()
                     }
                 }
-                .padding()
+                .padding(AppTheme.padding)
             }
             .background(AppTheme.background)
             .navigationTitle(device.device)
@@ -1478,11 +1391,7 @@ struct SmartDetailSheet: View {
     }
 
     private func infoRow(_ label: String, _ value: String) -> some View {
-        HStack {
-            Text(label).font(.subheadline).foregroundStyle(AppTheme.textMuted)
-            Spacer()
-            Text(value).font(.subheadline.weight(.medium))
-        }
-        .padding(.horizontal, 16).padding(.vertical, 10)
+        KeyValueRow(label: label, value: value)
+            .padding(.horizontal, AppTheme.padding)
     }
 }

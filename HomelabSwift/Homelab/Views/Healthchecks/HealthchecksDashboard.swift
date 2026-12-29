@@ -16,7 +16,7 @@ struct HealthchecksDashboard: View {
     @State private var showEditor = false
     @State private var editingCheck: HealthchecksCheck?
 
-    private let healthchecksColor = Color(hex: "#16A34A")
+    private let healthchecksColor = ServiceType.healthchecks.colors.primary
     private let smoothAnimation = AppTheme.motion
 
     init(instanceId: UUID) {
@@ -97,42 +97,16 @@ struct HealthchecksDashboard: View {
     }
 
     private var overviewCard: some View {
-        let total = checks.count
-        let up = checks.filter { $0.status == "up" }.count
-        let grace = checks.filter { $0.status == "grace" }.count
-        let down = checks.filter { $0.status == "down" }.count
-        let paused = checks.filter { $0.status == "paused" }.count
-        let newCount = checks.filter { $0.status == "new" }.count
-        return HomelabPanel {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: 14) {
-                    ServiceIconView(type: .healthchecks, size: 36)
-                        .frame(width: 56, height: 56)
-                        .background(healthchecksColor.opacity(0.12), in: RoundedRectangle(cornerRadius: AppTheme.fieldRadius, style: .continuous))
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(localizer.t.serviceHealthchecks)
-                            .font(.headline)
-                        Text(localizer.t.serviceHealthchecksDesc)
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.textMuted)
-                    }
-                    Spacer()
-                }
-
-                Divider()
-                    .overlay(AppTheme.surfaceHigh)
-
-                LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
-                    summaryTile(title: localizer.t.healthchecksChecks, value: "\(total)", icon: "checkmark.seal.fill", filter: .all)
-                    summaryTile(title: localizer.t.healthchecksUp, value: "\(up)", icon: "checkmark.circle.fill", filter: .up)
-                    summaryTile(title: localizer.t.healthchecksGrace, value: "\(grace)", icon: "clock.fill", filter: .grace)
-                    summaryTile(title: localizer.t.healthchecksDown, value: "\(down)", icon: "xmark.circle.fill", filter: .down)
-                    summaryTile(title: localizer.t.healthchecksPaused, value: "\(paused)", icon: "pause.circle.fill", filter: .paused)
-                    summaryTile(title: localizer.t.healthchecksNew, value: "\(newCount)", icon: "sparkles", filter: .new)
-                }
-            }
-            .padding(14)
+        func count(_ status: String) -> String {
+            "\(checks.filter { $0.status == status }.count)"
+        }
+        return LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
+            summaryTile(title: localizer.t.healthchecksChecks, value: "\(checks.count)", icon: "checkmark.seal", filter: .all)
+            summaryTile(title: localizer.t.healthchecksUp, value: count("up"), icon: "checkmark.circle", filter: .up)
+            summaryTile(title: localizer.t.healthchecksGrace, value: count("grace"), icon: "clock", filter: .grace)
+            summaryTile(title: localizer.t.healthchecksDown, value: count("down"), icon: "xmark.octagon", filter: .down)
+            summaryTile(title: localizer.t.healthchecksPaused, value: count("paused"), icon: "pause.circle", filter: .paused)
+            summaryTile(title: localizer.t.healthchecksNew, value: count("new"), icon: "sparkles", filter: .new)
         }
     }
 
@@ -189,14 +163,14 @@ private struct HealthchecksChecksList: View {
     @State private var channels: [HealthchecksChannel] = []
     @State private var searchText: String = ""
     @State private var filter: HealthchecksStatusFilter
-    @Namespace private var filterNamespace
+
 
     @State private var showEditor = false
     @State private var editingCheck: HealthchecksCheck?
     @State private var showBadges = false
     @State private var showChannels = false
 
-    private let healthchecksColor = Color(hex: "#16A34A")
+    private let healthchecksColor = ServiceType.healthchecks.colors.primary
     private let smoothAnimation = AppTheme.motion
 
     init(instanceId: UUID, filter: HealthchecksStatusFilter) {
@@ -261,56 +235,21 @@ private struct HealthchecksChecksList: View {
     }
 
     private var searchBar: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass")
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.textMuted)
-                .accessibilityHidden(true)
-            TextField(localizer.t.healthchecksSearch, text: $searchText)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-            if !searchText.isEmpty {
-                Button { searchText = "" } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.textMuted)
-                }
-                .accessibilityLabel(localizer.t.actionClear)
-            }
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 12)
-        .panelSurface(cornerRadius: AppTheme.smallRadius)
+        SearchField(prompt: localizer.t.healthchecksSearch, text: $searchText)
     }
 
     private var filterChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
+            HStack(spacing: AppTheme.tileSpacing) {
                 ForEach(HealthchecksStatusFilter.allCases, id: \.self) { item in
-                    Button {
+                    FilterChip(title: item.title(localizer), selected: filter == item, tint: healthchecksColor) {
                         HapticManager.light()
-                        withAnimation(smoothAnimation) {
+                        withAnimation(AppTheme.motion) {
                             filter = item
                         }
-                    } label: {
-                        ZStack {
-                            if filter == item {
-                                RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
-                                    .fill(healthchecksColor)
-                                    .matchedGeometryEffect(id: "filter-pill", in: filterNamespace)
-                            }
-                            Text(item.title(localizer))
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(filter == item ? .white : AppTheme.textMuted)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 6)
-                        }
                     }
-                    .buttonStyle(.plain)
                 }
             }
-            .padding(6)
-            .panelSurface(cornerRadius: AppTheme.smallRadius)
         }
     }
 
@@ -336,13 +275,13 @@ private struct HealthchecksChecksList: View {
                         }
                     } else {
                         // Read-only check: show card with a subtle visual hint.
-                        HealthchecksCheckCard(check: check)
-                            .overlay(alignment: .bottomTrailing) {
+                        HealthchecksCheckCard(check: check, isLocked: true)
+                            .overlay (alignment: .topTrailing) {
                                 Image(systemName: "lock.fill")
-                                    .font(.caption2)
+                                    .font(.caption)
                                     .foregroundStyle(AppTheme.textMuted)
-                                    .padding(8)
-                                    .background(.ultraThinMaterial, in: Capsule())
+                                    .padding(AppTheme.padding)
+                                    .accessibilityHidden(true)
                             }
                     }
                 }
@@ -351,17 +290,7 @@ private struct HealthchecksChecksList: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "checkmark.seal")
-                .font(.system(size: 48))
-                .foregroundStyle(AppTheme.textMuted)
-                .accessibilityHidden(true)
-            Text(localizer.t.healthchecksNoChecks)
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.textMuted)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 40)
+        StateMessage(icon: "checkmark.seal", title: localizer.t.healthchecksNoChecks)
     }
 
     private var filteredChecks: [HealthchecksCheck] {
@@ -463,27 +392,12 @@ private struct HealthchecksCheckRoute: Hashable {
 private extension HealthchecksDashboard {
     func summaryTile(title: String, value: String, icon: String, filter: HealthchecksStatusFilter) -> some View {
         NavigationLink(value: HealthchecksListRoute(instanceId: selectedInstanceId, filter: filter)) {
-            HStack(spacing: 10) {
-                Image(systemName: icon)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.statusColor(for: filter.rawValue))
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title)
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textMuted)
-                        .lineLimit(1)
-                    Text(value)
-                        .font(.headline)
-                        .foregroundStyle(AppTheme.text)
-                        .contentTransition(.numericText())
-                }
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.caption2)
-                    .foregroundStyle(AppTheme.textMuted)
-            }
-            .padding(AppTheme.innerPadding)
-            .panelSurface(cornerRadius: AppTheme.smallRadius)
+            MetricTile(
+                label: title,
+                value: value,
+                icon: icon,
+                tint: filter == .all ? healthchecksColor : AppTheme.statusColor(for: filter.rawValue)
+            )
         }
         .buttonStyle(PressableCardButtonStyle())
     }
@@ -491,64 +405,60 @@ private extension HealthchecksDashboard {
 
 private struct HealthchecksCheckCard: View {
     let check: HealthchecksCheck
-
+    var isLocked = false
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 10) {
-                StatusBadge(status: check.status, compact: true)
+        VStack(alignment: .leading, spacing: AppTheme.tileSpacing) {
+            HStack(spacing: AppTheme.tileSpacing) {
                 Text(check.name)
-                    .font(.headline)
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(AppTheme.text)
-                Spacer()
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                StatusBadge(status: check.status, compact: true)
                 Image(systemName: "chevron.right")
-                    .font(.caption)
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(AppTheme.textMuted)
+                    .opacity(isLocked ? 0 : 1)
+                    .accessibilityHidden(true)
             }
-
             if let desc = check.desc, !desc.isEmpty {
                 Text(desc)
-                    .font(.subheadline)
+                    .font(.caption)
                     .foregroundStyle(AppTheme.textMuted)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
             }
-
             if !check.tagsList.isEmpty {
                 FlexibleTagRow(tags: check.tagsList)
             }
-
-            HStack(spacing: 12) {
-                HealthchecksMetricPill(
-                    icon: "clock.fill",
-                    title: localizer.t.healthchecksLastPing,
-                    value: formattedDate(check.lastPing),
-                    tint: AppTheme.info
-                )
-                HealthchecksMetricPill(
-                    icon: "calendar.badge.clock",
-                    title: localizer.t.healthchecksNextPing,
-                    value: formattedDate(check.nextPing),
-                    tint: AppTheme.created
-                )
-            }
-
-            HStack(spacing: 12) {
-                HealthchecksMetricPill(
-                    icon: check.schedule != nil ? "calendar" : "timer",
-                    title: scheduleLabel,
-                    value: scheduleValue,
-                    tint: check.schedule != nil ? AppTheme.created : AppTheme.warning
-                )
-                HealthchecksMetricPill(
-                    icon: "hourglass",
-                    title: localizer.t.healthchecksGracePeriod,
-                    value: graceValue,
-                    tint: AppTheme.warning
-                )
+            Hairline().padding(.vertical, 4)
+            LazyVGrid(columns: twoColumnGrid, alignment: .leading, spacing: AppTheme.innerPadding) {
+                figure(localizer.t.healthchecksLastPing, formattedDate(check.lastPing))
+                figure(localizer.t.healthchecksNextPing, formattedDate(check.nextPing))
+                figure(scheduleLabel, scheduleValue)
+                figure(localizer.t.healthchecksGracePeriod, graceValue)
             }
         }
         .padding(AppTheme.padding)
-        .panelSurface()
+        .panelSurface(highlight: check.status == "down" ? AppTheme.danger.opacity(0.45) : nil)
+    }
+
+    private func figure(_ title: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(.caption)
+                .foregroundStyle(AppTheme.textMuted)
+            Text(value)
+                .font(.footnote.weight(.semibold).monospacedDigit())
+                .foregroundStyle(AppTheme.text)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
     private var scheduleLabel: String {
@@ -575,51 +485,10 @@ private struct HealthchecksCheckCard: View {
     }
 }
 
-private struct HealthchecksMetricPill: View {
-    let icon: String
-    let title: String
-    let value: String
-    let tint: Color
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(.caption)
-                .foregroundStyle(tint)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.caption2)
-                    .foregroundStyle(AppTheme.textMuted)
-                Text(value)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.text)
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 0)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(AppTheme.innerPadding)
-        .panelSurface(cornerRadius: AppTheme.smallRadius)
-    }
-}
-
-private struct HealthchecksReadOnlyBanner: View {
+struct HealthchecksReadOnlyBanner: View {
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        HStack(spacing: 12) {
-            IconTile(icon: "lock.fill", tint: AppTheme.warning, size: 40)
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(localizer.t.healthchecksReadOnlyTitle)
-                    .font(.subheadline.weight(.semibold))
-                Text(localizer.t.healthchecksReadOnlyMessage)
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textMuted)
-            }
-            Spacer()
-        }
-        .padding(AppTheme.padding)
-        .panelSurface()
+        Notice(tone: .info, text: "\(localizer.t.healthchecksReadOnlyTitle). \(localizer.t.healthchecksReadOnlyMessage)")
     }
 }

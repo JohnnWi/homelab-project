@@ -8,7 +8,7 @@ struct PatchmonHostDetailView: View {
     @Environment(ServicesStore.self) private var servicesStore
     @Environment(Localizer.self) private var localizer
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var colorScheme
+
 
     @State private var selectedTab: PatchmonDetailTab = .overview
     @State private var tabStates: [PatchmonDetailTab: LoadableState<Void>] = [:]
@@ -29,12 +29,9 @@ struct PatchmonHostDetailView: View {
     @State private var deleteErrorMessage: String?
     @State private var isDeletingHost = false
     @State private var transitionForward = true
-    @Namespace private var tabChipNamespace
+
 
     private let patchmonColor = ServiceType.patchmon.colors.primary
-    private var headerTint: Color {
-        colorScheme == .dark ? patchmonColor.opacity(0.085) : patchmonColor.opacity(0.04)
-    }
 
     var body: some View {
         ScrollView {
@@ -97,62 +94,51 @@ struct PatchmonHostDetailView: View {
     }
 
     private var headerCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 10) {
+        HomelabPanel(spacing: AppTheme.innerPadding) {
+            HStack(alignment: .top, spacing: AppTheme.tileSpacing) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(currentHostTitle)
-                        .font(.title3.weight(.semibold).monospacedDigit())
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(AppTheme.text)
                     Text(hostInfo?.hostname.isEmpty == false ? (hostInfo?.hostname ?? host.hostname) : host.hostname)
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundStyle(AppTheme.textMuted)
                     Text(hostInfo?.ip.isEmpty == false ? (hostInfo?.ip ?? host.ip) : host.ip)
-                        .font(.caption)
+                        .font(.footnote.monospaced())
                         .foregroundStyle(AppTheme.textMuted)
                 }
                 Spacer()
                 statusBadge(status: host.status)
             }
 
-            HStack(spacing: 8) {
-                statPill(value: "\(host.securityUpdatesCount)", label: localizer.t.patchmonSecurity, color: AppTheme.danger)
-                statPill(value: "\(host.updatesCount)", label: localizer.t.patchmonUpdates, color: AppTheme.warning)
-                statPill(value: "\(host.totalPackages)", label: localizer.t.patchmonPackages, color: patchmonColor)
+            HStack(alignment: .top, spacing: AppTheme.tileSpacing) {
+                statPill(value: "\(host.securityUpdatesCount)", label: localizer.t.patchmonSecurity)
+                statPill(value: "\(host.updatesCount)", label: localizer.t.patchmonUpdates)
+                statPill(value: "\(host.totalPackages)", label: localizer.t.patchmonPackages)
             }
+            .fixedSize(horizontal: false, vertical: true)
 
             if host.needsReboot {
-                Text(localizer.t.patchmonReboot)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.danger)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.82)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(AppTheme.danger.opacity(0.12), in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
+                Notice(tone: .warning, text: localizer.t.patchmonReboot)
             }
 
             if let groups = resolvedGroups, !groups.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
+                    HStack(spacing: AppTheme.tileSpacing) {
                         ForEach(groups, id: \.self) { group in
-                            Tag(group, color: patchmonColor)
+                            Tag(group)
                         }
                     }
-                    .padding(.vertical, 2)
                 }
             }
         }
-        .padding(AppTheme.padding)
-        .panelSurface()
     }
 
     private var tabSelector: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            HStack(spacing: AppTheme.tileSpacing) {
                 ForEach(availableTabs) { tab in
-                    let selected = selectedTab == tab
-                    Button {
+                    FilterChip(title: tab.title(localizer.translations), selected: selectedTab == tab, tint: patchmonColor) {
                         guard selectedTab != tab else { return }
                         HapticManager.light()
                         let currentIndex = availableTabs.firstIndex(of: selectedTab) ?? 0
@@ -161,30 +147,10 @@ struct PatchmonHostDetailView: View {
                         withAnimation(AppTheme.motion) {
                             selectedTab = tab
                         }
-                    } label: {
-                        Text(tab.title(localizer.translations))
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(selected ? .white : AppTheme.textMuted)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .background {
-                                if selected {
-                                    Capsule()
-                                        .fill(patchmonColor)
-                                        .matchedGeometryEffect(id: "patchmon-tab-chip", in: tabChipNamespace)
-                                } else {
-                                    Capsule()
-                                        .fill(AppTheme.surfaceRaised)
-                                }
-                            }
                     }
-                    .buttonStyle(.plain)
                 }
             }
-            .padding(.vertical, 2)
         }
-        .padding(AppTheme.padding)
-        .panelSurface()
     }
 
     @ViewBuilder
@@ -225,7 +191,16 @@ struct PatchmonHostDetailView: View {
     }
 
     private var overviewTab: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: AppTheme.gridSpacing) {
+            if let stats = hostStats {
+                LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
+                    statPill(value: "\(stats.totalInstalledPackages)", label: localizer.t.patchmonPackages)
+                    statPill(value: "\(stats.outdatedPackages)", label: localizer.t.patchmonUpdates)
+                    statPill(value: "\(stats.securityUpdates)", label: localizer.t.patchmonSecurity)
+                    statPill(value: "\(stats.totalRepos)", label: localizer.t.patchmonRepositories)
+                }
+            }
+
             if let info = hostInfo {
                 detailCard {
                     detailRow(title: localizer.t.detailHostname, value: info.hostname)
@@ -241,19 +216,6 @@ struct PatchmonHostDetailView: View {
                 }
             }
 
-            if let stats = hostStats {
-                detailCard {
-                    HStack(spacing: 8) {
-                        statPill(value: "\(stats.totalInstalledPackages)", label: localizer.t.patchmonPackages, color: patchmonColor)
-                        statPill(value: "\(stats.outdatedPackages)", label: localizer.t.patchmonUpdates, color: AppTheme.warning)
-                    }
-                    HStack(spacing: 8) {
-                        statPill(value: "\(stats.securityUpdates)", label: localizer.t.patchmonSecurity, color: AppTheme.danger)
-                        statPill(value: "\(stats.totalRepos)", label: localizer.t.patchmonRepositories, color: AppTheme.info)
-                    }
-                }
-            }
-
             if hostInfo == nil && hostStats == nil {
                 loadingCard
             }
@@ -261,7 +223,7 @@ struct PatchmonHostDetailView: View {
     }
 
     private var systemTab: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: AppTheme.gridSpacing) {
             if let system = hostSystem {
                 detailCard {
                     detailRow(title: localizer.t.patchmonArchitecture, value: system.architecture)
@@ -282,25 +244,20 @@ struct PatchmonHostDetailView: View {
                 }
 
                 if !system.diskDetails.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
+                    HomelabPanel(spacing: AppTheme.innerPadding) {
                         ForEach(system.diskDetails) { disk in
-                            VStack(alignment: .leading, spacing: 6) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                if let percent = Double(disk.usePercent.filter { $0.isNumber || $0 == "." }) {
+                                    MeterRow(label: disk.mountedOn, percent: percent, icon: "internaldrive", detail: "\(disk.used) / \(disk.size)", accent: patchmonColor, capacity: true)
+                                } else {
+                                    KeyValueRow(label: disk.mountedOn, value: "\(disk.used) / \(disk.size)")
+                                }
                                 Text(disk.filesystem)
-                                    .font(.subheadline.weight(.semibold))
-                                Text("\(disk.used) / \(disk.size) • \(disk.usePercent)")
                                     .font(.caption)
                                     .foregroundStyle(AppTheme.textMuted)
-                                Text(disk.mountedOn)
-                                    .font(.caption2)
-                                    .foregroundStyle(AppTheme.textMuted)
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(12)
-                            .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
                         }
                     }
-                    .padding(AppTheme.padding)
-                    .panelSurface()
                 }
             } else {
                 loadingCard
@@ -309,7 +266,7 @@ struct PatchmonHostDetailView: View {
     }
 
     private var networkTab: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: AppTheme.gridSpacing) {
             if let network = hostNetwork {
                 detailCard {
                     detailRow(title: localizer.t.patchmonGateway, value: network.gatewayIP)
@@ -318,27 +275,15 @@ struct PatchmonHostDetailView: View {
                 }
 
                 if !network.networkInterfaces.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(localizer.t.patchmonInterfaces)
-                            .sectionLabel()
-                        ForEach(network.networkInterfaces) { iface in
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(iface.name)
-                                    .font(.subheadline.weight(.semibold))
+                    HomelabPanel(title: localizer.t.patchmonInterfaces, icon: "network", accent: patchmonColor) {
+                        PanelRows(network.networkInterfaces) { iface in
+                            PanelRow(title: iface.name, detail: iface.mac) {
                                 Text(iface.ip)
-                                    .font(.caption)
-                                    .foregroundStyle(AppTheme.textMuted)
-                                Text(iface.mac)
-                                    .font(.caption2.monospaced())
-                                    .foregroundStyle(AppTheme.textMuted)
+                                    .font(.footnote.monospaced())
+                                    .foregroundStyle(AppTheme.text)
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(12)
-                            .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
                         }
                     }
-                    .padding(AppTheme.padding)
-                    .panelSurface()
                 }
             } else {
                 loadingCard
@@ -347,79 +292,53 @@ struct PatchmonHostDetailView: View {
     }
 
     private var packagesTab: some View {
-        VStack(spacing: 10) {
-            HStack {
-                Button {
+        VStack(spacing: AppTheme.gridSpacing) {
+            HStack(spacing: AppTheme.tileSpacing) {
+                FilterChip(title: localizer.t.patchmonUpdatesOnly, selected: updatesOnlyPackages, tint: patchmonColor) {
                     updatesOnlyPackages = true
                     packageVisibleCount = 150
                     tabStates[.packages] = .idle
                     Task { await load(tab: .packages, force: true) }
-                } label: {
-                    Text(localizer.t.patchmonUpdatesOnly)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(updatesOnlyPackages ? .white : AppTheme.textMuted)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .background(updatesOnlyPackages ? patchmonColor : AppTheme.surfaceRaised, in: Capsule())
                 }
-                .buttonStyle(.plain)
-
-                Button {
+                FilterChip(title: localizer.t.patchmonShowAllPackages, selected: !updatesOnlyPackages, tint: patchmonColor) {
                     updatesOnlyPackages = false
                     packageVisibleCount = 150
                     tabStates[.packages] = .idle
                     Task { await load(tab: .packages, force: true) }
-                } label: {
-                    Text(localizer.t.patchmonShowAllPackages)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(!updatesOnlyPackages ? .white : AppTheme.textMuted)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .background(!updatesOnlyPackages ? patchmonColor : AppTheme.surfaceRaised, in: Capsule())
                 }
-                .buttonStyle(.plain)
-
                 Spacer()
             }
-            .padding(AppTheme.padding)
-            .panelSurface()
 
             if let packages = hostPackages?.packages {
                 if packages.isEmpty {
                     emptyData(updatesOnlyPackages ? localizer.t.patchmonNoUpdatesAvailable : localizer.t.patchmonNoPackages)
                 } else {
                     let visibleCount = min(packageVisibleCount, packages.count)
-                    VStack(spacing: 8) {
+                    LazyVStack(spacing: 0) {
                         ForEach(packages.prefix(visibleCount), id: \.id) { pkg in
-                            VStack(alignment: .leading, spacing: 6) {
-                                HStack(spacing: 8) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack(spacing: AppTheme.tileSpacing) {
                                     Text(pkg.name)
                                         .font(.subheadline.weight(.semibold))
-                                    if pkg.isSecurityUpdate {
-                                        Text(localizer.t.patchmonSecurity)
-                                            .font(.caption2.weight(.semibold))
-                                            .foregroundStyle(.white)
-                                            .padding(.horizontal, 8)
-                                            .padding(.vertical, 4)
-                                            .background(AppTheme.danger, in: Capsule())
-                                    }
+                                        .foregroundStyle(AppTheme.text)
                                     Spacer()
+                                    if pkg.isSecurityUpdate {
+                                        ToneBadge(tone: .error, label: localizer.t.patchmonSecurity)
+                                    }
                                 }
-
-                                Text("\(pkg.currentVersion ?? localizer.t.notAvailable) → \(pkg.availableVersion ?? localizer.t.notAvailable)")
-                                    .font(.caption)
+                                Text("\(pkg.currentVersion ?? "—") → \(pkg.availableVersion ?? "—")")
+                                    .font(.caption.monospaced())
                                     .foregroundStyle(AppTheme.textMuted)
-
                                 if let description = pkg.description, !description.isEmpty {
                                     Text(description)
-                                        .font(.caption2)
+                                        .font(.caption)
                                         .foregroundStyle(AppTheme.textMuted)
                                         .lineLimit(2)
                                 }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(12)
-                            .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
+                            .padding(.vertical, AppTheme.innerPadding)
+                            Hairline()
                         }
 
                         if packages.count > visibleCount {
@@ -427,16 +346,15 @@ struct PatchmonHostDetailView: View {
                                 HapticManager.light()
                                 packageVisibleCount += 150
                             } label: {
-                                Text("+\(packages.count - visibleCount)")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(patchmonColor)
-                                    .frame(maxWidth: .infinity, alignment: .center)
-                                    .padding(.top, 6)
+                                Text(verbatim: "+\(packages.count - visibleCount)")
+                                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                                    .foregroundStyle(AppTheme.accent)
+                                    .frame(maxWidth: .infinity, minHeight: AppTheme.minTarget)
                             }
                             .buttonStyle(.plain)
                         }
                     }
-                    .padding(AppTheme.padding)
+                    .padding(.horizontal, AppTheme.padding)
                     .panelSurface()
                 }
             } else {
@@ -446,52 +364,34 @@ struct PatchmonHostDetailView: View {
     }
 
     private var reportsTab: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: AppTheme.gridSpacing) {
             if let reports = hostReports?.reports {
                 if reports.isEmpty {
                     emptyData(localizer.t.patchmonNoReports)
                 } else {
-                    VStack(spacing: 8) {
-                        ForEach(reports, id: \.id) { report in
-                            VStack(alignment: .leading, spacing: 6) {
-                                HStack {
-                                    Text(report.status.capitalized)
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(report.status.lowercased() == "success" ? AppTheme.running : AppTheme.danger)
-                                    Spacer()
-                                    if let date = report.date {
-                                        Text(Formatters.formatDate(date))
-                                            .font(.caption2)
-                                            .foregroundStyle(AppTheme.textMuted)
-                                    }
-                                }
-
-                                HStack(spacing: 10) {
-                                    Text("\(localizer.t.patchmonPackages): \(report.totalPackages)")
-                                    Text("\(localizer.t.patchmonUpdates): \(report.outdatedPackages)")
-                                    Text("\(localizer.t.patchmonSecurity): \(report.securityUpdates)")
-                                }
-                                .font(.caption2)
-                                .foregroundStyle(AppTheme.textMuted)
-
-                                if let exec = report.executionTimeSeconds {
-                                    Text("\(localizer.t.patchmonExecutionTime): \(String(format: "%.1fs", exec))")
-                                        .font(.caption2)
+                    ForEach(reports, id: \.id) { report in
+                        HomelabPanel(spacing: 0) {
+                            HStack {
+                                StatusMark(tone: report.status.lowercased() == "success" ? .ok : .error, label: report.status.capitalized)
+                                Spacer()
+                                if let date = report.date {
+                                    Text(Formatters.formatDate(date))
+                                        .font(.caption.monospacedDigit())
                                         .foregroundStyle(AppTheme.textMuted)
                                 }
-                                if let errorMessage = report.errorMessage, !errorMessage.isEmpty {
-                                    Text(errorMessage)
-                                        .font(.caption2)
-                                        .foregroundStyle(AppTheme.danger)
-                                }
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(12)
-                            .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
+                            .padding(.bottom, 4)
+                            KeyValueRow(label: localizer.t.patchmonPackages, value: "\(report.totalPackages)")
+                            KeyValueRow(label: localizer.t.patchmonUpdates, value: "\(report.outdatedPackages)")
+                            KeyValueRow(label: localizer.t.patchmonSecurity, value: "\(report.securityUpdates)")
+                            if let exec = report.executionTimeSeconds {
+                                KeyValueRow(label: localizer.t.patchmonExecutionTime, value: String(format: "%.1f s", exec))
+                            }
+                            if let errorMessage = report.errorMessage, !errorMessage.isEmpty {
+                                errorLine(errorMessage)
+                            }
                         }
                     }
-                    .padding(AppTheme.padding)
-                    .panelSurface()
                 }
             } else {
                 loadingCard
@@ -499,57 +399,52 @@ struct PatchmonHostDetailView: View {
         }
     }
 
+    private func errorLine(_ message: String) -> some View {
+        Label(message, systemImage: "exclamationmark.triangle")
+            .font(.caption)
+            .foregroundStyle(AppTheme.danger)
+    }
+
     private var agentTab: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: AppTheme.gridSpacing) {
             if let queue = hostAgentQueue {
-                detailCard {
-                    HStack(spacing: 8) {
-                        statPill(value: "\(queue.queueStatus.waiting)", label: localizer.t.patchmonQueueWaiting, color: AppTheme.info)
-                        statPill(value: "\(queue.queueStatus.active)", label: localizer.t.patchmonQueueActive, color: AppTheme.running)
-                    }
-                    HStack(spacing: 8) {
-                        statPill(value: "\(queue.queueStatus.delayed)", label: localizer.t.patchmonQueueDelayed, color: AppTheme.warning)
-                        statPill(value: "\(queue.queueStatus.failed)", label: localizer.t.patchmonQueueFailed, color: AppTheme.danger)
-                    }
+                LazyVGrid(columns: twoColumnGrid, spacing: AppTheme.tileSpacing) {
+                    statPill(value: "\(queue.queueStatus.waiting)", label: localizer.t.patchmonQueueWaiting)
+                    statPill(value: "\(queue.queueStatus.active)", label: localizer.t.patchmonQueueActive)
+                    statPill(value: "\(queue.queueStatus.delayed)", label: localizer.t.patchmonQueueDelayed)
+                    statPill(value: "\(queue.queueStatus.failed)", label: localizer.t.patchmonQueueFailed)
                 }
 
                 if queue.jobHistory.isEmpty {
                     emptyData(localizer.t.patchmonNoJobs)
                 } else {
-                    VStack(spacing: 8) {
-                        ForEach(queue.jobHistory, id: \.id) { job in
-                            VStack(alignment: .leading, spacing: 5) {
+                    HomelabPanel {
+                        PanelRows(queue.jobHistory) { job in
+                            VStack(alignment: .leading, spacing: 4) {
                                 HStack {
                                     Text(job.jobName)
                                         .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(AppTheme.text)
                                     Spacer()
-                                    Text(job.status.capitalized)
-                                        .font(.caption2.weight(.semibold))
-                                        .foregroundStyle(colorForJobStatus(job.status))
+                                    StatusMark(tone: toneForJobStatus(job.status), label: job.status.capitalized)
                                 }
                                 if let created = job.createdAt {
                                     Text("\(localizer.t.detailCreated): \(Formatters.formatDate(created))")
-                                        .font(.caption2)
+                                        .font(.caption.monospacedDigit())
                                         .foregroundStyle(AppTheme.textMuted)
                                 }
                                 if let completed = job.completedAt {
                                     Text("\(localizer.t.done): \(Formatters.formatDate(completed))")
-                                        .font(.caption2)
+                                        .font(.caption.monospacedDigit())
                                         .foregroundStyle(AppTheme.textMuted)
                                 }
                                 if let errorMessage = job.errorMessage, !errorMessage.isEmpty {
-                                    Text(errorMessage)
-                                        .font(.caption2)
-                                        .foregroundStyle(AppTheme.danger)
+                                    errorLine(errorMessage)
                                 }
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(12)
-                            .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
+                            .padding(.vertical, AppTheme.tileSpacing)
                         }
                     }
-                    .padding(AppTheme.padding)
-                    .panelSurface()
                 }
             } else {
                 loadingCard
@@ -575,52 +470,33 @@ struct PatchmonHostDetailView: View {
     }
 
     private var integrationsTab: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: AppTheme.gridSpacing) {
             if let integrations = hostIntegrations?.integrations {
                 if integrations.isEmpty {
                     emptyData(localizer.t.patchmonNoIntegrations)
                 } else {
-                    VStack(spacing: 8) {
-                        ForEach(integrations.keys.sorted(), id: \.self) { key in
-                            if let integration = integrations[key] {
-                                VStack(alignment: .leading, spacing: 6) {
-                                    HStack {
-                                        Text(key.lowercased() == "docker" ? localizer.t.patchmonDocker : key.capitalized)
-                                            .font(.subheadline.weight(.semibold))
-                                        Spacer()
-                                        Text(integration.enabled ? localizer.t.statusOn : localizer.t.statusOff)
-                                            .font(.caption2.weight(.semibold))
-                                            .foregroundStyle(integration.enabled ? AppTheme.running : AppTheme.textMuted)
+                    ForEach(integrations.keys.sorted(), id: \.self) { key in
+                        if let integration = integrations[key] {
+                            HomelabPanel(title: key.lowercased() == "docker" ? localizer.t.patchmonDocker : key.capitalized, icon: "puzzlepiece.extension", accent: patchmonColor, spacing: 0) {
+                                StatusMark(tone: integration.enabled ? .ok : .unknown, label: integration.enabled ? localizer.t.statusOn : localizer.t.statusOff)
+                            } content: {
+                                if let description = integration.description, !description.isEmpty {
+                                    PanelNote(description)
+                                }
+                                if integration.enabled {
+                                    if let containers = integration.containersCount {
+                                        KeyValueRow(label: localizer.t.portainerContainers, value: "\(containers)")
                                     }
-                                    if let description = integration.description, !description.isEmpty {
-                                        Text(description)
-                                            .font(.caption)
-                                            .foregroundStyle(AppTheme.textMuted)
+                                    if let volumes = integration.volumesCount {
+                                        KeyValueRow(label: localizer.t.portainerVolumes, value: "\(volumes)")
                                     }
-                                    if integration.enabled {
-                                        HStack(spacing: 10) {
-                                            if let containers = integration.containersCount {
-                                                Text("\(localizer.t.portainerContainers): \(containers)")
-                                            }
-                                            if let volumes = integration.volumesCount {
-                                                Text("\(localizer.t.portainerVolumes): \(volumes)")
-                                            }
-                                            if let networks = integration.networksCount {
-                                                Text("\(localizer.t.detailNetwork): \(networks)")
-                                            }
-                                        }
-                                        .font(.caption2)
-                                        .foregroundStyle(AppTheme.textMuted)
+                                    if let networks = integration.networksCount {
+                                        KeyValueRow(label: localizer.t.detailNetwork, value: "\(networks)")
                                     }
                                 }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(12)
-                                .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous))
                             }
                         }
                     }
-                    .padding(AppTheme.padding)
-                    .panelSurface()
                 }
             } else {
                 loadingCard
@@ -734,67 +610,32 @@ struct PatchmonHostDetailView: View {
         }
     }
 
-    private func detailCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            content()
-        }
-        .padding(AppTheme.padding)
-        .panelSurface()
+    private func detailCard<Content: View>(@ViewBuilder content: @escaping () -> Content) -> some View {
+        HomelabPanel(spacing: 0, content: content)
     }
 
     private func detailRow(title: String, value: String?) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            Text(title)
-                .font(.caption)
-                .foregroundStyle(AppTheme.textMuted)
-            Spacer()
-            Text((value?.isEmpty == false ? value : localizer.t.notAvailable) ?? localizer.t.notAvailable)
-                .font(.caption)
-                .fixedSize(horizontal: false, vertical: true)
-                .multilineTextAlignment(.trailing)
-                .foregroundStyle(AppTheme.textMuted)
-        }
+        KeyValueRow(label: title, value: value.flatMap { $0.isEmpty ? nil : $0 } ?? "—")
+            .textSelection(.enabled)
     }
 
     private func statusBadge(status: String) -> some View {
         ToneBadge(tone: host.isActive ? .ok : .warning, label: status.capitalized)
     }
 
-    private func statPill(value: String, label: String, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(value)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(color)
-                .contentTransition(.numericText())
-            Text(label)
-                .font(.caption2)
-                .foregroundStyle(AppTheme.textMuted)
-                .lineLimit(2)
-                .minimumScaleFactor(0.8)
-        }
-        .frame(maxWidth: .infinity, minHeight: 76, alignment: .topLeading)
-        .padding(10)
-        .background(
-            AppTheme.surfaceRaised,
-            in: RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
-                .stroke(color.opacity(0.2), lineWidth: 1)
-        )
+    private func statPill(value: String, label: String) -> some View {
+        MetricTile(label: label, value: value)
     }
 
     private var loadingCard: some View {
-        HStack(spacing: 10) {
-            ProgressView()
-                .tint(patchmonColor)
-            Text(localizer.t.loading)
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.textMuted)
-            Spacer()
+        VStack(spacing: AppTheme.innerPadding) {
+            SkeletonRow()
+            SkeletonRow()
+            SkeletonRow()
         }
         .padding(AppTheme.padding)
         .panelSurface()
+        .accessibilityLabel(localizer.t.loading)
     }
 
     private func emptyData(_ text: String) -> some View {
@@ -807,18 +648,12 @@ struct PatchmonHostDetailView: View {
     }
 
     private func errorCard(apiError: APIError, tab: PatchmonDetailTab) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(apiError.localizedDescription)
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.textMuted)
+        Notice(tone: .error, text: apiError.localizedDescription) {
             Button(localizer.t.retry) {
                 Task { await load(tab: tab, force: true) }
             }
-            .buttonStyle(.bordered)
-            .tint(patchmonColor)
+            .font(.subheadline.weight(.semibold))
         }
-        .padding(AppTheme.padding)
-        .panelSurface()
     }
 
     private var deleteHostCard: some View {
@@ -826,47 +661,20 @@ struct PatchmonHostDetailView: View {
             HapticManager.light()
             showDeleteConfirmation = true
         } label: {
-            HStack(spacing: 12) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: AppTheme.smallRadius, style: .continuous)
-                        .fill(AppTheme.danger.opacity(colorScheme == .dark ? 0.20 : 0.14))
-                    if isDeletingHost {
-                        ProgressView()
-                            .controlSize(.small)
-                            .tint(AppTheme.danger)
-                    } else {
-                        Image(systemName: "trash.fill")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(AppTheme.danger)
-                    }
+            HStack(spacing: AppTheme.tileSpacing) {
+                if isDeletingHost {
+                    ProgressView()
+                        .controlSize(.small)
+                } else {
+                    Image(systemName: "trash")
                 }
-                .frame(width: 34, height: 34)
-
                 Text(localizer.t.delete)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(AppTheme.danger)
-
-                Spacer()
-
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.danger.opacity(0.72))
             }
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
-            .background(
-                RoundedRectangle(cornerRadius: AppTheme.cardRadius, style: .continuous)
-                    .fill(AppTheme.danger.opacity(colorScheme == .dark ? 0.12 : 0.06))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: AppTheme.cardRadius, style: .continuous)
-                    .stroke(AppTheme.danger.opacity(colorScheme == .dark ? 0.42 : 0.30), lineWidth: 1)
-            )
+            .font(.body.weight(.medium))
+            .foregroundStyle(AppTheme.danger)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.tile)
         .disabled(isDeletingHost)
-        .panelSurface()
     }
 
     private func deleteHost() async {
@@ -892,16 +700,16 @@ struct PatchmonHostDetailView: View {
         }
     }
 
-    private func colorForJobStatus(_ status: String) -> Color {
+    private func toneForJobStatus(_ status: String) -> StatusTone {
         switch status.lowercased() {
         case "completed", "success":
-            return AppTheme.running
+            return .ok
         case "failed", "error":
-            return AppTheme.danger
+            return .error
         case "active", "running":
-            return AppTheme.info
+            return .info
         default:
-            return AppTheme.warning
+            return .warning
         }
     }
 }

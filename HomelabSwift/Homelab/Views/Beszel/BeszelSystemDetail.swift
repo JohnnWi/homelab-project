@@ -27,15 +27,17 @@ struct BeszelSystemDetail: View {
     @State private var showCpuDetail = false
     @State private var isSystemInfoExpanded = false
 
-    private let beszelColor = Color(hex: "#0EA5E9")
-    private let memoryColor = Color(hex: "#8B5CF6")
+    private let beszelColor = ServiceType.beszel.colors.primary
+
 
     var body: some View {
         ScrollView {
             if isLoading && system == nil {
-                ProgressView()
-                    .tint(beszelColor)
-                    .frame(maxWidth: .infinity, minHeight: 300)
+                VStack(spacing: AppTheme.gridSpacing) {
+                    SkeletonPanel(rows: 1)
+                    SkeletonPanel(rows: 5)
+                }
+                .padding(AppTheme.padding)
             } else if let system {
                 LazyVStack(spacing: AppTheme.gridSpacing) {
                     if let info = system.info {
@@ -92,13 +94,10 @@ struct BeszelSystemDetail: View {
                 }
                 .padding(AppTheme.padding)
             } else {
-                ContentUnavailableView(
-                    label: { Label(localizer.t.noData, systemImage: "server.rack") },
-                    description: { Text(localizer.t.noData).foregroundStyle(AppTheme.textMuted) }
-                )
+                StateMessage(icon: "server.rack", title: localizer.t.noData)
             }
         }
-        .background(AppTheme.background)
+        .servicePageBackground(beszelColor)
         .navigationTitle(system?.name ?? localizer.t.beszelSystemDetail)
         .refreshable { await fetchAll() }
         .task { await fetchAll() }
@@ -228,33 +227,18 @@ struct BeszelSystemDetail: View {
 
     // MARK: - Header Card
 
-    @ViewBuilder
     private func headerCard(_ system: BeszelSystem) -> some View {
         let isUp = system.isOnline
-
-        HStack(spacing: 14) {
-            IconTile(icon: isUp ? "wifi" : "wifi.slash", tint: isUp ? AppTheme.running : AppTheme.danger, size: 52)
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(system.name)
-                    .font(.title3.weight(.semibold).monospacedDigit())
-                if let port = system.port {
-                    Text("\(system.host):\(port)")
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.textMuted)
-                } else {
-                    Text(system.host)
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.textMuted)
-                }
-            }
-
-            Spacer()
-
+        return PanelRow(
+            title: system.name,
+            detail: system.port.map { "\(system.host):\($0)" } ?? system.host
+        ) {
+            IconTile(icon: "server.rack", tint: ServiceType.beszel.colors.primary, size: 48)
+        } trailing: {
             ToneBadge(tone: isUp ? .ok : .error, label: isUp ? localizer.t.beszelUp : localizer.t.beszelDown)
         }
-        .padding(AppTheme.padding)
+        .padding(.horizontal, AppTheme.padding)
+        .padding(.vertical, AppTheme.tileSpacing)
         .panelSurface()
     }
 
@@ -274,9 +258,8 @@ struct BeszelSystemDetail: View {
         let uptimeSeconds = info.uValue
 
         return VStack(spacing: 0) {
-            // Header row
             HStack(spacing: 14) {
-                IconTile(icon: isUp ? "wifi" : "wifi.slash", tint: isUp ? AppTheme.running : AppTheme.danger, size: 44)
+                IconTile(icon: "server.rack", tint: beszelColor, size: 48)
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 2) {
@@ -301,7 +284,7 @@ struct BeszelSystemDetail: View {
             .padding(.vertical, 14)
 
             // Expandable system info
-            Divider()
+            Hairline()
 
             Button {
                 withAnimation(AppTheme.motion) {
@@ -318,7 +301,7 @@ struct BeszelSystemDetail: View {
                         .foregroundStyle(AppTheme.text)
 
                     if let host = hostnameDisplay, !host.isEmpty {
-                        Text("•")
+                        Text("·")
                             .foregroundStyle(AppTheme.textMuted)
                         Text(host)
                             .font(.caption)
@@ -339,42 +322,42 @@ struct BeszelSystemDetail: View {
             .buttonStyle(.plain)
 
             if isSystemInfoExpanded {
-                Divider()
+                Hairline()
 
                 VStack(spacing: 0) {
                     if let os = osDisplay, !os.isEmpty {
                         infoRow(label: localizer.t.beszelOs, value: os)
                     }
                     if let k = kernelDisplay, !k.isEmpty {
-                        Divider()
+                        Hairline()
                         infoRow(label: localizer.t.beszelKernel, value: k)
                     }
                     if let cm = cpuDisplay, !cm.isEmpty {
-                        Divider()
+                        Hairline()
                         infoRow(label: localizer.t.beszelCpu, value: cm)
                     }
                     if let c = coresDisplay, c > 0 {
-                        Divider()
+                        Hairline()
                         let coreStr = threadsDisplay.map { "\(c) (\($0) threads)" } ?? "\(c)"
                         infoRow(label: localizer.t.beszelCores, value: coreStr)
                     }
                     if uptimeSeconds > 0 {
-                        Divider()
+                        Hairline()
                         infoRow(label: localizer.t.beszelUptime, value: formatUptimeHours(uptimeSeconds))
                     }
                     if let mem = memoryBytes, mem > 0 {
-                        Divider()
+                        Hairline()
                         infoRow(label: localizer.t.beszelMemory, value: BeszelFormatters.formatBytes(Double(mem)))
                     } else if let memGb = memoryGbFallback, memGb > 0 {
-                        Divider()
+                        Hairline()
                         infoRow(label: localizer.t.beszelMemory, value: BeszelFormatters.formatGB(memGb))
                     }
                     if let arch = archDisplay, !arch.isEmpty {
-                        Divider()
+                        Hairline()
                         infoRow(label: localizer.t.beszelArch, value: arch)
                     }
                     if systemDetails?.podman == true {
-                        Divider()
+                        Hairline()
                         infoRow(label: localizer.t.beszelPodman, value: "true")
                     }
                 }
@@ -385,112 +368,7 @@ struct BeszelSystemDetail: View {
         .panelSurface()
     }
 
-    // MARK: - System Info Section (standalone fallback)
 
-    @ViewBuilder
-    private func systemInfoSection(_ info: BeszelSystemInfo) -> some View {
-        let osDisplay = firstNonEmpty(systemDetails?.osName, info.os)
-        let kernelDisplay = firstNonEmpty(systemDetails?.kernel, info.k)
-        let hostnameDisplay = firstNonEmpty(systemDetails?.hostname, info.h)
-        let cpuDisplay = firstNonEmpty(systemDetails?.cpu, info.cm)
-        let coresDisplay = (systemDetails?.cores ?? 0) > 0 ? systemDetails?.cores : info.c
-        let threadsDisplay = systemDetails?.threads
-        let archDisplay = firstNonEmpty(systemDetails?.arch, nil)
-        let memoryBytes = (systemDetails?.memory ?? 0) > 0 ? systemDetails?.memory : nil
-        let memoryGbFallback = memoryBytes == nil ? info.mt : nil
-        let uptimeSeconds = info.uValue
-
-        VStack(alignment: .leading, spacing: 12) {
-            VStack(spacing: 0) {
-                Button {
-                    withAnimation(AppTheme.motion) {
-                        isSystemInfoExpanded.toggle()
-                    }
-                } label: {
-                    HStack(spacing: 10) {
-                        IconTile(icon: "info.circle", tint: beszelColor, size: 28)
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(localizer.t.beszelSystemInfo)
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(AppTheme.text)
-
-                            if (hostnameDisplay?.isEmpty == false) || uptimeSeconds > 0 {
-                                HStack(spacing: 6) {
-                                    if let host = hostnameDisplay, !host.isEmpty {
-                                        Text(host)
-                                            .font(.caption)
-                                            .foregroundStyle(AppTheme.textMuted)
-                                            .lineLimit(1)
-                                    }
-                                    if uptimeSeconds > 0 {
-                                        Text("• \(localizer.t.beszelUptime): \(formatUptimeHours(uptimeSeconds))")
-                                            .font(.caption)
-                                            .foregroundStyle(AppTheme.textMuted)
-                                            .lineLimit(1)
-                                    }
-                                }
-                            }
-                        }
-
-                        Spacer()
-
-                        Image(systemName: isSystemInfoExpanded ? "chevron.up" : "chevron.down")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(AppTheme.textMuted)
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                }
-                .buttonStyle(.plain)
-
-                if isSystemInfoExpanded {
-                    Divider()
-
-                    VStack(spacing: 0) {
-                        if let os = osDisplay, !os.isEmpty {
-                            infoRow(label: localizer.t.beszelOs, value: os)
-                        }
-                        if let k = kernelDisplay, !k.isEmpty {
-                            Divider()
-                            infoRow(label: localizer.t.beszelKernel, value: k)
-                        }
-                        if let cm = cpuDisplay, !cm.isEmpty {
-                            Divider()
-                            infoRow(label: localizer.t.beszelCpu, value: cm)
-                        }
-                        if let c = coresDisplay, c > 0 {
-                            Divider()
-                            let coreStr = threadsDisplay.map { "\(c) (\($0) threads)" } ?? "\(c)"
-                            infoRow(label: localizer.t.beszelCores, value: coreStr)
-                        }
-                        if uptimeSeconds > 0 {
-                            Divider()
-                            infoRow(label: localizer.t.beszelUptime, value: formatUptimeHours(uptimeSeconds))
-                        }
-                        if let mem = memoryBytes, mem > 0 {
-                            Divider()
-                            infoRow(label: localizer.t.beszelMemory, value: BeszelFormatters.formatBytes(Double(mem)))
-                        } else if let memGb = memoryGbFallback, memGb > 0 {
-                            Divider()
-                            infoRow(label: localizer.t.beszelMemory, value: BeszelFormatters.formatGB(memGb))
-                        }
-                        if let arch = archDisplay, !arch.isEmpty {
-                            Divider()
-                            infoRow(label: localizer.t.beszelArch, value: arch)
-                        }
-                        if systemDetails?.podman == true {
-                            Divider()
-                            infoRow(label: localizer.t.beszelPodman, value: "true")
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 4)
-                }
-            }
-            .panelSurface()
-        }
-    }
 
     // MARK: - Resources Section
 
@@ -501,42 +379,42 @@ struct BeszelSystemDetail: View {
         let memHistoryPercent = historyStats.map(\.mpValue)
         let memHistoryUsed = historyStats.compactMap(\.memoryUsedGb)
 
-        VStack(alignment: .leading, spacing: 12) {
-            BeszelSectionHeader(icon: "square.stack.3d.up", title: localizer.t.beszelResources)
+        VStack(alignment: .leading, spacing: AppTheme.gridSpacing) {
+            BeszelSectionHeader(title: localizer.t.beszelResources)
 
-            // CPU
-            ResourceCard(
-                icon: "cpu",
-                iconColor: beszelColor,
-                title: localizer.t.beszelCpu,
-                percent: info.cpuValue,
-                history: cpuHistory.count > 3 ? cpuHistory : nil,
-                barColor: beszelColor
-            )
-            .onTapGesture { showCpuDetail = true }
+            Button { showCpuDetail = true } label: {
+                ResourceCard(
+                    icon: "cpu",
+                    title: localizer.t.beszelCpu,
+                    percent: info.cpuValue,
+                    history: cpuHistory.count > 3 ? cpuHistory : nil,
+                    accent: beszelColor
+                )
+            }
+            .buttonStyle(.plain)
 
-            // Memory
-            ResourceCard(
-                icon: "memorychip",
-                iconColor: memoryColor,
-                title: localizer.t.beszelRam,
-                percent: info.mpValue,
-                history: memHistoryUsed.count > 2 ? memHistoryUsed : (memHistoryPercent.count > 3 ? memHistoryPercent : nil),
-                barColor: memoryColor,
-                detailLeft: latestStats?.memoryUsedGb.flatMap { used in
-                    latestStats?.memoryTotalGb.map { total in
-                        "\(BeszelFormatters.formatGB(used)) / \(BeszelFormatters.formatGB(total))"
+            Button { expandedResource = .memory } label: {
+                ResourceCard(
+                    icon: "memorychip",
+                    title: localizer.t.beszelRam,
+                    percent: info.mpValue,
+                    history: memHistoryUsed.count > 2 ? memHistoryUsed : (memHistoryPercent.count > 3 ? memHistoryPercent : nil),
+                    accent: beszelColor,
+                    detail: latestStats?.memoryUsedGb.flatMap { used in
+                        latestStats?.memoryTotalGb.map { total in
+                            "\(BeszelFormatters.formatGB(used)) / \(BeszelFormatters.formatGB(total))"
+                        }
                     }
-                },
-                detailRight: nil
-            )
-            .onTapGesture { expandedResource = .memory }
+                )
+            }
+            .buttonStyle(.plain)
 
             let diskItems = buildDiskItems(info: info)
             if !diskItems.isEmpty {
                 DiskResourceCard(
                     dp: info.dpValue,
                     items: diskItems,
+                    accent: beszelColor,
                     localizer: localizer,
                     onDiskFsClick: { fs in
                         expandedDiskFs = fs
@@ -551,38 +429,13 @@ struct BeszelSystemDetail: View {
 
     private var containersLink: some View {
         NavigationLink(destination: BeszelContainersView(instanceId: instanceId, systemId: systemId, records: records)) {
-            HStack(spacing: 12) {
-                IconTile(icon: "shippingbox", tint: beszelColor, size: 36)
-
-                Text(localizer.t.beszelContainers)
-                    .font(.headline)
-
-                Spacer()
-
-                Image(systemName: "chevron.right")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(AppTheme.textMuted)
-            }
-            .padding(16)
-            .contentShape(Rectangle())
-            .panelSurface()
+            NavigationRow(icon: "shippingbox", title: localizer.t.beszelContainers, tint: beszelColor).padding(.horizontal, AppTheme.padding).padding(.vertical, 4).panelSurface()
         }
         .buttonStyle(.plain)
     }
 
     private func infoRow(label: String, value: String) -> some View {
-        HStack {
-            Text(label)
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.textMuted)
-            Spacer()
-            Text(value)
-                .font(.subheadline.weight(.medium))
-                .multilineTextAlignment(.trailing)
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .lineLimit(2)
-        }
-        .padding(.vertical, 12)
+        KeyValueRow(label: label, value: value)
     }
 
     private func firstNonEmpty(_ primary: String?, _ fallback: String?) -> String? {
@@ -592,7 +445,7 @@ struct BeszelSystemDetail: View {
     }
 
     // MARK: - Fetch
-    
+
     @MainActor
     private func fetchAll() async {
         do {
@@ -620,7 +473,7 @@ struct BeszelSystemDetail: View {
 
         if let r = try? await recordsResult { self.records = r.items }
         if let d = try? await detailsResult { self.systemDetails = d }
-        
+
         do {
             let s = try await smartResult
             self.smartDevices = s
@@ -636,73 +489,45 @@ struct BeszelSystemDetail: View {
 
 private struct ResourceCard: View {
     let icon: String
-    let iconColor: Color
     let title: String
     let percent: Double
     let history: [Double]?
-    let barColor: Color
-    var detailLeft: String? = nil
-    var detailRight: String? = nil
-
-    private func usageColor(_ value: Double) -> Color {
-        if value > 90 { return AppTheme.danger }
-        if value > 70 { return AppTheme.warning }
-        return AppTheme.running
-    }
+    let accent: Color
+    var detail: String? = nil
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            // Header
-            HStack(spacing: 10) {
-                IconTile(icon: icon, tint: iconColor, size: 36)
-
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-
-                Spacer()
-
-                Text(Formatters.formatPercent(percent))
-                    .font(.title3.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(usageColor(percent))
-            }
-
-            // Progress bar
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
-                        .fill(.white.opacity(0.1))
-                        .frame(height: 8)
-                    RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
-                        .fill(usageColor(percent).gradient)
-                        .frame(width: geo.size.width * CGFloat(min(percent, 100)) / 100, height: 8)
-                        .animation(AppTheme.motion, value: percent)
-                }
-            }
-            .frame(height: 8)
-
-            // Details
-            if let left = detailLeft {
-                HStack {
-                    Text(left)
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textMuted)
-                    Spacer()
-                    if let right = detailRight {
-                        Text(right)
-                            .font(.caption)
+        VStack(alignment: .leading, spacing: AppTheme.innerPadding) {
+            HStack(spacing: AppTheme.innerPadding) {
+                IconTile(icon: icon, tint: accent)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppTheme.text)
+                    if let detail {
+                        Text(detail)
+                            .font(.caption.monospacedDigit())
                             .foregroundStyle(AppTheme.textMuted)
                     }
                 }
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Text(Formatters.formatPercent(percent))
+                    .font(.title3.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(AppTheme.loadColor(percent, normal: AppTheme.text))
+                    .contentTransition(.numericText())
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.textMuted)
+                    .accessibilityHidden(true)
             }
-
-            // Mini graph
+            Meter(percent: percent, fill: AppTheme.loadColor(percent, normal: accent), height: 8)
             if let history, history.count > 3 {
-                MiniLineGraph(data: history, color: barColor, height: 40)
+                MiniLineGraph(data: history, color: accent, height: 40)
             }
         }
         .padding(AppTheme.padding)
         .panelSurface()
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -711,116 +536,50 @@ private struct ResourceCard: View {
 private struct DiskResourceCard: View {
     let dp: Double
     let items: [DiskFsUsage]
+    let accent: Color
     let localizer: Localizer
     let onDiskFsClick: (DiskFsUsage) -> Void
-
-    private func usageColor(_ value: Double) -> Color {
-        if value > 90 { return AppTheme.danger }
-        if value > 70 { return AppTheme.warning }
-        return AppTheme.running
-    }
 
     var body: some View {
         let totalUsed = max(items.reduce(0.0) { $0 + $1.usedGb }, 0)
         let totalCapacity = max(items.reduce(0.0) { $0 + $1.totalGb }, 0)
         let overallPercent = totalCapacity > 0 ? min(totalUsed / totalCapacity * 100, 100) : min(max(dp, 0), 100)
-        let overallColor = usageColor(overallPercent)
 
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 10) {
-                IconTile(icon: "internaldrive", tint: AppTheme.warning, size: 36)
-
-                Text(localizer.t.beszelDisk)
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-
-                Spacer()
-
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text(Formatters.formatPercent(overallPercent))
-                        .font(.title3.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(overallColor)
-                    if totalCapacity > 0 {
-                        Text("\(BeszelFormatters.formatGB(totalUsed)) / \(BeszelFormatters.formatGB(totalCapacity))")
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.textMuted)
-                    }
-                }
-            }
-
-            ForEach(items) { fs in
-                let percent = fs.percent
+        HomelabPanel(title: localizer.t.beszelDisk, icon: "internaldrive", accent: accent) {
+            CapacityFigures(
+                used: BeszelFormatters.formatGB(totalUsed),
+                total: BeszelFormatters.formatGB(totalCapacity),
+                percent: overallPercent,
+                accent: accent
+            )
+            PanelRows(items) { fs in
                 Button {
                     onDiskFsClick(fs)
                 } label: {
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(spacing: 8) {
-                            Text(fs.label)
-                                .font(.caption)
-                                .foregroundStyle(AppTheme.textMuted)
-                                .lineLimit(1)
-                            Spacer()
-                            Text(Formatters.formatPercent(percent))
-                                .font(.caption2.weight(.semibold))
-                                .foregroundStyle(usageColor(percent))
-                            Image(systemName: "chevron.right")
-                                .font(.caption2)
-                                .foregroundStyle(AppTheme.textMuted)
-                        }
-
-                        GeometryReader { geo in
-                            ZStack(alignment: .leading) {
-                                RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
-                                    .fill(AppTheme.surfaceRaised)
-                                    .frame(height: 6)
-                                RoundedRectangle(cornerRadius: AppTheme.markRadius, style: .continuous)
-                                    .fill(usageColor(percent).gradient)
-                                    .frame(width: geo.size.width * CGFloat(min(percent, 100)) / 100, height: 6)
-                            }
-                        }
-                        .frame(height: 6)
-
-                        Text("\(BeszelFormatters.formatGB(fs.usedGb)) \(localizer.t.beszelUsed) / \(BeszelFormatters.formatGB(fs.totalGb)) \(localizer.t.beszelTotal)")
-                            .font(.caption2)
+                    HStack(spacing: AppTheme.innerPadding) {
+                        MeterRow(
+                            label: fs.label,
+                            percent: fs.percent,
+                            detail: "\(BeszelFormatters.formatGB(fs.usedGb)) / \(BeszelFormatters.formatGB(fs.totalGb))",
+                            accent: accent,
+                            capacity: true
+                        )
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(AppTheme.textMuted)
+                            .accessibilityHidden(true)
                     }
+                    .padding(.vertical, AppTheme.tileSpacing)
+                    .frame(minHeight: AppTheme.minTarget)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(AppTheme.padding)
-        .panelSurface()
     }
 }
 
 // MARK: - Network Card
-
-private struct NetworkCard: View {
-    let icon: String
-    let iconColor: Color
-    let value: String
-    let label: String
-
-    var body: some View {
-        VStack(spacing: 8) {
-            IconTile(icon: icon, tint: iconColor, size: 40)
-
-            Text(value)
-                .font(.body.weight(.semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-
-            Text(label)
-                .font(.caption)
-                .foregroundStyle(AppTheme.textMuted)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(AppTheme.padding)
-        .panelSurface()
-    }
-}
 
 extension BeszelSystemDetail {
     // MARK: - Private formatters

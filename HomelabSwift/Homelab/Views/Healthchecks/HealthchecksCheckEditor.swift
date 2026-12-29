@@ -27,7 +27,8 @@ struct HealthchecksCheckEditor: View {
     @State private var customChannels: String = ""
     @State private var isLoadingChannels = false
     @State private var initialChannelsRaw: String = ""
-    private let smoothAnimation = AppTheme.motion
+     private let smoothAnimation = AppTheme.motion
+    private let healthchecksColor = ServiceType.healthchecks.colors.primary
 
     init(instanceId: UUID, existing: HealthchecksCheck? = nil, onComplete: @escaping () async -> Void) {
         self.instanceId = instanceId
@@ -40,65 +41,59 @@ struct HealthchecksCheckEditor: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     if let errorMessage {
-                        ToneBadge(tone: .error, label: errorMessage)
+                        Notice(tone: .error, text: errorMessage)
                     }
 
-                    sectionCard(title: localizer.t.healthchecksBasics, icon: "list.bullet.rectangle", color: AppTheme.info) {
+                    sectionCard(title: localizer.t.healthchecksBasics, icon: "list.bullet.rectangle", color: healthchecksColor) {
                         fieldRow(title: localizer.t.healthchecksFieldName, text: $name, placeholder: localizer.t.healthchecksFieldName, icon: "textformat")
-                        Divider().opacity(0.4)
+                        Hairline()
                         fieldRow(title: localizer.t.healthchecksFieldSlug, text: $slug, placeholder: localizer.t.healthchecksSlugHint, icon: "link")
-                        Divider().opacity(0.4)
-                        fieldRow(title: localizer.t.healthchecksFieldTags, text: $tags, placeholder: localizer.t.healthchecksTagsHint, icon: "tag.fill")
-                        Divider().opacity(0.4)
+                        Hairline()
+                        fieldRow(title: localizer.t.healthchecksFieldTags, text: $tags, placeholder: localizer.t.healthchecksTagsHint, icon: "tag")
+                        Hairline()
                         textEditorRow(title: localizer.t.healthchecksFieldDesc, text: $desc, placeholder: localizer.t.healthchecksFieldDesc, icon: "text.alignleft")
                     }
 
-                    sectionCard(title: localizer.t.healthchecksSchedule, icon: "calendar.badge.clock", color: AppTheme.warning) {
-                        sectionLabel(title: localizer.t.healthchecksFieldType, icon: "switch.2", tint: AppTheme.created)
+                    sectionCard(title: localizer.t.healthchecksSchedule, icon: "calendar.badge.clock", color: healthchecksColor) {
+                        fieldLabel(title: localizer.t.healthchecksFieldType, icon: "switch.2")
                         Picker(localizer.t.healthchecksFieldType, selection: $checkType) {
                             Text(localizer.t.healthchecksTypeSimple).tag(HealthchecksCheckType.simple)
                             Text(localizer.t.healthchecksTypeCron).tag(HealthchecksCheckType.cron)
                         }
                         .pickerStyle(.segmented)
-                        .padding(6)
-                        .background(inputBackground(cornerRadius: 14))
+
 
                         if checkType == .simple {
-                            fieldRow(title: localizer.t.healthchecksFieldTimeout, text: $timeout, placeholder: localizer.t.healthchecksTimeoutHint, icon: "timer", tint: AppTheme.warning, keyboardType: .numberPad)
+                            fieldRow(title: localizer.t.healthchecksFieldTimeout, text: $timeout, placeholder: localizer.t.healthchecksTimeoutHint, icon: "timer", keyboardType: .numberPad)
                         } else {
-                            fieldRow(title: localizer.t.healthchecksFieldSchedule, text: $schedule, placeholder: localizer.t.healthchecksScheduleHint, icon: "calendar", tint: AppTheme.created)
-                            Divider().opacity(0.4)
-                            fieldRow(title: localizer.t.healthchecksFieldTimezone, text: $timezone, placeholder: localizer.t.healthchecksTimezoneHint, icon: "globe.europe.africa.fill", tint: AppTheme.info)
+                            fieldRow(title: localizer.t.healthchecksFieldSchedule, text: $schedule, placeholder: localizer.t.healthchecksScheduleHint, icon: "calendar")
+                            Hairline()
+                            fieldRow(title: localizer.t.healthchecksFieldTimezone, text: $timezone, placeholder: localizer.t.healthchecksTimezoneHint, icon: "globe.europe.africa")
                         }
 
-                        Divider().opacity(0.4)
-                        fieldRow(title: localizer.t.healthchecksFieldGrace, text: $grace, placeholder: localizer.t.healthchecksGraceHint, icon: "hourglass", tint: AppTheme.warning, keyboardType: .numberPad)
+                        Hairline()
+                        fieldRow(title: localizer.t.healthchecksFieldGrace, text: $grace, placeholder: localizer.t.healthchecksGraceHint, icon: "hourglass", keyboardType: .numberPad)
                     }
 
-                    sectionCard(title: localizer.t.healthchecksIntegrations, icon: "bolt.horizontal.circle.fill", color: AppTheme.running) {
+                    sectionCard(title: localizer.t.healthchecksIntegrations, icon: "bolt.horizontal.circle", color: healthchecksColor) {
                         if isLoadingChannels {
-                            ProgressView()
-                                .frame(maxWidth: .infinity, alignment: .leading)
+                            SkeletonRow()
                         } else if availableChannels.isEmpty {
-                            Text(localizer.t.noData)
-                                .font(.caption)
-                                .foregroundStyle(AppTheme.textMuted)
+                            PanelNote(localizer.t.noData)
                         } else {
-                            VStack(spacing: 10) {
-                                ForEach(availableChannels) { channel in
-                                    integrationsToggleRow(channel: channel)
-                                }
+                            PanelRows(availableChannels) { channel in
+                                integrationsToggleRow(channel: channel)
                             }
                         }
 
-                        Divider().opacity(0.4)
+                        Hairline()
                         fieldRow(title: localizer.t.healthchecksFieldChannels, text: $customChannels, placeholder: localizer.t.healthchecksChannelsHint, icon: "dot.radiowaves.left.and.right")
                     }
 
-                    sectionCard(title: localizer.t.healthchecksAdvanced, icon: "gearshape.fill", color: AppTheme.paused) {
-                        toggleRow(title: localizer.t.healthchecksManualResume, icon: "hand.raised.fill", tint: AppTheme.paused, isOn: $manualResume)
-                        Divider().opacity(0.4)
-                        toggleRow(title: localizer.t.healthchecksMethodsPostOnly, icon: "paperplane.fill", tint: AppTheme.info, isOn: $postOnly)
+                    sectionCard(title: localizer.t.healthchecksAdvanced, icon: "gearshape", color: healthchecksColor) {
+                        toggleRow(title: localizer.t.healthchecksManualResume, icon: "hand.raised", isOn: $manualResume)
+                        Hairline()
+                        toggleRow(title: localizer.t.healthchecksMethodsPostOnly, icon: "paperplane", isOn: $postOnly)
                     }
                 }
                 .padding(AppTheme.padding)
@@ -239,17 +234,8 @@ struct HealthchecksCheckEditor: View {
             .filter { !$0.isEmpty }
     }
 
-    private func sectionCard(title: String, icon: String, color: Color, @ViewBuilder content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 10) {
-                IconTile(icon: icon, tint: color, size: 28)
-                Text(title)
-                    .sectionLabel()
-            }
-            content()
-        }
-        .padding(AppTheme.padding)
-        .panelSurface()
+    private func sectionCard(title: String, icon: String, color: Color, @ViewBuilder content: @escaping () -> some View) -> some View {
+        HomelabPanel(title: title, icon: icon, accent: color, spacing: AppTheme.innerPadding, content: content)
     }
 
     private func fieldRow(
@@ -257,66 +243,45 @@ struct HealthchecksCheckEditor: View {
         text: Binding<String>,
         placeholder: String,
         icon: String,
-        tint: Color = AppTheme.textMuted,
         keyboardType: UIKeyboardType = .default
     ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                Image(systemName: icon)
-                    .font(.caption)
-                    .foregroundStyle(tint)
-                Text(title)
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textMuted)
-            }
+        VStack(alignment: .leading, spacing: 6) {
+            fieldLabel(title: title, icon: icon)
             TextField(placeholder, text: text)
                 .keyboardType(keyboardType)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-                .padding(10)
-                .background(inputBackground())
+                .fieldSurface()
+                .accessibilityLabel(title)
         }
     }
 
-    private func textEditorRow(title: String, text: Binding<String>, placeholder: String, icon: String, tint: Color = AppTheme.textMuted) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                Image(systemName: icon)
-                    .font(.caption)
-                    .foregroundStyle(tint)
-                Text(title)
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textMuted)
-            }
-            ZStack(alignment: .topLeading) {
-                if text.wrappedValue.isEmpty {
-                    Text(placeholder)
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textMuted)
-                        .padding(.top, 12)
-                        .padding(.leading, 14)
-                }
-                TextEditor(text: text)
-                    .frame(minHeight: 96)
-                    .scrollContentBackground(.hidden)
-                    .padding(8)
-            }
-            .background(inputBackground())
+    private func textEditorRow(title: String, text: Binding<String>, placeholder: String, icon: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            fieldLabel(title: title, icon: icon)
+            TextField(placeholder, text: text, axis: .vertical)
+                .lineLimit(4...10)
+                .padding(.vertical, AppTheme.innerPadding)
+                .fieldSurface()
+                .accessibilityLabel(title)
         }
     }
 
-    private func toggleRow(title: String, icon: String, tint: Color = AppTheme.textMuted, isOn: Binding<Bool>) -> some View {
+    private func toggleRow(title: String, icon: String, isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) {
-            HStack(spacing: 8) {
+            HStack(spacing: AppTheme.tileSpacing) {
                 Image(systemName: icon)
-                    .font(.caption)
-                    .foregroundStyle(tint)
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.textMuted)
+                    .frame(width: 24)
+                    .accessibilityHidden(true)
                 Text(title)
                     .font(.subheadline)
+                    .foregroundStyle(AppTheme.text)
             }
         }
-            .padding(10)
-            .background(inputBackground())
+        .tint(healthchecksColor)
+        .frame(minHeight: AppTheme.minTarget)
     }
 
     private func integrationsToggleRow(channel: HealthchecksChannel) -> some View {
@@ -330,41 +295,24 @@ struct HealthchecksCheckEditor: View {
                 }
             }
         )) {
-            HStack(spacing: 10) {
-                IconTile(icon: channel.iconName, tint: channel.accentColor, size: 28)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(channel.name)
-                        .font(.subheadline.weight(.semibold))
-                    Text("\(channel.kind) • \(channel.id)")
-                        .font(.caption2)
-                        .foregroundStyle(AppTheme.textMuted)
-                        .lineLimit(1)
-                }
+            PanelRow(title: channel.name, detail: "\(channel.kind) · \(channel.id)", detailLines: 1) {
+                IconTile(icon: channel.iconName, tint: healthchecksColor)
+            } trailing: {
+                EmptyView()
             }
         }
-        .toggleStyle(.switch)
-        .padding(10)
-        .background(inputBackground())
+        .tint(healthchecksColor)
     }
 
-    private func sectionLabel(title: String, icon: String, tint: Color) -> some View {
-        HStack(spacing: 8) {
+    private func fieldLabel(title: String, icon: String) -> some View {
+        HStack(spacing: 6) {
             Image(systemName: icon)
                 .font(.caption)
-                .foregroundStyle(tint)
-            Text(title)
-                .font(.caption)
-                .foregroundStyle(AppTheme.textMuted)
+                .frame(width: 18)
+                .accessibilityHidden(true)
+            Text(title).font(.caption.weight(.medium))
         }
-    }
-
-    private func inputBackground(cornerRadius: CGFloat = 12) -> some View {
-        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-            .fill(AppTheme.surfaceRaised)
-            .overlay(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .stroke(AppTheme.surfaceRaised, lineWidth: 1)
-            )
+        .foregroundStyle(AppTheme.textMuted)
     }
 
     private func trimmedOrNil(_ value: String) -> String? {
@@ -382,23 +330,13 @@ private enum HealthchecksCheckType: String, CaseIterable {
 private extension HealthchecksChannel {
     var iconName: String {
         switch kind.lowercased() {
-        case "email": return "envelope.fill"
-        case "sms": return "message.fill"
-        case "slack": return "bubble.left.and.bubble.right.fill"
-        case "webhook": return "paperplane.fill"
-        case "discord": return "bubble.left.fill"
-        default: return "bell.fill"
+        case "email": return "envelope"
+        case "sms": return "message"
+        case "slack": return "bubble.left.and.bubble.right"
+        case "webhook": return "paperplane"
+        case "discord": return "bubble.left"
+        default: return "bell"
         }
     }
 
-    var accentColor: Color {
-        switch kind.lowercased() {
-        case "email": return AppTheme.info
-        case "sms": return AppTheme.warning
-        case "slack": return AppTheme.created
-        case "webhook": return AppTheme.running
-        case "discord": return AppTheme.created
-        default: return AppTheme.info
-        }
-    }
 }
