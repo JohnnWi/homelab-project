@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -16,9 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -26,18 +23,19 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.pihole.PiholeDomainListType
+import com.homelab.app.ui.theme.FieldShape
 import com.homelab.app.ui.theme.StatusGreen
 import com.homelab.app.ui.theme.StatusRed
-import com.homelab.app.ui.theme.panelColor
+import com.homelab.app.ui.theme.TileShape
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
+import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import com.homelab.app.ui.common.ErrorScreen
 import com.homelab.app.ui.common.LoadingScreen
-
-@Composable
-private fun piholeDomainCardColor(): Color {
-    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
-    return panelColor(isDarkTheme)
-}
+import com.homelab.app.ui.common.StateMessage
+import com.homelab.app.ui.components.ServicePage
+import com.homelab.app.ui.components.panelBorder
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,9 +49,9 @@ fun PiholeDomainListScreen(
     var selectedTabIndex by remember { mutableIntStateOf(0) }
     var showingAddDialog by remember { mutableStateOf(false) }
     var newDomainText by remember { mutableStateOf("") }
-    
+
     val selectedListType = if (selectedTabIndex == 0) PiholeDomainListType.ALLOW else PiholeDomainListType.DENY
-    
+
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(Unit) {
@@ -67,27 +65,28 @@ fun PiholeDomainListScreen(
         }
     }
 
-    Scaffold(
+    ServicePage(
+        ServiceType.PIHOLE,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.pihole_domain_management), fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(R.string.pihole_domain_management)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
                 actions = {
-                    IconButton(onClick = { 
+                    IconButton(onClick = {
                         newDomainText = ""
-                        showingAddDialog = true 
+                        showingAddDialog = true
                     }) {
                         Icon(Icons.Default.Add, contentDescription = stringResource(R.string.pihole_add_domain))
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
-        },
-        containerColor = MaterialTheme.colorScheme.background
+        }
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -96,17 +95,19 @@ fun PiholeDomainListScreen(
         ) {
             SecondaryTabRow(
                 selectedTabIndex = selectedTabIndex,
-                containerColor = MaterialTheme.colorScheme.background
+                containerColor = Color.Transparent
             ) {
                 Tab(
                     selected = selectedTabIndex == 0,
                     onClick = { selectedTabIndex = 0 },
-                    text = { Text(stringResource(R.string.pihole_allowed)) }
+                    text = { Text(stringResource(R.string.pihole_allowed)) },
+                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Tab(
                     selected = selectedTabIndex == 1,
                     onClick = { selectedTabIndex = 1 },
-                    text = { Text(stringResource(R.string.pihole_blocked_list)) }
+                    text = { Text(stringResource(R.string.pihole_blocked_list)) },
+                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -132,13 +133,7 @@ fun PiholeDomainListScreen(
                 is UiState.Success -> {
                     val filteredDomains = state.data.filter { it.type == selectedListType }
                     if (filteredDomains.isEmpty()) {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(
-                                text = stringResource(R.string.pihole_no_domains),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        StateMessage(icon = Icons.Default.CheckCircle, title = stringResource(R.string.pihole_no_domains))
                     } else {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
@@ -152,30 +147,31 @@ fun PiholeDomainListScreen(
                                         viewModel.removeDomain(domain.domain, selectedListType, domain.kind)
                                     }
                                 }
-                                
+
                                 SwipeToDismissBox(
                                     state = dismissState,
                                     backgroundContent = {
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxSize()
-                                                .background(MaterialTheme.colorScheme.error, RoundedCornerShape(12.dp))
+                                                .background(MaterialTheme.colorScheme.error, TileShape)
                                                 .padding(end = 16.dp),
                                             contentAlignment = Alignment.CenterEnd
                                         ) {
                                             Text(
-                                                stringResource(R.string.delete), 
-                                                color = MaterialTheme.colorScheme.onError, 
-                                                fontWeight = FontWeight.Bold
+                                                stringResource(R.string.delete),
+                                                color = MaterialTheme.colorScheme.onError,
+                                                style = MaterialTheme.typography.titleSmall
                                             )
                                         }
                                     },
                                     enableDismissFromStartToEnd = false
                                 ) {
                                     Surface(
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = piholeDomainCardColor(),
-                                        modifier = Modifier.fillMaxWidth()
+                                        shape = TileShape,
+                                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        border = panelBorder()
                                     ) {
                                         Row(
                                             modifier = Modifier.padding(16.dp),
@@ -189,8 +185,7 @@ fun PiholeDomainListScreen(
                                             Spacer(modifier = Modifier.width(16.dp))
                                             Text(
                                                 text = domain.domain,
-                                                style = MaterialTheme.typography.bodyLarge,
-                                                fontWeight = FontWeight.Medium
+                                                style = MaterialTheme.typography.titleSmall
                                             )
                                         }
                                     }
@@ -218,7 +213,8 @@ fun PiholeDomainListScreen(
                         label = { Text(stringResource(R.string.pihole_domain_placeholder)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = FieldShape
                     )
                 }
             },

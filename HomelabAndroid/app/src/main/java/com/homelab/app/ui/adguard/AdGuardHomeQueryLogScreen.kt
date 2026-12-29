@@ -1,6 +1,5 @@
 package com.homelab.app.ui.adguard
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,12 +9,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
@@ -27,9 +24,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -41,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -50,10 +45,18 @@ import com.homelab.app.R
 import com.homelab.app.data.remote.dto.adguard.AdGuardQueryLogEntry
 import com.homelab.app.ui.common.ErrorScreen
 import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.theme.FieldShape
 import com.homelab.app.ui.theme.StatusGreen
 import com.homelab.app.ui.theme.StatusRed
+import com.homelab.app.ui.theme.TileShape
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
+import com.homelab.app.ui.components.IconTile
+import com.homelab.app.ui.components.ServicePage
+import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import kotlinx.coroutines.delay
+import androidx.compose.ui.graphics.Color
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,19 +77,19 @@ fun AdGuardHomeQueryLogScreen(
         viewModel.fetchQueryLog(search = trimmed, status = null)
     }
 
-    Scaffold(
+    ServicePage(
+        ServiceType.ADGUARD_HOME,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.adguard_query_log), fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(R.string.adguard_query_log)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
-        },
-        containerColor = MaterialTheme.colorScheme.background
+        }
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -102,7 +105,7 @@ fun AdGuardHomeQueryLogScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 12.dp),
-                shape = RoundedCornerShape(16.dp),
+                shape = FieldShape,
                 singleLine = true
             )
 
@@ -190,7 +193,7 @@ fun AdGuardHomeQueryLogScreen(
                     } else {
                         LazyColumn(
                             contentPadding = PaddingValues(bottom = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             items(filtered, key = { it.id }) { entry ->
                                 QueryLogRow(entry = entry, onAllow = { viewModel.allowQuery(entry.domain) })
@@ -207,42 +210,24 @@ fun AdGuardHomeQueryLogScreen(
 private fun QueryLogRow(entry: AdGuardQueryLogEntry, onAllow: () -> Unit) {
     val accent = if (entry.blocked) StatusRed else StatusGreen
 
-    AdGuardGlassCard(shape = RoundedCornerShape(16.dp)) {
+    AdGuardGlassCard(shape = FieldShape) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(shape = RoundedCornerShape(12.dp), color = accent.copy(alpha = 0.18f), modifier = Modifier.size(36.dp)) {
-                Icon(
-                    imageVector = if (entry.blocked) Icons.Default.Warning else Icons.Default.CheckCircle,
-                    contentDescription = null,
-                    tint = accent,
-                    modifier = Modifier.padding(8.dp)
-                )
-            }
+            IconTile(if (entry.blocked) Icons.Default.Warning else Icons.Default.CheckCircle, tint = accent)
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(entry.domain, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(entry.domain, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(entry.client, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (!entry.reason.isNullOrBlank()) {
                     Text(entry.reason ?: "", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             if (entry.blocked) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = StatusGreen.copy(alpha = 0.16f),
-                    modifier = Modifier.clickable(onClick = onAllow)
-                ) {
-                    Text(
-                        text = stringResource(R.string.adguard_allow),
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        color = StatusGreen,
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
-                    )
-                }
+                TextButton(onClick = onAllow) { Text(stringResource(R.string.adguard_allow)) }
             }
         }
     }

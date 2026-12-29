@@ -2,7 +2,6 @@ package com.homelab.app.ui.adguard
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,16 +19,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.FilterAlt
-import androidx.compose.material.icons.automirrored.filled.ListAlt
-import androidx.compose.material.icons.automirrored.filled.Rule
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -37,8 +30,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -57,7 +48,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -65,10 +55,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.adguard.AdGuardFilter
 import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.theme.ChipShape
+import com.homelab.app.ui.theme.FieldShape
+import com.homelab.app.ui.theme.Spacing
 import com.homelab.app.ui.theme.StatusGreen
-import com.homelab.app.ui.theme.StatusOrange
 import com.homelab.app.ui.theme.StatusRed
-import com.homelab.app.ui.theme.StatusBlue
+import com.homelab.app.ui.theme.TileShape
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
+import com.homelab.app.ui.components.IconTile
+import com.homelab.app.ui.components.MetricTile
+import com.homelab.app.ui.components.ServicePage
+import com.homelab.app.ui.components.Tag
+import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -88,10 +88,11 @@ fun AdGuardHomeFiltersScreen(
         viewModel.fetchFilters()
     }
 
-    Scaffold(
+    ServicePage(
+        ServiceType.ADGUARD_HOME,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.adguard_filter_lists), fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(R.string.adguard_filter_lists)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
@@ -102,16 +103,13 @@ fun AdGuardHomeFiltersScreen(
                         Icon(Icons.Default.Add, contentDescription = stringResource(R.string.adguard_add_list))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
-        },
-        containerColor = MaterialTheme.colorScheme.background
+        }
     ) { paddingValues ->
         when (val state = filtersState) {
             is UiState.Loading, is UiState.Idle -> {
-                Box(modifier = Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
+                LoadingScreen(Modifier.padding(paddingValues))
             }
             is UiState.Error -> {
                 ErrorScreen(
@@ -135,7 +133,7 @@ fun AdGuardHomeFiltersScreen(
                         .fillMaxSize()
                         .padding(paddingValues)
                         .padding(horizontal = 16.dp),
-                    contentPadding = PaddingValues(bottom = 24.dp),
+                    contentPadding = PaddingValues(top = Spacing.l, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     item {
@@ -249,40 +247,15 @@ fun AdGuardHomeFiltersScreen(
 
 @Composable
 private fun FiltersSummary(status: com.homelab.app.data.remote.dto.adguard.AdGuardFilteringStatus) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         AdGuardSectionHeader(title = stringResource(R.string.adguard_overview))
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 200.dp, max = 280.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            item {
-                SummaryCard(icon = Icons.Default.FilterAlt, color = StatusBlue, value = status.filters.size.toString(), label = stringResource(R.string.adguard_blocklists))
-            }
-            item {
-                val enabledCount = status.filters.count { it.enabled }
-                SummaryCard(icon = Icons.Default.CheckCircle, color = StatusGreen, value = enabledCount.toString(), label = stringResource(R.string.adguard_enabled))
-            }
-            item {
-                SummaryCard(icon = Icons.AutoMirrored.Filled.Rule, color = StatusOrange, value = status.whitelistFilters.size.toString(), label = stringResource(R.string.adguard_allowlists))
-            }
-            item {
-                SummaryCard(icon = Icons.AutoMirrored.Filled.ListAlt, color = StatusRed, value = status.userRules.size.toString(), label = stringResource(R.string.adguard_user_rules_label))
-            }
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            MetricTile(stringResource(R.string.adguard_blocklists), status.filters.size.toString(), Modifier.weight(1f))
+            MetricTile(stringResource(R.string.adguard_enabled), status.filters.count { it.enabled }.toString(), Modifier.weight(1f))
         }
-    }
-}
-
-@Composable
-private fun SummaryCard(icon: androidx.compose.ui.graphics.vector.ImageVector, color: Color, value: String, label: String) {
-    AdGuardGlassCard(shape = RoundedCornerShape(16.dp)) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Surface(shape = RoundedCornerShape(12.dp), color = color.copy(alpha = 0.18f), modifier = Modifier.size(34.dp)) {
-                Icon(icon, contentDescription = label, tint = color, modifier = Modifier.padding(7.dp))
-            }
-            Text(text = value, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
-            Text(text = label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            MetricTile(stringResource(R.string.adguard_allowlists), status.whitelistFilters.size.toString(), Modifier.weight(1f))
+            MetricTile(stringResource(R.string.adguard_user_rules_label), status.userRules.size.toString(), Modifier.weight(1f))
         }
     }
 }
@@ -295,30 +268,23 @@ private fun FilterRow(
     onEdit: () -> Unit
 ) {
     val badgeColor = if (whitelist) StatusGreen else StatusRed
-    AdGuardGlassCard(shape = RoundedCornerShape(16.dp)) {
+    AdGuardGlassCard(shape = FieldShape) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f).clickable(onClick = onEdit)) {
-                Text(filter.name, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(filter.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(filter.url, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     text = if (filter.enabled) stringResource(R.string.adguard_enabled) else stringResource(R.string.adguard_disabled),
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (filter.enabled) StatusGreen else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Surface(shape = RoundedCornerShape(8.dp), color = badgeColor.copy(alpha = 0.16f)) {
-                Text(
-                    text = if (whitelist) stringResource(R.string.adguard_allow) else stringResource(R.string.adguard_blocked_label),
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                    color = badgeColor
-                )
-            }
+            Tag(if (whitelist) stringResource(R.string.adguard_allow) else stringResource(R.string.adguard_blocked_label), color = badgeColor)
             Spacer(modifier = Modifier.width(8.dp))
             Switch(checked = filter.enabled, onCheckedChange = onToggle)
         }
@@ -366,13 +332,25 @@ private fun AddFilterSheet(
                 .imePadding(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(stringResource(R.string.adguard_custom_list), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+            Text(stringResource(R.string.adguard_custom_list), style = MaterialTheme.typography.titleMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = !whitelist, onClick = { whitelist = false }, label = { Text(stringResource(R.string.adguard_blocklist)) })
                 FilterChip(selected = whitelist, onClick = { whitelist = true }, label = { Text(stringResource(R.string.adguard_allowlist)) })
             }
-            OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.adguard_name)) }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = url, onValueChange = { url = it }, label = { Text(stringResource(R.string.adguard_list_url)) }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text(stringResource(R.string.adguard_name)) },
+                modifier = Modifier.fillMaxWidth(),
+                shape = FieldShape
+            )
+            OutlinedTextField(
+                value = url,
+                onValueChange = { url = it },
+                label = { Text(stringResource(R.string.adguard_list_url)) },
+                modifier = Modifier.fillMaxWidth(),
+                shape = FieldShape
+            )
             TextButton(
                 onClick = { if (name.isNotBlank() && url.isNotBlank()) onAdd(name.trim(), url.trim(), whitelist) },
                 enabled = name.isNotBlank() && url.isNotBlank()
@@ -381,12 +359,12 @@ private fun AddFilterSheet(
             }
 
             Spacer(modifier = Modifier.height(8.dp))
-            Text(stringResource(R.string.adguard_suggested_lists), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+            Text(stringResource(R.string.adguard_suggested_lists), style = MaterialTheme.typography.titleMedium)
             LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
                 modifier = Modifier.heightIn(min = 280.dp, max = 520.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(presets) { preset ->
                     AdGuardGlassCard(
@@ -394,10 +372,10 @@ private fun AddFilterSheet(
                             .fillMaxWidth()
                             .height(110.dp)
                             .clickable { onAdd(preset.name, preset.url, whitelist) },
-                        shape = RoundedCornerShape(16.dp)
+                        shape = FieldShape
                     ) {
-                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(preset.name, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(preset.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(preset.url, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
@@ -423,8 +401,20 @@ private fun EditFilterDialog(
         title = { Text(stringResource(R.string.adguard_edit_filter)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.adguard_name)) }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = url, onValueChange = { url = it }, label = { Text(stringResource(R.string.adguard_url)) }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.adguard_name)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = FieldShape
+                )
+                OutlinedTextField(
+                    value = url,
+                    onValueChange = { url = it },
+                    label = { Text(stringResource(R.string.adguard_url)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = FieldShape
+                )
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Switch(checked = enabled, onCheckedChange = { enabled = it })
                     Text(if (enabled) stringResource(R.string.adguard_enabled) else stringResource(R.string.adguard_disabled))
