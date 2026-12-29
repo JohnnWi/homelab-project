@@ -1002,6 +1002,7 @@
     <string name="backupExportAction">Exportar Copia de Seguridad</string>
     <string name="backupExportTitle">Exportar Copia de Seguridad</string>
     <string name="backupReadError">No se pudo leer el archivo de copia de seguridad.</string>
+    <string name="backup_file_too_large">El archivo seleccionado es demasiado grande para una copia de seguridad.</string>
     <string name="backupWriteError">No se pudo escribir el archivo de copia de seguridad.</string>
     <string name="backupExportError">Error al exportar la copia de seguridad: %s</string>
     <string name="backupExporting">Exportando...</string>

@@ -132,6 +132,8 @@ import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import android.content.ClipData
 import java.text.SimpleDateFormat
+import java.time.OffsetDateTime
+import java.time.format.DateTimeParseException
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
@@ -1639,6 +1641,12 @@ private val dateFormats = listOf(
 
 private fun parseDate(value: String?): Date? {
     if (value == null) return null
+    try {
+        val normalized = value.replace(' ', 'T')
+        return Date.from(OffsetDateTime.parse(normalized).toInstant())
+    } catch (_: DateTimeParseException) {
+        // Fall back to the legacy UTC formats.
+    }
     for (fmt in dateFormats) {
         try { return fmt.parse(value) } catch (_: Exception) {}
     }

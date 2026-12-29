@@ -1000,6 +1000,7 @@
     <string name="backupExportAction">Backup Exportieren</string>
     <string name="backupExportTitle">Backup Exportieren</string>
     <string name="backupReadError">Die Sicherungsdatei konnte nicht gelesen werden.</string>
+    <string name="backup_file_too_large">Die ausgewählte Datei ist zu groß für ein Backup.</string>
     <string name="backupWriteError">Die Sicherungsdatei konnte nicht geschrieben werden.</string>
     <string name="backupExportError">Fehler beim Exportieren des Backups: %s</string>
     <string name="backupExporting">Exportiere...</string>

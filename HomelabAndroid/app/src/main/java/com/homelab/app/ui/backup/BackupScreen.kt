@@ -31,6 +31,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.homelab.app.R
 import com.homelab.app.domain.model.BackupServiceTypeMapper
 import com.homelab.app.util.ServiceType
+import java.io.ByteArrayOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -46,6 +47,8 @@ import com.homelab.app.ui.theme.TileShape
 import com.homelab.app.ui.theme.color
 import com.homelab.app.ui.theme.containerColor
 import androidx.compose.ui.graphics.Color
+
+private const val MAX_BACKUP_BYTES = 32 * 1024 * 1024
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -110,7 +113,19 @@ fun BackupScreen(
         uri?.let {
             try {
                 val bytes = checkNotNull(context.contentResolver.openInputStream(it)).use { input ->
-                    input.readBytes()
+                    val output = ByteArrayOutputStream()
+                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                    while (true) {
+                        val remaining = MAX_BACKUP_BYTES - output.size()
+                        val count = input.read(buffer, 0, minOf(buffer.size, remaining + 1))
+                        if (count == -1) break
+                        if (count > remaining) {
+                            viewModel.onDocumentError(R.string.backup_file_too_large)
+                            return@let
+                        }
+                        output.write(buffer, 0, count)
+                    }
+                    output.toByteArray()
                 }
                 viewModel.onFileSelectedForImport(bytes)
             } catch (e: Exception) {

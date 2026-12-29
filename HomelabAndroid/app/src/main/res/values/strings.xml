@@ -1276,6 +1276,7 @@
     <string name="backupDecrypting">Decrypting…</string>
     <string name="backupApplying">Restoring…</string>
     <string name="backupReadError">Could not read the backup file.</string>
+    <string name="backup_file_too_large">The selected file is too large to be a backup.</string>
     <string name="backupWriteError">Could not write the backup file.</string>
     <string name="backupExportError">Export failed: %s</string>
     <string name="backupUnsupportedVersion">Unsupported backup version.</string>

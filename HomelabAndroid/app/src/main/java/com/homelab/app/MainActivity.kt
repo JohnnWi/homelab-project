@@ -1,6 +1,7 @@
 package com.homelab.app
 
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
@@ -135,6 +136,14 @@ class MainActivity : AppCompatActivity() {
                 val controller = WindowCompat.getInsetsController(window, window.decorView)
                 controller.isAppearanceLightStatusBars = !darkTheme
                 controller.isAppearanceLightNavigationBars = !darkTheme
+            }
+
+            SideEffect {
+                if (isPinSet) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
             }
 
             val securityVm = ViewModelProvider(this)[SecurityViewModel::class.java]

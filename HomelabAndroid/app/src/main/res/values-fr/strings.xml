@@ -1002,6 +1002,7 @@
     <string name="backupExportAction">Exporter la Sauvegarde</string>
     <string name="backupExportTitle">Exporter la Sauvegarde</string>
     <string name="backupReadError">Impossible de lire le fichier de sauvegarde.</string>
+    <string name="backup_file_too_large">Le fichier sélectionné est trop volumineux pour une sauvegarde.</string>
     <string name="backupWriteError">Impossible d’écrire le fichier de sauvegarde.</string>
     <string name="backupExportError">Erreur lors de l\'exportation de la sauvegarde : %s</string>
     <string name="backupExporting">Exportation en cours...</string>

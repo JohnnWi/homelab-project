@@ -1023,6 +1023,7 @@
     <string name="backupExportAction">Esporta Backup</string>
     <string name="backupExportTitle">Esporta Backup</string>
     <string name="backupReadError">Impossibile leggere il file di backup.</string>
+    <string name="backup_file_too_large">Il file selezionato è troppo grande per essere un backup.</string>
     <string name="backupWriteError">Impossibile scrivere il file di backup.</string>
     <string name="backupExportError">Errore durante l\'esportazione del backup: %s</string>
     <string name="backupExporting">Esportazione in corso...</string>
