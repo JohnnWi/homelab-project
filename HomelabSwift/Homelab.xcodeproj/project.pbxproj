@@ -21,6 +21,7 @@
 		B2AFF47B00B34A47A28E66BE /* HomeAssistantDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DE6D5A5230D41DD832B4394 /* HomeAssistantDashboard.swift */; };
 		F75C5C3B44FCE6F61D73FA85 /* ImmichDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF732CBBD0188C9105AB5FA6 /* ImmichDashboard.swift */; };
 		28284DA26B0AAAD7784C039C /* PaperlessDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEBA1C75C77F9BC2F3E3ECC7 /* PaperlessDashboard.swift */; };
+		7BCAE3B2EF664862A97B30AA /* AudiobookshelfDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC27B3066228437D8559D763 /* AudiobookshelfDashboard.swift */; };
 		B677185030C09980E8D19234 /* JellyfinDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0232ABC6532911032570D83E /* JellyfinDashboard.swift */; };
 		0CDEC08F570D58E9AC6743B5 /* ProxmoxTaskLogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DB8B85BC0E01B15E9111C27 /* ProxmoxTaskLogView.swift */; };
 		0E5566DAE01FB0E9F10E98C8 /* Status.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F5B6FAE42892F4BEB3097FD /* Status.swift */; };
@@ -49,6 +50,7 @@
 		F1C5B14C90234242883B58C6 /* HomeAssistantModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B613F77A5DF94B7290BC7111 /* HomeAssistantModels.swift */; };
 		9B16D3C28007AB8F2CFC4B37 /* ImmichModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86163F8E545A0B5BA8DACC3F /* ImmichModels.swift */; };
 		BCA0B5E637D20758A24CF0A6 /* PaperlessModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96F435168B9270B59003C2B1 /* PaperlessModels.swift */; };
+		15F5406BA0594ABCA1ADEB0D /* AudiobookshelfModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CB1AAFDC06247ADAFF18E19 /* AudiobookshelfModels.swift */; };
 		B74ECDB9F60F2EACE718E317 /* JellyfinModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 540A81C67A6C8C09CF5C709F /* JellyfinModels.swift */; };
 		2BCD4D6ACDA7D4CEA00AFEBA /* BeszelAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E1E8A717351D5E42B2696F1 /* BeszelAPIClient.swift */; };
 		2DEE79E0C15D816F7170E110 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AD1D644D530DE462BB79AA2 /* AppTheme.swift */; };
@@ -73,6 +75,7 @@
 		47497F964A1F4593B0D37BEC /* HomeAssistantAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEBD23ECCCEE454B8A1EFB5D /* HomeAssistantAPIClient.swift */; };
 		F93BE3F0C809AB8C55ACC7E3 /* ImmichAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B731847C76E03DF79683B06 /* ImmichAPIClient.swift */; };
 		09053331B173C00B0121C26F /* PaperlessAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4439B049E47C7FD35DA28EE8 /* PaperlessAPIClient.swift */; };
+		DEE14E53FF9F42D39F8A5E11 /* AudiobookshelfAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB5190EDB8044ECDBD6391C2 /* AudiobookshelfAPIClient.swift */; };
 		50850FBDF04BDFF67429D72E /* JellyfinAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F8B8DDF48F9E98A868B5703 /* JellyfinAPIClient.swift */; };
 		5739C0189A11AB2E9F581D4C /* AdGuardHomeBlockedServicesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B6C9B54D25DB2230917C8F8 /* AdGuardHomeBlockedServicesView.swift */; };
 		5A1A77E754C5CDAB7A67D713 /* Translations+French.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC6C069732CC13919CD60F36 /* Translations+French.swift */; };
@@ -283,6 +286,7 @@
 		4DE6D5A5230D41DD832B4394 /* HomeAssistantDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeAssistantDashboard.swift; sourceTree = "<group>"; };
 		EF732CBBD0188C9105AB5FA6 /* ImmichDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImmichDashboard.swift; sourceTree = "<group>"; };
 		DEBA1C75C77F9BC2F3E3ECC7 /* PaperlessDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaperlessDashboard.swift; sourceTree = "<group>"; };
+		AC27B3066228437D8559D763 /* AudiobookshelfDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudiobookshelfDashboard.swift; sourceTree = "<group>"; };
 		0232ABC6532911032570D83E /* JellyfinDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JellyfinDashboard.swift; sourceTree = "<group>"; };
 		486E817863BA2B5DA5318488 /* Panels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Panels.swift; sourceTree = "<group>"; };
 		4881549A11CBCDEFA7DCFB72 /* PangolinDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PangolinDashboard.swift; sourceTree = "<group>"; };
@@ -315,6 +319,7 @@
 		B613F77A5DF94B7290BC7111 /* HomeAssistantModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeAssistantModels.swift; sourceTree = "<group>"; };
 		86163F8E545A0B5BA8DACC3F /* ImmichModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImmichModels.swift; sourceTree = "<group>"; };
 		96F435168B9270B59003C2B1 /* PaperlessModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaperlessModels.swift; sourceTree = "<group>"; };
+		7CB1AAFDC06247ADAFF18E19 /* AudiobookshelfModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudiobookshelfModels.swift; sourceTree = "<group>"; };
 		540A81C67A6C8C09CF5C709F /* JellyfinModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JellyfinModels.swift; sourceTree = "<group>"; };
 		6EF6E7AF1CDC6676B7421A7B /* HapticManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HapticManager.swift; sourceTree = "<group>"; };
 		720C06DC422C83CEF5E542D0 /* LidarrAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LidarrAPIClient.swift; sourceTree = "<group>"; };
@@ -363,6 +368,7 @@
 		BEBD23ECCCEE454B8A1EFB5D /* HomeAssistantAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeAssistantAPIClient.swift; sourceTree = "<group>"; };
 		2B731847C76E03DF79683B06 /* ImmichAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImmichAPIClient.swift; sourceTree = "<group>"; };
 		4439B049E47C7FD35DA28EE8 /* PaperlessAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaperlessAPIClient.swift; sourceTree = "<group>"; };
+		EB5190EDB8044ECDBD6391C2 /* AudiobookshelfAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudiobookshelfAPIClient.swift; sourceTree = "<group>"; };
 		7F8B8DDF48F9E98A868B5703 /* JellyfinAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JellyfinAPIClient.swift; sourceTree = "<group>"; };
 		A69EDC601F02DCA97FEBAC18 /* NginxProxyManagerModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NginxProxyManagerModels.swift; sourceTree = "<group>"; };
 		A8C246817EA53ED0E3950005 /* ProxmoxBackupJobsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxmoxBackupJobsView.swift; sourceTree = "<group>"; };
@@ -686,6 +692,14 @@
 			path = Paperless;
 			sourceTree = "<group>";
 		};
+		B2AF0A33C2E8494D9D25330D /* Audiobookshelf */ = {
+			isa = PBXGroup;
+			children = (
+				7CB1AAFDC06247ADAFF18E19 /* AudiobookshelfModels.swift */,
+			);
+			path = Audiobookshelf;
+			sourceTree = "<group>";
+		};
 		1E4A717DCC5994A0B9E3AC57 /* Jellyfin */ = {
 			isa = PBXGroup;
 			children = (
@@ -746,6 +760,7 @@
 				9F1F6C602D0842408D252E91 /* HomeAssistant */,
 				BE71E004BC3F76E7C384F7F2 /* Immich */,
 				0CAEFC8CAE8745F67A38D8B5 /* Paperless */,
+				B2AF0A33C2E8494D9D25330D /* Audiobookshelf */,
 				1E4A717DCC5994A0B9E3AC57 /* Jellyfin */,
 				E4365D1267750E9B89EF936F /* UptimeKuma */,
 			);
@@ -947,6 +962,14 @@
 				DEBA1C75C77F9BC2F3E3ECC7 /* PaperlessDashboard.swift */,
 			);
 			path = Paperless;
+			sourceTree = "<group>";
+		};
+		52B8BF57F857470983B6FB6A /* Audiobookshelf */ = {
+			isa = PBXGroup;
+			children = (
+				AC27B3066228437D8559D763 /* AudiobookshelfDashboard.swift */,
+			);
+			path = Audiobookshelf;
 			sourceTree = "<group>";
 		};
 		F6AD02097ECAA1DDA9B4A713 /* Jellyfin */ = {
@@ -1199,6 +1222,7 @@
 				3505F222327B4FC9AF778D7E /* HomeAssistant */,
 				02F6177212D0D0CE1C669692 /* Immich */,
 				08CC1C20A66EA3C48A65A0D4 /* Paperless */,
+				52B8BF57F857470983B6FB6A /* Audiobookshelf */,
 				F6AD02097ECAA1DDA9B4A713 /* Jellyfin */,
 				C7EDDE8C2FB40CF792552D6B /* UniFi */,
 				83DA3DAE15FBB9494FDF9EAD /* UptimeKuma */,
@@ -1289,6 +1313,14 @@
 			path = Paperless;
 			sourceTree = "<group>";
 		};
+		C4CE1381ACC24A0D9A72584F /* Audiobookshelf */ = {
+			isa = PBXGroup;
+			children = (
+				EB5190EDB8044ECDBD6391C2 /* AudiobookshelfAPIClient.swift */,
+			);
+			path = Audiobookshelf;
+			sourceTree = "<group>";
+		};
 		59D46509AB1B62E33F8CF1E7 /* Jellyfin */ = {
 			isa = PBXGroup;
 			children = (
@@ -1373,6 +1405,7 @@
 				9DD58917481B40CF84F6FBAB /* HomeAssistant */,
 				2A8A9278482A1D376B1A9AE6 /* Immich */,
 				1DB973FDB2B97A8B97E349EA /* Paperless */,
+				C4CE1381ACC24A0D9A72584F /* Audiobookshelf */,
 				59D46509AB1B62E33F8CF1E7 /* Jellyfin */,
 				37812033DFDA5B72BB1A466F /* UniFi */,
 				12DB927C145E608B87596524 /* UptimeKuma */,
@@ -1769,18 +1802,21 @@
 				47497F964A1F4593B0D37BEC /* HomeAssistantAPIClient.swift in Sources */,
 				F93BE3F0C809AB8C55ACC7E3 /* ImmichAPIClient.swift in Sources */,
 				09053331B173C00B0121C26F /* PaperlessAPIClient.swift in Sources */,
+				DEE14E53FF9F42D39F8A5E11 /* AudiobookshelfAPIClient.swift in Sources */,
 				50850FBDF04BDFF67429D72E /* JellyfinAPIClient.swift in Sources */,
 				0B2C4949117F87CDA9133773 /* TrueNASDashboard.swift in Sources */,
 				A9780FEDA4134F5FA884D86F /* UnraidDashboard.swift in Sources */,
 				B2AFF47B00B34A47A28E66BE /* HomeAssistantDashboard.swift in Sources */,
 				F75C5C3B44FCE6F61D73FA85 /* ImmichDashboard.swift in Sources */,
 				28284DA26B0AAAD7784C039C /* PaperlessDashboard.swift in Sources */,
+				7BCAE3B2EF664862A97B30AA /* AudiobookshelfDashboard.swift in Sources */,
 				B677185030C09980E8D19234 /* JellyfinDashboard.swift in Sources */,
 				2A2B324A3BEE70896105D4DA /* TrueNASModels.swift in Sources */,
 				0D69874E4B48427B88732E36 /* UnraidModels.swift in Sources */,
 				F1C5B14C90234242883B58C6 /* HomeAssistantModels.swift in Sources */,
 				9B16D3C28007AB8F2CFC4B37 /* ImmichModels.swift in Sources */,
 				BCA0B5E637D20758A24CF0A6 /* PaperlessModels.swift in Sources */,
+				15F5406BA0594ABCA1ADEB0D /* AudiobookshelfModels.swift in Sources */,
 				B74ECDB9F60F2EACE718E317 /* JellyfinModels.swift in Sources */,
 				B3475959350ADC58148C2E6A /* UniFiAPIClient.swift in Sources */,
 				C97E7FCF77033F146747AF2E /* UniFiClientsView.swift in Sources */,

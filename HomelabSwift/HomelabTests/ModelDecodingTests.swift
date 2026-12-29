@@ -1432,3 +1432,50 @@ final class ModelDecodingTests: XCTestCase {
         XCTAssertNil(params["unique"])
     }
 }
+
+extension ModelDecodingTests {
+    func testAudiobookshelfAuthorizationLibrariesAndProgress() throws {
+        let decoder = JSONDecoder()
+        let auth = try decoder.decode(ShelfAuthorization.self, from: Data(#"{"user":{"username":"reader"}}"#.utf8))
+        XCTAssertEqual(auth.user.username, "reader")
+        let json = #"{"libraries":[{"id":"a","name":"Shelf","mediaType":"book"}]}"#
+        let libraries = try decoder.decode(ShelfLibraries.self, from: Data(json.utf8)).libraries
+        XCTAssertEqual(libraries.first?.name, "Shelf")
+        XCTAssertEqual(libraries.first?.mediaType, "book")
+        let me = #"{"mediaProgress":[{"isFinished":true},{"isFinished":false},{"isFinished":false}]}"#
+        XCTAssertEqual(try decoder.decode(ShelfProgress.self, from: Data(me.utf8)).inProgress, 2)
+        XCTAssertThrowsError(try decoder.decode(ShelfProgress.self, from: Data(#"{"mediaProgress":[{}]}"#.utf8)))
+    }
+
+    func testAudiobookshelfCountsAndRecentAreIndependent() throws {
+        func page(_ json: String) throws -> ShelfPage {
+            try JSONDecoder().decode(ShelfPage.self, from: Data(json.utf8))
+        }
+        let malformed = try page(#"{"total":42,"results":[{"media":null}]}"#)
+        XCTAssertEqual(malformed.total, 42)
+        XCTAssertNil(malformed.results)
+        let missing = try page(#"{"total":null,"results":[]}"#)
+        XCTAssertEqual(missing.results?.count, 0)
+        XCTAssertNil(AudiobookshelfSummary.totalCount([malformed, missing]))
+        XCTAssertNil(AudiobookshelfSummary.totalCount([nil]))
+        XCTAssertEqual(AudiobookshelfSummary.totalCount([malformed, malformed]), 84)
+        let libraries = [
+            ShelfLibrary(id: "a", name: "Books", mediaType: "book"),
+            ShelfLibrary(id: "b", name: "Shows", mediaType: "podcast")
+        ]
+        let pages = try [0, 1].map { offset in
+            let rows = (0..<6).map { index in
+                let time = 1700000000000 + index * 2 + offset
+                return #"{"addedAt":\#(time),"media":{"metadata":{"title":"Title"}}}"#
+            }
+            return try page("{\"total\":42,\"results\":[" + rows.joined(separator: ",") + "]}")
+        }
+        let recent = try XCTUnwrap(ShelfRecent.merge(libraries, pages: pages))
+        XCTAssertEqual(recent.count, 10)
+        XCTAssertEqual(recent.first?.title, "Title")
+        XCTAssertEqual(recent.first?.library, "Shows")
+        XCTAssertEqual(recent.first?.addedAt, 1700000000011)
+        XCTAssertEqual(recent.last?.addedAt, 1700000000002)
+        XCTAssertNil(ShelfRecent.merge(libraries, pages: [pages[0], nil]))
+    }
+}

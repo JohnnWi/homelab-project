@@ -1371,6 +1371,22 @@ struct Translations {
     let paperlessDocumentTags: String
     let paperlessForbidden: String
     let paperlessFailed: String
+    let audiobookshelfForbidden: String
+    let audiobookshelfFailed: String
+    let serviceAudiobookshelfDesc: String
+    let loginHintAudiobookshelf: String
+    let audiobookshelfToken: String
+    let audiobookshelfTokenRequired: String
+    let audiobookshelfInstance: String
+    let audiobookshelfLibraries: String
+    let audiobookshelfRecent: String
+    let audiobookshelfProgress: String
+    let audiobookshelfItems: String
+    let audiobookshelfBooks: String
+    let audiobookshelfPodcasts: String
+    let audiobookshelfEmpty: String
+    let audiobookshelfLimit: String
+    let audiobookshelfSummary: String
     let serviceJellyfinDesc: String
     let loginHintJellyfin: String
     let jellyfinInstance: String

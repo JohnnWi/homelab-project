@@ -37,6 +37,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
     case homeAssistant = "home-assistant"
     case immich
     case paperless = "paperless-ngx"
+    case audiobookshelf
     case jellyfin
     case pterodactyl
     case calagopus
@@ -173,6 +174,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .homeAssistant:      return "Home Assistant"
         case .immich:             return "Immich"
         case .paperless:          return "Paperless-ngx"
+        case .audiobookshelf:     return "Audiobookshelf"
         case .jellyfin:           return "Jellyfin"
         case .pterodactyl:        return "Pterodactyl"
         case .calagopus:          return "Calagopus"
@@ -217,6 +219,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .homeAssistant:      return t.serviceHomeAssistantDesc
         case .immich:             return t.serviceImmichDesc
         case .paperless:          return t.servicePaperlessDesc
+        case .audiobookshelf:     return t.serviceAudiobookshelfDesc
         case .jellyfin:           return t.serviceJellyfinDesc
         case .pterodactyl:        return t.servicePterodactylDesc
         case .calagopus:          return t.serviceCalagopusDesc
@@ -266,6 +269,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .homeAssistant:      return "house.fill"
         case .immich:             return "photo.on.rectangle.angled"
         case .paperless:          return "doc.text.fill"
+        case .audiobookshelf:     return "headphones"
         case .jellyfin:           return "play.rectangle.fill"
         case .pterodactyl:        return "gamecontroller.fill"
         case .calagopus:          return "bird.fill"
@@ -310,6 +314,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .homeAssistant:      return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/home-assistant.png"
         case .immich:             return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/immich.png"
         case .paperless:          return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/paperless-ngx.png"
+        case .audiobookshelf:     return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/audiobookshelf.png"
         case .jellyfin:           return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/jellyfin.png"
         case .pterodactyl:        return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/pterodactyl.png"
         case .calagopus:          return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/calagopus.png"
@@ -360,6 +365,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .homeAssistant:      slug = "home-assistant"
         case .immich:             slug = "immich"
         case .paperless:          slug = "paperless-ngx"
+        case .audiobookshelf:     slug = "audiobookshelf"
         case .jellyfin:           slug = "jellyfin"
         case .pterodactyl:        slug = "pterodactyl"
         case .calagopus:          slug = "calagopus"
@@ -418,6 +424,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .homeAssistant:      return "service-home-assistant"
         case .immich:             return "service-immich"
         case .paperless:          return "service-paperless-ngx"
+        case .audiobookshelf:     return "service-audiobookshelf"
         case .jellyfin:           return "service-jellyfin"
         case .pterodactyl:        return "service-pterodactyl"
         case .calagopus:          return "service-calagopus"
@@ -463,6 +470,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .homeAssistant:      return (0x007BA6, 0x48C6F5)
         case .immich:             return (0x4250AF, 0xADCBFA)
         case .paperless:          return (0x17541F, 0x7BC47F)
+        case .audiobookshelf:     return (0x874704, 0xFFC078)
         case .jellyfin:           return (0x00789F, 0x00A4DC)
         case .pterodactyl:        return (0x5D87FF, 0x5D87FF)
         case .calagopus:          return (0x16A34A, 0x16A34A)
