@@ -179,7 +179,7 @@ fun NpmDashboardScreen(
             )
         },
         floatingActionButton = {
-            if (selectedTab != TAB_MENU) {
+            if (selectedTab != TAB_MENU && selectedTab != TAB_AUDIT_LOGS) {
                 FloatingActionButton(
                     onClick = {
                         when (selectedTab) {

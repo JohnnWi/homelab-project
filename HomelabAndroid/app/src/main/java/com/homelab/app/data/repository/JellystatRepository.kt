@@ -158,7 +158,7 @@ class JellystatRepository @Inject constructor(
                 timeZone = TimeZone.getTimeZone("UTC")
                 isLenient = true
             }
-            val parsed = parser.parse(raw)
+            val parsed = runCatching { parser.parse(raw) }.getOrNull()
             if (parsed != null) return parsed.time
         }
         return null
