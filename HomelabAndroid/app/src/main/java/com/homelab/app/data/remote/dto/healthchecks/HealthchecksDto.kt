@@ -77,11 +77,6 @@ data class HealthchecksFlip(
 }
 
 @Serializable
-data class HealthchecksFlipsResponse(
-    val flips: List<HealthchecksFlip> = emptyList()
-)
-
-@Serializable
 data class HealthchecksChannelsResponse(
     val channels: List<HealthchecksChannel> = emptyList()
 )

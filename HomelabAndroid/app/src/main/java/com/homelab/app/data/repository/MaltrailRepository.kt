@@ -25,6 +25,11 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.FormBody
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import javax.crypto.Mac
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
+import javax.crypto.spec.SecretKeySpec
 import okhttp3.Request
 import okhttp3.Response
 import java.security.MessageDigest
@@ -195,11 +200,24 @@ class MaltrailRepository @Inject constructor(
         password: String,
         allowSelfSigned: Boolean
     ): String = withContext(Dispatchers.IO) {
-        val nonce = createNonce()
+        val client = tlsClientSelector.forAllowSelfSigned(allowSelfSigned)
+        val url = "$baseUrl/login/params".toHttpUrl().newBuilder()
+            .addQueryParameter("username", username).build()
+        val challenge = client.newCall(Request.Builder().url(url).build()).execute().use { response ->
+            when (response.code) {
+                401, 404 -> null // Older servers have no challenge endpoint.
+                200 -> Json.parseToJsonElement(requireNotNull(response.body).string()) as JsonObject
+                else -> error("Maltrail returned HTTP ${response.code}.")
+            }
+        }
+        val nonce = challenge?.getValue("nonce")?.jsonPrimitive?.content ?: createNonce()
         val payload = FormBody.Builder()
             .add("username", username)
             .add("nonce", nonce)
-            .add("hash", createLoginHash(password, nonce))
+            .apply {
+                if (challenge == null) add("hash", createLoginHash(password, nonce))
+                else add("proof", loginProof(username, password, nonce, challenge))
+            }
             .build()
 
         val request = Request.Builder()
@@ -208,12 +226,11 @@ class MaltrailRepository @Inject constructor(
             .addHeader("Accept", "text/plain")
             .build()
 
-        tlsClientSelector.forAllowSelfSigned(allowSelfSigned)
-            .newCall(request)
+        client.newCall(request)
             .execute()
             .use { response ->
                 when (response.code) {
-                    in 200..399 -> extractCookie(response)
+                    in 200..299 -> extractCookie(response)
                         ?: throw IllegalStateException("Maltrail login succeeded without a session cookie.")
                     401 -> throw IllegalStateException("Maltrail returned HTTP 401.")
                     else -> throw IllegalStateException("Maltrail returned HTTP ${response.code}.")
@@ -231,7 +248,9 @@ class MaltrailRepository @Inject constructor(
         }
 
         return source.mapNotNull { (key, value) ->
-            val timestamp = key.toLongOrNull() ?: return@mapNotNull null
+            val timestamp = key.toLongOrNull() ?: runCatching {
+                LocalDate.parse(key).atStartOfDay(ZoneId.systemDefault()).toEpochSecond()
+            }.getOrNull() ?: return@mapNotNull null
             val count = value.intValueOrNull() ?: return@mapNotNull null
             MaltrailCountPoint(timestamp = timestamp, count = count)
         }.sortedByDescending { it.timestamp }
@@ -458,6 +477,25 @@ class MaltrailRepository @Inject constructor(
             ?.substringBefore(';')
             ?.trim()
             ?.ifBlank { null }
+    }
+
+    private fun loginProof(username: String, password: String, nonce: String, challenge: JsonObject): String {
+        val iterations = requireNotNull(challenge.getValue("iterations").jsonPrimitive.intOrNull)
+        val hex = challenge.getValue("salt").jsonPrimitive.content
+        require(iterations in 1..10_000_000 && hex.isNotEmpty() && hex.length % 2 == 0)
+        val salt = hex.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        val spec = PBEKeySpec(sha256(password).toCharArray(), salt, iterations, 256)
+        val salted = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+        fun hmac(key: ByteArray, message: String) = Mac.getInstance("HmacSHA256").run {
+            init(SecretKeySpec(key, algorithm))
+            doFinal(message.toByteArray())
+        }
+        val clientKey = hmac(salted, "Client Key")
+        val storedKey = MessageDigest.getInstance("SHA-256").digest(clientKey)
+        val signature = hmac(storedKey, "$username:$nonce")
+        return clientKey.indices.joinToString("") {
+            "%02x".format((clientKey[it].toInt() xor signature[it].toInt()) and 255)
+        }
     }
 
     private fun createNonce(): String {
