@@ -148,8 +148,8 @@ struct CalagopusDashboard: View {
     private func resourceRows(_ resources: CalagopusResources?) -> some View {
         VStack(spacing: 0) {
             KeyValueRow(label: localizer.t.calagopusCPU, value: resources.map { String(format: "%.1f%%", $0.cpuAbsolute) } ?? "—")
-            KeyValueRow(label: localizer.t.calagopusRAM, value: resources.map { formatBytes($0.memoryBytes) } ?? "—")
-            KeyValueRow(label: localizer.t.calagopusDisk, value: resources.map { formatBytes($0.diskBytes) } ?? "—")
+            KeyValueRow(label: localizer.t.calagopusRAM, value: resources.map { Formatters.formatBytes(Double($0.memoryBytes)) } ?? "—")
+            KeyValueRow(label: localizer.t.calagopusDisk, value: resources.map { Formatters.formatBytes(Double($0.diskBytes)) } ?? "—")
             KeyValueRow(label: localizer.t.calagopusUptime, value: resources.map { formatUptime($0.uptime) } ?? "—")
         }
     }
@@ -192,13 +192,6 @@ struct CalagopusDashboard: View {
 
     // MARK: - Format helpers
 
-    private func formatBytes(_ bytes: Int) -> String {
-        let mb = Double(bytes) / 1_048_576
-        if mb >= 1024 {
-            return String(format: "%.1f GB", mb / 1024)
-        }
-        return String(format: "%.0f MB", mb)
-    }
 
     private func formatUptime(_ ms: Int) -> String {
         let seconds = ms / 1000

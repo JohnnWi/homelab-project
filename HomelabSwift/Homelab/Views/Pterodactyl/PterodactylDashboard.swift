@@ -148,8 +148,8 @@ struct PterodactylDashboard: View {
     private func resourceRows(_ resources: PterodactylResources?) -> some View {
         VStack(spacing: 0) {
             KeyValueRow(label: localizer.t.pterodactylCPU, value: resources.map { String(format: "%.1f%%", $0.resources.cpuAbsolute) } ?? "—")
-            KeyValueRow(label: localizer.t.pterodactylRAM, value: resources.map { formatBytes($0.resources.memoryBytes) } ?? "—")
-            KeyValueRow(label: localizer.t.pterodactylDisk, value: resources.map { formatBytes($0.resources.diskBytes) } ?? "—")
+            KeyValueRow(label: localizer.t.pterodactylRAM, value: resources.map { Formatters.formatBytes(Double($0.resources.memoryBytes)) } ?? "—")
+            KeyValueRow(label: localizer.t.pterodactylDisk, value: resources.map { Formatters.formatBytes(Double($0.resources.diskBytes)) } ?? "—")
             KeyValueRow(label: localizer.t.pterodactylUptime, value: resources.map { formatUptime($0.resources.uptime) } ?? "—")
         }
     }
@@ -194,13 +194,6 @@ struct PterodactylDashboard: View {
 
     // MARK: - Format helpers
 
-    private func formatBytes(_ bytes: Int) -> String {
-        let mb = Double(bytes) / 1_048_576
-        if mb >= 1024 {
-            return String(format: "%.1f GB", mb / 1024)
-        }
-        return String(format: "%.0f MB", mb)
-    }
 
     private func formatUptime(_ ms: Int) -> String {
         let seconds = ms / 1000
