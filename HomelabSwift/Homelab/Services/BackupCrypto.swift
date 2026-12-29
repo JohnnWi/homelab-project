@@ -1,6 +1,7 @@
 import Foundation
 import CryptoKit
 import CommonCrypto
+import Security
 
 // MARK: - Backup Crypto
 
@@ -45,7 +46,7 @@ enum BackupCrypto {
 
     /// Encrypts plaintext data with a password and returns the full .homelab binary payload.
     static func encrypt(data: Data, password: String) throws -> Data {
-        let salt = randomBytes(count: saltLength)
+        let salt = try randomBytes(count: saltLength)
         let key = try deriveKey(password: password, salt: salt)
         let nonce = try AES.GCM.Nonce(data: randomBytes(count: nonceLength))
 
@@ -135,9 +136,12 @@ enum BackupCrypto {
         return SymmetricKey(data: derivedKey)
     }
 
-    private static func randomBytes(count: Int) -> [UInt8] {
+    private static func randomBytes(count: Int) throws -> [UInt8] {
         var bytes = [UInt8](repeating: 0, count: count)
-        _ = SecRandomCopyBytes(kSecRandomDefault, count, &bytes)
+        let status = SecRandomCopyBytes(kSecRandomDefault, count, &bytes)
+        guard status == errSecSuccess else {
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
+        }
         return bytes
     }
 }

@@ -603,7 +603,7 @@ struct ServiceLoginView: View {
         Task {
             do {
                 let instance = try await buildInstance(label: cleanLabel, url: cleanUrl, fallbackUrl: cleanFallback)
-                await servicesStore.saveInstance(instance, refreshPiHoleAuth: false)
+                try await servicesStore.saveInstance(instance, refreshPiHoleAuth: false).get()
                 HapticManager.success()
                 dismiss()
             } catch {

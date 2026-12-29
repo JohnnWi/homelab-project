@@ -20,5 +20,8 @@ data class ServiceInstanceEntity(
     val fallbackUrl: String?,
     @ColumnInfo(defaultValue = "0")
     val allowSelfSigned: Boolean,
-    val password: String? = null
+    val password: String? = null,
+    val proxmoxAuthMode: String? = null,
+    val proxmoxRealm: String? = null,
+    val unifiAuthMode: String? = null
 )

@@ -739,7 +739,12 @@ struct SettingsView: View {
                         errorMessage: changePinError,
                         onComplete: { pin in
                             if pin == newPinInput {
-                                settingsStore.savePin(pin)
+                                do {
+                                    try settingsStore.savePin(pin)
+                                } catch {
+                                    changePinError = error.localizedDescription
+                                    return
+                                }
                                 HapticManager.success()
                                 showChangePinFlow = false
                             } else {

@@ -24,6 +24,7 @@ struct BackupServiceEntry: Codable {
     let piholeAuthMode: String?
     let proxmoxAuthMode: String?
     let proxmoxRealm: String?
+    var proxmoxCsrfToken: String? = nil
     let unifiAuthMode: String?
     let fallbackUrl: String?
     let allowSelfSigned: Bool
@@ -203,6 +204,7 @@ extension ServiceInstance {
             piholeAuthMode: BackupServiceTypeMapper.backupAuthMode(for: piholeAuthMode),
             proxmoxAuthMode: BackupServiceTypeMapper.backupAuthMode(for: proxmoxAuthMode),
             proxmoxRealm: proxmoxRealm,
+            proxmoxCsrfToken: proxmoxCsrfToken,
             unifiAuthMode: BackupServiceTypeMapper.backupAuthMode(for: unifiAuthMode),
             fallbackUrl: fallbackUrl,
             allowSelfSigned: allowSelfSigned,
@@ -228,6 +230,7 @@ extension BackupServiceEntry {
             piholeAuthMode: BackupServiceTypeMapper.piholeAuthMode(from: piholeAuthMode),
             proxmoxAuthMode: BackupServiceTypeMapper.proxmoxAuthMode(from: proxmoxAuthMode),
             proxmoxRealm: proxmoxRealm,
+            proxmoxCsrfToken: proxmoxCsrfToken,
             unifiAuthMode: BackupServiceTypeMapper.unifiAuthMode(from: unifiAuthMode),
             fallbackUrl: fallbackUrl,
             allowSelfSigned: allowSelfSigned,

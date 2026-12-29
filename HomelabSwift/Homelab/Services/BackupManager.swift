@@ -58,6 +58,10 @@ final class BackupManager {
         let decoder = JSONDecoder()
         let envelope = try decoder.decode(BackupEnvelope.self, from: decrypted)
 
+        guard envelope.version == BackupEnvelope.currentVersion else {
+            throw BackupCrypto.CryptoError.unsupportedVersion
+        }
+
         // Separate known vs unknown service types
         var knownEntries: [BackupServiceEntry] = []
         var unknownTypes: [String] = []
@@ -88,6 +92,9 @@ final class BackupManager {
         _ envelope: BackupEnvelope,
         includedTypes: Set<ServiceType>
     ) async -> BackupImportResult {
+        guard envelope.version == BackupEnvelope.currentVersion else {
+            return .failure(message: BackupCrypto.CryptoError.unsupportedVersion.localizedDescription)
+        }
         guard !includedTypes.isEmpty else { return .success(count: 0) }
 
         let entriesByType = envelope.services
@@ -133,7 +140,9 @@ final class BackupManager {
 
         // MARK: - Phase 3: Delete old instances
         for (id, _) in previousInstances {
-            servicesStore.deleteInstance(id: id)
+            if case let .failure(error) = servicesStore.deleteInstance(id: id) {
+                return .failure(message: error.localizedDescription)
+            }
         }
 
         // MARK: - Phase 4: Import new instances
@@ -141,7 +150,9 @@ final class BackupManager {
         var preferredIdsByType: [ServiceType: UUID] = [:]
 
         for item in instancesToImport {
-            await servicesStore.saveInstance(item.instance, triggerReachabilityCheck: false)
+            if case let .failure(error) = await servicesStore.saveInstance(item.instance, triggerReachabilityCheck: false) {
+                return .failure(message: error.localizedDescription)
+            }
             importedCount += 1
             if item.isPreferred {
                 preferredIdsByType[item.type] = item.instance.id
@@ -150,7 +161,9 @@ final class BackupManager {
 
         // Apply preferred instance IDs
         for (type, id) in preferredIdsByType {
-            servicesStore.setPreferredInstance(id: id, for: type)
+            if case let .failure(error) = servicesStore.setPreferredInstance(id: id, for: type) {
+                return .failure(message: error.localizedDescription)
+            }
         }
 
         await servicesStore.checkAllReachability(force: true)

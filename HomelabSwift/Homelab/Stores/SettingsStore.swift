@@ -237,8 +237,8 @@ final class SettingsStore {
         KeychainService.loadPin() != nil
     }
 
-    func savePin(_ pin: String) {
-        KeychainService.savePin(pin)
+    func savePin(_ pin: String) throws {
+        try KeychainService.savePin(pin)
     }
 
     func verifyPin(_ pin: String) -> Bool {

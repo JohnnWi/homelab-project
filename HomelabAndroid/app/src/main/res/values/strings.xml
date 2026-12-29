@@ -1274,6 +1274,7 @@
     <string name="backupDecrypting">Decrypting…</string>
     <string name="backupApplying">Restoring…</string>
     <string name="backupExportError">Export failed: %s</string>
+    <string name="backupUnsupportedVersion">Unsupported backup version.</string>
     <string name="backupDecryptError">Decryption failed. Wrong password or corrupted file.</string>
     <string name="backupApplyError">Failed to apply backup: %s</string>
     <string name="backupImportSuccess">Backup restored successfully!</string>

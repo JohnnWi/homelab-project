@@ -67,6 +67,7 @@ class BackupManager @Inject constructor(
         val jsonString = String(decryptedData, Charsets.UTF_8)
         val envelope = json.decodeFromString<BackupEnvelope>(jsonString)
 
+        if (envelope.version != BackupEnvelope.CURRENT_VERSION) throw BackupCrypto.UnsupportedVersionException()
         val knownCount = envelope.services.count { BackupServiceTypeMapper.serviceType(it.type) != null }
         val unknownCount = envelope.services.size - knownCount
 
@@ -81,6 +82,7 @@ class BackupManager @Inject constructor(
         envelope: BackupEnvelope,
         selectedTypes: Set<ServiceType>
     ): Int {
+        if (envelope.version != BackupEnvelope.CURRENT_VERSION) throw BackupCrypto.UnsupportedVersionException()
         if (selectedTypes.isEmpty()) return 0
 
         val entriesByType = envelope.services

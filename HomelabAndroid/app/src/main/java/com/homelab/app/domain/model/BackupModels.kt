@@ -34,7 +34,10 @@ data class BackupServiceEntry(
     val fallbackUrl: String? = null,
     val allowSelfSigned: Boolean,
     val password: String? = null,
-    val isPreferred: Boolean
+    val isPreferred: Boolean,
+    val proxmoxAuthMode: String? = null,
+    val proxmoxRealm: String? = null,
+    val unifiAuthMode: String? = null
 )
 
 // MARK: - ServiceType ↔ Backup String Mapping
@@ -152,6 +155,9 @@ fun ServiceInstance.toBackupEntry(isPreferred: Boolean): BackupServiceEntry {
         url = url,
         token = token.ifBlank { null },
         proxmoxCsrfToken = proxmoxCsrfToken,
+        proxmoxAuthMode = proxmoxAuthMode,
+        proxmoxRealm = proxmoxRealm,
+        unifiAuthMode = unifiAuthMode,
         username = username,
         apiKey = apiKey,
         piholePassword = piholePassword,
@@ -172,6 +178,9 @@ fun BackupServiceEntry.toServiceInstance(): ServiceInstance? {
         url = url,
         token = token ?: "",
         proxmoxCsrfToken = proxmoxCsrfToken,
+        proxmoxAuthMode = proxmoxAuthMode,
+        proxmoxRealm = proxmoxRealm,
+        unifiAuthMode = unifiAuthMode,
         username = username,
         apiKey = apiKey,
         piholePassword = piholePassword,

@@ -60,7 +60,12 @@ struct PinSetupView: View {
                             errorMessage: errorMessage,
                             onComplete: { pin in
                                 if pin == firstPin {
-                                    settingsStore.savePin(pin)
+                                    do {
+                                        try settingsStore.savePin(pin)
+                                    } catch {
+                                        errorMessage = error.localizedDescription
+                                        return
+                                    }
                                     HapticManager.success()
                                     checkAndEnableBiometric()
                                 } else {

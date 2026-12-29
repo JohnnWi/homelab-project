@@ -545,12 +545,14 @@ final class ServicesStore {
         reachabilityByInstanceId[instanceId] = true
     }
 
+    @discardableResult
     func saveInstance(
         _ instance: ServiceInstance,
         refreshPiHoleAuth: Bool = false,
         triggerReachabilityCheck: Bool = true
-    ) async {
+    ) async -> Result<Void, Error> {
         let normalized = normalizedInstance(instance)
+        let oldPreferences = preferredInstanceIdByType
         let previous = instancesById[normalized.id]
         instancesById[normalized.id] = normalized
 
@@ -561,31 +563,49 @@ final class ServicesStore {
             preferredInstanceIdByType[normalized.type] = normalized.id
         }
 
-        persistState()
+        if case let .failure(error) = persistState() {
+            instancesById[normalized.id] = previous
+            preferredInstanceIdByType = oldPreferences
+            return .failure(error)
+        }
         await configureClient(for: normalized, refreshPiHoleAuth: refreshPiHoleAuth)
 
         if triggerReachabilityCheck {
             reachabilityByInstanceId[normalized.id] = nil
             Task { await checkReachability(for: normalized.id) }
         }
+        return .success(())
     }
 
-    func deleteInstance(id: UUID) {
-        guard let removed = instancesById.removeValue(forKey: id) else { return }
+    @discardableResult
+    func deleteInstance(id: UUID) -> Result<Void, Error> {
+        let oldPreferences = preferredInstanceIdByType
+        guard let removed = instancesById.removeValue(forKey: id) else { return .success(()) }
+        repairPreferredInstance(for: removed.type)
+        if case let .failure(error) = persistState() {
+            instancesById[id] = removed
+            preferredInstanceIdByType = oldPreferences
+            return .failure(error)
+        }
         reachabilityByInstanceId.removeValue(forKey: id)
         pingingByInstanceId.removeValue(forKey: id)
         clientManager.removeClient(id: id, type: removed.type)
-        repairPreferredInstance(for: removed.type)
-        persistState()
+        return .success(())
     }
 
-    func setPreferredInstance(id: UUID, for type: ServiceType) {
+    @discardableResult
+    func setPreferredInstance(id: UUID, for type: ServiceType) -> Result<Void, Error> {
         guard let instance = instancesById[id], instance.type == type else {
             repairPreferredInstance(for: type)
-            return
+            return .success(())
         }
+        let previous = preferredInstanceIdByType[type]
         preferredInstanceIdByType[type] = id
-        persistState()
+        let result = persistState()
+        if case .failure = result {
+            preferredInstanceIdByType[type] = previous
+        }
+        return result
     }
 
     func updateFallbackURL(instanceId: UUID, fallbackUrl: String) async {
@@ -912,13 +932,13 @@ final class ServicesStore {
         healthCheckTask = nil
     }
 
-    private func persistState() {
-        KeychainService.saveServiceState(
-            ServiceStateV2(
-                instances: allInstances,
-                preferredInstanceIdByType: preferredInstanceIdByType
-            )
+    @discardableResult
+    private func persistState() -> Result<Void, Error> {
+        let state = ServiceStateV2(
+            instances: allInstances,
+            preferredInstanceIdByType: preferredInstanceIdByType
         )
+        return Result { try KeychainService.saveServiceState(state) }
     }
 
     private func repairAllPreferredInstances() {
