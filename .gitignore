@@ -95,3 +95,6 @@ HomelabAndroid/.kotlin/
 
 # Media / Docs (keep screenshots, ignore API docs)
 media-docs/docs-api-services/
+
+# Graphify
+graphify-out/cache/
