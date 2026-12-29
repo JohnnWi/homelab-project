@@ -41,7 +41,7 @@ class DebugLoggingInterceptor @Inject constructor() : Interceptor {
         // For IP addresses or localhost, just use "Network"
         val parts = host.split(".")
         if (parts.size <= 1 || parts[0].all { it.isDigit() || it == ':' }) return "Network"
-        // Extract first subdomain: "beszel.cipnas.org" -> "Beszel"
+        // Extract first subdomain: "beszel.example.org" -> "Beszel"
         return parts[0].replaceFirstChar { it.uppercase() }
     }
 }
