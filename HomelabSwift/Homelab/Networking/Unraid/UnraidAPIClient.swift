@@ -26,17 +26,19 @@ actor UnraidAPIClient {
         case storage = """
             { array {
                 state capacity { kilobytes { free used total } }
+                parityCheckStatus { status progress errors running paused }
                 parities { ...disk } disks { ...disk } caches { ...disk }
             } }
             fragment disk on ArrayDisk { name device size status temp numErrors type }
             """
-        case docker = "{ docker { containers { names image state status } } }"
+        case docker = "{ docker { containers { id names image state status } } }"
         case counts = "{ docker { containers { state } } }"
-        case vms = "{ vms { domains { name state } } }"
+        case vms = "{ vms { domains { id name state } } }"
     }
 
     let instanceId: UUID
     private var bases: [String] = []
+    private var reachableBase: String?
     private var key = ""
     private var insecure = true
 
@@ -45,6 +47,7 @@ actor UnraidAPIClient {
     func configure(url: String, apiKey: String, fallbackUrl: String?, allowSelfSigned: Bool?) {
         bases = [url, fallbackUrl ?? ""].map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
+        if let reachableBase, !bases.contains(reachableBase) { self.reachableBase = nil }
         key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         insecure = allowSelfSigned ?? true
     }
@@ -56,12 +59,78 @@ actor UnraidAPIClient {
     func ping() async -> Bool { (try? await query(.login)) != nil }
 
     private func query(_ document: Query) async throws -> UnraidSnapshot {
+        try await request(document.rawValue, variables: [:], allowFallback: true) { body in
+            let result = try JSONDecoder().decode(Envelope.self, from: body)
+            if document == .login {
+                guard result.errors?.isEmpty != false, result.data?.info?.os?.hostname != nil else {
+                    throw APIError.unauthorized
+                }
+            }
+            guard let data = result.data,
+                  data.array != nil || data.docker != nil || data.vms != nil || data.info != nil else {
+                throw APIError.custom(Translations.current().unraidUnavailable)
+            }
+            return data
+        }
+    }
+
+    enum ContainerAction: String { case start, stop, restart, pause, unpause }
+    enum VMAction: String { case start, stop, pause, resume, forceStop }
+    enum ArrayState: String { case start = "START", stop = "STOP" }
+    enum ParityAction: String { case start, pause, resume, cancel }
+
+    func containerAction(_ action: ContainerAction, id: String) async throws {
+        if action == .restart {
+            try await containerAction(.stop, id: id)
+            try await containerAction(.start, id: id)
+            return
+        }
+        try await mutation(document: "mutation($id: PrefixedID!) { docker { \(action.rawValue)(id: $id) { id } } }",
+                           variables: ["id": id])
+    }
+
+    func vmAction(_ action: VMAction, id: String) async throws {
+        try await mutation(document: "mutation($id: PrefixedID!) { vm { result: \(action.rawValue)(id: $id) } }",
+                           variables: ["id": id])
+    }
+
+    func setArrayState(_ state: ArrayState) async throws {
+        try await mutation(document: "mutation { array { setState(input: { desiredState: \(state.rawValue) }) { state } } }")
+    }
+
+    func parityAction(_ action: ParityAction) async throws {
+        let field = action == .start ? "start(correct: false)" : action.rawValue
+        try await mutation(document: "mutation { parityCheck { \(field) } }")
+    }
+
+    private func mutation(document: String, variables: [String: String] = [:]) async throws {
+        // Never replay a command after an ambiguous response.
+        try await request(document, variables: variables, allowFallback: false) { body in
+            guard let result = try JSONSerialization.jsonObject(with: body) as? [String: Any] else {
+                throw APIError.custom(Translations.current().unraidUnavailable)
+            }
+            if result["errors"] != nil {
+                let errors = result["errors"] as? [[String: Any]]
+                throw APIError.custom(errors?.first?["message"] as? String ?? Translations.current().unraidUnavailable)
+            }
+            guard let data = result["data"] as? [String: Any], !data.isEmpty else {
+                throw APIError.custom(Translations.current().unraidUnavailable)
+            }
+            if let vm = data["vm"] as? [String: Any], vm["result"] as? Bool != true {
+                throw APIError.custom(Translations.current().unraidUnavailable)
+            }
+        }
+    }
+
+    private func request<T>(_ document: String, variables: [String: String], allowFallback: Bool,
+                            decode: (Data) throws -> T) async throws -> T {
         guard !key.isEmpty, !bases.isEmpty else { throw APIError.notConfigured }
         let session = BaseNetworkEngine.authSession(allowSelfSigned: insecure, timeout: 20)
         defer { session.finishTasksAndInvalidate() }
         var failure: Error = APIError.invalidURL
         let apiKey = key
-        for base in bases {
+        let targets = allowFallback ? bases : [reachableBase ?? bases[0]]
+        for base in targets {
             try Task.checkCancellation()
             do {
                 let raw = base.contains("://") ? base : "https://" + base
@@ -75,7 +144,7 @@ actor UnraidAPIClient {
                 request.setValue(apiKey, forHTTPHeaderField: "x-api-key")
                 request.setValue("application/json", forHTTPHeaderField: "Content-Type")
                 request.httpBody = try JSONSerialization.data(withJSONObject: [
-                    "query": document.rawValue, "variables": [String: String]()
+                    "query": document, "variables": variables
                 ])
                 let (body, response) = try await session.data(for: request, delegate: UnraidRedirectPolicy())
                 guard let http = response as? HTTPURLResponse else { throw APIError.invalidURL }
@@ -83,18 +152,11 @@ actor UnraidAPIClient {
                 guard (200..<300).contains(http.statusCode) else {
                     throw APIError.httpError(statusCode: http.statusCode, body: "")
                 }
-                let result = try JSONDecoder().decode(Envelope.self, from: body)
-                if document == .login {
-                    guard result.errors?.isEmpty != false, result.data?.info?.os?.hostname != nil else {
-                        throw APIError.unauthorized
-                    }
-                }
-                guard let data = result.data,
-                      data.array != nil || data.docker != nil || data.vms != nil || data.info != nil else {
-                    throw APIError.custom(Translations.current().unraidUnavailable)
-                }
-                return data
+                let value = try decode(body)
+                if allowFallback, bases.contains(base) { reachableBase = base }
+                return value
             } catch {
+                guard allowFallback else { throw error }
                 failure = error
             }
         }

@@ -1297,6 +1297,12 @@ struct Translations {
     let unraidInstanceLabel: String
     let unraidUnavailable: String
     let unraidEmpty: String
+    let unraidStartArray: String
+    let unraidStopArray: String
+    let unraidParityCheck: String
+    let unraidStartParity: String
+    let unraidForceStop: String
+    let unraidActionFailed: String
     let unraidArray: String
     let unraidParity: String
     let unraidData: String

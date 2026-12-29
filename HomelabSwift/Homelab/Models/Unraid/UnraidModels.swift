@@ -23,6 +23,15 @@ struct UnraidScalar: Decodable {
 
 struct UnraidSnapshot: Decodable {
     struct Storage: Decodable {
+        struct ParityCheck: Decodable {
+            let status: String?
+            let progress, errors: Int?
+            let running, paused: Bool?
+
+            var isPaused: Bool { paused == true || status == "PAUSED" }
+            var isRunning: Bool { running == true || status == "RUNNING" }
+        }
+        let parityCheckStatus: ParityCheck?
         struct Capacity: Decodable {
             struct Kilobytes: Decodable {
                 let free, used, total: UnraidScalar?
@@ -42,6 +51,7 @@ struct UnraidSnapshot: Decodable {
 
     struct Docker: Decodable {
         struct Container: Decodable {
+            let id: String?
             let names: [String]?
             let image, state, status: String?
         }
@@ -50,6 +60,7 @@ struct UnraidSnapshot: Decodable {
 
     struct VMs: Decodable {
         struct Domain: Decodable {
+            let id: String?
             let name, state: String?
         }
         let domains: [Domain]?
