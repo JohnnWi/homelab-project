@@ -293,10 +293,36 @@ actor AdGuardHomeAPIClient {
         )
     }
 
-    func addRewrite(domain: String, answer: String) async throws {
+    func getRewriteSettings() async throws -> Bool {
+        struct Settings: Decodable {
+            let enabled: Bool
+        }
+        let settings: Settings = try await engine.request(
+            baseURL: baseURL,
+            fallbackURL: fallbackURL,
+            path: "/rewrite/settings",
+            headers: authHeaders()
+        )
+        return settings.enabled
+    }
+
+    func updateRewriteSettings(enabled: Bool) async throws {
+        let body = try JSONSerialization.data(withJSONObject: ["enabled": enabled])
+        try await engine.requestVoid(
+            baseURL: baseURL,
+            fallbackURL: fallbackURL,
+            path: "/rewrite/settings/update",
+            method: "PUT",
+            headers: authHeaders(),
+            body: body
+        )
+    }
+
+    func addRewrite(domain: String, answer: String, enabled: Bool) async throws {
         let body = try JSONSerialization.data(withJSONObject: [
             "domain": domain,
-            "answer": answer
+            "answer": answer,
+            "enabled": enabled
         ])
         try await engine.requestVoid(
             baseURL: baseURL,
@@ -332,7 +358,7 @@ actor AdGuardHomeAPIClient {
             baseURL: baseURL,
             fallbackURL: fallbackURL,
             path: "/rewrite/update",
-            method: "POST",
+            method: "PUT",
             headers: authHeaders(),
             body: body
         )

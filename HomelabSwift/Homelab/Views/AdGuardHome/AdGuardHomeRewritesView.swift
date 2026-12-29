@@ -7,6 +7,9 @@ struct AdGuardHomeRewritesView: View {
     @Environment(Localizer.self) private var localizer
 
     @State private var rewrites: [AdGuardRewriteEntry] = []
+    @State private var rewritesEnabled: Bool?
+    @State private var isUpdatingSettings = false
+    @State private var newEnabled = true
     @State private var isLoading = true
     @State private var error: Error?
     @State private var isPresentingEditor = false
@@ -38,6 +41,16 @@ struct AdGuardHomeRewritesView: View {
                 .padding()
             } else {
                 List {
+                    if let rewritesEnabled {
+                        Toggle(localizer.t.adguardRewrites, isOn: Binding(
+                            get: { rewritesEnabled },
+                            set: { enabled in
+                                Task { await updateRewriteSettings(enabled) }
+                            }
+                        ))
+                        .disabled(isUpdatingSettings)
+                        .listRowBackground(Color.clear)
+                    }
                     if rewrites.isEmpty {
                         Text(localizer.t.adguardNoRewrites)
                             .font(.subheadline)
@@ -83,10 +96,26 @@ struct AdGuardHomeRewritesView: View {
                 throw APIError.notConfigured
             }
             rewrites = try await client.getRewrites()
+            // Older servers may support the list without global settings.
+            rewritesEnabled = try? await client.getRewriteSettings()
         } catch {
             self.error = error
         }
         isLoading = false
+    }
+
+    private func updateRewriteSettings(_ enabled: Bool) async {
+        isUpdatingSettings = true
+        defer { isUpdatingSettings = false }
+        do {
+            guard let client = await servicesStore.adguardClient(instanceId: instanceId) else {
+                throw APIError.notConfigured
+            }
+            try await client.updateRewriteSettings(enabled: enabled)
+            rewritesEnabled = try await client.getRewriteSettings()
+        } catch {
+            self.error = error
+        }
     }
 
     private func addRewrite() async {
@@ -98,7 +127,7 @@ struct AdGuardHomeRewritesView: View {
             guard let client = await servicesStore.adguardClient(instanceId: instanceId) else {
                 throw APIError.notConfigured
             }
-            try await client.addRewrite(domain: domain, answer: answer)
+            try await client.addRewrite(domain: domain, answer: answer, enabled: newEnabled)
             rewrites = try await client.getRewrites()
             isPresentingEditor = false
         } catch {
@@ -140,6 +169,7 @@ struct AdGuardHomeRewritesView: View {
 
     private func beginAdd() {
         editingEntry = nil
+        newEnabled = true
         newDomain = ""
         newAnswer = ""
         isPresentingEditor = true
@@ -206,6 +236,9 @@ struct AdGuardHomeRewritesView: View {
                                 .autocorrectionDisabled()
                                 .padding(12)
                                 .glassCard()
+                            if editingEntry == nil {
+                                Toggle(localizer.t.adguardEnabled, isOn: $newEnabled)
+                            }
                         }
                         .padding(12)
                         .glassCard()

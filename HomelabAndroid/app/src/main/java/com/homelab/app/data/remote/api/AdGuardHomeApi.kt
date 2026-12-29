@@ -136,7 +136,7 @@ interface AdGuardHomeApi {
         @Body request: AdGuardRewriteEntry
     )
 
-    @POST("control/rewrite/update")
+    @PUT("control/rewrite/update")
     suspend fun updateRewrite(
         @Header("X-Homelab-Service") service: String = "AdGuardHome",
         @Header("X-Homelab-Instance-Id") instanceId: String,
@@ -149,7 +149,7 @@ interface AdGuardHomeApi {
         @Header("X-Homelab-Instance-Id") instanceId: String
     ): AdGuardRewriteSettings
 
-    @POST("control/rewrite/settings/update")
+    @PUT("control/rewrite/settings/update")
     suspend fun updateRewriteSettings(
         @Header("X-Homelab-Service") service: String = "AdGuardHome",
         @Header("X-Homelab-Instance-Id") instanceId: String,
