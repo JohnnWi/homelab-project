@@ -45,7 +45,13 @@ jobs:
             -destination 'platform=iOS Simulator,name=iPhone 17' \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             -resultBundlePath "$RUNNER_TEMP/Homelab.xcresult" \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY="-"
+          # Firma ad-hoc (identita "-"): serve perche l app usa i gruppi
+          # Keychain degli entitlements. Con CODE_SIGNING_ALLOWED=NO gli
+          # entitlements non vengono applicati, le query Keychain lanciano
+          # errSecMissingEntitlement e l app resta sulla schermata di
+          # blocco (isPinSet e fail-closed): i test UI non possono
+          # superare l onboarding. Nel simulatore la firma ad-hoc basta.
 
       - name: Upload test results
         if: always()
