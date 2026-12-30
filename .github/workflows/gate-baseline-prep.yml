@@ -9,7 +9,7 @@ on:
     branches: [feat/auto-promote-rule]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   android-static:
@@ -34,7 +34,17 @@ jobs:
           "$RUNNER_TEMP/tools/ktlint" --version
           "$RUNNER_TEMP/tools/detekt-cli-1.23.8/bin/detekt-cli" --version
 
-      - name: ktlint — JSON report of current violations
+      - name: ktlint — format the whole codebase once (mechanical, whitespace only)
+        working-directory: HomelabAndroid
+        run: |
+          # Il codice non è mai stato formattato con ktlint: le violazioni
+          # sono decine di migliaia e una baseline per-riga salterebbe a
+          # ogni modifica. La via standard è formattare una volta sola:
+          # ktlint corregge da solo quasi tutto (spazi, import, virgole).
+          "$RUNNER_TEMP/tools/ktlint" -F "app/src/**/*.kt" || true
+          echo "Formattazione applicata."
+
+      - name: ktlint — JSON report of the violations left after formatting
         working-directory: HomelabAndroid
         run: |
           "$RUNNER_TEMP/tools/ktlint" --reporter=json,output="$RUNNER_TEMP/ktlint-report.json" "app/src/**/*.kt" || true
@@ -98,6 +108,19 @@ jobs:
             --build-upon-default-config \
             --baseline detekt-baseline.xml
           echo "detekt with baseline: OK (exit 0)"
+
+      - name: Commit formatted sources and baselines back to the branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add HomelabAndroid/app/src HomelabAndroid/ktlint-baseline.xml HomelabAndroid/detekt-baseline.xml
+          if git diff --cached --quiet; then
+            echo "Nothing to commit: sources already formatted, baselines current."
+          else
+            git commit -m "style(android): formattazione ktlint del codice e baseline ktlint/detekt [prep]"
+            git push origin HEAD:feat/auto-promote-rule
+            echo "Pushed. NOTE: a token push does not re-trigger this workflow; verification run must be triggered by a human push."
+          fi
 
       - name: Upload Android baselines and reports
         if: always()
