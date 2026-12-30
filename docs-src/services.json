@@ -72,7 +72,7 @@
       {
         "action": "Replace user filtering rules",
         "how": "POST /control/filtering/set_rules with the full rule list",
-        "safety": "Edited through dedicated UI screens (dialogs); Android re-reads user rules after writes (per registry audit)"
+        "safety": "Edited through dedicated UI screens (dialogs); Android re-reads user rules after writes"
       },
       {
         "action": "Add, remove, enable/disable filter lists",
@@ -97,7 +97,7 @@
       },
       {
         "case": "Query-log filter on servers older than v0.107.76",
-        "behavior": "The reason parameter is ignored by the server (per registry), so filtering effectively falls back to client-side UI filtering"
+        "behavior": "The reason parameter is ignored by the server, so filtering effectively falls back to client-side UI filtering"
       },
       {
         "case": "Partial query-log fields",
@@ -113,13 +113,13 @@
       "A username and password for the AdGuard Home web interface"
     ],
     "versions": [
-      "AdGuard Home v0.107.79 (registry audit target)",
+      "AdGuard Home v0.107.79",
       "Query-log reason parameter: current since v0.107.76, replacing the deprecated response_status"
     ],
     "platformNotes": null,
     "limits": [
-      "Registry note: very old servers that silently ignore the reason parameter do not trigger the HTTP 400 legacy fallback, so filtered query-log results rely on client-side filtering there",
-      "Filtering on/off and per-client settings are not exposed in the app (registry audit, round 4)"
+      "Note: very old servers that silently ignore the reason parameter do not trigger the HTTP 400 legacy fallback, so filtered query-log results rely on client-side filtering there",
+      "Filtering on/off and per-client settings are not exposed in the app"
     ]
   },
   {
@@ -292,7 +292,7 @@
     "edgeCases": [
       {
         "case": "Response envelope shape",
-        "behavior": "Health is read from the data wrapper and the version from data.bazarr_version; the registry records these were corrected after the app initially expected a direct array/top-level version"
+        "behavior": "Health is read from the data wrapper and the version from data.bazarr_version; this was corrected after the app initially expected a direct array/top-level version"
       },
       {
         "case": "Empty wanted/history/blacklist list",
@@ -318,7 +318,7 @@
     "versions": null,
     "platformNotes": null,
     "limits": [
-      "Registry: the Android health/version envelope fixes were verified in code; live verification against a real instance was still pending at registry time"
+      "The Android health/version envelope fixes were verified in code; live verification against a real instance is still pending"
     ]
   },
   {
@@ -399,7 +399,7 @@
     "platformNotes": null,
     "limits": [
       "Only recheck and pause/resume writes are implemented; no watch creation, editing or deletion",
-      "Registry: write anti-replay protection and source-anchored writes were explicitly verified by the supervisor in the Android repository"
+      "Write anti-replay protection and source-anchored writes are implemented in the Android app and were verified in code review"
     ]
   },
   {
@@ -458,7 +458,7 @@
     "edgeCases": [
       {
         "case": "Token expired (HTTP 401/403)",
-        "behavior": "A single serialized token refresh with the stored email/password is attempted and the request retried once; the refresh-on-empty-list loop risk against the login rate limit was removed (registry)"
+        "behavior": "A single serialized token refresh with the stored email/password is attempted and the request retried once; the refresh-on-empty-list loop risk against the login rate limit was removed"
       },
       {
         "case": "Bad credentials at login",
@@ -474,7 +474,7 @@
       },
       {
         "case": "Memory fields across versions",
-        "behavior": "The parser reads the current raw-byte memory/swap fields with fallback to the deprecated GB fields (registry: fields changed in 0.21.1)"
+        "behavior": "The parser reads the current raw-byte memory/swap fields with fallback to the deprecated GB fields (fields changed in 0.21.1)"
       },
       {
         "case": "Primary URL fails during login",
@@ -486,13 +486,13 @@
       "Beszel hub reachable at the configured URL"
     ],
     "versions": [
-      "Beszel 0.21.x (registry: 0.21.2 current at audit; raw-byte memory fields introduced in 0.21.1)"
+      "Beszel 0.21.x (0.21.2 current at audit; raw-byte memory fields introduced in 0.21.1)"
     ],
     "platformNotes": null,
     "limits": [
-      "Read-only: no system or container actions are exposed (registry audit confirms no write routes)",
-      "Registry: login rate limit introduced upstream in 0.21.2 (10/min) — repeated failed logins can be throttled server-side",
-      "Container logs/info endpoints are subject to an upstream CONTAINER_DETAILS gate that still needed live verification at registry time"
+      "Read-only: no system or container actions are exposed",
+      "Login rate limit introduced upstream in 0.21.2 (10/min) — repeated failed logins can be throttled server-side",
+      "Container logs/info endpoints are subject to an upstream CONTAINER_DETAILS gate that still needs live verification"
     ]
   },
   {
@@ -554,12 +554,12 @@
       "A Calagopus client API key with permission to list servers and send power signals"
     ],
     "versions": [
-      "Calagopus current API (registry: evolving API; instance 1.3 referenced for live verification)"
+      "Calagopus current API (evolving API; instance 1.3 referenced for live verification)"
     ],
     "platformNotes": null,
     "limits": [
-      "Registry: the power endpoint path and its four signals are confirmed from the official MCP source, but the /resources path/shape — styled after Pterodactyl — was NOT confirmed by any official source; Calagopus is not a Pterodactyl fork and its API differs, so /resources still needs verification against a real 1.3 instance",
-      "Registry: only 3 routes are used by the app"
+      "The power endpoint path and its four signals are confirmed from the official MCP source, but the /resources path/shape — styled after Pterodactyl — was NOT confirmed by any official source; Calagopus is not a Pterodactyl fork and its API differs, so /resources still needs verification against a real 1.3 instance",
+      "Only 3 routes are used by the app"
     ]
   },
   {
@@ -584,7 +584,7 @@
       "POST /api/v2/servers/{serverId}/action/{action} — server actions: start_server, stop_server, restart_server, update_executable, backup_server, kill_server",
       "POST /api/v2/servers/{serverId}/stdin — send a console command as text/plain"
     ],
-    "auth": "Username and password are exchanged at POST /api/v2/auth/login for a JWT, stored as the instance token and sent as Bearer Authorization. A stored API-token-only configuration is also supported by the login screen flow. On HTTP 401 (Android, since registry round 4) the interceptor performs one serialized re-login with the stored credentials, persists the new JWT and retries once; HTTP 403 is classified as FORBIDDEN and never triggers re-login.",
+    "auth": "Username and password are exchanged at POST /api/v2/auth/login for a JWT, stored as the instance token and sent as Bearer Authorization. A stored API-token-only configuration is also supported by the login screen flow. On HTTP 401 (Android) the interceptor performs one serialized re-login with the stored credentials, persists the new JWT and retries once; HTTP 403 is classified as FORBIDDEN and never triggers re-login.",
     "dataShown": [
       {
         "item": "Server list with names and ids",
@@ -614,7 +614,7 @@
     "edgeCases": [
       {
         "case": "Expired JWT (HTTP 401)",
-        "behavior": "One serialized re-login with stored credentials, JWT persisted, single retry; 403 is reported as FORBIDDEN without re-login (Android pattern aligned to iOS in registry round 4)"
+        "behavior": "One serialized re-login with stored credentials, JWT persisted, single retry; 403 is reported as FORBIDDEN without re-login (the Android pattern is aligned to iOS)"
       },
       {
         "case": "Invalid credentials at login (HTTP 401/403)",
@@ -637,12 +637,12 @@
       "A Crafty Controller user account (or API token) with permission to view and control the servers"
     ],
     "versions": [
-      "Crafty Controller API v2 (registry: current API v2; public documentation is limited)"
+      "Crafty Controller API v2 (current API v2; public documentation is limited)"
     ],
-    "platformNotes": "Registry round 3/4: iOS originally had the serialized 401 re-login pattern and Android did not; Android was aligned to the iOS behaviour, so both platforms now re-login once on 401 only.",
+    "platformNotes": "iOS originally had the serialized 401 re-login pattern and Android did not; Android was aligned to the iOS behaviour, so both platforms now re-login once on 401 only.",
     "limits": [
-      "Registry: live verification with an expired JWT and stored credentials was still pending at registry time",
-      "Registry: no confirmed contract defects found, but upstream public documentation is limited"
+      "Live verification with an expired JWT and stored credentials is still pending",
+      "No confirmed contract defects found, but upstream public documentation is limited"
     ]
   },
   {
@@ -722,13 +722,13 @@
       {
         "action": "Save an edited stack compose file",
         "how": "Probes candidate paths with PUT then POST and several payload keys ({compose}, {dockerCompose}, {content}, {yaml}, {stackFile}) until a non-404/405 response succeeds",
-        "safety": "Compatibility probing stops at the first real (non-404/405) server error, which is reported; if every route is 404/405 the UI reports compose editing as unsupported by this Dockhand version. Registry note: upstream only honours PUT with {content}, and the hash/expectedHash optimistic-concurrency fields are not used by the app"
+        "safety": "Compatibility probing stops at the first real (non-404/405) server error, which is reported; if every route is 404/405 the UI reports compose editing as unsupported by this Dockhand version. Note: upstream only honours PUT with {content}, and the hash/expectedHash optimistic-concurrency fields are not used by the app"
       }
     ],
     "edgeCases": [
       {
         "case": "Session expired",
-        "behavior": "An auth-shaped error payload in the stats response is validated and turned into an explicit login-required state instead of empty 0/0 statistics (registry issue #47); the dashboard retries once after re-authentication"
+        "behavior": "An auth-shaped error payload in the stats response is validated and turned into an explicit login-required state instead of empty 0/0 statistics; the dashboard retries once after re-authentication"
       },
       {
         "case": "Local login disabled on the instance (HTTP 403 mentioning local login)",
@@ -748,7 +748,7 @@
       },
       {
         "case": "Job status unknown while polling",
-        "behavior": "Registry note: an unknown job state is currently treated as immediate success — flagged as needing live verification"
+        "behavior": "Note: an unknown job state is currently treated as immediate success — flagged as needing live verification"
       }
     ],
     "requirements": [
@@ -756,12 +756,12 @@
       "The account must have access to the environments to display"
     ],
     "versions": [
-      "Dockhand v1.0.62 (registry audit target)"
+      "Dockhand v1.0.62"
     ],
-    "platformNotes": "Android exposes per-service options for Dockhand (auto-refresh, refresh interval, activity limit) per the registry; no equivalent Android-only API difference was recorded for iOS.",
+    "platformNotes": "Android exposes per-service options for Dockhand (auto-refresh, refresh interval, activity limit); no equivalent Android-only API difference is known for iOS.",
     "limits": [
-      "Registry: live reproduction of the expired-session case (#47) was not possible during the audit; the fix is code-verified only",
-      "Registry: compose-save probing tries multiple paths/payloads because the upstream contract was only partially documented; job states queued/pending handling needs live confirmation"
+      "Live reproduction of the expired-session case (#47) was not possible during the audit; the fix is code-verified only",
+      "Compose-save probing tries multiple paths/payloads because the upstream contract was only partially documented; job states queued/pending handling needs live confirmation"
     ]
   },
   {
@@ -809,12 +809,12 @@
       {
         "action": "Restart a container",
         "how": "POST /api/hosts/{hostId}/containers/{id}/restart; non-2xx raises an error with the HTTP code",
-        "safety": "Result success is parsed from the response body (success/ok flag, or status != failed) with a fallback message; registry notes action outcomes on empty bodies without an explicit success field still need live confirmation"
+        "safety": "Result success is parsed from the response body (success/ok flag, or status != failed) with a fallback message; action outcomes on empty bodies without an explicit success field still need live confirmation"
       },
       {
         "action": "Update a container image",
         "how": "POST /api/hosts/{hostId}/containers/{id}/execute-update with no body fields",
-        "safety": "Same response parsing as restart; the endpoint name and no-image-field contract were verified against the upstream source (registry)"
+        "safety": "Same response parsing as restart; the endpoint name and no-image-field contract were verified against the upstream source"
       }
     ],
     "edgeCases": [
@@ -844,11 +844,11 @@
       "At least one Docker host registered in DockMon for data to appear"
     ],
     "versions": [
-      "DockMon current backend (darthnorse/dockmon; registry verified the contract against the upstream source and official wiki)"
+      "DockMon current backend (darthnorse/dockmon; the contract was verified against the upstream source and official wiki)"
     ],
     "platformNotes": null,
     "limits": [
-      "Registry: action outcomes are presumed from the body when it is empty or lacks an explicit success flag — live verification pending",
+      "Action outcomes are presumed from the body when it is empty or lacks an explicit success flag — live verification pending",
       "Only restart and update container actions are exposed; no start/stop in the app"
     ]
   },
@@ -911,14 +911,14 @@
       },
       {
         "case": "Version in unexpected place",
-        "behavior": "Registry: the version was initially read from the wrong response; it is now read from the sessions.list response with health as fallback"
+        "behavior": "The version was initially read from the wrong response; it is now read from the sessions.list response with health as fallback"
       }
     ],
     "requirements": [
       "FlareSolverr reachable at the configured URL; an API key only if one is configured on the server"
     ],
     "versions": [
-      "FlareSolverr /v1 API (registry: current /v1 contract)"
+      "FlareSolverr /v1 API (current /v1 contract)"
     ],
     "platformNotes": "Destroy-session targeting differs: iOS destroys the specific session the user selected, while the Android generic action destroys the first session returned by sessions.list. iOS additionally falls back to GET / for version/status/message; Android does not call the root endpoint.",
     "limits": [
@@ -1001,15 +1001,15 @@
       },
       {
         "case": "Long lists (repos, notifications, commits, issues)",
-        "behavior": "All lists are paged at 50 per page (server maximum) until a short page, capped at 20 pages — this fixed silent truncation at 20/30 items (registry)"
+        "behavior": "All lists are paged at 50 per page (server maximum) until a short page, capped at 20 pages — this fixed silent truncation at 20/30 items"
       },
       {
         "case": "Malformed repository record",
-        "behavior": "That record is skipped (logged) instead of invalidating the whole repository list; tolerant decoding is applied on both platforms (registry)"
+        "behavior": "That record is skipped (logged) instead of invalidating the whole repository list; tolerant decoding is applied on both platforms"
       },
       {
         "case": "Branch list longer than the server's default page size",
-        "behavior": "The branches endpoint takes no paging parameters in the app, so the list can be truncated at the server's DefaultPagingNum — a known suspected limit in the registry"
+        "behavior": "The branches endpoint takes no paging parameters in the app, so the list can be truncated at the server's DefaultPagingNum — a known suspected limit"
       },
       {
         "case": "Wrong credentials or URL",
@@ -1020,10 +1020,10 @@
       "A Gitea (or Forgejo) account, or an existing access token with read scopes for repositories, user, issues and notifications"
     ],
     "versions": [
-      "Gitea 1.28.x line / Forgejo 17.x (registry audit target; later noted Gitea 29.0/Forgejo 17.x use no removed features that the app depends on)",
-      "The app does not call the GET registration-token endpoint removed in Gitea 1.26 (registry)"
+      "Gitea 1.28.x line / Forgejo 17.x",
+      "The app does not call the GET registration-token endpoint removed in Gitea 1.26"
     ],
-    "platformNotes": "Registry round 5: iOS repo-detail network errors are shown as errors (not as an empty folder), and an instance guard prevents showing another instance's cached Gitea data; relative vs absolute issue dates differ cosmetically between platforms (noted as a deferred parity item).",
+    "platformNotes": "IOS repo-detail network errors are shown as errors (not as an empty folder), and an instance guard prevents showing another instance's cached Gitea data; relative vs absolute issue dates differ cosmetically between platforms (noted as a deferred parity item).",
     "limits": [
       "Read-only content integration: no repository, issue or file writes. The only server-side creation is the read-scoped login token described under auth.",
       "Branch lists are not paged by the app (see edge cases)"
@@ -1067,13 +1067,13 @@
       {
         "action": "Restart the VPN",
         "how": "PUT /v1/vpn/status with {status: stopped}, then PUT /v1/vpn/status with {status: running}",
-        "safety": "The restart is only reported as successful when the second response's outcome is 'running' or 'already running'; any other outcome raises an explicit 'restart was not confirmed' error. Registry note: there is no single restart route upstream — if the start step fails, the VPN stays stopped (upstream behaviour, surfaced by the error)"
+        "safety": "The restart is only reported as successful when the second response's outcome is 'running' or 'already running'; any other outcome raises an explicit 'restart was not confirmed' error. Note: there is no single restart route upstream — if the start step fails, the VPN stays stopped (upstream behaviour, surfaced by the error)"
       }
     ],
     "edgeCases": [
       {
         "case": "Status payload shape varies (OpenVPN vs generic VPN)",
-        "behavior": "Status/provider/server are read from top-level fields with openvpn.* and vpn.* nested fallbacks — the app previously used the OpenVPN-specific endpoints and was corrected to /v1/vpn/status (registry)"
+        "behavior": "Status/provider/server are read from top-level fields with openvpn.* and vpn.* nested fallbacks — the app previously used the OpenVPN-specific endpoints and was corrected to /v1/vpn/status"
       },
       {
         "case": "Public IP not in JSON form",
@@ -1092,12 +1092,12 @@
       "Gluetun's control server reachable at the configured URL (and its auth configured consistently with the key stored in the app, if used)"
     ],
     "versions": [
-      "Gluetun control server current API (registry: /v1/vpn/status contract)"
+      "Gluetun control server current API (/v1/vpn/status contract)"
     ],
     "platformNotes": null,
     "limits": [
       "No other control-server routes (e.g. DNS or updater status) are used",
-      "Restart is a stop+start sequence, not an atomic operation (upstream limitation recorded in the registry)"
+      "Restart is a stop+start sequence, not an atomic operation (upstream limitation)"
     ]
   },
   {
@@ -1113,7 +1113,7 @@
     ],
     "readOnly": true,
     "controls": [],
-    "apiOverview": "The app uses Gotify's REST API at the root of the configured server (paths such as /version, /message, /application), called with raw OkHttp requests on Android (GotifyRepository) and an equivalent client on iOS, both verified against Gotify's official OpenAPI spec (registry). It is read-only: server info, applications, clients and the latest messages are displayed, and application/client tokens are deliberately not modelled or shown.",
+    "apiOverview": "The app uses Gotify's REST API at the root of the configured server (paths such as /version, /message, /application), called with raw OkHttp requests on Android (GotifyRepository) and an equivalent client on iOS, both verified against Gotify's official OpenAPI spec. It is read-only: server info, applications, clients and the latest messages are displayed, and application/client tokens are deliberately not modelled or shown.",
     "endpoints": [
       "GET /current/user — current user (login validation call)",
       "GET /version — server version",
@@ -1157,7 +1157,7 @@
       },
       {
         "case": "Message timestamps in unexpected formats",
-        "behavior": "Unparseable dates fall back to null and the message is still shown (registry: RFC3339-tolerant parsing)"
+        "behavior": "Unparseable dates fall back to null and the message is still shown (RFC3339-tolerant parsing)"
       },
       {
         "case": "Message from an unknown application id",
@@ -1255,20 +1255,20 @@
       },
       {
         "case": "Flips response shape",
-        "behavior": "Parsed as a direct JSON array (registry: Android initially expected a wrapper object and was corrected); ping bodies are read as plain text, not JSON"
+        "behavior": "Parsed as a direct JSON array (Android initially expected a wrapper object and was corrected); ping bodies are read as plain text, not JSON"
       },
       {
         "case": "Pinging API from the app",
-        "behavior": "The registry notes an iOS signal() helper for the Pinging API exists but is not wired into the UI; an unused variant with a hard-coded hosted-service base URL was removed in the audit"
+        "behavior": "An iOS signal() helper for the Pinging API exists but is not wired into the UI; an unused variant with a hard-coded hosted-service base URL was removed"
       }
     ],
     "requirements": [
       "A Healthchecks API key for the instance (a full-access key is required for create/update/pause/delete to succeed server-side)"
     ],
     "versions": [
-      "Healthchecks API v3 (registry: current API v3, verified against official docs)"
+      "Healthchecks API v3 (current API v3, verified against official docs)"
     ],
-    "platformNotes": "Both platforms expose the same management actions per the registry audit ('all management actions conform to API v3 on both platforms').",
+    "platformNotes": "Both platforms expose the same management actions conforming to API v3 on both platforms.",
     "limits": [
       "The app does not send pings itself as a UI feature (see edge cases)"
     ]
@@ -1309,7 +1309,7 @@
       {
         "action": "Toggle switches, lights and input_booleans on/off",
         "how": "POST /api/services/{domain}/turn_on|turn_off with {entity_id}",
-        "safety": "Writes use a client with connection retries disabled, and a write is only retried on the fallback URL when the connection failed before the command could be sent (ConnectException/UnknownHostException); per-entity busy state in the UI, explicit error feedback, and the dashboard is refreshed after success so the shown state always comes from the server (registry)"
+        "safety": "Writes use a client with connection retries disabled, and a write is only retried on the fallback URL when the connection failed before the command could be sent (ConnectException/UnknownHostException); per-entity busy state in the UI, explicit error feedback, and the dashboard is refreshed after success so the shown state always comes from the server"
       },
       {
         "action": "Activate a scene",
@@ -1356,8 +1356,8 @@
     "versions": null,
     "platformNotes": null,
     "limits": [
-      "Only switch, light, input_boolean, scene, automation and script domains are actionable; all other domains (climate, media_player, cover, lock, vacuum, fan, ...) are display-only — a deliberate scope decision recorded in the registry",
-      "return_response is never used on service calls (registry)"
+      "Only switch, light, input_boolean, scene, automation and script domains are actionable; all other domains (climate, media_player, cover, lock, vacuum, fan, ...) are display-only — a deliberate scope decision",
+      "return_response is never used on service calls"
     ]
   },
   {
@@ -1372,7 +1372,7 @@
     ],
     "readOnly": true,
     "controls": [],
-    "apiOverview": "The app uses the Immich REST API under /api/ of the configured server, called with raw OkHttp requests on Android (ImmichRepository) and an equivalent client on iOS. The integration is strictly read-only — a documented decision in the registry: the app has no asset-browsing surface, so no asset write endpoints are called. Each dashboard panel is fetched independently because API keys can be permission-scoped.",
+    "apiOverview": "The app uses the Immich REST API under /api/ of the configured server, called with raw OkHttp requests on Android (ImmichRepository) and an equivalent client on iOS. The integration is strictly read-only — a documented design decision: the app has no asset-browsing surface, so no asset write endpoints are called. Each dashboard panel is fetched independently because API keys can be permission-scoped.",
     "endpoints": [
       "GET /api/server/version — server version (public endpoint; used to recognise an Immich server)",
       "GET /api/users/me — current user, name and quota (used to prove the key is accepted)",
@@ -1437,7 +1437,7 @@
     "versions": null,
     "platformNotes": null,
     "limits": [
-      "Read-only by documented decision (registry): the write contract exists upstream (updateAsset via PUT/PATCH /assets/{id}) but is not implemented, because the app has no asset detail surface and the general asset search contract changed across server versions (page-based up to 3.1, cursor/filter from 3.2), so it could not be targeted stably",
+      "Read-only by documented decision: the write contract exists upstream (updateAsset via PUT/PATCH /assets/{id}) but is not implemented, because the app has no asset detail surface and the general asset search contract changed across server versions (page-based up to 3.1, cursor/filter from 3.2), so it could not be targeted stably",
       "No asset browsing, upload, favourite or archive features"
     ]
   },
@@ -1524,11 +1524,11 @@
       "Session control and library refresh require a key with administrator / remote-control permissions; otherwise the server returns 403 and the app shows a permissions error."
     ],
     "versions": [
-      "Current Jellyfin server REST API (OpenAPI contract verified in the service register); operatingSystem may be null on recent servers and is handled as optional."
+      "Current Jellyfin server REST API (OpenAPI contract verified); operatingSystem may be null on recent servers and is handled as optional."
     ],
     "platformNotes": "Both Android (JellyfinRepository, OkHttp) and iOS (JellyfinAPIClient) implement the same endpoints and actions; no platform-only function was found.",
     "limits": [
-      "Only Pause/Unpause/Stop session commands and Library/Refresh are exposed; the rest of the session/general command API and any content deletion are deliberately not exposed (register, Jellyfin actions phase)."
+      "Only Pause/Unpause/Stop session commands and Library/Refresh are exposed; the rest of the session/general command API and any content deletion are deliberately not exposed."
     ]
   },
   {
@@ -1584,7 +1584,7 @@
       {
         "action": "Decline a request (single or oldest pending)",
         "how": "POST /api/v1/request/{id}/decline.",
-        "safety": "Decline is treated as destructive: a UI confirmation dialog is required on both platforms, for both the single-request and the oldest-pending variants (register, round 4)."
+        "safety": "Decline is treated as destructive: a UI confirmation dialog is required on both platforms, for both the single-request and the oldest-pending variants."
       },
       {
         "action": "Request content from search",
@@ -1616,7 +1616,7 @@
       },
       {
         "case": "Partial / approximate data",
-        "behavior": "Snapshot counts are approximate by construction in the upstream data: request status 3 is ignored and media status 4 is counted as approved (register, round 4, noted as cosmetic and live-verification pending)."
+        "behavior": "Snapshot counts are approximate by construction in the upstream data: request status 3 is ignored and media status 4 is counted as approved (cosmetic; live verification pending)."
       }
     ],
     "requirements": [
@@ -1624,9 +1624,9 @@
       "For the scan actions, the corresponding scheduled jobs must exist and be enabled/runnable on the server."
     ],
     "versions": [
-      "Jellyseerr API v1 (Seerr API) per the service register."
+      "Jellyseerr API v1 (Seerr API)."
     ],
-    "platformNotes": "Android has the full implementation in MediaArrRepository; iOS has no dedicated Jellyseerr client file and uses the generic MediaArr client, but the job-selection-by-suffix and decline-confirmation behaviours were explicitly aligned with Android in the register (round 2). The register's round-1 note 'only Android, no dedicated iOS client' refers to the dedicated client file, not to absence of the service on iOS.",
+    "platformNotes": "Android has the full implementation in MediaArrRepository; iOS has no dedicated Jellyseerr client file and uses the generic MediaArr client, but the job-selection-by-suffix and decline-confirmation behaviours are explicitly aligned with Android. An earlier description of Jellyseerr as 'only Android, no dedicated iOS client' refers to the dedicated client file, not to absence of the service on iOS.",
     "limits": [
       "Deleting a request exists upstream but is not exposed in the app.",
       "Snapshot request counts are approximate (status 3 ignored, media status 4 counted as approved)."
@@ -1690,7 +1690,7 @@
     ],
     "platformNotes": null,
     "limits": [
-      "Read-only by design: only the two /stats/* read endpoints and login validation exist (3 functions verified in register round 4).",
+      "Read-only by design: only the two /stats/* read endpoints and login validation exist (3 functions verified).",
       "Jellystat v2 is not supported; see versions."
     ]
   },
@@ -1745,7 +1745,7 @@
       {
         "action": "Deploy / start / stop / restart a stack",
         "how": "POST to /execute/DeployStack|StartStack|StopStack|RestartStack with a JSON body containing the stack id and an empty services list (all services).",
-        "safety": "'Success' means the server accepted the action: both platforms discard the Update object returned by Komodo and do not poll GetUpdate, so a later failure of the operation itself is not surfaced by the app (register, round 4). No confirmation dialog for stack actions was found in the code/register."
+        "safety": "'Success' means the server accepted the action: both platforms discard the Update object returned by Komodo and do not poll GetUpdate, so a later failure of the operation itself is not surfaced by the app. No confirmation dialog for stack actions was found in the code."
       }
     ],
     "edgeCases": [
@@ -1763,20 +1763,20 @@
       },
       {
         "case": "Partial data",
-        "behavior": "Dashboard summaries are fetched in parallel and parsed defensively: unrecognised payload shapes fall back to zero counts; on iOS dashboard sub-reads use try? so a failing summary yields empty data rather than failing the whole dashboard (register notes this can mask a failed deploy's error state)."
+        "behavior": "Dashboard summaries are fetched in parallel and parsed defensively: unrecognised payload shapes fall back to zero counts; on iOS dashboard sub-reads use try? so a failing summary yields empty data rather than failing the whole dashboard (this can mask a failed deploy's error state)."
       }
     ],
     "requirements": [
       "A Komodo API key and API secret pair.",
-      "Komodo Core reachable at the configured base URL; stack action payloads were verified against the official client types but the register notes the stack payload still needs live verification."
+      "Komodo Core reachable at the configured base URL; stack action payloads were verified against the official client types but the stack payload still needs live verification."
     ],
     "versions": [
       "Current Komodo API; list pagination behaviour of Komodo 2.3.0+ is handled by sending limit: 0 (ignored by older servers)."
     ],
-    "platformNotes": "Same endpoints and bodies on Android and iOS. Minor known difference in error surfacing: Android shows an 'Unknown' placeholder for stack errors, iOS shows empty dashboard data (register, round 4).",
+    "platformNotes": "Same endpoints and bodies on Android and iOS. Minor known difference in error surfacing: Android shows an 'Unknown' placeholder for stack errors, iOS shows empty dashboard data.",
     "limits": [
       "Action success is acceptance only: the returned Update is discarded and GetUpdate is never polled, so asynchronous operation failures are not shown.",
-      "Stack payload still flagged in the register as needing live verification."
+      "Stack payload still needs live verification."
     ]
   },
   {
@@ -1844,7 +1844,7 @@
       {
         "action": "Search for missing albums",
         "how": "POST /api/v1/command trying the command names MissingAlbumSearch, then AlbumSearch.",
-        "safety": "Command names are tried in a fixed candidate list; queueing a command is not its outcome — the app does not poll /command/{id}, so a queued command that later fails server-side is not surfaced (register, round 4, applies to the whole *arr family)."
+        "safety": "Command names are tried in a fixed candidate list; queueing a command is not its outcome — the app does not poll /command/{id}, so a queued command that later fails server-side is not surfaced."
       },
       {
         "action": "RSS sync",
@@ -1859,7 +1859,7 @@
       {
         "action": "Rescan folders",
         "how": "POST /api/v1/command with RescanFolders (fallbacks RescanArtist, RescanArtists).",
-        "safety": "Known limit from the register: RescanFolders is sent without a folders argument, so queueing does not guarantee the intended rescan outcome; needs live verification."
+        "safety": "Known limit: RescanFolders is sent without a folders argument, so queueing does not guarantee the intended rescan outcome; needs live verification."
       },
       {
         "action": "Downloaded albums scan",
@@ -1892,7 +1892,7 @@
       },
       {
         "case": "Partial data",
-        "behavior": "Snapshot sections are read independently; iOS error propagation was fixed in round 4 so health/upcoming errors are no longer swallowed into empty lists."
+        "behavior": "Snapshot sections are read independently; iOS error propagation was fixed so health/upcoming errors are no longer swallowed into empty lists."
       }
     ],
     "requirements": [
@@ -1900,12 +1900,12 @@
       "To add artists: at least one quality profile, one metadata profile and one root folder configured on the server."
     ],
     "versions": [
-      "Lidarr API v1 (stable) per the service register."
+      "Lidarr API v1 (stable)."
     ],
-    "platformNotes": "Android implements Lidarr inside MediaArrRepository; iOS has a dedicated LidarrAPIClient.swift (its lookup query escaping was fixed in register round 1). Function set is the same.",
+    "platformNotes": "Android implements Lidarr inside MediaArrRepository; iOS has a dedicated LidarrAPIClient.swift (its lookup query escaping was fixed). Function set is the same.",
     "limits": [
-      "RescanFolders is sent without folders and DownloadedAlbumsScan without a path: both are queued commands whose real outcome is not verified (register, round 4).",
-      "Add-artist payload: the register flags a live-verification doubt about addOptions.monitor on the upstream side; the app sends monitored=true at artist level and searchForMissingAlbums in addOptions."
+      "RescanFolders is sent without folders and DownloadedAlbumsScan without a path: both are queued commands whose real outcome is not verified.",
+      "Add-artist payload: a live-verification doubt remains about addOptions.monitor on the upstream side; the app sends monitored=true at artist level and searchForMissingAlbums in addOptions."
     ]
   },
   {
@@ -1973,7 +1973,7 @@
       "A Linkding API token (from Linkding settings) for the account to view."
     ],
     "versions": [
-      "Current Linkding REST API as documented at linkding.link/api (register, additional-services phase)."
+      "Current Linkding REST API as documented at linkding.link/api."
     ],
     "platformNotes": null,
     "limits": [
@@ -2065,15 +2065,15 @@
       },
       {
         "case": "Unsupported endpoint",
-        "behavior": "Dashboard actions that answer 404/405 are reported as 'endpoint not supported'; on iOS, previously tried non-existent fallback paths (check-all/cache-refresh variants) were removed so the primary error surfaces instead of being masked (register, round 4)."
+        "behavior": "Dashboard actions that answer 404/405 are reported as 'endpoint not supported'; on iOS, previously tried non-existent fallback paths (check-all/cache-refresh variants) were removed so the primary error surfaces instead of being masked."
       }
     ],
     "requirements": [
       "An API token for the Linux Update Dashboard with permission to run checks, upgrades and reboots.",
-      "Routes verified against the project's official API.md (register, round 4)."
+      "Routes verified against the project's official API.md."
     ],
     "versions": [
-      "Current Linux Update Dashboard API (register: 'API corrente')."
+      "Current Linux Update Dashboard API."
     ],
     "platformNotes": "Both platforms poll jobs to a terminal state. iOS previously tried extra fallback paths that do not exist upstream; they were removed to match Android's error behaviour.",
     "limits": []
@@ -2127,7 +2127,7 @@
       },
       {
         "case": "Events request fails",
-        "behavior": "Errors from /events are propagated to the UI as errors — they are no longer swallowed into an empty event list (register, round 4 fix)."
+        "behavior": "Errors from /events are propagated to the UI as errors — they are no longer swallowed into an empty event list."
       },
       {
         "case": "Empty / unparsable data",
@@ -2136,7 +2136,7 @@
     ],
     "requirements": [
       "Maltrail reporting server reachable at the configured URL; username and password only if the server has authentication enabled.",
-      "The login-handshake change is statically verified only: the register flags that it needs runtime verification against a real instance before release."
+      "The login-handshake change is statically verified only: it needs runtime verification against a real instance before release."
     ],
     "versions": [
       "Current Maltrail server (core/httpd); ISO-date /counts keys are the supported format."
@@ -2144,7 +2144,7 @@
     "platformNotes": null,
     "limits": [
       "Read-only: the app exposes no Maltrail configuration or trail-management actions.",
-      "Login handshake (SCRAM/PBKDF2 challenge flow) still flagged in the register as needing live runtime verification."
+      "Login handshake (SCRAM/PBKDF2 challenge flow) still needs live runtime verification."
     ]
   },
   {
@@ -2213,7 +2213,7 @@
       "A Mealie API token (user API token from Mealie profile settings)."
     ],
     "versions": [
-      "Current Mealie REST API (official OpenAPI, docs.mealie.io) per the register."
+      "Current Mealie REST API (official OpenAPI, docs.mealie.io)."
     ],
     "platformNotes": null,
     "limits": [
@@ -2291,7 +2291,7 @@
       "A Miniflux API key (created in Miniflux settings) for the account to view."
     ],
     "versions": [
-      "Current Miniflux v1 REST API (miniflux.app/docs/api) per the register."
+      "Current Miniflux v1 REST API (miniflux.app/docs/api)."
     ],
     "platformNotes": null,
     "limits": [
@@ -2373,13 +2373,13 @@
       "API version negotiated as 1.16.1 (v=1.16.1) per the official Subsonic/OpenSubsonic documentation."
     ],
     "versions": [
-      "Subsonic API 1.16.1 / OpenSubsonic as documented for Navidrome (register, Navidrome closure 2026-12-30)."
+      "Subsonic API 1.16.1 / OpenSubsonic as documented for Navidrome."
     ],
-    "platformNotes": "Implemented on both Android (NavidromeRepository) and iOS with the same signed-request contract; it arrived later than the other services (first published in beta 1.7.1-beta.7) per the register.",
+    "platformNotes": "Implemented on both Android (NavidromeRepository) and iOS with the same signed-request contract; it arrived later than the other services (first published in beta 1.7.1-beta.7).",
     "limits": [
       "Read-only by declaration, like the other services of its phase.",
       "No cover art: getCoverArt is deliberately not used because its URLs would embed credentials.",
-      "Live verification against a real Navidrome instance had not been performed at register closure; the contract is from the official documentation.",
+      "Live verification against a real Navidrome instance has not been performed yet; the contract is from the official documentation.",
       "Song total depends on the server exposing search3 totalHits; when absent, the statistic is hidden."
     ]
   },
@@ -2474,7 +2474,7 @@
       {
         "action": "Delete proxy/redirection/dead hosts, streams, certificates, access lists and users",
         "how": "DELETE on the item endpoint.",
-        "safety": "All deletes in the app require a UI confirmation dialog first (register, round 4: 'delete tutte con conferma')."
+        "safety": "All deletes in the app require a UI confirmation dialog first."
       },
       {
         "action": "Enable / disable a proxy host",
@@ -2484,7 +2484,7 @@
       {
         "action": "Create / renew certificates",
         "how": "POST /api/nginx/certificates, or POST /api/nginx/certificates/{certId}/renew.",
-        "safety": "Renew response is decoded as a full certificate object; the register flags the real renew response shape as needing live verification."
+        "safety": "Renew response is decoded as a full certificate object; the real renew response shape as needing live verification."
       },
       {
         "action": "Create / update access lists and users",
@@ -2516,14 +2516,14 @@
     ],
     "requirements": [
       "An NPM user account (email/password) with administrator rights for user and settings management.",
-      "Token contract verified against NPM 2.17.x Swagger (register, round 4)."
+      "Token contract verified against NPM 2.17.x Swagger."
     ],
     "versions": [
-      "Nginx Proxy Manager 2.17.0 / 2.17.x (register round 1 and round 4); NPMplus cookie-token variant is handled."
+      "Nginx Proxy Manager 2.17.0 / 2.17.x; NPMplus cookie-token variant is handled."
     ],
     "platformNotes": null,
     "limits": [
-      "Register live-verification suspects: host boolean flags are serialised as integers 0/1 by both platforms while the OpenAPI schema declares booleans (needs a live create against 2.17.x to confirm acceptance), and the certificate-renew response shape is unverified.",
+      "Live-verification suspects: host boolean flags are serialised as integers 0/1 by both platforms while the OpenAPI schema declares booleans (needs a live create against 2.17.x to confirm acceptance), and the certificate-renew response shape is unverified.",
       "Enable/disable toggles exist in the app only for proxy hosts, although upstream exposes them for the other host families too."
     ]
   },
@@ -2586,7 +2586,7 @@
       {
         "action": "Create a resource",
         "how": "PUT /v1/org/{orgId}/resource with the resource body.",
-        "safety": "If a follow-up step of the create flow fails, the app rolls back by deleting the just-created resource with DELETE /v1/resource/{resourceId}. On iOS that rollback delete is attempted with try? and its failure is swallowed, so an orphan resource could remain unreported (register, round 4)."
+        "safety": "If a follow-up step of the create flow fails, the app rolls back by deleting the just-created resource with DELETE /v1/resource/{resourceId}. On iOS that rollback delete is attempted with try? and its failure is swallowed, so an orphan resource could remain unreported."
       },
       {
         "action": "Update a resource / site resource",
@@ -2619,7 +2619,7 @@
       },
       {
         "case": "Partial data",
-        "behavior": "Pagination loops stop at the reported total; per-org collection failures surface as errors for that snapshot rather than silently truncating — the pagination contract (pageSize/page until total) was re-verified handler-by-handler against Pangolin 1.29.0 in register round 4."
+        "behavior": "Pagination loops stop at the reported total; per-org collection failures surface as errors for that snapshot rather than silently truncating — the pagination contract (pageSize/page until total) was re-verified handler-by-handler against Pangolin 1.29.0."
       },
       {
         "case": "Empty lists",
@@ -2628,12 +2628,12 @@
     ],
     "requirements": [
       "A Pangolin Integration API token with access to the organisations to manage.",
-      "Resource endpoints are version-dependent upstream (register round 1 note), so the server should be on a current Pangolin release."
+      "Resource endpoints are version-dependent upstream, so the server should be on a current Pangolin release."
     ],
     "versions": [
-      "Pangolin Integration API, verified in depth against Pangolin 1.29.0 (register round 3/4); status enums match 1.29.0."
+      "Pangolin Integration API, verified in depth against Pangolin 1.29.0; status enums match 1.29.0."
     ],
-    "platformNotes": "Both platforms implement the same reads and writes; the swallowed rollback-delete on create failure is an iOS-specific behaviour noted in the register (Android surfaces it).",
+    "platformNotes": "Both platforms implement the same reads and writes; the swallowed rollback-delete on create failure is an iOS-specific behaviour (Android surfaces it).",
     "limits": [
       "Deleting organisations, sites, site resources and targets is not exposed in the app; DELETE /v1/resource/{resourceId} exists only as the internal rollback of resource creation.",
       "Resource endpoint shapes are version-dependent upstream."
@@ -2690,7 +2690,7 @@
       {
         "action": "Reprocess a document",
         "how": "POST /api/documents/bulk_edit/ with method 'reprocess' and no parameters; success only HTTP 200.",
-        "safety": "Same whitelist. Delete and all other bulk methods (add_tag/remove_tag/modify_tags, set_storage_path, merge/split/rotate/delete_pages, set_permissions) and document upload are deliberately not exposed (register, Paperless actions phase)."
+        "safety": "Same whitelist. Delete and all other bulk methods (add_tag/remove_tag/modify_tags, set_storage_path, merge/split/rotate/delete_pages, set_permissions) and document upload are deliberately not exposed."
       }
     ],
     "edgeCases": [
@@ -2719,7 +2719,7 @@
       "A Paperless-ngx API token; bulk edit requires change permission on documents, and the pickers require the corresponding name lists to be readable."
     ],
     "versions": [
-      "Current Paperless-ngx REST API (official documentation contract, register)."
+      "Current Paperless-ngx REST API (official documentation contract)."
     ],
     "platformNotes": "Backup key differs cosmetically between platforms (Android 'paperless', iOS 'paperless-ngx') with cross-reading supported; the API behaviour is identical.",
     "limits": [
@@ -2782,7 +2782,7 @@
       {
         "action": "Delete a host",
         "how": "DELETE /api/v1/api/hosts/{id}, executed through the same backoff wrapper as reads.",
-        "safety": "A UI confirmation is required before deletion (register, round 4: 'DELETE host con scope corretto e conferma UI presente'); the token must carry the delete scope, and a 403 is reported as a permissions error rather than a generic failure."
+        "safety": "A UI confirmation is required before deletion; the token must carry the delete scope, and a 403 is reported as a permissions error rather than a generic failure."
       }
     ],
     "edgeCases": [
@@ -2811,7 +2811,7 @@
       "A PatchMon Integration API token key/secret pair; the delete action additionally requires the host-delete scope on that token."
     ],
     "versions": [
-      "Current PatchMon Integration API (all endpoints verified against the official Integration API in register round 4)."
+      "Current PatchMon Integration API (all endpoints verified against the official Integration API)."
     ],
     "platformNotes": null,
     "limits": [
@@ -2854,7 +2854,7 @@
       "GET /admin/api.php?getAllQueriesRaw=1&from={ts}&until={ts}&auth={secret} — query log (legacy)",
       "GET /api/stats/upstreams — upstream servers"
     ],
-    "auth": "Pi-hole v6: the web/app password is posted to /api/auth; the returned session SID must be non-empty and flagged valid, and is then sent as the X-FTL-SID header (and as the auth query parameter where the interface declares it). Legacy v5 mode: the password itself is the token, validated against /admin/api.php?summaryRaw — the legacy fallback is attempted only when /api/auth returns 404, not on authentication failures. On any 401 the repository re-authenticates once with the stored secret, saves the refreshed SID and mode, and retries the call once if the token actually changed; empty or unvalidated SIDs are rejected (register round 1 fixes).",
+    "auth": "Pi-hole v6: the web/app password is posted to /api/auth; the returned session SID must be non-empty and flagged valid, and is then sent as the X-FTL-SID header (and as the auth query parameter where the interface declares it). Legacy v5 mode: the password itself is the token, validated against /admin/api.php?summaryRaw — the legacy fallback is attempted only when /api/auth returns 404, not on authentication failures. On any 401 the repository re-authenticates once with the stored secret, saves the refreshed SID and mode, and retries the call once if the token actually changed; empty or unvalidated SIDs are rejected.",
     "dataShown": [
       {
         "item": "Summary statistics: total queries, blocked queries/percentage, active clients",
@@ -2885,7 +2885,7 @@
       {
         "action": "Enable / disable DNS blocking, optionally timed",
         "how": "POST /api/dns/blocking with {blocking: bool, timer: seconds|null}.",
-        "safety": "After the change the blocking status is re-read from the server, so the UI shows the state the server reports, not the requested one (register, round 4)."
+        "safety": "After the change the blocking status is re-read from the server, so the UI shows the state the server reports, not the requested one."
       },
       {
         "action": "Add a domain to an allow/deny list",
@@ -2895,7 +2895,7 @@
       {
         "action": "Remove a domain from a list",
         "how": "v6: DELETE /api/domains/{list}/{kind}/{domain}; legacy: GET /admin/api.php?list={list}&sub={domain}.",
-        "safety": "Kind (exact/regex) is part of the v6 path so the right entry type is removed; on Android path encoding for regex domains is delegated to Retrofit while iOS encodes explicitly (register notes this as a minor difference)."
+        "safety": "Kind (exact/regex) is part of the v6 path so the right entry type is removed; on Android path encoding for regex domains is delegated to Retrofit while iOS encodes explicitly."
       }
     ],
     "edgeCases": [
@@ -2926,14 +2926,14 @@
     ],
     "requirements": [
       "Pi-hole v6 (FTL API) or v5 (legacy API); the account password (web interface / app password) is required to create a session.",
-      "Live verification of app-password login and expired-SID recovery was still pending in the register."
+      "Live verification of app-password login and expired-SID recovery is still pending."
     ],
     "versions": [
       "Pi-hole v6 (current FTL API) primary; Pi-hole v5 legacy /admin/api.php supported as fallback. The removed v5 top_blocked endpoint is not used: blocked domains come from top_domains?blocked=true."
     ],
     "platformNotes": "Same dual v6/v5 behaviour on Android and iOS; only the URL path encoding for removing regex domains differs in implementation (Retrofit on Android, explicit on iOS).",
     "limits": [
-      "Gravity update, Teleporter, log flushing and list/group/client management are not exposed. The register specifically warns that POST /api/action/gravity is synchronous/streaming and must never be declared finished on an initial 200 if it is ever added.",
+      "Gravity update, Teleporter, log flushing and list/group/client management are not exposed. Note: POST /api/action/gravity is synchronous/streaming and must never be declared finished on an initial 200 if it is ever added.",
       "Login with app password and recovery of an expired SID were flagged as needing live verification."
     ]
   },
@@ -2950,7 +2950,7 @@
     ],
     "readOnly": true,
     "controls": [],
-    "apiOverview": "Uses the Plex Media Server HTTP API (XML/JSON, JSON requested via Accept: application/json) against the configured server base URL. Android defines the calls in PlexApi (Retrofit) and parses the MediaContainer envelope in PlexRepository; iOS mirrors this in PlexAPIClient. Credential validation is done against an authenticated endpoint (GET /library/sections), not the public /identity endpoint — a registry fix after the old check accepted wrong credentials.",
+    "apiOverview": "Uses the Plex Media Server HTTP API (XML/JSON, JSON requested via Accept: application/json) against the configured server base URL. Android defines the calls in PlexApi (Retrofit) and parses the MediaContainer envelope in PlexRepository; iOS mirrors this in PlexAPIClient. Credential validation is done against an authenticated endpoint (GET /library/sections), not the public /identity endpoint (the public endpoint accepted wrong credentials).",
     "endpoints": [
       "GET / — server info (MediaContainer)",
       "GET /library/sections — list libraries; also used to validate the token",
@@ -2978,7 +2978,7 @@
         "source": "GET /library/recentlyAdded"
       },
       {
-        "item": "Watch history (30, newest first); shown on Android as well after registry fix D01",
+        "item": "Watch history (30, newest first); shown on Android as well",
         "source": "GET /status/sessions/history/all"
       }
     ],
@@ -2993,11 +2993,11 @@
         "case": "Per-library size probe fails"
       },
       {
-        "behavior": "Authentication fails explicitly because validation uses the authenticated /library/sections endpoint (registry: previous /identity check was public and accepted bad credentials)",
+        "behavior": "Authentication fails explicitly because validation uses the authenticated /library/sections endpoint (previous /identity check was public and accepted bad credentials)",
         "case": "Invalid token"
       },
       {
-        "behavior": "Registry notes this as an exception to the authenticated check; no special handling is claimed in code",
+        "behavior": "Notes: this as an exception to the authenticated check; no special handling is claimed in code",
         "case": "Networks with Plex local-auth exemption"
       }
     ],
@@ -3006,9 +3006,9 @@
       "A valid Plex token for the server"
     ],
     "versions": [
-      "Plex Media Server, current PMS (registry: 'PMS corrente'); no pinned version in code"
+      "Plex Media Server, current PMS ('current PMS'); no pinned version in code"
     ],
-    "platformNotes": "Both platforms implement the same read-only dashboard. Registry giro 5: Android initially downloaded watch history without showing it; the iOS history section was mirrored to Android (D01).",
+    "platformNotes": "Both platforms implement the same read-only dashboard. Android initially downloaded watch history without showing it; the iOS history section was mirrored to Android.",
     "limits": [
       "Read-only in the app: no playback control, library scan or session termination endpoints are called",
       "Recently added is capped at 20 and history at 30 items by the client queries"
@@ -3067,7 +3067,7 @@
       {
         "action": "Start/stop/restart/kill/pause/unpause a container",
         "how": "POST to the Docker proxy action path /api/endpoints/{id}/docker/containers/{containerId}/{action} via PortainerRepository start/stop/restart/kill/pause/unpause functions",
-        "safety": "Registry giro 5: in-flight guards added for container actions on both platforms (C-02) so a tap cannot fire duplicate concurrent actions; no automatic retry of the action is described in the repository"
+        "safety": "In-flight guards added for container actions on both platforms so a tap cannot fire duplicate concurrent actions; no automatic retry of the action is described in the repository"
       },
       {
         "action": "Remove a container",
@@ -3087,7 +3087,7 @@
     ],
     "edgeCases": [
       {
-        "behavior": "Registry giro 5 (C-09): refresh errors are shown instead of silently keeping stale data; (B-10) an infinite log spinner was fixed",
+        "behavior": "Refresh errors are shown instead of silently keeping stale data; an infinite log spinner was fixed",
         "case": "Expired session on container detail (iOS)"
       },
       {
@@ -3104,11 +3104,11 @@
       "Either a username/password account or an API key with access to the target endpoint/environment"
     ],
     "versions": [
-      "Portainer current API (registry: 'API corrente', verified with no confirmed contract defect); no Docker API version pin in the proxy paths — registry explicitly notes this is OK"
+      "Portainer current API ('current API', verified with no confirmed contract defect); no Docker API version pin in the proxy paths"
     ],
-    "platformNotes": "Both platforms expose containers, detail, logs, stats, stacks. Registry notes unresolved live checks: stack filters, JWT expiry behaviour and Docker log framing.",
+    "platformNotes": "Both platforms expose containers, detail, logs, stats, stacks. Unresolved live checks: stack filters, JWT expiry behaviour and Docker log framing.",
     "limits": [
-      "Registry live residuals: stack filters, JWT expiry and Docker log framing not verified against a live server",
+      "Live residuals: stack filters, JWT expiry and Docker log framing not verified against a live server",
       "Logs are limited to tail=100 by the client"
     ]
   },
@@ -3126,7 +3126,7 @@
       "Test indexers",
       "Sync connected apps"
     ],
-    "apiOverview": "Uses the Prowlarr REST API v1. On Android it is not a separate Retrofit client: the shared MediaArrRepository calls paths under /api/v1 with the instance's API key, and builds card previews and full snapshots from status, indexers, health, applications and history. iOS has a corresponding *arr-family client implementation with the same v1 paths (registry: Prowlarr verified, no contract defect found).",
+    "apiOverview": "Uses the Prowlarr REST API v1. On Android it is not a separate Retrofit client: the shared MediaArrRepository calls paths under /api/v1 with the instance's API key, and builds card previews and full snapshots from status, indexers, health, applications and history. iOS has a corresponding *arr-family client implementation with the same v1 paths (Prowlarr verified, no contract defect found).",
     "endpoints": [
       "GET /api/v1/system/status — server status/version; also used to validate the API key",
       "GET /api/v1/indexer — configured indexers",
@@ -3160,17 +3160,17 @@
       {
         "action": "Test all indexers",
         "how": "POST /api/v1/indexer/testall via runProwlarrIndexerTest",
-        "safety": "Registry giro 4 fix: if testall fails, the failure is surfaced as an honest error — the old chain that retried a body-less /indexer/test and then queued ApplicationIndexerSync while presenting it as a test was removed on both platforms"
+        "safety": "If testall fails, the failure is surfaced as an honest error — the old chain that retried a body-less /indexer/test and then queued ApplicationIndexerSync while presenting it as a test was removed on both platforms"
       },
       {
         "action": "Sync applications",
         "how": "POST /api/v1/command via runProwlarrCommand (ApplicationIndexerSync candidate)",
-        "safety": "Command is queued server-side; the app does not poll /command/{id} for completion (registry notes this for the whole *arr family)"
+        "safety": "Command is queued server-side; the app does not poll /command/{id} for completion"
       },
       {
         "action": "Health check",
         "how": "POST /api/v1/command with candidates HealthCheck then CheckHealth",
-        "safety": "Registry giro 4: the Prowlarr health command name is not confirmed in upstream source; a wrong name fails with a visible error rather than silently"
+        "safety": "The Prowlarr health command name is not confirmed in upstream source; a wrong name fails with a visible error rather than silently"
       }
     ],
     "edgeCases": [
@@ -3179,7 +3179,7 @@
         "case": "testall fails"
       },
       {
-        "behavior": "Read as a paginated envelope (records/totalRecords), verified correct in registry giro 2",
+        "behavior": "Read as a paginated envelope (records/totalRecords), verified correct",
         "case": "History response shape"
       },
       {
@@ -3192,7 +3192,7 @@
       "Indexers/applications configured in Prowlarr for search and sync to return data"
     ],
     "versions": [
-      "Prowlarr API v1 (stable) — registry upstream table"
+      "Prowlarr API v1 (stable)"
     ],
     "platformNotes": null,
     "limits": [
@@ -3222,7 +3222,7 @@
     "endpoints": [
       "POST /api2/json/access/ticket — ticket login, including TOTP/TFA challenge handling (dynamic URL in repository)",
       "GET /api2/json/version — version; also validates an API token",
-      "GET /api2/json/cluster/resources — unified cluster inventory (registry #53 loader)",
+      "GET /api2/json/cluster/resources — unified cluster inventory",
       "GET /api2/json/nodes — nodes",
       "GET /api2/json/nodes/{node}/qemu and GET /api2/json/nodes/{node}/lxc — guests per node",
       "GET /api2/json/nodes/{node}/status — node status",
@@ -3254,7 +3254,7 @@
     "auth": "Two modes. (1) API token sent as header 'Authorization: PVEAPIToken=<token>' (validated against GET /api2/json/version). (2) Username/password via POST /api2/json/access/ticket returning a ticket (with CSRF handling in the request layer and refreshTicket in the repository); TFA is handled for TOTP/recovery-style challenges, while a WebAuthn/U2F challenge is rejected with an explicit message telling the user to use an API token, recovery key or TOTP-enabled account.",
     "dataShown": [
       {
-        "item": "Cluster inventory: nodes with their VMs/LXCs, shared storage counted once (registry #53 design)",
+        "item": "Cluster inventory: nodes with their VMs/LXCs, shared storage counted once",
         "source": "GET /api2/json/cluster/resources via loadInventory, supplemented by per-node endpoints"
       },
       {
@@ -3288,12 +3288,12 @@
       {
         "action": "Run a backup job now",
         "how": "Repository resolves the job, requires explicit guest IDs (require(!job.vmid.isNullOrBlank()) — 'Run now requires explicit guest IDs'), maps each guest to its node from inventory if the job has no node, then POSTs /nodes/{node}/vzdump per guest and aggregates per-guest failures into a single check() error",
-        "safety": "Registry giro 5 (C-01): in-flight guard on Android backup creation prevents duplicate submissions; per-guest failures are collected and reported, not hidden"
+        "safety": "In-flight guard on Android backup creation prevents duplicate submissions; per-guest failures are collected and reported, not hidden"
       },
       {
         "action": "Clone and migrate guests",
         "how": "POST .../clone and POST .../migrate for qemu and lxc",
-        "safety": "Registry #53 analysis noted Android originally treated the returned UPID as presumed success without following the migration task, while iOS polled it; the unified inventory/task work was implemented in giro 3 — treat exact polling parity as code-level, not live-verified"
+        "safety": "Android originally treated the returned UPID as presumed success without following the migration task, while iOS polled it; the unified inventory/task work addressed this — treat exact polling parity as code-level, not live-verified"
       },
       {
         "action": "Create a VM or LXC container",
@@ -3323,7 +3323,7 @@
     ],
     "edgeCases": [
       {
-        "behavior": "Registry #53: the original per-node inventory swallowed failures (a down node delayed/hid guests, migrating guests could be double-counted or lost, shared storage counted multiple times); giro 3 implemented the unified /cluster/resources loader with per-node partitioning and stable keys to address this",
+        "behavior": "The original per-node inventory swallowed failures (a down node delayed/hid guests, migrating guests could be double-counted or lost, shared storage counted multiple times); the unified /cluster/resources loader with per-node partitioning and stable keys to address this",
         "case": "One node down / per-node read fails"
       },
       {
@@ -3335,7 +3335,7 @@
         "case": "Backup job without explicit guest IDs"
       },
       {
-        "behavior": "Registry giro 5 (D15/D04): APT section shows error + retry instead of disappearing, and the package list is no longer truncated to 15",
+        "behavior": "APT section shows error + retry instead of disappearing, and the package list is no longer truncated to 15",
         "case": "APT section fails (iOS)"
       }
     ],
@@ -3344,12 +3344,12 @@
       "Either an API token (user@realm!tokenid) with sufficient permissions, or a username/password account (TOTP/recovery supported; WebAuthn/U2F-only accounts cannot log in from the app)"
     ],
     "versions": [
-      "Proxmox VE API2, current cluster API (registry: 'API2 corrente (cluster)'); no pinned PVE version in code"
+      "Proxmox VE API2, current cluster API ('current API2 (cluster)'); no pinned PVE version in code"
     ],
-    "platformNotes": "Feature set is broadly mirrored; iOS has dedicated views for console, backup jobs, Ceph, firewall, HA, network, pools, storage content and task log, matching Android's many Proxmox screens. Registry giro 3 states the #53 proposal was implemented on both platforms.",
+    "platformNotes": "Feature set is broadly mirrored; iOS has dedicated views for console, backup jobs, Ceph, firewall, HA, network, pools, storage content and task log, matching Android's many Proxmox screens. The unified cluster inventory is implemented on both platforms.",
     "limits": [
-      "Migration task (UPID) follow-up was an identified Android/iOS asymmetry in the #53 analysis; the registry does not claim live verification of the fix",
-      "No live-server verification was possible in the registry environment (code/diff review only)"
+      "Migration task (UPID) follow-up was an identified Android/iOS asymmetry in earlier analysis; live verification of the fix is pending",
+      "No live-server verification was possible against a live server (code/diff review only)"
     ]
   },
   {
@@ -3365,7 +3365,7 @@
     "controls": [
       "Start, stop, or restart servers"
     ],
-    "apiOverview": "Uses the Pterodactyl Client API under /api/client (the end-user panel API, not the admin Application API). Android defines three calls in PterodactylApi (Retrofit); the repository also validates the key with a direct GET /api/client request. Servers are identified by attributes.identifier, which the registry verified is the correct Client API field (also present in Panel 2.0).",
+    "apiOverview": "Uses the Pterodactyl Client API under /api/client (the end-user panel API, not the admin Application API). Android defines three calls in PterodactylApi (Retrofit); the repository also validates the key with a direct GET /api/client request. Servers are identified by attributes.identifier, which is the correct Client API field (also present in Panel 2.0).",
     "endpoints": [
       "GET /api/client — list the account's game servers; also used to validate the API key",
       "GET /api/client/servers/{identifier}/resources — current resource usage/state for a server",
@@ -3403,7 +3403,7 @@
       "A Pterodactyl panel account and a Client API key with server power permission for the power action"
     ],
     "versions": [
-      "Pterodactyl Client API, current (registry: 'API client corrente', no confirmed contract defect; identifier field verified against Panel 2.0)"
+      "Pterodactyl Client API, current ('current client API', no confirmed contract defect; identifier field verified against Panel 2.0)"
     ],
     "platformNotes": null,
     "limits": [
@@ -3436,14 +3436,14 @@
       "POST /api/v2/torrents/delete — delete torrent, optionally with its files (deleteFiles)",
       "POST /api/v2/transfer/toggleSpeedLimitsMode — toggle alternative speed limits"
     ],
-    "auth": "Two modes. (1) Username/password: POST /api/v2/auth/login; the full session cookie name=value is captured from Set-Cookie — on qBittorrent 5.2+ the cookie is named QBT_SID_<port> (legacy SID= is still accepted) and login success may be HTTP 204 while wrong credentials return 401 (registry issue #55). (2) API key sent as 'Authorization: Bearer <key>' in the existing credential field. On an auth failure the Android repository attempts a single session refresh (refreshQbittorrentSession / qbittorrentRequestWithSessionRecovery) when stored credentials allow it.",
+    "auth": "Two modes. (1) Username/password: POST /api/v2/auth/login; the full session cookie name=value is captured from Set-Cookie — on qBittorrent 5.2+ the cookie is named QBT_SID_<port> (legacy SID= is still accepted) and login success may be HTTP 204 while wrong credentials return 401. (2) API key sent as 'Authorization: Bearer <key>' in the existing credential field. On an auth failure the Android repository attempts a single session refresh (refreshQbittorrentSession / qbittorrentRequestWithSessionRecovery) when stored credentials allow it.",
     "dataShown": [
       {
         "item": "Global download/upload speed and transfer state (card preview and dashboard)",
         "source": "GET /api/v2/transfer/info"
       },
       {
-        "item": "Torrent list with state, progress, speeds; Android filters/sorting aligned to iOS semantics in registry fix D07/D08 (checking = active not completed, error/missingFiles != completed, rank error 0 / downloading 1 / uploading 2 / checking 3 / paused 4 / other 5)",
+        "item": "Torrent list with state, progress, speeds; Android filters/sorting aligned to iOS semantics (checking = active not completed, error/missingFiles != completed, rank error 0 / downloading 1 / uploading 2 / checking 3 / paused 4 / other 5)",
         "source": "GET /api/v2/torrents/info?filter=all"
       },
       {
@@ -3455,7 +3455,7 @@
       {
         "action": "Pause/resume one or all torrents",
         "how": "POST to torrents/stop|start on 5.x/unknown version, torrents/pause|resume only on 4.x, chosen after probing /api/v2/app/version (cached per instance)",
-        "safety": "Version routing prevents the 404 that removed endpoints would return on 5.x (registry giro 4)"
+        "safety": "Version routing prevents the 404 that removed endpoints would return on 5.x"
       },
       {
         "action": "Recheck / reannounce a torrent",
@@ -3465,7 +3465,7 @@
       {
         "action": "Delete a torrent, with or without its files",
         "how": "POST /api/v2/torrents/delete with hash and deleteFiles flag",
-        "safety": "Confirmation dialog on both platforms (registry giro 4, a3cc91c): the dialog states whether the files will also be deleted; Android uses pendingDelete state in MediaArrScreen, iOS pendingDelete in QbittorrentDashboard"
+        "safety": "Confirmation dialog on both platforms: the dialog states whether the files will also be deleted; Android uses pendingDelete state in MediaArrScreen, iOS pendingDelete in QbittorrentDashboard"
       },
       {
         "action": "Toggle alternative speed limits",
@@ -3487,7 +3487,7 @@
         "case": "Version cannot be determined"
       },
       {
-        "behavior": "Registry giro 5 (C-05): the missed tick is recovered immediately after the refresh finishes",
+        "behavior": "The missed tick is recovered immediately after the refresh finishes",
         "case": "iOS refresh timer tick missed during an active refresh"
       }
     ],
@@ -3496,12 +3496,12 @@
       "Either WebUI username/password or an API key; the account must be allowed to bypass/complete WebUI auth from the app's network as configured server-side"
     ],
     "versions": [
-      "qBittorrent 5.3.x / WebAPI 2.16.x targeted in the registry (breaking changes from 5.2.0: 204 login, QBT_SID_<port> cookie); 4.x still supported for pause/resume via the legacy endpoints"
+      "qBittorrent 5.3.x / WebAPI 2.16.x targeted (breaking changes from 5.2.0: 204 login, QBT_SID_<port> cookie); 4.x still supported for pause/resume via the legacy endpoints"
     ],
     "platformNotes": "Both platforms expose the same torrent actions. Implementation differs: Android shares MediaArrRepository with the *arr services, iOS uses a dedicated QbittorrentAPIClient.",
     "limits": [
-      "The app does not call torrents/add: adding torrents, set location/category/priority/limits are not exposed (registry giro 4 explicitly lists them as not exposed)",
-      "Registry notes the qBittorrent fixes were diff-reviewed but not verified against a live server or compiled in that environment"
+      "The app does not call torrents/add: adding torrents, set location/category/priority/limits are not exposed",
+      "Notes: the qBittorrent fixes were diff-reviewed but not verified against a live server or compiled against a live server"
     ]
   },
   {
@@ -3564,20 +3564,20 @@
       {
         "action": "Trigger movie search, refresh movie index, RSS sync, rescan folders, downloaded-movies scan, health check",
         "how": "POST /api/v3/command with candidate command names via runCommand (first working candidate wins)",
-        "safety": "Registry giro 4 fix: rescan now starts from the existing RescanMovie command — the previous head candidate RescanFolders does not exist in Radarr and wasted a 400 on every use. Commands are queued; the app does not poll /command/{id} for the outcome"
+        "safety": "Rescan now starts from the existing RescanMovie command — the previous head candidate RescanFolders does not exist in Radarr and wasted a 400 on every use. Commands are queued; the app does not poll /command/{id} for the outcome"
       }
     ],
     "edgeCases": [
       {
-        "behavior": "Registry giro 4: errors are no longer swallowed into empty lists; they propagate as errors like on Android",
+        "behavior": "Errors are no longer swallowed into empty lists; they propagate as errors like on Android",
         "case": "Health or upcoming requests fail (iOS)"
       },
       {
-        "behavior": "Registry residual: the command is queued but its server-side outcome is doubtful and never verified, because the family never polls /command/{id}",
+        "behavior": "The command is queued but its server-side outcome is doubtful and never verified, because the family never polls /command/{id}",
         "case": "DownloadedMoviesScan command without a path"
       },
       {
-        "behavior": "Query is percent-encoded; registry giro 1 fixed insufficient iOS lookup escaping (57e9286), Android was verified correct",
+        "behavior": "Query is percent-encoded; an earlier iOS lookup-escaping defect was fixed, and Android was verified correct",
         "case": "Lookup term with special characters"
       }
     ],
@@ -3586,9 +3586,9 @@
       "At least one quality profile and root folder configured for the add-movie flow"
     ],
     "versions": [
-      "Radarr API v3 (stable) — registry upstream table"
+      "Radarr API v3 (stable)"
     ],
-    "platformNotes": "Same feature set on both platforms; Android shares the *arr implementation in MediaArrRepository, iOS uses RadarrAPIClient. Error propagation for health/upcoming was aligned in giro 4.",
+    "platformNotes": "Same feature set on both platforms; Android shares the *arr implementation in MediaArrRepository, iOS uses RadarrAPIClient. Error propagation for health/upcoming was aligned.",
     "limits": [
       "No movie edit/delete, no queue item removal and no blocklist calls were found",
       "Command results are fire-and-forget: no /command/{id} polling"
@@ -3654,20 +3654,20 @@
       {
         "action": "Trigger series search, RSS sync, refresh series index, rescan series folders, downloaded-episodes scan, health check",
         "how": "POST /api/v3/command with candidate command names via runCommand",
-        "safety": "Registry giro 4 fix: the health command chain now starts directly with CheckHealth — the previous head candidate HealthCheck does not exist and wasted a 400 on every use. Commands are queued; the app does not poll /command/{id}"
+        "safety": "The health command chain now starts directly with CheckHealth — the previous head candidate HealthCheck does not exist and wasted a 400 on every use. Commands are queued; the app does not poll /command/{id}"
       }
     ],
     "edgeCases": [
       {
-        "behavior": "Registry giro 4: errors are no longer swallowed into empty lists; they propagate as errors",
+        "behavior": "Errors are no longer swallowed into empty lists; they propagate as errors",
         "case": "Health or upcoming requests fail (iOS)"
       },
       {
-        "behavior": "Registry residual: queued but server-side outcome doubtful and never verified (no /command/{id} polling in the family)",
+        "behavior": "Queued but server-side outcome doubtful and never verified (no /command/{id} polling in the family)",
         "case": "DownloadedEpisodesScan command without a path"
       },
       {
-        "behavior": "Query is percent-encoded; registry giro 1 fixed insufficient iOS lookup escaping (57e9286), Android was verified correct",
+        "behavior": "Query is percent-encoded; an earlier iOS lookup-escaping defect was fixed, and Android was verified correct",
         "case": "Lookup term with special characters"
       }
     ],
@@ -3676,7 +3676,7 @@
       "At least one quality profile, root folder and language profile configured for the add-series flow"
     ],
     "versions": [
-      "Sonarr API v3 (stable) — registry upstream table"
+      "Sonarr API v3 (stable)"
     ],
     "platformNotes": "Same feature set on both platforms; Android shares the *arr implementation in MediaArrRepository, iOS uses SonarrAPIClient.",
     "limits": [
@@ -3770,7 +3770,7 @@
         "case": "Individual dashboard sections fail (settings, blocked, cache, logs)"
       },
       {
-        "behavior": "Registry giro 5 (C-11): diagnostic logs redact URL query/fragment because Technitium puts user/password and the session token in request URLs",
+        "behavior": "Diagnostic logs redact URL query/fragment because Technitium puts user/password and the session token in request URLs",
         "case": "Credentials in URLs"
       }
     ],
@@ -3779,7 +3779,7 @@
       "A user account (with TOTP code if two-factor is enabled on that account)"
     ],
     "versions": [
-      "Technitium DNS API, current (registry: 'API corrente', no confirmed contract defect; token-in-query is still supported upstream)"
+      "Technitium DNS API, current ('current API', no confirmed contract defect; token-in-query is still supported upstream)"
     ],
     "platformNotes": null,
     "limits": [
@@ -3850,7 +3850,7 @@
         "case": "First WebSocket transport/method fails"
       },
       {
-        "behavior": "Registry giro 5 (B-09, both platforms): section failures surface as visible errors, no longer rendered as a reassuring 'zero alerts' state",
+        "behavior": "Section failures surface as visible errors, no longer rendered as a reassuring 'zero alerts' state",
         "case": "Section failures (alerts, pools, disks, services)"
       },
       {
@@ -3867,12 +3867,12 @@
       "A TrueNAS API key for a user with read permissions"
     ],
     "versions": [
-      "TrueNAS 24.10 / 25.x (registry upstream table). Registry giro 2: the client already uses WebSocket JSON-RPC /api/current and makes no REST /api/v2.0 calls (deprecated from 25.04, removal announced)"
+      "TrueNAS 24.10 / 25.x. The client already uses WebSocket JSON-RPC /api/current and makes no REST /api/v2.0 calls (deprecated from 25.04, removal announced)"
     ],
-    "platformNotes": "Both platforms are read-only and share the transport-fallback design. Registry notes the real protocol negotiation still needs a live test.",
+    "platformNotes": "Both platforms are read-only and share the transport-fallback design. The real protocol negotiation still needs a live test.",
     "limits": [
       "Read-only in the app: no pool/disk/service/share mutation methods are called",
-      "Registry residual: live protocol negotiation against a real TrueNAS host was not verified in the registry environment"
+      "Live protocol negotiation against a real TrueNAS host was not verified against a live server"
     ]
   },
   {
@@ -3888,7 +3888,7 @@
     "controls": [
       "Authorize guest access"
     ],
-    "apiOverview": "Supports two distinct UniFi APIs. (1) Local controller: the UniFi Network Integration API, reached per site under candidate prefixes proxy/network/integration/v1/... and v1/... (sites, devices, clients, networks), driven from Android through the generic UnifiApi GET/POST helpers. (2) Cloud Site Manager at https://api.ui.com: /v1/sites, /v1/hosts, /v1/devices (paged) and /ea/isp-metrics/5m for ISP metrics. The mode is chosen from the configured URL (authModeFor). Registry note: the local client list uses the local API, not the paginated Integration API path subject to cloud pagination rules, while the Integration API is used for actions.",
+    "apiOverview": "Supports two distinct UniFi APIs. (1) Local controller: the UniFi Network Integration API, reached per site under candidate prefixes proxy/network/integration/v1/... and v1/... (sites, devices, clients, networks), driven from Android through the generic UnifiApi GET/POST helpers. (2) Cloud Site Manager at https://api.ui.com: /v1/sites, /v1/hosts, /v1/devices (paged) and /ea/isp-metrics/5m for ISP metrics. The mode is chosen from the configured URL (authModeFor). Note: the local client list uses the local API, not the paginated Integration API path subject to cloud pagination rules, while the Integration API is used for actions.",
     "endpoints": [
       "GET https://api.ui.com/v1/sites?pageSize=100 — Site Manager sites (paged via nextToken, max 20 pages in code)",
       "GET https://api.ui.com/v1/hosts?pageSize=100 — Site Manager hosts",
@@ -3957,7 +3957,7 @@
       "For guest authorization, a site and client ID as returned by the lists"
     ],
     "versions": [
-      "UniFi Network 11.x / UniFi OS 6.x (registry upstream table; the app does not use the legacy alarm endpoints removed in 10.6 and treats IDs as UUID strings)"
+      "UniFi Network 11.x / UniFi OS 6.x"
     ],
     "platformNotes": null,
     "limits": [
@@ -3981,7 +3981,7 @@
       "Start or stop containers, VMs, and the array",
       "Control parity checks"
     ],
-    "apiOverview": "Uses Unraid's native GraphQL API: a single POST to {base}/graphql with hand-written query/mutation documents (no GraphQL framework, per the registry feasibility note). Android implements it in UnraidRepository with a Session class (primary + fallback URL, x-api-key header, one-shot request bodies); iOS mirrors it in UnraidAPIClient. It was added first as a read-only MVP (#52) and later gained the write actions listed below (registry 'Unraid — azioni aggiunte', contract from the official unraid/api GraphQL SDL).",
+    "apiOverview": "Uses Unraid's native GraphQL API: a single POST to {base}/graphql with hand-written query/mutation documents (no GraphQL framework). Android implements it in UnraidRepository with a Session class (primary + fallback URL, x-api-key header, one-shot request bodies); iOS mirrors it in UnraidAPIClient. It was added first as a read-only MVP and later gained the write actions listed below.",
     "endpoints": [
       "POST /graphql — query { info { os { hostname } } } (login/connectivity probe)",
       "POST /graphql — query { info { os { hostname platform distro release } cpu { brand cores } memory { layout { size } } } } (server info)",
@@ -4040,7 +4040,7 @@
         "case": "GraphQL errors on the login probe"
       },
       {
-        "behavior": "Registry #52 note: Unraid is called at the site root and an HtmlDetectionInterceptor prevents an HTML response from being parsed as API data",
+        "behavior": "Unraid is called at the site root and an HtmlDetectionInterceptor prevents an HTML response from being parsed as API data",
         "case": "Server answers with the HTML web UI instead of GraphQL"
       },
       {
@@ -4056,12 +4056,12 @@
       "Unraid 7.x with the native GraphQL API enabled and an API key created on the server"
     ],
     "versions": [
-      "Unraid 7.2+ (native GraphQL API) — registry upstream table"
+      "Unraid 7.2+ (native GraphQL API)"
     ],
-    "platformNotes": "Implemented on both platforms, first read-only and then with actions on both (registry phases 'Unraid (#52) — FATTO, sola lettura' and 'Unraid — azioni aggiunte').",
+    "platformNotes": "Implemented on both platforms, first read-only and then with actions on both — FATTO, sola lettura' and 'Unraid — azioni aggiunte').",
     "limits": [
       "No share, user, plugin, network or config management GraphQL calls were found — only info/array/storage, Docker, VMs and parity",
-      "Registry feasibility originally scoped the MVP as read-only; the later actions phase is documented in the registry but, like the rest of the registry work, was not live-verified in that environment"
+      "The integration was originally scoped as a read-only MVP; the later actions phase was not live-verified against a real server."
     ]
   },
   {
@@ -4075,7 +4075,7 @@
     ],
     "readOnly": true,
     "controls": [],
-    "apiOverview": "Does not use Uptime Kuma's Socket.IO API at all: it reads the Prometheus metrics endpoint GET /metrics (text/plain) and parses the monitor_status / monitor_response_time samples locally. Android defines the call in UptimeKumaApi (Retrofit) and parses/validates in UptimeKumaRepository; the registry confirms both clients work this way, so upstream 2.x Socket.IO field changes do not affect the app.",
+    "apiOverview": "Does not use Uptime Kuma's Socket.IO API at all: it reads the Prometheus metrics endpoint GET /metrics (text/plain) and parses the monitor_status / monitor_response_time samples locally. Android defines the call in UptimeKumaApi (Retrofit) and parses/validates in UptimeKumaRepository; both clients work this way, so upstream 2.x Socket.IO field changes do not affect the app.",
     "endpoints": [
       "GET /metrics — Prometheus exposition text with per-monitor status and response-time samples"
     ],
@@ -4097,7 +4097,7 @@
     "writes": [],
     "edgeCases": [
       {
-        "behavior": "validateMetrics requires the payload to contain 'uptime_kuma', 'monitor_status' or 'monitor_response_time'; otherwise it throws 'Uptime Kuma metrics were not found.' — registry giro 2 explicitly notes errors must not become a fake 'zero monitors' state",
+        "behavior": "validateMetrics requires the payload to contain 'uptime_kuma', 'monitor_status' or 'monitor_response_time'; otherwise it throws 'Uptime Kuma metrics were not found.' — errors must not become a fake 'zero monitors' state",
         "case": "Response is not actually Uptime Kuma metrics (e.g. a login page or another exporter)"
       },
       {
@@ -4114,7 +4114,7 @@
       "Credentials accepted by /metrics (Basic auth as configured on the server)"
     ],
     "versions": [
-      "Uptime Kuma 2.5.13 considered in the registry (clients read /metrics, not Socket.IO, so the 2.x field changes do not apply). Registry giro 3: a Prometheus API key, where configured, was verified as already handled with no code change"
+      "Uptime Kuma 2.5.13 (clients read /metrics, not Socket.IO, so the 2.x field changes do not apply). A Prometheus API key, where configured, is handled with no code change"
     ],
     "platformNotes": null,
     "limits": [
@@ -4143,7 +4143,7 @@
       "PUT /api/v1/projects/{projectId}/tasks — create a task with a {title} body",
       "POST /api/v1/tasks/{taskId} — update a task (used to set/clear done by resending the task record with a changed done flag)"
     ],
-    "auth": "Vikunja API token sent as 'Authorization: Bearer <token>' (Settings → API token on the server, per the registry). The token is validated locally for non-blank printable ASCII, and a 401 from the server aborts immediately without trying the fallback URL.",
+    "auth": "Vikunja API token sent as 'Authorization: Bearer <token>' (Settings → API token on the server). The token is validated locally for non-blank printable ASCII, and a 401 from the server aborts immediately without trying the fallback URL.",
     "dataShown": [
       {
         "item": "Server version (or an em dash when the info read fails non-fatally)",
@@ -4197,9 +4197,9 @@
       "An API token (created in Vikunja Settings) with read/write permission on the projects to be shown and modified"
     ],
     "versions": [
-      "Vikunja API v1 at {instance}/api/v1 (registry services phase, 2026-12-30: 'base {istanza}/api/v1, Bearer token'); no pinned server version in code"
+      "Vikunja API v1 at {instance}/api/v1; no pinned server version in code"
     ],
-    "platformNotes": "Implemented on both platforms in the same phase (registry: Android commit 13855f7, iOS 51ff667 on the services branch, later merged into beta); Android includes repository tests (VikunjaRepositoryTest, 6/6 in the registry's local verification).",
+    "platformNotes": "Implemented on both platforms in the same phase and later merged into beta; Android includes repository tests (VikunjaRepositoryTest, 6/6 passing in local verification).",
     "limits": [
       "Only projects and tasks are handled: no labels, assignees, due dates editing, project creation or deletion calls were found",
       "The dashboard shows only open tasks (done tasks are filtered out client-side)"
@@ -4252,7 +4252,7 @@
       "A Wakapi instance with an API key for the user whose activity is shown"
     ],
     "versions": [
-      "Wakapi API, current (registry: 'API corrente', no confirmed contract defect; registry giro 2 verified the /api/... paths and the compat fallback are correct)"
+      "Wakapi API, current ('current API', no confirmed contract defect; the /api/... paths and the compat fallback are correct)"
     ],
     "platformNotes": "Both platforms implement the same read-only dashboard; release 1.1.3 (apps.json changelog) was specifically a Wakapi dashboard compatibility/data-handling fix on both platforms.",
     "limits": [

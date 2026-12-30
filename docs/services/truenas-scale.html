@@ -93,7 +93,7 @@
 <h2>Edge cases</h2>
 <dl class="rows">
 <div><dt>First WebSocket transport/method fails</dt><dd>fetchFirst tries each base URL/transport candidate in order until one succeeds; optional sections (iSCSI, apps, VMs) use fetchFirstOptional and degrade to absent data instead of failing the dashboard</dd></div>
-<div><dt>Section failures (alerts, pools, disks, services)</dt><dd>Registry giro 5 (B-09, both platforms): section failures surface as visible errors, no longer rendered as a reassuring &#x27;zero alerts&#x27; state</dd></div>
+<div><dt>Section failures (alerts, pools, disks, services)</dt><dd>Section failures surface as visible errors, no longer rendered as a reassuring &#x27;zero alerts&#x27; state</dd></div>
 <div><dt>Blank API key</dt><dd>Rejected locally with an explicit API-key-required error before any connection</dd></div>
 <div><dt>Plain ws/http base URL</dt><dd>URL cleaning converts between http/https and ws/wss schemes; a requireSecureTransport helper exists in the repository for the secure-transport check</dd></div>
 </dl>
@@ -106,18 +106,18 @@
 </ul>
 <h3>Supported versions</h3>
 <ul class="list">
-<li>TrueNAS 24.10 / 25.x (registry upstream table). Registry giro 2: the client already uses WebSocket JSON-RPC /api/current and makes no REST /api/v2.0 calls (deprecated from 25.04, removal announced)</li>
+<li>TrueNAS 24.10 / 25.x. The client already uses WebSocket JSON-RPC /api/current and makes no REST /api/v2.0 calls (deprecated from 25.04, removal announced)</li>
 </ul>
 </section>
 <section id="platforms">
 <h2>Platform notes</h2>
-<p>Both platforms are read-only and share the transport-fallback design. Registry notes the real protocol negotiation still needs a live test.</p>
+<p>Both platforms are read-only and share the transport-fallback design. The real protocol negotiation still needs a live test.</p>
 </section>
 <section id="limits">
 <h2>Known limits</h2>
 <ul class="list">
 <li>Read-only in the app: no pool/disk/service/share mutation methods are called</li>
-<li>Registry residual: live protocol negotiation against a real TrueNAS host was not verified in the registry environment</li>
+<li>Live protocol negotiation against a real TrueNAS host was not verified against a live server</li>
 </ul>
 </section>
 </div>

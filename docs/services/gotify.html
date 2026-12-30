@@ -42,7 +42,7 @@
 <section id="overview">
 <h2>Overview</h2>
 <p>Server health and version, applications, clients, and recent push messages.</p>
-<p>The app uses Gotify&#x27;s REST API at the root of the configured server (paths such as /version, /message, /application), called with raw OkHttp requests on Android (GotifyRepository) and an equivalent client on iOS, both verified against Gotify&#x27;s official OpenAPI spec (registry). It is read-only: server info, applications, clients and the latest messages are displayed, and application/client tokens are deliberately not modelled or shown.</p>
+<p>The app uses Gotify&#x27;s REST API at the root of the configured server (paths such as /version, /message, /application), called with raw OkHttp requests on Android (GotifyRepository) and an equivalent client on iOS, both verified against Gotify&#x27;s official OpenAPI spec. It is read-only: server info, applications, clients and the latest messages are displayed, and application/client tokens are deliberately not modelled or shown.</p>
 </section>
 <section id="api">
 <h2>API</h2>
@@ -85,7 +85,7 @@
 <div><dt>Panel forbidden (HTTP 403)</dt><dd>That panel (server, applications, clients or messages) is marked Forbidden and shown as unavailable while the other panels still load</dd></div>
 <div><dt>Panel fails for other reasons</dt><dd>That panel is marked Failed independently of the others</dd></div>
 <div><dt>Invalid token (HTTP 401/403 on /current/user)</dt><dd>Login fails; the primary URL is abandoned and the fallback URL is tried, then the error is surfaced</dd></div>
-<div><dt>Message timestamps in unexpected formats</dt><dd>Unparseable dates fall back to null and the message is still shown (registry: RFC3339-tolerant parsing)</dd></div>
+<div><dt>Message timestamps in unexpected formats</dt><dd>Unparseable dates fall back to null and the message is still shown (RFC3339-tolerant parsing)</dd></div>
 <div><dt>Message from an unknown application id</dt><dd>The numeric application id is shown in place of a name</dd></div>
 </dl>
 </section>

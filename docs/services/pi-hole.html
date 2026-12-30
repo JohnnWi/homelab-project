@@ -70,7 +70,7 @@
 </section>
 <section id="authentication">
 <h2>Authentication</h2>
-<p>Pi-hole v6: the web/app password is posted to /api/auth; the returned session SID must be non-empty and flagged valid, and is then sent as the X-FTL-SID header (and as the auth query parameter where the interface declares it). Legacy v5 mode: the password itself is the token, validated against /admin/api.php?summaryRaw — the legacy fallback is attempted only when /api/auth returns 404, not on authentication failures. On any 401 the repository re-authenticates once with the stored secret, saves the refreshed SID and mode, and retries the call once if the token actually changed; empty or unvalidated SIDs are rejected (register round 1 fixes).</p>
+<p>Pi-hole v6: the web/app password is posted to /api/auth; the returned session SID must be non-empty and flagged valid, and is then sent as the X-FTL-SID header (and as the auth query parameter where the interface declares it). Legacy v5 mode: the password itself is the token, validated against /admin/api.php?summaryRaw — the legacy fallback is attempted only when /api/auth returns 404, not on authentication failures. On any 401 the repository re-authenticates once with the stored secret, saves the refreshed SID and mode, and retries the call once if the token actually changed; empty or unvalidated SIDs are rejected.</p>
 </section>
 <section id="data">
 <h2>What the app shows</h2>
@@ -98,9 +98,9 @@
 <p>What you can do depends on the permissions of the account or token you use.</p>
 <h3>How actions are sent</h3>
 <ul class="rows">
-<li><p class="action">Enable / disable DNS blocking, optionally timed</p><p>POST /api/dns/blocking with {blocking: bool, timer: seconds|null}.</p><p><b>Safety:</b> After the change the blocking status is re-read from the server, so the UI shows the state the server reports, not the requested one (register, round 4).</p></li>
+<li><p class="action">Enable / disable DNS blocking, optionally timed</p><p>POST /api/dns/blocking with {blocking: bool, timer: seconds|null}.</p><p><b>Safety:</b> After the change the blocking status is re-read from the server, so the UI shows the state the server reports, not the requested one.</p></li>
 <li><p class="action">Add a domain to an allow/deny list</p><p>v6: POST /api/domains/{list}/exact with the domain body; legacy: GET /admin/api.php?list={list}&amp;add={domain}.</p><p><b>Safety:</b> The v6/legacy route is chosen from the instance&#x27;s negotiated auth mode, so a v5 server never receives v6 calls and vice versa.</p></li>
-<li><p class="action">Remove a domain from a list</p><p>v6: DELETE /api/domains/{list}/{kind}/{domain}; legacy: GET /admin/api.php?list={list}&amp;sub={domain}.</p><p><b>Safety:</b> Kind (exact/regex) is part of the v6 path so the right entry type is removed; on Android path encoding for regex domains is delegated to Retrofit while iOS encodes explicitly (register notes this as a minor difference).</p></li>
+<li><p class="action">Remove a domain from a list</p><p>v6: DELETE /api/domains/{list}/{kind}/{domain}; legacy: GET /admin/api.php?list={list}&amp;sub={domain}.</p><p><b>Safety:</b> Kind (exact/regex) is part of the v6 path so the right entry type is removed; on Android path encoding for regex domains is delegated to Retrofit while iOS encodes explicitly.</p></li>
 </ul>
 </section>
 <section id="edge-cases">
@@ -118,7 +118,7 @@
 <h2>Requirements &amp; supported versions</h2>
 <ul class="list">
 <li>Pi-hole v6 (FTL API) or v5 (legacy API); the account password (web interface / app password) is required to create a session.</li>
-<li>Live verification of app-password login and expired-SID recovery was still pending in the register.</li>
+<li>Live verification of app-password login and expired-SID recovery is still pending.</li>
 </ul>
 <h3>Supported versions</h3>
 <ul class="list">
@@ -132,7 +132,7 @@
 <section id="limits">
 <h2>Known limits</h2>
 <ul class="list">
-<li>Gravity update, Teleporter, log flushing and list/group/client management are not exposed. The register specifically warns that POST /api/action/gravity is synchronous/streaming and must never be declared finished on an initial 200 if it is ever added.</li>
+<li>Gravity update, Teleporter, log flushing and list/group/client management are not exposed. Note: POST /api/action/gravity is synchronous/streaming and must never be declared finished on an initial 200 if it is ever added.</li>
 <li>Login with app password and recovery of an expired SID were flagged as needing live verification.</li>
 </ul>
 </section>

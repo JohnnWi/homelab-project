@@ -42,7 +42,7 @@
 <section id="overview">
 <h2>Overview</h2>
 <p>Indexer health and search results.</p>
-<p>Uses the Prowlarr REST API v1. On Android it is not a separate Retrofit client: the shared MediaArrRepository calls paths under /api/v1 with the instance&#x27;s API key, and builds card previews and full snapshots from status, indexers, health, applications and history. iOS has a corresponding *arr-family client implementation with the same v1 paths (registry: Prowlarr verified, no contract defect found).</p>
+<p>Uses the Prowlarr REST API v1. On Android it is not a separate Retrofit client: the shared MediaArrRepository calls paths under /api/v1 with the instance&#x27;s API key, and builds card previews and full snapshots from status, indexers, health, applications and history. iOS has a corresponding *arr-family client implementation with the same v1 paths (Prowlarr verified, no contract defect found).</p>
 </section>
 <section id="api">
 <h2>API</h2>
@@ -84,16 +84,16 @@
 <p>What you can do depends on the permissions of the account or token you use.</p>
 <h3>How actions are sent</h3>
 <ul class="rows">
-<li><p class="action">Test all indexers</p><p>POST /api/v1/indexer/testall via runProwlarrIndexerTest</p><p><b>Safety:</b> Registry giro 4 fix: if testall fails, the failure is surfaced as an honest error — the old chain that retried a body-less /indexer/test and then queued ApplicationIndexerSync while presenting it as a test was removed on both platforms</p></li>
-<li><p class="action">Sync applications</p><p>POST /api/v1/command via runProwlarrCommand (ApplicationIndexerSync candidate)</p><p><b>Safety:</b> Command is queued server-side; the app does not poll /command/{id} for completion (registry notes this for the whole *arr family)</p></li>
-<li><p class="action">Health check</p><p>POST /api/v1/command with candidates HealthCheck then CheckHealth</p><p><b>Safety:</b> Registry giro 4: the Prowlarr health command name is not confirmed in upstream source; a wrong name fails with a visible error rather than silently</p></li>
+<li><p class="action">Test all indexers</p><p>POST /api/v1/indexer/testall via runProwlarrIndexerTest</p><p><b>Safety:</b> If testall fails, the failure is surfaced as an honest error — the old chain that retried a body-less /indexer/test and then queued ApplicationIndexerSync while presenting it as a test was removed on both platforms</p></li>
+<li><p class="action">Sync applications</p><p>POST /api/v1/command via runProwlarrCommand (ApplicationIndexerSync candidate)</p><p><b>Safety:</b> Command is queued server-side; the app does not poll /command/{id} for completion</p></li>
+<li><p class="action">Health check</p><p>POST /api/v1/command with candidates HealthCheck then CheckHealth</p><p><b>Safety:</b> The Prowlarr health command name is not confirmed in upstream source; a wrong name fails with a visible error rather than silently</p></li>
 </ul>
 </section>
 <section id="edge-cases">
 <h2>Edge cases</h2>
 <dl class="rows">
 <div><dt>testall fails</dt><dd>Error is propagated to the UI (see writes); no fallback fake-success action is queued</dd></div>
-<div><dt>History response shape</dt><dd>Read as a paginated envelope (records/totalRecords), verified correct in registry giro 2</dd></div>
+<div><dt>History response shape</dt><dd>Read as a paginated envelope (records/totalRecords), verified correct</dd></div>
 <div><dt>Empty indexers/applications/history</dt><dd>Sections render empty; preview counts are zero derived from the returned arrays</dd></div>
 </dl>
 </section>
@@ -105,7 +105,7 @@
 </ul>
 <h3>Supported versions</h3>
 <ul class="list">
-<li>Prowlarr API v1 (stable) — registry upstream table</li>
+<li>Prowlarr API v1 (stable)</li>
 </ul>
 </section>
 <section id="limits">

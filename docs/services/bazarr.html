@@ -104,7 +104,7 @@
 <section id="edge-cases">
 <h2>Edge cases</h2>
 <dl class="rows">
-<div><dt>Response envelope shape</dt><dd>Health is read from the data wrapper and the version from data.bazarr_version; the registry records these were corrected after the app initially expected a direct array/top-level version</dd></div>
+<div><dt>Response envelope shape</dt><dd>Health is read from the data wrapper and the version from data.bazarr_version; this was corrected after the app initially expected a direct array/top-level version</dd></div>
 <div><dt>Empty wanted/history/blacklist list</dt><dd>An empty-state message (check icon, nothing pending) is shown instead of a blank list</dd></div>
 <div><dt>Row with missing identifiers</dt><dd>Rows whose episode/movie id or series id is missing or non-positive are shown as invalid with no actions</dd></div>
 <div><dt>Malformed JSON page</dt><dd>The page load surfaces an invalid-data message (JSONException is mapped to the localized invalid string)</dd></div>
@@ -121,7 +121,7 @@
 <section id="limits">
 <h2>Known limits</h2>
 <ul class="list">
-<li>Registry: the Android health/version envelope fixes were verified in code; live verification against a real instance was still pending at registry time</li>
+<li>The Android health/version envelope fixes were verified in code; live verification against a real instance is still pending</li>
 </ul>
 </section>
 </div>

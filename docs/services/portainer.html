@@ -90,7 +90,7 @@
 <p>What you can do depends on the permissions of the account or token you use.</p>
 <h3>How actions are sent</h3>
 <ul class="rows">
-<li><p class="action">Start/stop/restart/kill/pause/unpause a container</p><p>POST to the Docker proxy action path /api/endpoints/{id}/docker/containers/{containerId}/{action} via PortainerRepository start/stop/restart/kill/pause/unpause functions</p><p><b>Safety:</b> Registry giro 5: in-flight guards added for container actions on both platforms (C-02) so a tap cannot fire duplicate concurrent actions; no automatic retry of the action is described in the repository</p></li>
+<li><p class="action">Start/stop/restart/kill/pause/unpause a container</p><p>POST to the Docker proxy action path /api/endpoints/{id}/docker/containers/{containerId}/{action} via PortainerRepository start/stop/restart/kill/pause/unpause functions</p><p><b>Safety:</b> In-flight guards added for container actions on both platforms so a tap cannot fire duplicate concurrent actions; no automatic retry of the action is described in the repository</p></li>
 <li><p class="action">Remove a container</p><p>DELETE the container path with force=false by default</p><p><b>Safety:</b> Force defaults to false in the API definition</p></li>
 <li><p class="action">Rename a container</p><p>POST .../rename?name=&lt;new name&gt;</p></li>
 <li><p class="action">Update a stack file</p><p>PUT /api/stacks/{id}?endpointId= with an UpdateStackRequest body after reading the current file via GET /api/stacks/{id}/file</p></li>
@@ -99,7 +99,7 @@
 <section id="edge-cases">
 <h2>Edge cases</h2>
 <dl class="rows">
-<div><dt>Expired session on container detail (iOS)</dt><dd>Registry giro 5 (C-09): refresh errors are shown instead of silently keeping stale data; (B-10) an infinite log spinner was fixed</dd></div>
+<div><dt>Expired session on container detail (iOS)</dt><dd>Refresh errors are shown instead of silently keeping stale data; an infinite log spinner was fixed</dd></div>
 <div><dt>Unreachable server / failed request</dt><dd>Request failure surfaces as an error state in the dashboard/detail rather than as an empty container list; no endpoint fallback is implemented</dd></div>
 <div><dt>Empty container/stack lists</dt><dd>Rendered as empty lists from the API responses (all=true includes stopped containers)</dd></div>
 </dl>
@@ -112,17 +112,17 @@
 </ul>
 <h3>Supported versions</h3>
 <ul class="list">
-<li>Portainer current API (registry: &#x27;API corrente&#x27;, verified with no confirmed contract defect); no Docker API version pin in the proxy paths — registry explicitly notes this is OK</li>
+<li>Portainer current API (&#x27;current API&#x27;, verified with no confirmed contract defect); no Docker API version pin in the proxy paths</li>
 </ul>
 </section>
 <section id="platforms">
 <h2>Platform notes</h2>
-<p>Both platforms expose containers, detail, logs, stats, stacks. Registry notes unresolved live checks: stack filters, JWT expiry behaviour and Docker log framing.</p>
+<p>Both platforms expose containers, detail, logs, stats, stacks. Unresolved live checks: stack filters, JWT expiry behaviour and Docker log framing.</p>
 </section>
 <section id="limits">
 <h2>Known limits</h2>
 <ul class="list">
-<li>Registry live residuals: stack filters, JWT expiry and Docker log framing not verified against a live server</li>
+<li>Live residuals: stack filters, JWT expiry and Docker log framing not verified against a live server</li>
 <li>Logs are limited to tail=100 by the client</li>
 </ul>
 </section>

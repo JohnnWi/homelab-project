@@ -88,7 +88,7 @@
 <p>What you can do depends on the permissions of the account or token you use.</p>
 <h3>How actions are sent</h3>
 <ul class="rows">
-<li><p class="action">Delete a host</p><p>DELETE /api/v1/api/hosts/{id}, executed through the same backoff wrapper as reads.</p><p><b>Safety:</b> A UI confirmation is required before deletion (register, round 4: &#x27;DELETE host con scope corretto e conferma UI presente&#x27;); the token must carry the delete scope, and a 403 is reported as a permissions error rather than a generic failure.</p></li>
+<li><p class="action">Delete a host</p><p>DELETE /api/v1/api/hosts/{id}, executed through the same backoff wrapper as reads.</p><p><b>Safety:</b> A UI confirmation is required before deletion; the token must carry the delete scope, and a 403 is reported as a permissions error rather than a generic failure.</p></li>
 </ul>
 </section>
 <section id="edge-cases">
@@ -108,7 +108,7 @@
 </ul>
 <h3>Supported versions</h3>
 <ul class="list">
-<li>Current PatchMon Integration API (all endpoints verified against the official Integration API in register round 4).</li>
+<li>Current PatchMon Integration API (all endpoints verified against the official Integration API).</li>
 </ul>
 </section>
 <section id="limits">

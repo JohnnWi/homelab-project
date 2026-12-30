@@ -96,9 +96,9 @@
 <dl class="rows">
 <div><dt>Password field actually contains a token</dt><dd>Login first tries the value as a token against GET /api/v1/user; only if that fails does it proceed with Basic authentication</dd></div>
 <div><dt>Token creation not permitted</dt><dd>Login still succeeds using stored Basic auth (fallback logged, not shown as an error)</dd></div>
-<div><dt>Long lists (repos, notifications, commits, issues)</dt><dd>All lists are paged at 50 per page (server maximum) until a short page, capped at 20 pages — this fixed silent truncation at 20/30 items (registry)</dd></div>
-<div><dt>Malformed repository record</dt><dd>That record is skipped (logged) instead of invalidating the whole repository list; tolerant decoding is applied on both platforms (registry)</dd></div>
-<div><dt>Branch list longer than the server&#x27;s default page size</dt><dd>The branches endpoint takes no paging parameters in the app, so the list can be truncated at the server&#x27;s DefaultPagingNum — a known suspected limit in the registry</dd></div>
+<div><dt>Long lists (repos, notifications, commits, issues)</dt><dd>All lists are paged at 50 per page (server maximum) until a short page, capped at 20 pages — this fixed silent truncation at 20/30 items</dd></div>
+<div><dt>Malformed repository record</dt><dd>That record is skipped (logged) instead of invalidating the whole repository list; tolerant decoding is applied on both platforms</dd></div>
+<div><dt>Branch list longer than the server&#x27;s default page size</dt><dd>The branches endpoint takes no paging parameters in the app, so the list can be truncated at the server&#x27;s DefaultPagingNum — a known suspected limit</dd></div>
 <div><dt>Wrong credentials or URL</dt><dd>Login fails with an explicit Gitea authentication error</dd></div>
 </dl>
 </section>
@@ -109,13 +109,13 @@
 </ul>
 <h3>Supported versions</h3>
 <ul class="list">
-<li>Gitea 1.28.x line / Forgejo 17.x (registry audit target; later noted Gitea 29.0/Forgejo 17.x use no removed features that the app depends on)</li>
-<li>The app does not call the GET registration-token endpoint removed in Gitea 1.26 (registry)</li>
+<li>Gitea 1.28.x line / Forgejo 17.x</li>
+<li>The app does not call the GET registration-token endpoint removed in Gitea 1.26</li>
 </ul>
 </section>
 <section id="platforms">
 <h2>Platform notes</h2>
-<p>Registry round 5: iOS repo-detail network errors are shown as errors (not as an empty folder), and an instance guard prevents showing another instance&#x27;s cached Gitea data; relative vs absolute issue dates differ cosmetically between platforms (noted as a deferred parity item).</p>
+<p>IOS repo-detail network errors are shown as errors (not as an empty folder), and an instance guard prevents showing another instance&#x27;s cached Gitea data; relative vs absolute issue dates differ cosmetically between platforms (noted as a deferred parity item).</p>
 </section>
 <section id="limits">
 <h2>Known limits</h2>

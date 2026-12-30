@@ -50,7 +50,7 @@
 <ul class="rows">
 <li><div class="call"><b>POST</b><code>/api2/json/access/ticket</code></div><p>ticket login, including TOTP/TFA challenge handling (dynamic URL in repository)</p></li>
 <li><div class="call"><b>GET</b><code>/api2/json/version</code></div><p>version; also validates an API token</p></li>
-<li><div class="call"><b>GET</b><code>/api2/json/cluster/resources</code></div><p>unified cluster inventory (registry #53 loader)</p></li>
+<li><div class="call"><b>GET</b><code>/api2/json/cluster/resources</code></div><p>unified cluster inventory</p></li>
 <li><div class="call"><b>GET</b><code>/api2/json/nodes</code></div><p>nodes</p></li>
 <li><div class="call"><b>GET</b><code>/api2/json/nodes/{node}/qemu and GET /api2/json/nodes/{node}/lxc</code></div><p>guests per node</p></li>
 <li><div class="call"><b>GET</b><code>/api2/json/nodes/{node}/status</code></div><p>node status</p></li>
@@ -95,7 +95,7 @@
 </ul>
 <h3>Where the data comes from</h3>
 <dl class="rows">
-<div><dt>Cluster inventory: nodes with their VMs/LXCs, shared storage counted once (registry #53 design)</dt><dd>GET /api2/json/cluster/resources via loadInventory, supplemented by per-node endpoints</dd></div>
+<div><dt>Cluster inventory: nodes with their VMs/LXCs, shared storage counted once</dt><dd>GET /api2/json/cluster/resources via loadInventory, supplemented by per-node endpoints</dd></div>
 <div><dt>Node status, services, network, journal and APT updates</dt><dd>GET nodes/{node}/status, /services, /network, /journal, /apt/update</dd></div>
 <div><dt>Guest status, config and snapshots</dt><dd>GET .../status/current, .../config, .../snapshot</dd></div>
 <div><dt>Storage list and content, pools and pool members</dt><dd>GET storage, storage content, /pools endpoints</dd></div>
@@ -114,8 +114,8 @@
 <ul class="rows">
 <li><p class="action">Guest power: start/stop/shutdown/reboot for QEMU and LXC</p><p>POST .../status/{action} per guest type</p></li>
 <li><p class="action">Create/rollback/delete snapshots</p><p>POST .../snapshot, POST .../snapshot/{snapname}/rollback, delete call in repository</p></li>
-<li><p class="action">Run a backup job now</p><p>Repository resolves the job, requires explicit guest IDs (require(!job.vmid.isNullOrBlank()) — &#x27;Run now requires explicit guest IDs&#x27;), maps each guest to its node from inventory if the job has no node, then POSTs /nodes/{node}/vzdump per guest and aggregates per-guest failures into a single check() error</p><p><b>Safety:</b> Registry giro 5 (C-01): in-flight guard on Android backup creation prevents duplicate submissions; per-guest failures are collected and reported, not hidden</p></li>
-<li><p class="action">Clone and migrate guests</p><p>POST .../clone and POST .../migrate for qemu and lxc</p><p><b>Safety:</b> Registry #53 analysis noted Android originally treated the returned UPID as presumed success without following the migration task, while iOS polled it; the unified inventory/task work was implemented in giro 3 — treat exact polling parity as code-level, not live-verified</p></li>
+<li><p class="action">Run a backup job now</p><p>Repository resolves the job, requires explicit guest IDs (require(!job.vmid.isNullOrBlank()) — &#x27;Run now requires explicit guest IDs&#x27;), maps each guest to its node from inventory if the job has no node, then POSTs /nodes/{node}/vzdump per guest and aggregates per-guest failures into a single check() error</p><p><b>Safety:</b> In-flight guard on Android backup creation prevents duplicate submissions; per-guest failures are collected and reported, not hidden</p></li>
+<li><p class="action">Clone and migrate guests</p><p>POST .../clone and POST .../migrate for qemu and lxc</p><p><b>Safety:</b> Android originally treated the returned UPID as presumed success without following the migration task, while iOS polled it; the unified inventory/task work addressed this — treat exact polling parity as code-level, not live-verified</p></li>
 <li><p class="action">Create a VM or LXC container</p><p>POST /nodes/{node}/qemu or /lxc, with GET /cluster/nextid for the VMID</p></li>
 <li><p class="action">Edit guest config / description</p><p>PUT .../config</p></li>
 <li><p class="action">Toggle cluster firewall enable flag</p><p>PUT /api2/json/cluster/firewall/options with enable=1/0</p></li>
@@ -126,10 +126,10 @@
 <section id="edge-cases">
 <h2>Edge cases</h2>
 <dl class="rows">
-<div><dt>One node down / per-node read fails</dt><dd>Registry #53: the original per-node inventory swallowed failures (a down node delayed/hid guests, migrating guests could be double-counted or lost, shared storage counted multiple times); giro 3 implemented the unified /cluster/resources loader with per-node partitioning and stable keys to address this</dd></div>
+<div><dt>One node down / per-node read fails</dt><dd>The original per-node inventory swallowed failures (a down node delayed/hid guests, migrating guests could be double-counted or lost, shared storage counted multiple times); the unified /cluster/resources loader with per-node partitioning and stable keys to address this</dd></div>
 <div><dt>WebAuthn/U2F TFA required</dt><dd>Login stops with an explicit explanatory error (use API token, recovery key, or TOTP account) instead of a generic failure</dd></div>
 <div><dt>Backup job without explicit guest IDs</dt><dd>Run-now is refused in code (&#x27;Run now requires explicit guest IDs&#x27;); an unknown guest ID or missing node also aborts with an error, and partial per-guest failures are reported together</dd></div>
-<div><dt>APT section fails (iOS)</dt><dd>Registry giro 5 (D15/D04): APT section shows error + retry instead of disappearing, and the package list is no longer truncated to 15</dd></div>
+<div><dt>APT section fails (iOS)</dt><dd>APT section shows error + retry instead of disappearing, and the package list is no longer truncated to 15</dd></div>
 </dl>
 </section>
 <section id="requirements">
@@ -140,18 +140,18 @@
 </ul>
 <h3>Supported versions</h3>
 <ul class="list">
-<li>Proxmox VE API2, current cluster API (registry: &#x27;API2 corrente (cluster)&#x27;); no pinned PVE version in code</li>
+<li>Proxmox VE API2, current cluster API (&#x27;current API2 (cluster)&#x27;); no pinned PVE version in code</li>
 </ul>
 </section>
 <section id="platforms">
 <h2>Platform notes</h2>
-<p>Feature set is broadly mirrored; iOS has dedicated views for console, backup jobs, Ceph, firewall, HA, network, pools, storage content and task log, matching Android&#x27;s many Proxmox screens. Registry giro 3 states the #53 proposal was implemented on both platforms.</p>
+<p>Feature set is broadly mirrored; iOS has dedicated views for console, backup jobs, Ceph, firewall, HA, network, pools, storage content and task log, matching Android&#x27;s many Proxmox screens. The unified cluster inventory is implemented on both platforms.</p>
 </section>
 <section id="limits">
 <h2>Known limits</h2>
 <ul class="list">
-<li>Migration task (UPID) follow-up was an identified Android/iOS asymmetry in the #53 analysis; the registry does not claim live verification of the fix</li>
-<li>No live-server verification was possible in the registry environment (code/diff review only)</li>
+<li>Migration task (UPID) follow-up was an identified Android/iOS asymmetry in earlier analysis; live verification of the fix is pending</li>
+<li>No live-server verification was possible against a live server (code/diff review only)</li>
 </ul>
 </section>
 </div>

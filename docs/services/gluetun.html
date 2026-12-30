@@ -77,13 +77,13 @@
 <p>What you can do depends on the permissions of the account or token you use.</p>
 <h3>How actions are sent</h3>
 <ul class="rows">
-<li><p class="action">Restart the VPN</p><p>PUT /v1/vpn/status with {status: stopped}, then PUT /v1/vpn/status with {status: running}</p><p><b>Safety:</b> The restart is only reported as successful when the second response&#x27;s outcome is &#x27;running&#x27; or &#x27;already running&#x27;; any other outcome raises an explicit &#x27;restart was not confirmed&#x27; error. Registry note: there is no single restart route upstream — if the start step fails, the VPN stays stopped (upstream behaviour, surfaced by the error)</p></li>
+<li><p class="action">Restart the VPN</p><p>PUT /v1/vpn/status with {status: stopped}, then PUT /v1/vpn/status with {status: running}</p><p><b>Safety:</b> The restart is only reported as successful when the second response&#x27;s outcome is &#x27;running&#x27; or &#x27;already running&#x27;; any other outcome raises an explicit &#x27;restart was not confirmed&#x27; error. Note: there is no single restart route upstream — if the start step fails, the VPN stays stopped (upstream behaviour, surfaced by the error)</p></li>
 </ul>
 </section>
 <section id="edge-cases">
 <h2>Edge cases</h2>
 <dl class="rows">
-<div><dt>Status payload shape varies (OpenVPN vs generic VPN)</dt><dd>Status/provider/server are read from top-level fields with openvpn.* and vpn.* nested fallbacks — the app previously used the OpenVPN-specific endpoints and was corrected to /v1/vpn/status (registry)</dd></div>
+<div><dt>Status payload shape varies (OpenVPN vs generic VPN)</dt><dd>Status/provider/server are read from top-level fields with openvpn.* and vpn.* nested fallbacks — the app previously used the OpenVPN-specific endpoints and was corrected to /v1/vpn/status</dd></div>
 <div><dt>Public IP not in JSON form</dt><dd>The endpoint is also read as raw text and used when the JSON fields are absent; missing IP shows as N/A</dd></div>
 <div><dt>No forwarded port</dt><dd>Shows N/A when the ports array is empty or the port fields are absent/zero</dd></div>
 <div><dt>Restart not confirmed by the server</dt><dd>Explicit error naming the returned outcome; no success is claimed</dd></div>
@@ -96,14 +96,14 @@
 </ul>
 <h3>Supported versions</h3>
 <ul class="list">
-<li>Gluetun control server current API (registry: /v1/vpn/status contract)</li>
+<li>Gluetun control server current API (/v1/vpn/status contract)</li>
 </ul>
 </section>
 <section id="limits">
 <h2>Known limits</h2>
 <ul class="list">
 <li>No other control-server routes (e.g. DNS or updater status) are used</li>
-<li>Restart is a stop+start sequence, not an atomic operation (upstream limitation recorded in the registry)</li>
+<li>Restart is a stop+start sequence, not an atomic operation (upstream limitation)</li>
 </ul>
 </section>
 </div>

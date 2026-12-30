@@ -90,15 +90,15 @@
 <h3>How actions are sent</h3>
 <ul class="rows">
 <li><p class="action">Add/request a movie</p><p>Search via /movie/lookup, resolve quality profile and root folder (from /qualityprofile and /rootfolder, with a user selection when offered), then POST /api/v3/movie</p><p><b>Safety:</b> The add uses the resolved/selected profile and root folder rather than blind defaults when a selection is available (resolveSelection/selectOption in the client)</p></li>
-<li><p class="action">Trigger movie search, refresh movie index, RSS sync, rescan folders, downloaded-movies scan, health check</p><p>POST /api/v3/command with candidate command names via runCommand (first working candidate wins)</p><p><b>Safety:</b> Registry giro 4 fix: rescan now starts from the existing RescanMovie command — the previous head candidate RescanFolders does not exist in Radarr and wasted a 400 on every use. Commands are queued; the app does not poll /command/{id} for the outcome</p></li>
+<li><p class="action">Trigger movie search, refresh movie index, RSS sync, rescan folders, downloaded-movies scan, health check</p><p>POST /api/v3/command with candidate command names via runCommand (first working candidate wins)</p><p><b>Safety:</b> Rescan now starts from the existing RescanMovie command — the previous head candidate RescanFolders does not exist in Radarr and wasted a 400 on every use. Commands are queued; the app does not poll /command/{id} for the outcome</p></li>
 </ul>
 </section>
 <section id="edge-cases">
 <h2>Edge cases</h2>
 <dl class="rows">
-<div><dt>Health or upcoming requests fail (iOS)</dt><dd>Registry giro 4: errors are no longer swallowed into empty lists; they propagate as errors like on Android</dd></div>
-<div><dt>DownloadedMoviesScan command without a path</dt><dd>Registry residual: the command is queued but its server-side outcome is doubtful and never verified, because the family never polls /command/{id}</dd></div>
-<div><dt>Lookup term with special characters</dt><dd>Query is percent-encoded; registry giro 1 fixed insufficient iOS lookup escaping (57e9286), Android was verified correct</dd></div>
+<div><dt>Health or upcoming requests fail (iOS)</dt><dd>Errors are no longer swallowed into empty lists; they propagate as errors like on Android</dd></div>
+<div><dt>DownloadedMoviesScan command without a path</dt><dd>The command is queued but its server-side outcome is doubtful and never verified, because the family never polls /command/{id}</dd></div>
+<div><dt>Lookup term with special characters</dt><dd>Query is percent-encoded; an earlier iOS lookup-escaping defect was fixed, and Android was verified correct</dd></div>
 </dl>
 </section>
 <section id="requirements">
@@ -109,12 +109,12 @@
 </ul>
 <h3>Supported versions</h3>
 <ul class="list">
-<li>Radarr API v3 (stable) — registry upstream table</li>
+<li>Radarr API v3 (stable)</li>
 </ul>
 </section>
 <section id="platforms">
 <h2>Platform notes</h2>
-<p>Same feature set on both platforms; Android shares the *arr implementation in MediaArrRepository, iOS uses RadarrAPIClient. Error propagation for health/upcoming was aligned in giro 4.</p>
+<p>Same feature set on both platforms; Android shares the *arr implementation in MediaArrRepository, iOS uses RadarrAPIClient. Error propagation for health/upcoming was aligned.</p>
 </section>
 <section id="limits">
 <h2>Known limits</h2>

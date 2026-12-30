@@ -43,7 +43,7 @@
 <section id="overview">
 <h2>Overview</h2>
 <p>Array status, parity checks, containers, and virtual machines.</p>
-<p>Uses Unraid&#x27;s native GraphQL API: a single POST to {base}/graphql with hand-written query/mutation documents (no GraphQL framework, per the registry feasibility note). Android implements it in UnraidRepository with a Session class (primary + fallback URL, x-api-key header, one-shot request bodies); iOS mirrors it in UnraidAPIClient. It was added first as a read-only MVP (#52) and later gained the write actions listed below (registry &#x27;Unraid — azioni aggiunte&#x27;, contract from the official unraid/api GraphQL SDL).</p>
+<p>Uses Unraid&#x27;s native GraphQL API: a single POST to {base}/graphql with hand-written query/mutation documents (no GraphQL framework). Android implements it in UnraidRepository with a Session class (primary + fallback URL, x-api-key header, one-shot request bodies); iOS mirrors it in UnraidAPIClient. It was added first as a read-only MVP and later gained the write actions listed below.</p>
 </section>
 <section id="api">
 <h2>API</h2>
@@ -98,7 +98,7 @@
 <h2>Edge cases</h2>
 <dl class="rows">
 <div><dt>GraphQL errors on the login probe</dt><dd>If the LOGIN document returns GraphQL errors, authentication fails instead of treating the server as connected (explicit check in Session.execute)</dd></div>
-<div><dt>Server answers with the HTML web UI instead of GraphQL</dt><dd>Registry #52 note: Unraid is called at the site root and an HtmlDetectionInterceptor prevents an HTML response from being parsed as API data</dd></div>
+<div><dt>Server answers with the HTML web UI instead of GraphQL</dt><dd>Unraid is called at the site root and an HtmlDetectionInterceptor prevents an HTML response from being parsed as API data</dd></div>
 <div><dt>Invalid action string</dt><dd>require() rejects any action outside the per-domain allow-list before a request is sent</dd></div>
 <div><dt>Primary URL fails</dt><dd>The Session is built with the instance&#x27;s fallback URL as an alternative base (same pattern as the other services)</dd></div>
 </dl>
@@ -110,18 +110,18 @@
 </ul>
 <h3>Supported versions</h3>
 <ul class="list">
-<li>Unraid 7.2+ (native GraphQL API) — registry upstream table</li>
+<li>Unraid 7.2+ (native GraphQL API)</li>
 </ul>
 </section>
 <section id="platforms">
 <h2>Platform notes</h2>
-<p>Implemented on both platforms, first read-only and then with actions on both (registry phases &#x27;Unraid (#52) — FATTO, sola lettura&#x27; and &#x27;Unraid — azioni aggiunte&#x27;).</p>
+<p>Implemented on both platforms, first read-only and then with actions on both — FATTO, sola lettura&#x27; and &#x27;Unraid — azioni aggiunte&#x27;).</p>
 </section>
 <section id="limits">
 <h2>Known limits</h2>
 <ul class="list">
 <li>No share, user, plugin, network or config management GraphQL calls were found — only info/array/storage, Docker, VMs and parity</li>
-<li>Registry feasibility originally scoped the MVP as read-only; the later actions phase is documented in the registry but, like the rest of the registry work, was not live-verified in that environment</li>
+<li>The integration was originally scoped as a read-only MVP; the later actions phase was not live-verified against a real server.</li>
 </ul>
 </section>
 </div>

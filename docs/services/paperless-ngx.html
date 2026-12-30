@@ -83,7 +83,7 @@
 <ul class="rows">
 <li><p class="action">Assign correspondent to a document</p><p>POST /api/documents/bulk_edit/ with {documents: [id], method: &#x27;set_correspondent&#x27;, parameters: {correspondent: &lt;id&gt;}}; success is only HTTP 200.</p><p><b>Safety:</b> The action is hidden when the correspondent name map is unavailable, so the user never picks from an unresolved list. The method is chosen from a code-level whitelist of exactly three methods.</p></li>
 <li><p class="action">Assign document type to a document</p><p>POST /api/documents/bulk_edit/ with method &#x27;set_document_type&#x27; and the chosen type id; success only HTTP 200.</p><p><b>Safety:</b> Same whitelist and map-availability rules as above.</p></li>
-<li><p class="action">Reprocess a document</p><p>POST /api/documents/bulk_edit/ with method &#x27;reprocess&#x27; and no parameters; success only HTTP 200.</p><p><b>Safety:</b> Same whitelist. Delete and all other bulk methods (add_tag/remove_tag/modify_tags, set_storage_path, merge/split/rotate/delete_pages, set_permissions) and document upload are deliberately not exposed (register, Paperless actions phase).</p></li>
+<li><p class="action">Reprocess a document</p><p>POST /api/documents/bulk_edit/ with method &#x27;reprocess&#x27; and no parameters; success only HTTP 200.</p><p><b>Safety:</b> Same whitelist. Delete and all other bulk methods (add_tag/remove_tag/modify_tags, set_storage_path, merge/split/rotate/delete_pages, set_permissions) and document upload are deliberately not exposed.</p></li>
 </ul>
 </section>
 <section id="edge-cases">
@@ -103,7 +103,7 @@
 </ul>
 <h3>Supported versions</h3>
 <ul class="list">
-<li>Current Paperless-ngx REST API (official documentation contract, register).</li>
+<li>Current Paperless-ngx REST API (official documentation contract).</li>
 </ul>
 </section>
 <section id="platforms">

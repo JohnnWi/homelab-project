@@ -102,7 +102,7 @@
 <div><dt>Expired/invalid session token</dt><dd>JSON status &#x27;invalid-token&#x27; raises TechnitiumInvalidTokenException; withValidToken re-authenticates once, saves the new token and retries the call once</dd></div>
 <div><dt>Login returns no token or an invalid-token status</dt><dd>Authentication throws an explicit error (&#x27;Technitium login returned no session token&#x27; / invalid token) instead of proceeding</dd></div>
 <div><dt>Individual dashboard sections fail (settings, blocked, cache, logs)</dt><dd>Those sub-reads are wrapped in runCatching and contribute null/empty data while the main stats still render</dd></div>
-<div><dt>Credentials in URLs</dt><dd>Registry giro 5 (C-11): diagnostic logs redact URL query/fragment because Technitium puts user/password and the session token in request URLs</dd></div>
+<div><dt>Credentials in URLs</dt><dd>Diagnostic logs redact URL query/fragment because Technitium puts user/password and the session token in request URLs</dd></div>
 </dl>
 </section>
 <section id="requirements">
@@ -113,7 +113,7 @@
 </ul>
 <h3>Supported versions</h3>
 <ul class="list">
-<li>Technitium DNS API, current (registry: &#x27;API corrente&#x27;, no confirmed contract defect; token-in-query is still supported upstream)</li>
+<li>Technitium DNS API, current (&#x27;current API&#x27;, no confirmed contract defect; token-in-query is still supported upstream)</li>
 </ul>
 </section>
 <section id="limits">

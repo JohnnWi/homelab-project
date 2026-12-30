@@ -43,7 +43,7 @@
 <section id="overview">
 <h2>Overview</h2>
 <p>Libraries, active streams, recent additions, and watch history.</p>
-<p>Uses the Plex Media Server HTTP API (XML/JSON, JSON requested via Accept: application/json) against the configured server base URL. Android defines the calls in PlexApi (Retrofit) and parses the MediaContainer envelope in PlexRepository; iOS mirrors this in PlexAPIClient. Credential validation is done against an authenticated endpoint (GET /library/sections), not the public /identity endpoint — a registry fix after the old check accepted wrong credentials.</p>
+<p>Uses the Plex Media Server HTTP API (XML/JSON, JSON requested via Accept: application/json) against the configured server base URL. Android defines the calls in PlexApi (Retrofit) and parses the MediaContainer envelope in PlexRepository; iOS mirrors this in PlexAPIClient. Credential validation is done against an authenticated endpoint (GET /library/sections), not the public /identity endpoint (the public endpoint accepted wrong credentials).</p>
 </section>
 <section id="api">
 <h2>API</h2>
@@ -74,7 +74,7 @@
 <div><dt>Libraries with per-library item counts</dt><dd>GET /library/sections plus GET /library/sections/{key}/all</dd></div>
 <div><dt>Active sessions (who/what is playing)</dt><dd>GET /status/sessions</dd></div>
 <div><dt>Recently added items (20)</dt><dd>GET /library/recentlyAdded</dd></div>
-<div><dt>Watch history (30, newest first); shown on Android as well after registry fix D01</dt><dd>GET /status/sessions/history/all</dd></div>
+<div><dt>Watch history (30, newest first); shown on Android as well</dt><dd>GET /status/sessions/history/all</dd></div>
 </dl>
 </section>
 <section id="actions">
@@ -86,8 +86,8 @@
 <dl class="rows">
 <div><dt>Missing MediaContainer/Directory/Metadata fields in a response</dt><dd>Repository returns an empty list for that section instead of failing the whole dashboard (asObject/asArray fallbacks)</dd></div>
 <div><dt>Per-library size probe fails</dt><dd>Caught per-library in getLibrariesWithSizes; that library is still listed without failing the others</dd></div>
-<div><dt>Invalid token</dt><dd>Authentication fails explicitly because validation uses the authenticated /library/sections endpoint (registry: previous /identity check was public and accepted bad credentials)</dd></div>
-<div><dt>Networks with Plex local-auth exemption</dt><dd>Registry notes this as an exception to the authenticated check; no special handling is claimed in code</dd></div>
+<div><dt>Invalid token</dt><dd>Authentication fails explicitly because validation uses the authenticated /library/sections endpoint (previous /identity check was public and accepted bad credentials)</dd></div>
+<div><dt>Networks with Plex local-auth exemption</dt><dd>Notes: this as an exception to the authenticated check; no special handling is claimed in code</dd></div>
 </dl>
 </section>
 <section id="requirements">
@@ -98,12 +98,12 @@
 </ul>
 <h3>Supported versions</h3>
 <ul class="list">
-<li>Plex Media Server, current PMS (registry: &#x27;PMS corrente&#x27;); no pinned version in code</li>
+<li>Plex Media Server, current PMS (&#x27;current PMS&#x27;); no pinned version in code</li>
 </ul>
 </section>
 <section id="platforms">
 <h2>Platform notes</h2>
-<p>Both platforms implement the same read-only dashboard. Registry giro 5: Android initially downloaded watch history without showing it; the iOS history section was mirrored to Android (D01).</p>
+<p>Both platforms implement the same read-only dashboard. Android initially downloaded watch history without showing it; the iOS history section was mirrored to Android.</p>
 </section>
 <section id="limits">
 <h2>Known limits</h2>

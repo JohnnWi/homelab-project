@@ -88,7 +88,7 @@
 <p>What you can do depends on the permissions of the account or token you use.</p>
 <h3>How actions are sent</h3>
 <ul class="rows">
-<li><p class="action">Deploy / start / stop / restart a stack</p><p>POST to /execute/DeployStack|StartStack|StopStack|RestartStack with a JSON body containing the stack id and an empty services list (all services).</p><p><b>Safety:</b> &#x27;Success&#x27; means the server accepted the action: both platforms discard the Update object returned by Komodo and do not poll GetUpdate, so a later failure of the operation itself is not surfaced by the app (register, round 4). No confirmation dialog for stack actions was found in the code/register.</p></li>
+<li><p class="action">Deploy / start / stop / restart a stack</p><p>POST to /execute/DeployStack|StartStack|StopStack|RestartStack with a JSON body containing the stack id and an empty services list (all services).</p><p><b>Safety:</b> &#x27;Success&#x27; means the server accepted the action: both platforms discard the Update object returned by Komodo and do not poll GetUpdate, so a later failure of the operation itself is not surfaced by the app. No confirmation dialog for stack actions was found in the code.</p></li>
 </ul>
 </section>
 <section id="edge-cases">
@@ -97,14 +97,14 @@
 <div><dt>Not configured</dt><dd>The service does not appear as a Home card and is excluded from summary totals; it appears only as a compact row in the &#x27;Not configured&#x27; section, which opens the connection/login flow.</dd></div>
 <div><dt>Unreachable / timeout</dt><dd>The Home card shows an Offline / not-reachable badge and no summary figures, instead of stale or invented data; the dashboard surfaces a network error with retry.</dd></div>
 <div><dt>Invalid credentials</dt><dd>Login validation maps 401/403 to an explicit invalid-credentials error.</dd></div>
-<div><dt>Partial data</dt><dd>Dashboard summaries are fetched in parallel and parsed defensively: unrecognised payload shapes fall back to zero counts; on iOS dashboard sub-reads use try? so a failing summary yields empty data rather than failing the whole dashboard (register notes this can mask a failed deploy&#x27;s error state).</dd></div>
+<div><dt>Partial data</dt><dd>Dashboard summaries are fetched in parallel and parsed defensively: unrecognised payload shapes fall back to zero counts; on iOS dashboard sub-reads use try? so a failing summary yields empty data rather than failing the whole dashboard (this can mask a failed deploy&#x27;s error state).</dd></div>
 </dl>
 </section>
 <section id="requirements">
 <h2>Requirements &amp; supported versions</h2>
 <ul class="list">
 <li>A Komodo API key and API secret pair.</li>
-<li>Komodo Core reachable at the configured base URL; stack action payloads were verified against the official client types but the register notes the stack payload still needs live verification.</li>
+<li>Komodo Core reachable at the configured base URL; stack action payloads were verified against the official client types but the stack payload still needs live verification.</li>
 </ul>
 <h3>Supported versions</h3>
 <ul class="list">
@@ -113,13 +113,13 @@
 </section>
 <section id="platforms">
 <h2>Platform notes</h2>
-<p>Same endpoints and bodies on Android and iOS. Minor known difference in error surfacing: Android shows an &#x27;Unknown&#x27; placeholder for stack errors, iOS shows empty dashboard data (register, round 4).</p>
+<p>Same endpoints and bodies on Android and iOS. Minor known difference in error surfacing: Android shows an &#x27;Unknown&#x27; placeholder for stack errors, iOS shows empty dashboard data.</p>
 </section>
 <section id="limits">
 <h2>Known limits</h2>
 <ul class="list">
 <li>Action success is acceptance only: the returned Update is discarded and GetUpdate is never polled, so asynchronous operation failures are not shown.</li>
-<li>Stack payload still flagged in the register as needing live verification.</li>
+<li>Stack payload still needs live verification.</li>
 </ul>
 </section>
 </div>

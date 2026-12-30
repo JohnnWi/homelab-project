@@ -100,18 +100,18 @@
 <ul class="rows">
 <li><p class="action">Start/stop/restart a container</p><p>POST /api/containers/{id}/start|stop|restart; the result is resolved via the action response and, when a job id is returned, by polling GET /api/jobs/{jobId}</p><p><b>Safety:</b> Success is taken from the server/job response, not assumed from the HTTP send</p></li>
 <li><p class="action">Start/stop/restart a stack</p><p>POST /api/stacks/{name}/start|stop|restart with the same job-resolution flow</p><p><b>Safety:</b> Same job polling as container actions</p></li>
-<li><p class="action">Save an edited stack compose file</p><p>Probes candidate paths with PUT then POST and several payload keys ({compose}, {dockerCompose}, {content}, {yaml}, {stackFile}) until a non-404/405 response succeeds</p><p><b>Safety:</b> Compatibility probing stops at the first real (non-404/405) server error, which is reported; if every route is 404/405 the UI reports compose editing as unsupported by this Dockhand version. Registry note: upstream only honours PUT with {content}, and the hash/expectedHash optimistic-concurrency fields are not used by the app</p></li>
+<li><p class="action">Save an edited stack compose file</p><p>Probes candidate paths with PUT then POST and several payload keys ({compose}, {dockerCompose}, {content}, {yaml}, {stackFile}) until a non-404/405 response succeeds</p><p><b>Safety:</b> Compatibility probing stops at the first real (non-404/405) server error, which is reported; if every route is 404/405 the UI reports compose editing as unsupported by this Dockhand version. Note: upstream only honours PUT with {content}, and the hash/expectedHash optimistic-concurrency fields are not used by the app</p></li>
 </ul>
 </section>
 <section id="edge-cases">
 <h2>Edge cases</h2>
 <dl class="rows">
-<div><dt>Session expired</dt><dd>An auth-shaped error payload in the stats response is validated and turned into an explicit login-required state instead of empty 0/0 statistics (registry issue #47); the dashboard retries once after re-authentication</dd></div>
+<div><dt>Session expired</dt><dd>An auth-shaped error payload in the stats response is validated and turned into an explicit login-required state instead of empty 0/0 statistics; the dashboard retries once after re-authentication</dd></div>
 <div><dt>Local login disabled on the instance (HTTP 403 mentioning local login)</dt><dd>Login stops with a &#x27;local login is disabled&#x27; error</dd></div>
 <div><dt>MFA required</dt><dd>Login surfaces a &#x27;two-factor authentication code required&#x27; error so the user can enter the code</dd></div>
 <div><dt>Stats endpoint fails for a selected environment</dt><dd>Statistics are synthesized from the already-loaded container/stack/image/volume/network lists</dd></div>
 <div><dt>One dashboard section fails</dt><dd>Sections load in parallel and individually fall back to empty lists; containers parsing throws login-required on auth payloads so the re-auth retry can run before treating the list as empty</dd></div>
-<div><dt>Job status unknown while polling</dt><dd>Registry note: an unknown job state is currently treated as immediate success — flagged as needing live verification</dd></div>
+<div><dt>Job status unknown while polling</dt><dd>Note: an unknown job state is currently treated as immediate success — flagged as needing live verification</dd></div>
 </dl>
 </section>
 <section id="requirements">
@@ -122,18 +122,18 @@
 </ul>
 <h3>Supported versions</h3>
 <ul class="list">
-<li>Dockhand v1.0.62 (registry audit target)</li>
+<li>Dockhand v1.0.62</li>
 </ul>
 </section>
 <section id="platforms">
 <h2>Platform notes</h2>
-<p>Android exposes per-service options for Dockhand (auto-refresh, refresh interval, activity limit) per the registry; no equivalent Android-only API difference was recorded for iOS.</p>
+<p>Android exposes per-service options for Dockhand (auto-refresh, refresh interval, activity limit); no equivalent Android-only API difference is known for iOS.</p>
 </section>
 <section id="limits">
 <h2>Known limits</h2>
 <ul class="list">
-<li>Registry: live reproduction of the expired-session case (#47) was not possible during the audit; the fix is code-verified only</li>
-<li>Registry: compose-save probing tries multiple paths/payloads because the upstream contract was only partially documented; job states queued/pending handling needs live confirmation</li>
+<li>Live reproduction of the expired-session case (#47) was not possible during the audit; the fix is code-verified only</li>
+<li>Compose-save probing tries multiple paths/payloads because the upstream contract was only partially documented; job states queued/pending handling needs live confirmation</li>
 </ul>
 </section>
 </div>

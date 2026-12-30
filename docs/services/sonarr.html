@@ -90,15 +90,15 @@
 <h3>How actions are sent</h3>
 <ul class="rows">
 <li><p class="action">Add/request a series</p><p>Search via /series/lookup, resolve quality profile, root folder and language profile (from /qualityprofile, /rootfolder, /languageprofile, with a user selection when offered), then POST /api/v3/series</p><p><b>Safety:</b> The add uses the resolved/selected profiles and root folder rather than blind defaults when a selection is available</p></li>
-<li><p class="action">Trigger series search, RSS sync, refresh series index, rescan series folders, downloaded-episodes scan, health check</p><p>POST /api/v3/command with candidate command names via runCommand</p><p><b>Safety:</b> Registry giro 4 fix: the health command chain now starts directly with CheckHealth — the previous head candidate HealthCheck does not exist and wasted a 400 on every use. Commands are queued; the app does not poll /command/{id}</p></li>
+<li><p class="action">Trigger series search, RSS sync, refresh series index, rescan series folders, downloaded-episodes scan, health check</p><p>POST /api/v3/command with candidate command names via runCommand</p><p><b>Safety:</b> The health command chain now starts directly with CheckHealth — the previous head candidate HealthCheck does not exist and wasted a 400 on every use. Commands are queued; the app does not poll /command/{id}</p></li>
 </ul>
 </section>
 <section id="edge-cases">
 <h2>Edge cases</h2>
 <dl class="rows">
-<div><dt>Health or upcoming requests fail (iOS)</dt><dd>Registry giro 4: errors are no longer swallowed into empty lists; they propagate as errors</dd></div>
-<div><dt>DownloadedEpisodesScan command without a path</dt><dd>Registry residual: queued but server-side outcome doubtful and never verified (no /command/{id} polling in the family)</dd></div>
-<div><dt>Lookup term with special characters</dt><dd>Query is percent-encoded; registry giro 1 fixed insufficient iOS lookup escaping (57e9286), Android was verified correct</dd></div>
+<div><dt>Health or upcoming requests fail (iOS)</dt><dd>Errors are no longer swallowed into empty lists; they propagate as errors</dd></div>
+<div><dt>DownloadedEpisodesScan command without a path</dt><dd>Queued but server-side outcome doubtful and never verified (no /command/{id} polling in the family)</dd></div>
+<div><dt>Lookup term with special characters</dt><dd>Query is percent-encoded; an earlier iOS lookup-escaping defect was fixed, and Android was verified correct</dd></div>
 </dl>
 </section>
 <section id="requirements">
@@ -109,7 +109,7 @@
 </ul>
 <h3>Supported versions</h3>
 <ul class="list">
-<li>Sonarr API v3 (stable) — registry upstream table</li>
+<li>Sonarr API v3 (stable)</li>
 </ul>
 </section>
 <section id="platforms">

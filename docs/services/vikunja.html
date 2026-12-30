@@ -57,7 +57,7 @@
 </section>
 <section id="authentication">
 <h2>Authentication</h2>
-<p>Vikunja API token sent as &#x27;Authorization: Bearer &lt;token&gt;&#x27; (Settings → API token on the server, per the registry). The token is validated locally for non-blank printable ASCII, and a 401 from the server aborts immediately without trying the fallback URL.</p>
+<p>Vikunja API token sent as &#x27;Authorization: Bearer &lt;token&gt;&#x27; (Settings → API token on the server). The token is validated locally for non-blank printable ASCII, and a 401 from the server aborts immediately without trying the fallback URL.</p>
 </section>
 <section id="data">
 <h2>What the app shows</h2>
@@ -102,12 +102,12 @@
 </ul>
 <h3>Supported versions</h3>
 <ul class="list">
-<li>Vikunja API v1 at {instance}/api/v1 (registry services phase, 2026-12-30: &#x27;base {istanza}/api/v1, Bearer token&#x27;); no pinned server version in code</li>
+<li>Vikunja API v1 at {instance}/api/v1; no pinned server version in code</li>
 </ul>
 </section>
 <section id="platforms">
 <h2>Platform notes</h2>
-<p>Implemented on both platforms in the same phase (registry: Android commit 13855f7, iOS 51ff667 on the services branch, later merged into beta); Android includes repository tests (VikunjaRepositoryTest, 6/6 in the registry&#x27;s local verification).</p>
+<p>Implemented on both platforms in the same phase and later merged into beta; Android includes repository tests (VikunjaRepositoryTest, 6/6 passing in local verification).</p>
 </section>
 <section id="limits">
 <h2>Known limits</h2>

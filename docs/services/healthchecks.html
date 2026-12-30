@@ -100,8 +100,8 @@
 <h2>Edge cases</h2>
 <dl class="rows">
 <div><dt>Invalid API key</dt><dd>Key validation at login fails with a Healthchecks authentication error</dd></div>
-<div><dt>Flips response shape</dt><dd>Parsed as a direct JSON array (registry: Android initially expected a wrapper object and was corrected); ping bodies are read as plain text, not JSON</dd></div>
-<div><dt>Pinging API from the app</dt><dd>The registry notes an iOS signal() helper for the Pinging API exists but is not wired into the UI; an unused variant with a hard-coded hosted-service base URL was removed in the audit</dd></div>
+<div><dt>Flips response shape</dt><dd>Parsed as a direct JSON array (Android initially expected a wrapper object and was corrected); ping bodies are read as plain text, not JSON</dd></div>
+<div><dt>Pinging API from the app</dt><dd>An iOS signal() helper for the Pinging API exists but is not wired into the UI; an unused variant with a hard-coded hosted-service base URL was removed</dd></div>
 </dl>
 </section>
 <section id="requirements">
@@ -111,12 +111,12 @@
 </ul>
 <h3>Supported versions</h3>
 <ul class="list">
-<li>Healthchecks API v3 (registry: current API v3, verified against official docs)</li>
+<li>Healthchecks API v3 (current API v3, verified against official docs)</li>
 </ul>
 </section>
 <section id="platforms">
 <h2>Platform notes</h2>
-<p>Both platforms expose the same management actions per the registry audit (&#x27;all management actions conform to API v3 on both platforms&#x27;).</p>
+<p>Both platforms expose the same management actions conforming to API v3 on both platforms.</p>
 </section>
 <section id="limits">
 <h2>Known limits</h2>

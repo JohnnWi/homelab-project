@@ -42,7 +42,7 @@
 <section id="overview">
 <h2>Overview</h2>
 <p>Photo and video counts, albums, and storage usage.</p>
-<p>The app uses the Immich REST API under /api/ of the configured server, called with raw OkHttp requests on Android (ImmichRepository) and an equivalent client on iOS. The integration is strictly read-only — a documented decision in the registry: the app has no asset-browsing surface, so no asset write endpoints are called. Each dashboard panel is fetched independently because API keys can be permission-scoped.</p>
+<p>The app uses the Immich REST API under /api/ of the configured server, called with raw OkHttp requests on Android (ImmichRepository) and an equivalent client on iOS. The integration is strictly read-only — a documented design decision: the app has no asset-browsing surface, so no asset write endpoints are called. Each dashboard panel is fetched independently because API keys can be permission-scoped.</p>
 </section>
 <section id="api">
 <h2>API</h2>
@@ -99,7 +99,7 @@
 <section id="limits">
 <h2>Known limits</h2>
 <ul class="list">
-<li>Read-only by documented decision (registry): the write contract exists upstream (updateAsset via PUT/PATCH /assets/{id}) but is not implemented, because the app has no asset detail surface and the general asset search contract changed across server versions (page-based up to 3.1, cursor/filter from 3.2), so it could not be targeted stably</li>
+<li>Read-only by documented decision: the write contract exists upstream (updateAsset via PUT/PATCH /assets/{id}) but is not implemented, because the app has no asset detail surface and the general asset search contract changed across server versions (page-based up to 3.1, cursor/filter from 3.2), so it could not be targeted stably</li>
 <li>No asset browsing, upload, favourite or archive features</li>
 </ul>
 </section>

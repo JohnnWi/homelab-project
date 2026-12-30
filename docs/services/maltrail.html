@@ -80,7 +80,7 @@
 <div><dt>Unreachable / timeout</dt><dd>The Home card shows an Offline / not-reachable badge and no summary figures, instead of stale or invented data; the dashboard surfaces a network error with retry.</dd></div>
 <div><dt>Invalid credentials</dt><dd>A 401 from /login or from the /counts validation is raised as an explicit HTTP 401 error; a login that returns no session cookie fails with &#x27;login succeeded without a session cookie&#x27;.</dd></div>
 <div><dt>Older server without challenge endpoint</dt><dd>401/404 on /login/params is treated as &#x27;older server&#x27; and the legacy hash login is used instead of failing.</dd></div>
-<div><dt>Events request fails</dt><dd>Errors from /events are propagated to the UI as errors — they are no longer swallowed into an empty event list (register, round 4 fix).</dd></div>
+<div><dt>Events request fails</dt><dd>Errors from /events are propagated to the UI as errors — they are no longer swallowed into an empty event list.</dd></div>
 <div><dt>Empty / unparsable data</dt><dd>A counts payload that is not an object/array in the expected shape parses to an empty list; event lines that match neither JSON nor the text log format yield no events for that day.</dd></div>
 </dl>
 </section>
@@ -88,7 +88,7 @@
 <h2>Requirements &amp; supported versions</h2>
 <ul class="list">
 <li>Maltrail reporting server reachable at the configured URL; username and password only if the server has authentication enabled.</li>
-<li>The login-handshake change is statically verified only: the register flags that it needs runtime verification against a real instance before release.</li>
+<li>The login-handshake change is statically verified only: it needs runtime verification against a real instance before release.</li>
 </ul>
 <h3>Supported versions</h3>
 <ul class="list">
@@ -99,7 +99,7 @@
 <h2>Known limits</h2>
 <ul class="list">
 <li>Read-only: the app exposes no Maltrail configuration or trail-management actions.</li>
-<li>Login handshake (SCRAM/PBKDF2 challenge flow) still flagged in the register as needing live runtime verification.</li>
+<li>Login handshake (SCRAM/PBKDF2 challenge flow) still needs live runtime verification.</li>
 </ul>
 </section>
 </div>

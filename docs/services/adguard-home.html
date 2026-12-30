@@ -99,7 +99,7 @@
 <h3>How actions are sent</h3>
 <ul class="rows">
 <li><p class="action">Enable/disable protection (optionally timed)</p><p>POST /control/protection with enabled flag and duration converted to milliseconds</p><p><b>Safety:</b> Duration is clamped to at least 0 in the repository before sending</p></li>
-<li><p class="action">Replace user filtering rules</p><p>POST /control/filtering/set_rules with the full rule list</p><p><b>Safety:</b> Edited through dedicated UI screens (dialogs); Android re-reads user rules after writes (per registry audit)</p></li>
+<li><p class="action">Replace user filtering rules</p><p>POST /control/filtering/set_rules with the full rule list</p><p><b>Safety:</b> Edited through dedicated UI screens (dialogs); Android re-reads user rules after writes</p></li>
 <li><p class="action">Add, remove, enable/disable filter lists</p><p>POST /control/filtering/add_url, /remove_url and /set_url</p><p><b>Safety:</b> Managed from the filters screen with edit dialogs</p></li>
 <li><p class="action">Update blocked services</p><p>PUT /control/blocked_services/update with ids and schedule</p><p><b>Safety:</b> Selection-based update from the blocked-services screen</p></li>
 <li><p class="action">Add, edit, delete DNS rewrites and toggle rewrites globally</p><p>POST /control/rewrite/add, POST /control/rewrite/delete, PUT /control/rewrite/update, PUT /control/rewrite/settings/update</p><p><b>Safety:</b> Edit dialogs in the rewrites screen; no delete confirmation dialog was found in the Android rewrites screen code beyond the dialog flow</p></li>
@@ -109,7 +109,7 @@
 <h2>Edge cases</h2>
 <dl class="rows">
 <div><dt>Query-log filter on newer servers</dt><dd>UI filter names are mapped to exact server reason enum values (e.g. FilteredBlackList); if the server answers HTTP 400, the request is retried once with the legacy response_status parameter</dd></div>
-<div><dt>Query-log filter on servers older than v0.107.76</dt><dd>The reason parameter is ignored by the server (per registry), so filtering effectively falls back to client-side UI filtering</dd></div>
+<div><dt>Query-log filter on servers older than v0.107.76</dt><dd>The reason parameter is ignored by the server, so filtering effectively falls back to client-side UI filtering</dd></div>
 <div><dt>Partial query-log fields</dt><dd>Entries are mapped defensively: missing question name falls back to the rule, missing client info falls back to the client IP string, and blocked state is derived from status, reason or client disallowed flag</dd></div>
 <div><dt>Empty query log</dt><dd>The repository accepts either the data or items array of the response, whichever is present/non-empty</dd></div>
 </dl>
@@ -122,15 +122,15 @@
 </ul>
 <h3>Supported versions</h3>
 <ul class="list">
-<li>AdGuard Home v0.107.79 (registry audit target)</li>
+<li>AdGuard Home v0.107.79</li>
 <li>Query-log reason parameter: current since v0.107.76, replacing the deprecated response_status</li>
 </ul>
 </section>
 <section id="limits">
 <h2>Known limits</h2>
 <ul class="list">
-<li>Registry note: very old servers that silently ignore the reason parameter do not trigger the HTTP 400 legacy fallback, so filtered query-log results rely on client-side filtering there</li>
-<li>Filtering on/off and per-client settings are not exposed in the app (registry audit, round 4)</li>
+<li>Note: very old servers that silently ignore the reason parameter do not trigger the HTTP 400 legacy fallback, so filtered query-log results rely on client-side filtering there</li>
+<li>Filtering on/off and per-client settings are not exposed in the app</li>
 </ul>
 </section>
 </div>

@@ -42,7 +42,7 @@
 <section id="overview">
 <h2>Overview</h2>
 <p>Monitor status and uptime metrics.</p>
-<p>Does not use Uptime Kuma&#x27;s Socket.IO API at all: it reads the Prometheus metrics endpoint GET /metrics (text/plain) and parses the monitor_status / monitor_response_time samples locally. Android defines the call in UptimeKumaApi (Retrofit) and parses/validates in UptimeKumaRepository; the registry confirms both clients work this way, so upstream 2.x Socket.IO field changes do not affect the app.</p>
+<p>Does not use Uptime Kuma&#x27;s Socket.IO API at all: it reads the Prometheus metrics endpoint GET /metrics (text/plain) and parses the monitor_status / monitor_response_time samples locally. Android defines the call in UptimeKumaApi (Retrofit) and parses/validates in UptimeKumaRepository; both clients work this way, so upstream 2.x Socket.IO field changes do not affect the app.</p>
 </section>
 <section id="api">
 <h2>API</h2>
@@ -74,7 +74,7 @@
 <section id="edge-cases">
 <h2>Edge cases</h2>
 <dl class="rows">
-<div><dt>Response is not actually Uptime Kuma metrics (e.g. a login page or another exporter)</dt><dd>validateMetrics requires the payload to contain &#x27;uptime_kuma&#x27;, &#x27;monitor_status&#x27; or &#x27;monitor_response_time&#x27;; otherwise it throws &#x27;Uptime Kuma metrics were not found.&#x27; — registry giro 2 explicitly notes errors must not become a fake &#x27;zero monitors&#x27; state</dd></div>
+<div><dt>Response is not actually Uptime Kuma metrics (e.g. a login page or another exporter)</dt><dd>validateMetrics requires the payload to contain &#x27;uptime_kuma&#x27;, &#x27;monitor_status&#x27; or &#x27;monitor_response_time&#x27;; otherwise it throws &#x27;Uptime Kuma metrics were not found.&#x27; — errors must not become a fake &#x27;zero monitors&#x27; state</dd></div>
 <div><dt>Authentication probe</dt><dd>authenticate() fetches the metrics and runs the same validation, so wrong credentials fail setup instead of saving a broken instance</dd></div>
 <div><dt>No monitors in the exposition</dt><dd>Parsing yields an empty monitor list/dashboard</dd></div>
 </dl>
@@ -87,7 +87,7 @@
 </ul>
 <h3>Supported versions</h3>
 <ul class="list">
-<li>Uptime Kuma 2.5.13 considered in the registry (clients read /metrics, not Socket.IO, so the 2.x field changes do not apply). Registry giro 3: a Prometheus API key, where configured, was verified as already handled with no code change</li>
+<li>Uptime Kuma 2.5.13 (clients read /metrics, not Socket.IO, so the 2.x field changes do not apply). A Prometheus API key, where configured, is handled with no code change</li>
 </ul>
 </section>
 <section id="limits">

@@ -81,8 +81,8 @@
 <p>What you can do depends on the permissions of the account or token you use.</p>
 <h3>How actions are sent</h3>
 <ul class="rows">
-<li><p class="action">Restart a container</p><p>POST /api/hosts/{hostId}/containers/{id}/restart; non-2xx raises an error with the HTTP code</p><p><b>Safety:</b> Result success is parsed from the response body (success/ok flag, or status != failed) with a fallback message; registry notes action outcomes on empty bodies without an explicit success field still need live confirmation</p></li>
-<li><p class="action">Update a container image</p><p>POST /api/hosts/{hostId}/containers/{id}/execute-update with no body fields</p><p><b>Safety:</b> Same response parsing as restart; the endpoint name and no-image-field contract were verified against the upstream source (registry)</p></li>
+<li><p class="action">Restart a container</p><p>POST /api/hosts/{hostId}/containers/{id}/restart; non-2xx raises an error with the HTTP code</p><p><b>Safety:</b> Result success is parsed from the response body (success/ok flag, or status != failed) with a fallback message; action outcomes on empty bodies without an explicit success field still need live confirmation</p></li>
+<li><p class="action">Update a container image</p><p>POST /api/hosts/{hostId}/containers/{id}/execute-update with no body fields</p><p><b>Safety:</b> Same response parsing as restart; the endpoint name and no-image-field contract were verified against the upstream source</p></li>
 </ul>
 </section>
 <section id="edge-cases">
@@ -103,13 +103,13 @@
 </ul>
 <h3>Supported versions</h3>
 <ul class="list">
-<li>DockMon current backend (darthnorse/dockmon; registry verified the contract against the upstream source and official wiki)</li>
+<li>DockMon current backend (darthnorse/dockmon; the contract was verified against the upstream source and official wiki)</li>
 </ul>
 </section>
 <section id="limits">
 <h2>Known limits</h2>
 <ul class="list">
-<li>Registry: action outcomes are presumed from the body when it is empty or lacks an explicit success flag — live verification pending</li>
+<li>Action outcomes are presumed from the body when it is empty or lacks an explicit success flag — live verification pending</li>
 <li>Only restart and update container actions are exposed; no start/stop in the app</li>
 </ul>
 </section>

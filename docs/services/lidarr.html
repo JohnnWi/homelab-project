@@ -93,10 +93,10 @@
 <p>What you can do depends on the permissions of the account or token you use.</p>
 <h3>How actions are sent</h3>
 <ul class="rows">
-<li><p class="action">Search for missing albums</p><p>POST /api/v1/command trying the command names MissingAlbumSearch, then AlbumSearch.</p><p><b>Safety:</b> Command names are tried in a fixed candidate list; queueing a command is not its outcome — the app does not poll /command/{id}, so a queued command that later fails server-side is not surfaced (register, round 4, applies to the whole *arr family).</p></li>
+<li><p class="action">Search for missing albums</p><p>POST /api/v1/command trying the command names MissingAlbumSearch, then AlbumSearch.</p><p><b>Safety:</b> Command names are tried in a fixed candidate list; queueing a command is not its outcome — the app does not poll /command/{id}, so a queued command that later fails server-side is not surfaced.</p></li>
 <li><p class="action">RSS sync</p><p>POST /api/v1/command with RssSync (fallback RSSSync).</p><p><b>Safety:</b> As above: acceptance/queueing only, no outcome polling.</p></li>
 <li><p class="action">Refresh artist index</p><p>POST /api/v1/command with RefreshArtist (fallback RefreshMonitoredDownloads).</p><p><b>Safety:</b> As above.</p></li>
-<li><p class="action">Rescan folders</p><p>POST /api/v1/command with RescanFolders (fallbacks RescanArtist, RescanArtists).</p><p><b>Safety:</b> Known limit from the register: RescanFolders is sent without a folders argument, so queueing does not guarantee the intended rescan outcome; needs live verification.</p></li>
+<li><p class="action">Rescan folders</p><p>POST /api/v1/command with RescanFolders (fallbacks RescanArtist, RescanArtists).</p><p><b>Safety:</b> Known limit: RescanFolders is sent without a folders argument, so queueing does not guarantee the intended rescan outcome; needs live verification.</p></li>
 <li><p class="action">Downloaded albums scan</p><p>POST /api/v1/command with DownloadedAlbumsScan (fallback CheckForFinishedDownload).</p><p><b>Safety:</b> Known limit: sent without a path argument; queueing != outcome, never verified by polling.</p></li>
 <li><p class="action">Health check</p><p>POST /api/v1/command with HealthCheck (fallback CheckHealth).</p><p><b>Safety:</b> As above.</p></li>
 <li><p class="action">Add an artist from search</p><p>POST /api/v1/artist with artistName, foreignArtistId, qualityProfileId, metadataProfileId, rootFolderPath, monitored=true and addOptions.searchForMissingAlbums=true; the profiles and root folder are first read from /api/v1/qualityprofile, /api/v1/metadataprofile and /api/v1/rootfolder.</p><p><b>Safety:</b> The add is refused with an explicit error when no quality profile, metadata profile or root folder is configured, or when the artist id is missing. When several options exist and the user has not chosen, a configuration-required error is raised so the UI asks for an explicit selection instead of guessing.</p></li>
@@ -108,7 +108,7 @@
 <div><dt>Not configured</dt><dd>The service does not appear as a Home card and is excluded from summary totals; it appears only as a compact row in the &#x27;Not configured&#x27; section, which opens the connection/login flow.</dd></div>
 <div><dt>Unreachable / timeout</dt><dd>The Home card shows an Offline / not-reachable badge and no summary figures, instead of stale or invented data; the dashboard surfaces a network error with retry.</dd></div>
 <div><dt>Expired or invalid credentials</dt><dd>An authenticated 401 marks the instance as unauthorized on Home (Offline state) via the global auth-error channel, rather than showing it as Online.</dd></div>
-<div><dt>Partial data</dt><dd>Snapshot sections are read independently; iOS error propagation was fixed in round 4 so health/upcoming errors are no longer swallowed into empty lists.</dd></div>
+<div><dt>Partial data</dt><dd>Snapshot sections are read independently; iOS error propagation was fixed so health/upcoming errors are no longer swallowed into empty lists.</dd></div>
 </dl>
 </section>
 <section id="requirements">
@@ -119,18 +119,18 @@
 </ul>
 <h3>Supported versions</h3>
 <ul class="list">
-<li>Lidarr API v1 (stable) per the service register.</li>
+<li>Lidarr API v1 (stable).</li>
 </ul>
 </section>
 <section id="platforms">
 <h2>Platform notes</h2>
-<p>Android implements Lidarr inside MediaArrRepository; iOS has a dedicated LidarrAPIClient.swift (its lookup query escaping was fixed in register round 1). Function set is the same.</p>
+<p>Android implements Lidarr inside MediaArrRepository; iOS has a dedicated LidarrAPIClient.swift (its lookup query escaping was fixed). Function set is the same.</p>
 </section>
 <section id="limits">
 <h2>Known limits</h2>
 <ul class="list">
-<li>RescanFolders is sent without folders and DownloadedAlbumsScan without a path: both are queued commands whose real outcome is not verified (register, round 4).</li>
-<li>Add-artist payload: the register flags a live-verification doubt about addOptions.monitor on the upstream side; the app sends monitored=true at artist level and searchForMissingAlbums in addOptions.</li>
+<li>RescanFolders is sent without folders and DownloadedAlbumsScan without a path: both are queued commands whose real outcome is not verified.</li>
+<li>Add-artist payload: a live-verification doubt remains about addOptions.monitor on the upstream side; the app sends monitored=true at artist level and searchForMissingAlbums in addOptions.</li>
 </ul>
 </section>
 </div>

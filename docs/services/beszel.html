@@ -87,11 +87,11 @@
 <section id="edge-cases">
 <h2>Edge cases</h2>
 <dl class="rows">
-<div><dt>Token expired (HTTP 401/403)</dt><dd>A single serialized token refresh with the stored email/password is attempted and the request retried once; the refresh-on-empty-list loop risk against the login rate limit was removed (registry)</dd></div>
+<div><dt>Token expired (HTTP 401/403)</dt><dd>A single serialized token refresh with the stored email/password is attempted and the request retried once; the refresh-on-empty-list loop risk against the login rate limit was removed</dd></div>
 <div><dt>Bad credentials at login</dt><dd>PocketBase HTTP 400 is mapped to an explicit &#x27;Authentication failed. Check your credentials and URL.&#x27; message; 401/403/429 are propagated as-is</dd></div>
 <div><dt>More than 50 systems or SMART devices</dt><dd>The repository pages through results (50 per page) until totalItems is reached, capped at 20 pages</dd></div>
 <div><dt>Missing token in login response</dt><dd>Login fails with a &#x27;Missing Beszel token&#x27; error instead of storing an empty credential</dd></div>
-<div><dt>Memory fields across versions</dt><dd>The parser reads the current raw-byte memory/swap fields with fallback to the deprecated GB fields (registry: fields changed in 0.21.1)</dd></div>
+<div><dt>Memory fields across versions</dt><dd>The parser reads the current raw-byte memory/swap fields with fallback to the deprecated GB fields (fields changed in 0.21.1)</dd></div>
 <div><dt>Primary URL fails during login</dt><dd>The fallback URL is tried next; credential errors (400/401/403/429) abort immediately instead of trying the fallback</dd></div>
 </dl>
 </section>
@@ -103,15 +103,15 @@
 </ul>
 <h3>Supported versions</h3>
 <ul class="list">
-<li>Beszel 0.21.x (registry: 0.21.2 current at audit; raw-byte memory fields introduced in 0.21.1)</li>
+<li>Beszel 0.21.x (0.21.2 current at audit; raw-byte memory fields introduced in 0.21.1)</li>
 </ul>
 </section>
 <section id="limits">
 <h2>Known limits</h2>
 <ul class="list">
-<li>Read-only: no system or container actions are exposed (registry audit confirms no write routes)</li>
-<li>Registry: login rate limit introduced upstream in 0.21.2 (10/min) — repeated failed logins can be throttled server-side</li>
-<li>Container logs/info endpoints are subject to an upstream CONTAINER_DETAILS gate that still needed live verification at registry time</li>
+<li>Read-only: no system or container actions are exposed</li>
+<li>Login rate limit introduced upstream in 0.21.2 (10/min) — repeated failed logins can be throttled server-side</li>
+<li>Container logs/info endpoints are subject to an upstream CONTAINER_DETAILS gate that still needs live verification</li>
 </ul>
 </section>
 </div>

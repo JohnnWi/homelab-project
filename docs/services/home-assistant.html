@@ -78,7 +78,7 @@
 <p>What you can do depends on the permissions of the account or token you use.</p>
 <h3>How actions are sent</h3>
 <ul class="rows">
-<li><p class="action">Toggle switches, lights and input_booleans on/off</p><p>POST /api/services/{domain}/turn_on|turn_off with {entity_id}</p><p><b>Safety:</b> Writes use a client with connection retries disabled, and a write is only retried on the fallback URL when the connection failed before the command could be sent (ConnectException/UnknownHostException); per-entity busy state in the UI, explicit error feedback, and the dashboard is refreshed after success so the shown state always comes from the server (registry)</p></li>
+<li><p class="action">Toggle switches, lights and input_booleans on/off</p><p>POST /api/services/{domain}/turn_on|turn_off with {entity_id}</p><p><b>Safety:</b> Writes use a client with connection retries disabled, and a write is only retried on the fallback URL when the connection failed before the command could be sent (ConnectException/UnknownHostException); per-entity busy state in the UI, explicit error feedback, and the dashboard is refreshed after success so the shown state always comes from the server</p></li>
 <li><p class="action">Activate a scene</p><p>POST /api/services/scene/turn_on with {entity_id}</p><p><b>Safety:</b> Same single-shot write handling as toggles</p></li>
 <li><p class="action">Trigger an automation</p><p>POST /api/services/automation/trigger with {entity_id}</p><p><b>Safety:</b> Same single-shot write handling as toggles</p></li>
 <li><p class="action">Run a script</p><p>POST /api/services/script/turn_on with {entity_id}</p><p><b>Safety:</b> Same single-shot write handling as toggles</p></li>
@@ -104,8 +104,8 @@
 <section id="limits">
 <h2>Known limits</h2>
 <ul class="list">
-<li>Only switch, light, input_boolean, scene, automation and script domains are actionable; all other domains (climate, media_player, cover, lock, vacuum, fan, ...) are display-only — a deliberate scope decision recorded in the registry</li>
-<li>return_response is never used on service calls (registry)</li>
+<li>Only switch, light, input_boolean, scene, automation and script domains are actionable; all other domains (climate, media_player, cover, lock, vacuum, fan, ...) are display-only — a deliberate scope decision</li>
+<li>return_response is never used on service calls</li>
 </ul>
 </section>
 </div>

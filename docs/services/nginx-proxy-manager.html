@@ -117,9 +117,9 @@
 <h3>How actions are sent</h3>
 <ul class="rows">
 <li><p class="action">Create / update proxy, redirection, dead hosts and streams</p><p>POST to the collection endpoint or PUT to the item endpoint with the form&#x27;s request body.</p><p><b>Safety:</b> Forms are per-type (proxy host, redirection host, stream, dead host) so only that family&#x27;s fields are sent; no success is shown without a successful server response.</p></li>
-<li><p class="action">Delete proxy/redirection/dead hosts, streams, certificates, access lists and users</p><p>DELETE on the item endpoint.</p><p><b>Safety:</b> All deletes in the app require a UI confirmation dialog first (register, round 4: &#x27;delete tutte con conferma&#x27;).</p></li>
+<li><p class="action">Delete proxy/redirection/dead hosts, streams, certificates, access lists and users</p><p>DELETE on the item endpoint.</p><p><b>Safety:</b> All deletes in the app require a UI confirmation dialog first.</p></li>
 <li><p class="action">Enable / disable a proxy host</p><p>POST /api/nginx/proxy-hosts/{hostId}/enable or /disable with no body.</p><p><b>Safety:</b> Dedicated enable/disable endpoints are used only for proxy hosts, the only family for which the app exposes the toggle.</p></li>
-<li><p class="action">Create / renew certificates</p><p>POST /api/nginx/certificates, or POST /api/nginx/certificates/{certId}/renew.</p><p><b>Safety:</b> Renew response is decoded as a full certificate object; the register flags the real renew response shape as needing live verification.</p></li>
+<li><p class="action">Create / renew certificates</p><p>POST /api/nginx/certificates, or POST /api/nginx/certificates/{certId}/renew.</p><p><b>Safety:</b> Renew response is decoded as a full certificate object; the real renew response shape as needing live verification.</p></li>
 <li><p class="action">Create / update access lists and users</p><p>POST /api/nginx/access-lists or /api/users; PUT on the item endpoints for updates.</p><p><b>Safety:</b> Same form-based flow as hosts; deletes of both families are behind the confirmation dialog.</p></li>
 </ul>
 </section>
@@ -137,17 +137,17 @@
 <h2>Requirements &amp; supported versions</h2>
 <ul class="list">
 <li>An NPM user account (email/password) with administrator rights for user and settings management.</li>
-<li>Token contract verified against NPM 2.17.x Swagger (register, round 4).</li>
+<li>Token contract verified against NPM 2.17.x Swagger.</li>
 </ul>
 <h3>Supported versions</h3>
 <ul class="list">
-<li>Nginx Proxy Manager 2.17.0 / 2.17.x (register round 1 and round 4); NPMplus cookie-token variant is handled.</li>
+<li>Nginx Proxy Manager 2.17.0 / 2.17.x; NPMplus cookie-token variant is handled.</li>
 </ul>
 </section>
 <section id="limits">
 <h2>Known limits</h2>
 <ul class="list">
-<li>Register live-verification suspects: host boolean flags are serialised as integers 0/1 by both platforms while the OpenAPI schema declares booleans (needs a live create against 2.17.x to confirm acceptance), and the certificate-renew response shape is unverified.</li>
+<li>Live-verification suspects: host boolean flags are serialised as integers 0/1 by both platforms while the OpenAPI schema declares booleans (needs a live create against 2.17.x to confirm acceptance), and the certificate-renew response shape is unverified.</li>
 <li>Enable/disable toggles exist in the app only for proxy hosts, although upstream exposes them for the other host families too.</li>
 </ul>
 </section>

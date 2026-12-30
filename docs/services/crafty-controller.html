@@ -58,7 +58,7 @@
 </section>
 <section id="authentication">
 <h2>Authentication</h2>
-<p>Username and password are exchanged at POST /api/v2/auth/login for a JWT, stored as the instance token and sent as Bearer Authorization. A stored API-token-only configuration is also supported by the login screen flow. On HTTP 401 (Android, since registry round 4) the interceptor performs one serialized re-login with the stored credentials, persists the new JWT and retries once; HTTP 403 is classified as FORBIDDEN and never triggers re-login.</p>
+<p>Username and password are exchanged at POST /api/v2/auth/login for a JWT, stored as the instance token and sent as Bearer Authorization. A stored API-token-only configuration is also supported by the login screen flow. On HTTP 401 (Android) the interceptor performs one serialized re-login with the stored credentials, persists the new JWT and retries once; HTTP 403 is classified as FORBIDDEN and never triggers re-login.</p>
 </section>
 <section id="data">
 <h2>What the app shows</h2>
@@ -88,7 +88,7 @@
 <section id="edge-cases">
 <h2>Edge cases</h2>
 <dl class="rows">
-<div><dt>Expired JWT (HTTP 401)</dt><dd>One serialized re-login with stored credentials, JWT persisted, single retry; 403 is reported as FORBIDDEN without re-login (Android pattern aligned to iOS in registry round 4)</dd></div>
+<div><dt>Expired JWT (HTTP 401)</dt><dd>One serialized re-login with stored credentials, JWT persisted, single retry; 403 is reported as FORBIDDEN without re-login (the Android pattern is aligned to iOS)</dd></div>
 <div><dt>Invalid credentials at login (HTTP 401/403)</dt><dd>Login aborts immediately with INVALID_CREDENTIALS/FORBIDDEN instead of trying the fallback URL</dd></div>
 <div><dt>One server&#x27;s stats request fails</dt><dd>That server is shown without stats (stats = null) while the rest of the dashboard loads; stats are fetched in parallel chunks of 4</dd></div>
 <div><dt>Action returns a non-ok status</dt><dd>The server error/errorData text is thrown and shown; no success is claimed</dd></div>
@@ -102,18 +102,18 @@
 </ul>
 <h3>Supported versions</h3>
 <ul class="list">
-<li>Crafty Controller API v2 (registry: current API v2; public documentation is limited)</li>
+<li>Crafty Controller API v2 (current API v2; public documentation is limited)</li>
 </ul>
 </section>
 <section id="platforms">
 <h2>Platform notes</h2>
-<p>Registry round 3/4: iOS originally had the serialized 401 re-login pattern and Android did not; Android was aligned to the iOS behaviour, so both platforms now re-login once on 401 only.</p>
+<p>iOS originally had the serialized 401 re-login pattern and Android did not; Android was aligned to the iOS behaviour, so both platforms now re-login once on 401 only.</p>
 </section>
 <section id="limits">
 <h2>Known limits</h2>
 <ul class="list">
-<li>Registry: live verification with an expired JWT and stored credentials was still pending at registry time</li>
-<li>Registry: no confirmed contract defects found, but upstream public documentation is limited</li>
+<li>Live verification with an expired JWT and stored credentials is still pending</li>
+<li>No confirmed contract defects found, but upstream public documentation is limited</li>
 </ul>
 </section>
 </div>

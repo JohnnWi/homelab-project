@@ -42,7 +42,7 @@
 <section id="overview">
 <h2>Overview</h2>
 <p>Network devices and connected clients.</p>
-<p>Supports two distinct UniFi APIs. (1) Local controller: the UniFi Network Integration API, reached per site under candidate prefixes proxy/network/integration/v1/... and v1/... (sites, devices, clients, networks), driven from Android through the generic UnifiApi GET/POST helpers. (2) Cloud Site Manager at https://api.ui.com: /v1/sites, /v1/hosts, /v1/devices (paged) and /ea/isp-metrics/5m for ISP metrics. The mode is chosen from the configured URL (authModeFor). Registry note: the local client list uses the local API, not the paginated Integration API path subject to cloud pagination rules, while the Integration API is used for actions.</p>
+<p>Supports two distinct UniFi APIs. (1) Local controller: the UniFi Network Integration API, reached per site under candidate prefixes proxy/network/integration/v1/... and v1/... (sites, devices, clients, networks), driven from Android through the generic UnifiApi GET/POST helpers. (2) Cloud Site Manager at https://api.ui.com: /v1/sites, /v1/hosts, /v1/devices (paged) and /ea/isp-metrics/5m for ISP metrics. The mode is chosen from the configured URL (authModeFor). Note: the local client list uses the local API, not the paginated Integration API path subject to cloud pagination rules, while the Integration API is used for actions.</p>
 </section>
 <section id="api">
 <h2>API</h2>
@@ -106,7 +106,7 @@
 </ul>
 <h3>Supported versions</h3>
 <ul class="list">
-<li>UniFi Network 11.x / UniFi OS 6.x (registry upstream table; the app does not use the legacy alarm endpoints removed in 10.6 and treats IDs as UUID strings)</li>
+<li>UniFi Network 11.x / UniFi OS 6.x</li>
 </ul>
 </section>
 <section id="limits">
