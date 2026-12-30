@@ -5,6 +5,7 @@ name: ios-tests
 
 on:
   workflow_dispatch:
+  workflow_call:
   pull_request:
     paths:
       - 'HomelabSwift/**'
@@ -35,6 +36,13 @@ jobs:
         working-directory: HomelabSwift
         run: xcodegen generate
 
+
+      - name: SwiftLint (strict, committed baseline - only new violations fail)
+        working-directory: HomelabSwift
+        run: |
+          which swiftlint || brew install swiftlint
+          swiftlint lint --strict --baseline swiftlint-baseline.json --reporter github-actions-logging
+
       - name: Run unit and UI tests
         working-directory: HomelabSwift
         run: |
@@ -44,6 +52,7 @@ jobs:
             -configuration Debug \
             -destination 'platform=iOS Simulator,name=iPhone 17' \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -enableCodeCoverage YES \
             -resultBundlePath "$RUNNER_TEMP/Homelab.xcresult" \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY="-"
           # Firma ad-hoc (identita "-"): serve perche l app usa i gruppi
@@ -59,3 +68,30 @@ jobs:
         with:
           name: Homelab-test-results
           path: ${{ runner.temp }}/Homelab.xcresult
+
+      - name: Export coverage report (informational only, never blocks)
+        if: always()
+        working-directory: HomelabSwift
+        run: |
+          xcrun xccov view --report --json "$RUNNER_TEMP/Homelab.xcresult" > "$RUNNER_TEMP/ios-coverage.json" || echo "xccov export failed (informational only)"
+          python3 -c "
+          import json, os
+          path = os.path.join(os.environ['RUNNER_TEMP'], 'ios-coverage.json')
+          try:
+              data = json.load(open(path))
+              covered = data.get('coveredLines', 0)
+              total = data.get('executableLines', 0)
+              pct = (100.0 * covered / total) if total else 0.0
+              print('iOS line coverage (all targets): %d/%d = %.1f%% - informational only.' % (covered, total, pct))
+          except Exception as exc:
+              print('Coverage summary unavailable: %s' % exc)
+          "
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-coverage-report
+          path: ${{ runner.temp }}/ios-coverage.json
+          if-no-files-found: ignore
+          retention-days: 14

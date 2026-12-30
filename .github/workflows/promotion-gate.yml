@@ -1,0 +1,328 @@
+# Promotion gate — portale rafforzato per il passaggio beta -> stabile
+#
+# Andrea (30/12/2026): prima che una beta diventi stabile vuole «un
+# ulteriore check che tutto funziona». Struttura decisa con la valutazione
+# dei controlli stile Tolaria (~/reborn, registro): UN SOLO controllo
+# aggregatore obbligatorio sulla protezione di main, chiamato
+# `promotion-gate`, sopra una batteria di job che gira SOLO per le
+# proposte beta -> main (o quando il workflow è avviato a mano / da
+# auto-promote.yml sul ramo beta):
+#
+#   - version-consistency: versioni Android/iOS allineate, nessun binario
+#     di release tra i file tracciati;
+#   - android: build di release, suite unitaria completa, ktlint e detekt
+#     con baseline committata (bloccano solo i problemi NUOVI), lint
+#     Android (bloccano solo gli errori; i warning sono riportati);
+#     copertura JaCoCo pubblicata come artefatto, solo informativa;
+#   - ios: build, test unitari e UI, SwiftLint --strict con baseline
+#     committata (job macOS esistente ios-tests.yml, riusato);
+#     copertura Xcode pubblicata come artefatto, solo informativa;
+#   - site-check: JSON del sito validi e collegamenti interni integri
+#     (niente Playwright, niente controlli su link esterni);
+#   - dependency-review: azione ufficiale GitHub, blocca sulle
+#     vulnerabilità di gravità alta PRIMA dell'unione (solo eventi PR:
+#     fuori dalle PR l'azione non può girare ed è saltata di disegno).
+#
+# Perché l'aggregatore: GitHub conta i job saltati come superati, quindi
+# il job `promotion-gate` verifica ESPLICITAMENTE il risultato di ogni
+# job da cui dipende e fallisce se uno non è "success". Per le PR che
+# non sono promozioni (es. i bot dei canali) i job pesanti non si
+# applicano e l'aggregatore passa: il flusso dei bot non si rompe.
+#
+# Nessun servizio esterno, niente CircleCI: tutto nelle Actions del repo.
+name: Promotion gate
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: promotion-gate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version-consistency:
+    name: Version consistency
+    if: github.event_name != 'pull_request' || github.head_ref == 'beta'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check iOS and Android versions match
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import plistlib
+          import re
+          import sys
+
+          root = pathlib.Path.cwd()
+          gradle = (root / "HomelabAndroid/app/build.gradle.kts").read_text()
+          plist_path = root / "HomelabSwift/Homelab/Info.plist"
+
+          version_name = re.search(r'versionName\s*=\s*"([^"]+)"', gradle)
+          version_code = re.search(r'versionCode\s*=\s*(\d+)', gradle)
+          if not version_name or not version_code:
+              print("Could not read Android versionName/versionCode", file=sys.stderr)
+              sys.exit(1)
+
+          with plist_path.open("rb") as fp:
+              info = plistlib.load(fp)
+
+          ios_version = str(info.get("CFBundleShortVersionString", ""))
+          ios_build = str(info.get("CFBundleVersion", ""))
+          android_version = version_name.group(1)
+          android_build = version_code.group(1)
+
+          if ios_version != android_version or ios_build != android_build:
+              print(f"Version mismatch: iOS {ios_version} ({ios_build}) vs Android {android_version} ({android_build})", file=sys.stderr)
+              sys.exit(1)
+
+          print(f"Versions match: {ios_version} ({ios_build})")
+          PY
+
+      - name: Ensure release binaries are not tracked
+        run: |
+          tracked="$(git ls-files '*.ipa' '*.apk' '*.aab')"
+          if [ -n "$tracked" ]; then
+            echo "Release binaries must not be committed:"
+            echo "$tracked"
+            exit 1
+          fi
+
+  android:
+    name: Android (release build, tests, ktlint, detekt, lint)
+    if: github.event_name != 'pull_request' || github.head_ref == 'beta'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: HomelabAndroid
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v6.1.0
+
+      - name: Release build, full unit tests, JaCoCo coverage
+        run: ./gradlew :app:assembleRelease :app:testDebugUnitTest :app:jacocoTestReport --console=plain
+
+      - name: Coverage summary (informational only, never blocks)
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob
+          import xml.etree.ElementTree as ET
+
+          files = glob.glob("app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml")
+          if not files:
+              print("No JaCoCo report found.")
+          else:
+              root = ET.parse(files[0]).getroot()
+              for counter in root.iter("counter"):
+                  if counter.get("type") == "LINE":
+                      covered = int(counter.get("covered"))
+                      missed = int(counter.get("missed"))
+                      total = covered + missed
+                      pct = (100.0 * covered / total) if total else 0.0
+                      print(f"Android line coverage (unit tests): {covered}/{total} = {pct:.1f}% — informational only.")
+          PY
+
+      - name: Android lint
+        id: lint
+        continue-on-error: true
+        run: ./gradlew :app:lintDebug --console=plain
+
+      - name: Judge the lint report (errors block, warnings are reported)
+        run: |
+          python3 - <<'PY'
+          import glob
+          import sys
+          import xml.etree.ElementTree as ET
+
+          files = glob.glob("app/build/reports/lint-results-*.xml")
+          if not files:
+              print("::error::No lint report produced: the lint run itself failed.")
+              sys.exit(1)
+          errors = []
+          warnings = 0
+          for path in files:
+              for issue in ET.parse(path).getroot().iter("issue"):
+                  sev = issue.get("severity")
+                  if sev in ("Error", "Fatal"):
+                      loc = issue.find("location")
+                      where = "{}:{}".format(loc.get("file"), loc.get("line")) if loc is not None else "?"
+                      errors.append("{} at {}: {}".format(issue.get("id"), where, issue.get("message")))
+                  elif sev == "Warning":
+                      warnings += 1
+          print("Lint report: {} errors, {} warnings.".format(len(errors), warnings))
+          for line in errors:
+              print("::error::" + line)
+          if warnings:
+              print("::warning::{} lint warnings (non-blocking, pre-existing reports included).".format(warnings))
+          if errors:
+              sys.exit(1)
+          PY
+
+      - name: Download ktlint and detekt CLIs
+        run: |
+          mkdir -p "$RUNNER_TEMP/tools"
+          curl -sL -o "$RUNNER_TEMP/tools/ktlint" https://github.com/pinterest/ktlint/releases/download/1.7.1/ktlint
+          chmod +x "$RUNNER_TEMP/tools/ktlint"
+          curl -sL -o "$RUNNER_TEMP/tools/detekt.zip" https://github.com/detekt/detekt/releases/download/v1.23.8/detekt-cli-1.23.8.zip
+          cd "$RUNNER_TEMP/tools" && unzip -q detekt.zip
+
+      - name: ktlint (baseline committed — only new violations block)
+        run: |
+          "$RUNNER_TEMP/tools/ktlint" --baseline=ktlint-baseline.xml "app/src/**/*.kt"
+
+      - name: detekt (baseline committed — only new findings block)
+        run: |
+          "$RUNNER_TEMP/tools/detekt-cli-1.23.8/bin/detekt-cli" \
+            --input app/src \
+            --build-upon-default-config \
+            --baseline detekt-baseline.xml
+
+      - name: Upload Android reports (tests, lint, coverage)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: promotion-gate-android-reports
+          path: |
+            HomelabAndroid/app/build/reports/tests
+            HomelabAndroid/app/build/reports/lint-results-debug.html
+            HomelabAndroid/app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml
+          if-no-files-found: ignore
+          retention-days: 14
+
+  ios:
+    name: iOS (build, unit and UI tests, SwiftLint)
+    if: github.event_name != 'pull_request' || github.head_ref == 'beta'
+    uses: ./.github/workflows/ios-tests.yml
+
+  site-check:
+    name: Site check (JSON validity, internal links)
+    if: github.event_name != 'pull_request' || github.head_ref == 'beta'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Validate site JSON files and internal links
+        run: |
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import re
+          import sys
+
+          root = pathlib.Path.cwd()
+          problems = []
+
+          json_files = sorted(root.glob("*.json")) + sorted((root / "docs").rglob("*.json"))
+          for path in json_files:
+              try:
+                  json.loads(path.read_text())
+              except Exception as exc:
+                  problems.append(f"Invalid JSON: {path.relative_to(root)}: {exc}")
+          print(f"JSON files validated: {len(json_files)}")
+
+          docs = root / "docs"
+          html_files = sorted(docs.glob("*.html"))
+          checked = 0
+          for html in html_files:
+              text = html.read_text(errors="ignore")
+              for attr in re.findall(r'(?:href|src)="([^"]+)"', text):
+                  if attr.startswith(("http://", "https://", "mailto:", "#", "data:", "//")):
+                      continue
+                  target = attr.split("#")[0].split("?")[0]
+                  if not target:
+                      continue
+                  checked += 1
+                  resolved = (docs / target).resolve()
+                  if target.endswith("/"):
+                      resolved = resolved / "index.html"
+                  if not resolved.exists():
+                      problems.append(f"Broken internal link in {html.name}: {attr}")
+          print(f"Internal links checked: {checked} across {len(html_files)} pages")
+
+          for problem in problems:
+              print(f"::error::{problem}")
+          if problems:
+              sys.exit(1)
+          print("Site check: OK")
+          PY
+
+  dependency-review:
+    name: Dependency review (blocks on high severity)
+    if: github.event_name == 'pull_request' && github.head_ref == 'beta'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Review dependency changes
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: always
+
+  promotion-gate:
+    name: promotion-gate
+    needs: [version-consistency, android, ios, site-check, dependency-review]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify every gate job succeeded
+        env:
+          EVENT: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref }}
+          R_CONSISTENCY: ${{ needs.version-consistency.result }}
+          R_ANDROID: ${{ needs.android.result }}
+          R_IOS: ${{ needs.ios.result }}
+          R_SITE: ${{ needs.site-check.result }}
+          R_DEP: ${{ needs.dependency-review.result }}
+        run: |
+          if [ "$EVENT" = "pull_request" ] && [ "$HEAD_REF" != "beta" ]; then
+            echo "Not a beta -> main promotion: the heavy gate jobs do not apply to this PR."
+            echo "version-consistency=$R_CONSISTENCY android=$R_ANDROID ios=$R_IOS site-check=$R_SITE dependency-review=$R_DEP (skipped by design)"
+            exit 0
+          fi
+          fail=0
+          for pair in "version-consistency:$R_CONSISTENCY" "android:$R_ANDROID" "ios:$R_IOS" "site-check:$R_SITE"; do
+            name="${pair%%:*}"; res="${pair#*:}"
+            echo "$name -> $res"
+            if [ "$res" != "success" ]; then
+              echo "::error::$name did not succeed (result: $res)"
+              fail=1
+            fi
+          done
+          echo "dependency-review -> $R_DEP (event: $EVENT)"
+          if [ "$EVENT" = "pull_request" ]; then
+            if [ "$R_DEP" != "success" ]; then
+              echo "::error::dependency-review did not succeed (result: $R_DEP)"
+              fail=1
+            fi
+          else
+            # Fuori dalle PR l'azione dependency-review non può girare:
+            # il job è saltato di disegno e non blocca i run avviati a mano.
+            if [ "$R_DEP" != "success" ] && [ "$R_DEP" != "skipped" ]; then
+              echo "::error::dependency-review unexpected result: $R_DEP"
+              fail=1
+            fi
+          fi
+          if [ "$fail" != "0" ]; then
+            echo "::error::Promotion gate FAILED: not every required job succeeded."
+            exit 1
+          fi
+          echo "Promotion gate: all required jobs succeeded."

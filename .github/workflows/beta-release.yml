@@ -246,3 +246,14 @@ jobs:
           # release:published non scatta per le release create col token.
           gh workflow run fdroid-repo.yml --ref main -f tag="$TAG"
           echo "Dispatched fdroid-repo.yml for $TAG"
+
+      - name: Dispatch the auto-promotion check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A ogni beta pubblicata la regola di promozione automatica
+          # rivaluta soglia (3 beta) e anzianita (24 ore): se il blocco
+          # e maturo, auto-promote.yml promuove da solo. Il dispatch e
+          # esplicito perche la release e stata creata col GITHUB_TOKEN.
+          gh workflow run auto-promote.yml --ref beta
+          echo "Dispatched auto-promote.yml (promotion rule check)"
