@@ -14,7 +14,7 @@
       }
     },
     "address": "https://johnnwi.github.io/homelab-project/fdroid-beta/repo",
-    "timestamp": 1798671304000,
+    "timestamp": 1798673064000,
     "categories": {
       "Internet": {
         "name": {
@@ -54,11 +54,11 @@
         "preferredSigner": "d719fee8757f5ce28b5de2727c29c15f839b3e14c0d06e3de306143dd7f15baf"
       },
       "versions": {
-        "57d64217b2d65a0c72afe0517be8a11745ce81483a118270f97c3222df840b39": {
+        "d86b8b37e3cc486041736cfe167751ae9e28ce3bcddf814e0a69359bf891cbdf": {
           "added": 1798600243000,
           "file": {
             "name": "/Homelab.apk",
-            "sha256": "57d64217b2d65a0c72afe0517be8a11745ce81483a118270f97c3222df840b39",
+            "sha256": "d86b8b37e3cc486041736cfe167751ae9e28ce3bcddf814e0a69359bf891cbdf",
             "size": 11512211
           },
           "manifest": {
@@ -68,8 +68,8 @@
               "x86",
               "x86_64"
             ],
-            "versionName": "1.7.3-beta.15",
-            "versionCode": 72,
+            "versionName": "1.7.3-beta.17",
+            "versionCode": 74,
             "usesSdk": {
               "minSdkVersion": 26,
               "targetSdkVersion": 36
@@ -85,9 +85,6 @@
               },
               {
                 "name": "android.permission.ACCESS_NETWORK_STATE"
-              },
-              {
-                "name": "android.permission.ACCESS_WIFI_STATE"
               },
               {
                 "name": "android.permission.CHANGE_WIFI_MULTICAST_STATE"
