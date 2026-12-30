@@ -27,11 +27,66 @@
 <main id="main" class="wrap top">
 <a class="back" href="./">← All services</a>
 <div class="title"><span class="ico"><img src="../assets/icons/nginx-proxy-manager.png" width="512" height="512" alt=""></span><div><h1>Nginx Proxy Manager</h1></div></div>
-<div class="doc">
+<div class="doc has-toc">
+<nav class="toc" aria-label="On this page"><ul>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#api">API</a></li>
+<li><a href="#authentication">Authentication</a></li>
+<li><a href="#data">What the app shows</a></li>
+<li><a href="#actions">Actions / Controls</a></li>
+<li><a href="#edge-cases">Edge cases</a></li>
+<li><a href="#requirements">Requirements &amp; supported versions</a></li>
+<li><a href="#limits">Known limits</a></li>
+</ul></nav>
 <div class="body">
 <section id="overview">
 <h2>Overview</h2>
 <p>Proxy hosts, streams, certificates, and audit logs.</p>
+<p>Uses Nginx Proxy Manager&#x27;s REST API under /api/ via a Retrofit interface — the broadest integration in the app: full CRUD for proxy hosts, redirection hosts, streams, dead hosts, certificates, access lists and users, plus host reports, audit log and settings. Authentication exchanges email/password for a bearer token at POST /api/tokens; the interceptor also re-authenticates on expiry (see auth). NPMplus cookie-based tokens are handled as a variant.</p>
+</section>
+<section id="api">
+<h2>API</h2>
+<ul class="rows">
+<li><div class="call"><b>POST</b><code>/api/tokens</code></div><p>exchange identity/secret for a token</p></li>
+<li><div class="call"><b>GET</b><code>/api/</code></div><p>health/version check</p></li>
+<li><div class="call"><b>GET</b><code>/api/reports/hosts</code></div><p>host report totals</p></li>
+<li><div class="call"><b>GET</b><code>/api/nginx/proxy-hosts?expand=certificate</code></div><p>proxy hosts</p></li>
+<li><div class="call"><b>POST</b><code>/api/nginx/proxy-hosts</code></div><p>create proxy host</p></li>
+<li><div class="call"><b>PUT</b><code>/api/nginx/proxy-hosts/{hostId}</code></div><p>update proxy host</p></li>
+<li><div class="call"><b>DELETE</b><code>/api/nginx/proxy-hosts/{hostId}</code></div><p>delete proxy host</p></li>
+<li><div class="call"><b>POST</b><code>/api/nginx/proxy-hosts/{hostId}/enable</code></div><p>enable proxy host</p></li>
+<li><div class="call"><b>POST</b><code>/api/nginx/proxy-hosts/{hostId}/disable</code></div><p>disable proxy host</p></li>
+<li><div class="call"><b>GET</b><code>/api/nginx/redirection-hosts?expand=certificate</code></div><p>redirection hosts</p></li>
+<li><div class="call"><b>POST</b><code>/api/nginx/redirection-hosts</code></div><p>create redirection host</p></li>
+<li><div class="call"><b>PUT</b><code>/api/nginx/redirection-hosts/{hostId}</code></div><p>update redirection host</p></li>
+<li><div class="call"><b>DELETE</b><code>/api/nginx/redirection-hosts/{hostId}</code></div><p>delete redirection host</p></li>
+<li><div class="call"><b>GET</b><code>/api/nginx/streams</code></div><p>streams</p></li>
+<li><div class="call"><b>POST</b><code>/api/nginx/streams</code></div><p>create stream</p></li>
+<li><div class="call"><b>PUT</b><code>/api/nginx/streams/{streamId}</code></div><p>update stream</p></li>
+<li><div class="call"><b>DELETE</b><code>/api/nginx/streams/{streamId}</code></div><p>delete stream</p></li>
+<li><div class="call"><b>GET</b><code>/api/nginx/dead-hosts</code></div><p>dead (404) hosts</p></li>
+<li><div class="call"><b>POST</b><code>/api/nginx/dead-hosts</code></div><p>create dead host</p></li>
+<li><div class="call"><b>PUT</b><code>/api/nginx/dead-hosts/{hostId}</code></div><p>update dead host</p></li>
+<li><div class="call"><b>DELETE</b><code>/api/nginx/dead-hosts/{hostId}</code></div><p>delete dead host</p></li>
+<li><div class="call"><b>GET</b><code>/api/nginx/certificates</code></div><p>certificates</p></li>
+<li><div class="call"><b>POST</b><code>/api/nginx/certificates</code></div><p>create certificate</p></li>
+<li><div class="call"><b>DELETE</b><code>/api/nginx/certificates/{certId}</code></div><p>delete certificate</p></li>
+<li><div class="call"><b>POST</b><code>/api/nginx/certificates/{certId}/renew</code></div><p>renew certificate</p></li>
+<li><div class="call"><b>GET</b><code>/api/nginx/access-lists?expand=items,clients</code></div><p>access lists</p></li>
+<li><div class="call"><b>POST</b><code>/api/nginx/access-lists</code></div><p>create access list</p></li>
+<li><div class="call"><b>PUT</b><code>/api/nginx/access-lists/{listId}</code></div><p>update access list</p></li>
+<li><div class="call"><b>DELETE</b><code>/api/nginx/access-lists/{listId}</code></div><p>delete access list</p></li>
+<li><div class="call"><b>GET</b><code>/api/users</code></div><p>users</p></li>
+<li><div class="call"><b>POST</b><code>/api/users</code></div><p>create user</p></li>
+<li><div class="call"><b>PUT</b><code>/api/users/{userId}</code></div><p>update user</p></li>
+<li><div class="call"><b>DELETE</b><code>/api/users/{userId}</code></div><p>delete user</p></li>
+<li><div class="call"><b>GET</b><code>/api/audit-log</code></div><p>audit log</p></li>
+<li><div class="call"><b>GET</b><code>/api/settings</code></div><p>settings list</p></li>
+</ul>
+</section>
+<section id="authentication">
+<h2>Authentication</h2>
+<p>Email/password exchanged once at POST /api/tokens ({identity, secret}); the returned token is stored and sent as &#x27;Authorization: Bearer &lt;token&gt;&#x27;, and also as a &#x27;token=&#x27; cookie because NPMplus uses cookie-based auth. When a request fails with 401, or with a 400 whose body reports an expired JWT (&#x27;token has expired&#x27; / &#x27;jwt expired&#x27; / TokenExpiredError), the interceptor performs a single re-authentication and retries; login itself maps 401/403 to an explicit authentication-failed error. If the token response body has an empty token, the token is recovered from the Set-Cookie header (NPMplus behaviour).</p>
 </section>
 <section id="data">
 <h2>What the app shows</h2>
@@ -41,6 +96,15 @@
 <li>Certificates</li>
 <li>Audit logs</li>
 </ul>
+<h3>Where the data comes from</h3>
+<dl class="rows">
+<div><dt>Host report totals</dt><dd>GET /api/reports/hosts</dd></div>
+<div><dt>Proxy hosts with expanded certificate data, enabled state and target</dt><dd>GET /api/nginx/proxy-hosts?expand=certificate</dd></div>
+<div><dt>Redirection hosts, streams and dead hosts</dt><dd>GET /api/nginx/redirection-hosts?expand=certificate, /api/nginx/streams, /api/nginx/dead-hosts</dd></div>
+<div><dt>Certificates with expiry/provider</dt><dd>GET /api/nginx/certificates</dd></div>
+<div><dt>Access lists with expanded items and clients</dt><dd>GET /api/nginx/access-lists?expand=items,clients</dd></div>
+<div><dt>Users, audit log entries and settings</dt><dd>GET /api/users, /api/audit-log, /api/settings</dd></div>
+</dl>
 </section>
 <section id="actions">
 <h2>Actions / Controls</h2>
@@ -50,6 +114,42 @@
 <li>Renew certificates</li>
 </ul>
 <p>What you can do depends on the permissions of the account or token you use.</p>
+<h3>How actions are sent</h3>
+<ul class="rows">
+<li><p class="action">Create / update proxy, redirection, dead hosts and streams</p><p>POST to the collection endpoint or PUT to the item endpoint with the form&#x27;s request body.</p><p><b>Safety:</b> Forms are per-type (proxy host, redirection host, stream, dead host) so only that family&#x27;s fields are sent; no success is shown without a successful server response.</p></li>
+<li><p class="action">Delete proxy/redirection/dead hosts, streams, certificates, access lists and users</p><p>DELETE on the item endpoint.</p><p><b>Safety:</b> All deletes in the app require a UI confirmation dialog first (register, round 4: &#x27;delete tutte con conferma&#x27;).</p></li>
+<li><p class="action">Enable / disable a proxy host</p><p>POST /api/nginx/proxy-hosts/{hostId}/enable or /disable with no body.</p><p><b>Safety:</b> Dedicated enable/disable endpoints are used only for proxy hosts, the only family for which the app exposes the toggle.</p></li>
+<li><p class="action">Create / renew certificates</p><p>POST /api/nginx/certificates, or POST /api/nginx/certificates/{certId}/renew.</p><p><b>Safety:</b> Renew response is decoded as a full certificate object; the register flags the real renew response shape as needing live verification.</p></li>
+<li><p class="action">Create / update access lists and users</p><p>POST /api/nginx/access-lists or /api/users; PUT on the item endpoints for updates.</p><p><b>Safety:</b> Same form-based flow as hosts; deletes of both families are behind the confirmation dialog.</p></li>
+</ul>
+</section>
+<section id="edge-cases">
+<h2>Edge cases</h2>
+<dl class="rows">
+<div><dt>Not configured</dt><dd>The service does not appear as a Home card and is excluded from summary totals; it appears only as a compact row in the &#x27;Not configured&#x27; section, which opens the connection/login flow.</dd></div>
+<div><dt>Unreachable / timeout</dt><dd>The Home card shows an Offline / not-reachable badge and no summary figures, instead of stale or invented data; the dashboard surfaces a network error with retry.</dd></div>
+<div><dt>Expired token</dt><dd>401, or a 400 reporting an expired JWT, triggers one automatic re-authentication with the stored credentials and a single retry of the original request.</dd></div>
+<div><dt>Invalid credentials at login</dt><dd>401/403 from /api/tokens, an empty response body, or a response with no usable token (body or cookie) all fail login with an explicit error.</dd></div>
+<div><dt>Empty lists</dt><dd>Empty host/certificate/user lists render as empty states for that section.</dd></div>
+</dl>
+</section>
+<section id="requirements">
+<h2>Requirements &amp; supported versions</h2>
+<ul class="list">
+<li>An NPM user account (email/password) with administrator rights for user and settings management.</li>
+<li>Token contract verified against NPM 2.17.x Swagger (register, round 4).</li>
+</ul>
+<h3>Supported versions</h3>
+<ul class="list">
+<li>Nginx Proxy Manager 2.17.0 / 2.17.x (register round 1 and round 4); NPMplus cookie-token variant is handled.</li>
+</ul>
+</section>
+<section id="limits">
+<h2>Known limits</h2>
+<ul class="list">
+<li>Register live-verification suspects: host boolean flags are serialised as integers 0/1 by both platforms while the OpenAPI schema declares booleans (needs a live create against 2.17.x to confirm acceptance), and the certificate-renew response shape is unverified.</li>
+<li>Enable/disable toggles exist in the app only for proxy hosts, although upstream exposes them for the other host families too.</li>
+</ul>
 </section>
 </div>
 </div>

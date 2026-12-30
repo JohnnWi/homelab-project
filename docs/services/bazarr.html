@@ -27,11 +27,44 @@
 <main id="main" class="wrap top">
 <a class="back" href="./">← All services</a>
 <div class="title"><span class="ico"><img src="../assets/icons/bazarr.png" width="512" height="512" alt=""></span><div><h1>Bazarr</h1></div></div>
-<div class="doc">
+<div class="doc has-toc">
+<nav class="toc" aria-label="On this page"><ul>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#api">API</a></li>
+<li><a href="#authentication">Authentication</a></li>
+<li><a href="#data">What the app shows</a></li>
+<li><a href="#actions">Actions / Controls</a></li>
+<li><a href="#edge-cases">Edge cases</a></li>
+<li><a href="#requirements">Requirements &amp; supported versions</a></li>
+<li><a href="#limits">Known limits</a></li>
+</ul></nav>
 <div class="body">
 <section id="overview">
 <h2>Overview</h2>
 <p>Missing subtitle counts, health warnings, and scheduled tasks.</p>
+<p>The app uses the Bazarr REST API under /api/ of the configured instance. On Android it is handled inside the shared MediaArrRepository plus a dedicated Bazarr dashboard; on iOS the same routes are called through GenericAPIClient and a Bazarr panel in the generic media dashboard. List endpoints return a {data, total} envelope, and write actions are sent as form-encoded requests.</p>
+</section>
+<section id="api">
+<h2>API</h2>
+<ul class="rows">
+<li><div class="call"><b>GET</b><code>/api/system/status</code></div><p>status and Bazarr version (bazarr_version inside data)</p></li>
+<li><div class="call"><b>GET</b><code>/api/system/health</code></div><p>health issues (wrapped in data)</p></li>
+<li><div class="call"><b>GET</b><code>/api/system/tasks</code></div><p>scheduled tasks list; also POST with taskid to run a task</p></li>
+<li><div class="call"><b>GET</b><code>/api/badges</code></div><p>badge counters (wanted, missing, episodes, movies, providers)</p></li>
+<li><div class="call"><b>GET</b><code>/api/episodes/wanted</code></div><p>wanted episodes (paged with start/length)</p></li>
+<li><div class="call"><b>GET</b><code>/api/movies/wanted</code></div><p>wanted movies (paged with start/length)</p></li>
+<li><div class="call"><b>GET</b><code>/api/history</code></div><p>subtitle download history (under episodes/ or movies/ prefix per tab)</p></li>
+<li><div class="call"><b>GET</b><code>/api/blacklist</code></div><p>subtitle blacklist (under episodes/ or movies/ prefix per tab)</p></li>
+<li><div class="call"><b>GET</b><code>/api/providers/episodes and /api/providers/movies</code></div><p>subtitle provider results for a wanted item</p></li>
+<li><div class="call"><b>PATCH</b><code>/api/episodes/subtitles and /api/movies/subtitles</code></div><p>trigger automatic subtitle search/download for an item</p></li>
+<li><div class="call"><b>POST</b><code>/api/providers/episodes and /api/providers/movies</code></div><p>download a chosen provider subtitle</p></li>
+<li><div class="call"><b>PATCH</b><code>/api/series and /api/movies</code></div><p>library actions scan-disk, search-missing, sync</p></li>
+<li><div class="call"><b>DELETE</b><code>/api/episodes/blacklist and /api/movies/blacklist</code></div><p>remove a blacklist entry (provider, subs_id)</p></li>
+</ul>
+</section>
+<section id="authentication">
+<h2>Authentication</h2>
+<p>API key sent in the X-Api-Key header (added by the shared auth interceptor on Android; auth headers on iOS). Login validation calls GET /api/system/status with the key.</p>
 </section>
 <section id="data">
 <h2>What the app shows</h2>
@@ -40,6 +73,16 @@
 <li>Health warnings</li>
 <li>Scheduled tasks</li>
 </ul>
+<h3>Where the data comes from</h3>
+<dl class="rows">
+<div><dt>Version, package version and branch</dt><dd>GET /api/system/status</dd></div>
+<div><dt>Badge counters (wanted/missing/episodes/movies/providers)</dt><dd>GET /api/badges</dd></div>
+<div><dt>Health warnings (issue/message/description fields)</dt><dd>GET /api/system/health</dd></div>
+<div><dt>Task names and next run times</dt><dd>GET /api/system/tasks</dd></div>
+<div><dt>Wanted episodes/movies with missing subtitle languages</dt><dd>GET /api/episodes/wanted and GET /api/movies/wanted</dd></div>
+<div><dt>Provider search results sorted by score</dt><dd>GET /api/providers/episodes|movies</dd></div>
+<div><dt>History and blacklist entries</dt><dd>GET /api/history and GET /api/blacklist (per kind)</dd></div>
+</dl>
 </section>
 <section id="actions">
 <h2>Actions / Controls</h2>
@@ -49,6 +92,37 @@
 <li>Manage the blacklist</li>
 </ul>
 <p>What you can do depends on the permissions of the account or token you use.</p>
+<h3>How actions are sent</h3>
+<ul class="rows">
+<li><p class="action">Automatic subtitle search for a missing language</p><p>PATCH /api/{episodes|movies}/subtitles as form data with the item ids, language code, forced and hi flags</p><p><b>Safety:</b> Buttons are disabled while an action is busy or the dashboard is refreshing; the submit guard returns early if busy</p></li>
+<li><p class="action">Download a specific provider subtitle</p><p>POST /api/providers/{episodes|movies} as form data with provider, subtitle id and item ids</p><p><b>Safety:</b> Only offered when provider and subtitle fields are present; otherwise the row is marked invalid and no action is shown</p></li>
+<li><p class="action">Run a scheduled task now</p><p>POST /api/system/tasks as form data with taskid</p><p><b>Safety:</b> Only offered when the row has a non-blank job_id</p></li>
+<li><p class="action">Scan disk / search missing / sync a series or movie</p><p>PATCH /api/series or /api/movies as form data with action=scan-disk|search-missing|sync</p><p><b>Safety:</b> Busy/refresh guard prevents duplicate submissions from the UI</p></li>
+<li><p class="action">Remove a blacklist entry</p><p>DELETE /api/{episodes|movies}/blacklist as form data with provider and subs_id</p><p><b>Safety:</b> Requires an explicit confirmation dialog (both platforms); after deleting the last row of a page the pagination offset resets</p></li>
+</ul>
+</section>
+<section id="edge-cases">
+<h2>Edge cases</h2>
+<dl class="rows">
+<div><dt>Response envelope shape</dt><dd>Health is read from the data wrapper and the version from data.bazarr_version; the registry records these were corrected after the app initially expected a direct array/top-level version</dd></div>
+<div><dt>Empty wanted/history/blacklist list</dt><dd>An empty-state message (check icon, nothing pending) is shown instead of a blank list</dd></div>
+<div><dt>Row with missing identifiers</dt><dd>Rows whose episode/movie id or series id is missing or non-positive are shown as invalid with no actions</dd></div>
+<div><dt>Malformed JSON page</dt><dd>The page load surfaces an invalid-data message (JSONException is mapped to the localized invalid string)</dd></div>
+<div><dt>Missing badge counters</dt><dd>If /api/badges yields no metrics, the snapshot falls back to task count and health count metrics</dd></div>
+</dl>
+</section>
+<section id="requirements">
+<h2>Requirements &amp; supported versions</h2>
+<ul class="list">
+<li>A Bazarr API key</li>
+<li>Bazarr connected to Sonarr/Radarr for wanted lists to contain items (upstream behaviour, reflected in the data)</li>
+</ul>
+</section>
+<section id="limits">
+<h2>Known limits</h2>
+<ul class="list">
+<li>Registry: the Android health/version envelope fixes were verified in code; live verification against a real instance was still pending at registry time</li>
+</ul>
 </section>
 </div>
 </div>

@@ -27,17 +27,50 @@
 <main id="main" class="wrap top">
 <a class="back" href="./">← All services</a>
 <div class="title"><span class="ico"><img src="../assets/icons/crafty-controller.png" width="513" height="513" alt=""></span><div><h1>Crafty Controller</h1></div></div>
-<div class="doc">
+<div class="doc has-toc">
+<nav class="toc" aria-label="On this page"><ul>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#api">API</a></li>
+<li><a href="#authentication">Authentication</a></li>
+<li><a href="#data">What the app shows</a></li>
+<li><a href="#actions">Actions / Controls</a></li>
+<li><a href="#edge-cases">Edge cases</a></li>
+<li><a href="#requirements">Requirements &amp; supported versions</a></li>
+<li><a href="#platforms">Platform notes</a></li>
+<li><a href="#limits">Known limits</a></li>
+</ul></nav>
 <div class="body">
 <section id="overview">
 <h2>Overview</h2>
 <p>Minecraft server statistics and logs.</p>
+<p>The app uses the Crafty Controller API v2 under /api/v2/, via a Retrofit interface on Android (CraftyApi) and a dedicated client on iOS (CraftyAPIClient). It lists Minecraft servers, reads per-server stats and logs, and can run server actions and console commands via stdin.</p>
+</section>
+<section id="api">
+<h2>API</h2>
+<ul class="rows">
+<li><div class="call"><b>POST</b><code>/api/v2/auth/login</code></div><p>username/password login returning a JWT</p></li>
+<li><div class="call"><b>GET</b><code>/api/v2/servers</code></div><p>server list</p></li>
+<li><div class="call"><b>GET</b><code>/api/v2/servers/{serverId}/stats</code></div><p>per-server stats (running, online players, CPU/memory)</p></li>
+<li><div class="call"><b>GET</b><code>/api/v2/servers/{serverId}/logs</code></div><p>server log lines (file/raw query flags)</p></li>
+<li><div class="call"><b>POST</b><code>/api/v2/servers/{serverId}/action/{action}</code></div><p>server actions: start_server, stop_server, restart_server, update_executable, backup_server, kill_server</p></li>
+<li><div class="call"><b>POST</b><code>/api/v2/servers/{serverId}/stdin</code></div><p>send a console command as text/plain</p></li>
+</ul>
+</section>
+<section id="authentication">
+<h2>Authentication</h2>
+<p>Username and password are exchanged at POST /api/v2/auth/login for a JWT, stored as the instance token and sent as Bearer Authorization. A stored API-token-only configuration is also supported by the login screen flow. On HTTP 401 (Android, since registry round 4) the interceptor performs one serialized re-login with the stored credentials, persists the new JWT and retries once; HTTP 403 is classified as FORBIDDEN and never triggers re-login.</p>
 </section>
 <section id="data">
 <h2>What the app shows</h2>
 <ul class="list">
 <li>Minecraft server statistics and logs</li>
 </ul>
+<h3>Where the data comes from</h3>
+<dl class="rows">
+<div><dt>Server list with names and ids</dt><dd>GET /api/v2/servers</dd></div>
+<div><dt>Per-server running state, online player count and resource stats; dashboard totals (servers, running, players)</dt><dd>GET /api/v2/servers/{id}/stats</dd></div>
+<div><dt>Server log lines</dt><dd>GET /api/v2/servers/{id}/logs</dd></div>
+</dl>
 </section>
 <section id="actions">
 <h2>Actions / Controls</h2>
@@ -46,6 +79,42 @@
 <li>Send console commands</li>
 </ul>
 <p>What you can do depends on the permissions of the account or token you use.</p>
+<h3>How actions are sent</h3>
+<ul class="rows">
+<li><p class="action">Start, stop, restart, kill, update executable, back up a server</p><p>POST /api/v2/servers/{id}/action/{action} with the fixed action names from the CraftyServerAction enum</p><p><b>Safety:</b> The response envelope must report status ok, otherwise the server-provided error is surfaced; action names are hard-coded, not user input</p></li>
+<li><p class="action">Send a console command</p><p>POST /api/v2/servers/{id}/stdin with the command as text/plain</p><p><b>Safety:</b> The command is trimmed, a leading &#x27;/&#x27; is stripped, and blank commands are rejected before sending</p></li>
+</ul>
+</section>
+<section id="edge-cases">
+<h2>Edge cases</h2>
+<dl class="rows">
+<div><dt>Expired JWT (HTTP 401)</dt><dd>One serialized re-login with stored credentials, JWT persisted, single retry; 403 is reported as FORBIDDEN without re-login (Android pattern aligned to iOS in registry round 4)</dd></div>
+<div><dt>Invalid credentials at login (HTTP 401/403)</dt><dd>Login aborts immediately with INVALID_CREDENTIALS/FORBIDDEN instead of trying the fallback URL</dd></div>
+<div><dt>One server&#x27;s stats request fails</dt><dd>That server is shown without stats (stats = null) while the rest of the dashboard loads; stats are fetched in parallel chunks of 4</dd></div>
+<div><dt>Action returns a non-ok status</dt><dd>The server error/errorData text is thrown and shown; no success is claimed</dd></div>
+<div><dt>Unreachable primary URL at login</dt><dd>Fallback URL is tried for connection/server errors only</dd></div>
+</dl>
+</section>
+<section id="requirements">
+<h2>Requirements &amp; supported versions</h2>
+<ul class="list">
+<li>A Crafty Controller user account (or API token) with permission to view and control the servers</li>
+</ul>
+<h3>Supported versions</h3>
+<ul class="list">
+<li>Crafty Controller API v2 (registry: current API v2; public documentation is limited)</li>
+</ul>
+</section>
+<section id="platforms">
+<h2>Platform notes</h2>
+<p>Registry round 3/4: iOS originally had the serialized 401 re-login pattern and Android did not; Android was aligned to the iOS behaviour, so both platforms now re-login once on 401 only.</p>
+</section>
+<section id="limits">
+<h2>Known limits</h2>
+<ul class="list">
+<li>Registry: live verification with an expired JWT and stored credentials was still pending at registry time</li>
+<li>Registry: no confirmed contract defects found, but upstream public documentation is limited</li>
+</ul>
 </section>
 </div>
 </div>

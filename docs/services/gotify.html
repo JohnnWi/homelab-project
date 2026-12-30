@@ -27,11 +27,37 @@
 <main id="main" class="wrap top">
 <a class="back" href="./">← All services</a>
 <div class="title"><span class="ico"><img src="../assets/icons/gotify.png" width="512" height="512" alt=""></span><div><h1>Gotify</h1><span class="badge">Read-only</span></div></div>
-<div class="doc">
+<div class="doc has-toc">
+<nav class="toc" aria-label="On this page"><ul>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#api">API</a></li>
+<li><a href="#authentication">Authentication</a></li>
+<li><a href="#data">What the app shows</a></li>
+<li><a href="#actions">Actions / Controls</a></li>
+<li><a href="#edge-cases">Edge cases</a></li>
+<li><a href="#requirements">Requirements &amp; supported versions</a></li>
+<li><a href="#limits">Known limits</a></li>
+</ul></nav>
 <div class="body">
 <section id="overview">
 <h2>Overview</h2>
 <p>Server health and version, applications, clients, and recent push messages.</p>
+<p>The app uses Gotify&#x27;s REST API at the root of the configured server (paths such as /version, /message, /application), called with raw OkHttp requests on Android (GotifyRepository) and an equivalent client on iOS, both verified against Gotify&#x27;s official OpenAPI spec (registry). It is read-only: server info, applications, clients and the latest messages are displayed, and application/client tokens are deliberately not modelled or shown.</p>
+</section>
+<section id="api">
+<h2>API</h2>
+<ul class="rows">
+<li><div class="call"><b>GET</b><code>/current/user</code></div><p>current user (login validation call)</p></li>
+<li><div class="call"><b>GET</b><code>/version</code></div><p>server version</p></li>
+<li><div class="call"><b>GET</b><code>/health</code></div><p>server and database health</p></li>
+<li><div class="call"><b>GET</b><code>/application</code></div><p>applications list</p></li>
+<li><div class="call"><b>GET</b><code>/client</code></div><p>clients list</p></li>
+<li><div class="call"><b>GET</b><code>/message?limit=25</code></div><p>most recent messages</p></li>
+</ul>
+</section>
+<section id="authentication">
+<h2>Authentication</h2>
+<p>Client token sent in the X-Gotify-Key header. The token must be non-blank printable ASCII; login succeeds only if GET /current/user returns a parseable user with a non-blank name.</p>
 </section>
 <section id="data">
 <h2>What the app shows</h2>
@@ -41,10 +67,40 @@
 <li>Clients</li>
 <li>Recent push messages</li>
 </ul>
+<h3>Where the data comes from</h3>
+<dl class="rows">
+<div><dt>Server version, health and database health, current user</dt><dd>GET /version, GET /health and GET /current/user</dd></div>
+<div><dt>Applications (name, description, default priority)</dt><dd>GET /application</dd></div>
+<div><dt>Clients (name, last used)</dt><dd>GET /client</dd></div>
+<div><dt>Latest 25 messages with application name, title, body, priority and date</dt><dd>GET /message?limit=25, with application ids resolved to names from GET /application</dd></div>
+</dl>
 </section>
 <section id="actions">
 <h2>Actions / Controls</h2>
-<p><strong>Read-only.</strong> The app only reads from Gotify. It offers no action that changes anything on the server.</p>
+<p><strong>Read-only.</strong> The app shows data from Gotify and has no controls for it.</p>
+</section>
+<section id="edge-cases">
+<h2>Edge cases</h2>
+<dl class="rows">
+<div><dt>Panel forbidden (HTTP 403)</dt><dd>That panel (server, applications, clients or messages) is marked Forbidden and shown as unavailable while the other panels still load</dd></div>
+<div><dt>Panel fails for other reasons</dt><dd>That panel is marked Failed independently of the others</dd></div>
+<div><dt>Invalid token (HTTP 401/403 on /current/user)</dt><dd>Login fails; the primary URL is abandoned and the fallback URL is tried, then the error is surfaced</dd></div>
+<div><dt>Message timestamps in unexpected formats</dt><dd>Unparseable dates fall back to null and the message is still shown (registry: RFC3339-tolerant parsing)</dd></div>
+<div><dt>Message from an unknown application id</dt><dd>The numeric application id is shown in place of a name</dd></div>
+</dl>
+</section>
+<section id="requirements">
+<h2>Requirements &amp; supported versions</h2>
+<ul class="list">
+<li>A Gotify client token (a token that can read the current user; panels the token cannot access appear as forbidden)</li>
+</ul>
+</section>
+<section id="limits">
+<h2>Known limits</h2>
+<ul class="list">
+<li>Read-only: no message sending, deletion, or application/client management</li>
+<li>Only the latest 25 messages are fetched (code limit MESSAGE_LIMIT)</li>
+</ul>
 </section>
 </div>
 </div>

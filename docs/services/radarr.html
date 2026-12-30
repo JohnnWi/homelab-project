@@ -27,11 +27,42 @@
 <main id="main" class="wrap top">
 <a class="back" href="./">← All services</a>
 <div class="title"><span class="ico"><img src="../assets/icons/radarr.png" width="512" height="512" alt=""></span><div><h1>Radarr</h1></div></div>
-<div class="doc">
+<div class="doc has-toc">
+<nav class="toc" aria-label="On this page"><ul>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#api">API</a></li>
+<li><a href="#authentication">Authentication</a></li>
+<li><a href="#data">What the app shows</a></li>
+<li><a href="#actions">Actions / Controls</a></li>
+<li><a href="#edge-cases">Edge cases</a></li>
+<li><a href="#requirements">Requirements &amp; supported versions</a></li>
+<li><a href="#platforms">Platform notes</a></li>
+<li><a href="#limits">Known limits</a></li>
+</ul></nav>
 <div class="body">
 <section id="overview">
 <h2>Overview</h2>
 <p>Movie library, download queue, and history.</p>
+<p>Uses the Radarr REST API v3 under /api/v3/... Android implements it in the shared MediaArrRepository (arrV3Snapshot/arrV3CardPreview, shared with Sonarr); iOS uses the dedicated RadarrAPIClient. Commands are queued through POST /api/v3/command with service-specific command names.</p>
+</section>
+<section id="api">
+<h2>API</h2>
+<ul class="rows">
+<li><div class="call"><b>GET</b><code>/api/v3/system/status</code></div><p>status/version; also validates the API key</p></li>
+<li><div class="call"><b>GET</b><code>/api/v3/movie</code></div><p>movie library</p></li>
+<li><div class="call"><b>GET</b><code>/api/v3/queue?page=1&amp;pageSize=20&amp;sortKey=timeLeft&amp;sortDirection=ascending</code></div><p>download queue</p></li>
+<li><div class="call"><b>GET</b><code>/api/v3/history?page=1&amp;pageSize=20&amp;sortKey=date&amp;sortDirection=descending</code></div><p>history (paginated envelope)</p></li>
+<li><div class="call"><b>GET</b><code>/api/v3/health</code></div><p>health messages</p></li>
+<li><div class="call"><b>GET</b><code>/api/v3/calendar?start=&amp;end=</code></div><p>upcoming releases</p></li>
+<li><div class="call"><b>GET</b><code>/api/v3/movie/lookup?term=</code></div><p>search for a new movie</p></li>
+<li><div class="call"><b>POST</b><code>/api/v3/movie</code></div><p>add/request a movie from a lookup result</p></li>
+<li><div class="call"><b>GET</b><code>/api/v3/qualityprofile and GET /api/v3/rootfolder</code></div><p>options offered when adding a movie</p></li>
+<li><div class="call"><b>POST</b><code>/api/v3/command</code></div><p>queue commands (movie search, refresh, RSS sync, rescan, downloaded-movies scan, health check)</p></li>
+</ul>
+</section>
+<section id="authentication">
+<h2>Authentication</h2>
+<p>API key sent as the &#x27;X-Api-Key&#x27; header on every request; authenticate() validates it against GET /api/v3/system/status.</p>
 </section>
 <section id="data">
 <h2>What the app shows</h2>
@@ -40,6 +71,14 @@
 <li>Download queue</li>
 <li>History</li>
 </ul>
+<h3>Where the data comes from</h3>
+<dl class="rows">
+<div><dt>System status/version and health messages</dt><dd>GET /api/v3/system/status and /api/v3/health</dd></div>
+<div><dt>Movie library</dt><dd>GET /api/v3/movie</dd></div>
+<div><dt>Queue (20) and history (20)</dt><dd>GET /api/v3/queue and /api/v3/history</dd></div>
+<div><dt>Upcoming titles from the calendar window</dt><dd>GET /api/v3/calendar</dd></div>
+<div><dt>Lookup results with posters for adding a movie</dt><dd>GET /api/v3/movie/lookup</dd></div>
+</dl>
 </section>
 <section id="actions">
 <h2>Actions / Controls</h2>
@@ -48,6 +87,41 @@
 <li>Search for missing titles</li>
 </ul>
 <p>What you can do depends on the permissions of the account or token you use.</p>
+<h3>How actions are sent</h3>
+<ul class="rows">
+<li><p class="action">Add/request a movie</p><p>Search via /movie/lookup, resolve quality profile and root folder (from /qualityprofile and /rootfolder, with a user selection when offered), then POST /api/v3/movie</p><p><b>Safety:</b> The add uses the resolved/selected profile and root folder rather than blind defaults when a selection is available (resolveSelection/selectOption in the client)</p></li>
+<li><p class="action">Trigger movie search, refresh movie index, RSS sync, rescan folders, downloaded-movies scan, health check</p><p>POST /api/v3/command with candidate command names via runCommand (first working candidate wins)</p><p><b>Safety:</b> Registry giro 4 fix: rescan now starts from the existing RescanMovie command — the previous head candidate RescanFolders does not exist in Radarr and wasted a 400 on every use. Commands are queued; the app does not poll /command/{id} for the outcome</p></li>
+</ul>
+</section>
+<section id="edge-cases">
+<h2>Edge cases</h2>
+<dl class="rows">
+<div><dt>Health or upcoming requests fail (iOS)</dt><dd>Registry giro 4: errors are no longer swallowed into empty lists; they propagate as errors like on Android</dd></div>
+<div><dt>DownloadedMoviesScan command without a path</dt><dd>Registry residual: the command is queued but its server-side outcome is doubtful and never verified, because the family never polls /command/{id}</dd></div>
+<div><dt>Lookup term with special characters</dt><dd>Query is percent-encoded; registry giro 1 fixed insufficient iOS lookup escaping (57e9286), Android was verified correct</dd></div>
+</dl>
+</section>
+<section id="requirements">
+<h2>Requirements &amp; supported versions</h2>
+<ul class="list">
+<li>Radarr with its API key</li>
+<li>At least one quality profile and root folder configured for the add-movie flow</li>
+</ul>
+<h3>Supported versions</h3>
+<ul class="list">
+<li>Radarr API v3 (stable) — registry upstream table</li>
+</ul>
+</section>
+<section id="platforms">
+<h2>Platform notes</h2>
+<p>Same feature set on both platforms; Android shares the *arr implementation in MediaArrRepository, iOS uses RadarrAPIClient. Error propagation for health/upcoming was aligned in giro 4.</p>
+</section>
+<section id="limits">
+<h2>Known limits</h2>
+<ul class="list">
+<li>No movie edit/delete, no queue item removal and no blocklist calls were found</li>
+<li>Command results are fire-and-forget: no /command/{id} polling</li>
+</ul>
 </section>
 </div>
 </div>

@@ -27,17 +27,54 @@
 <main id="main" class="wrap top">
 <a class="back" href="./">← All services</a>
 <div class="title"><span class="ico"><img src="../assets/icons/jellyseerr.png" width="512" height="512" alt=""></span><div><h1>Jellyseerr</h1></div></div>
-<div class="doc">
+<div class="doc has-toc">
+<nav class="toc" aria-label="On this page"><ul>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#api">API</a></li>
+<li><a href="#authentication">Authentication</a></li>
+<li><a href="#data">What the app shows</a></li>
+<li><a href="#actions">Actions / Controls</a></li>
+<li><a href="#edge-cases">Edge cases</a></li>
+<li><a href="#requirements">Requirements &amp; supported versions</a></li>
+<li><a href="#platforms">Platform notes</a></li>
+<li><a href="#limits">Known limits</a></li>
+</ul></nav>
 <div class="body">
 <section id="overview">
 <h2>Overview</h2>
 <p>Media requests and their status.</p>
+<p>Uses the Jellyseerr (Seerr) REST API v1 through the shared MediaArr repository/client used for the *arr family, with raw JSON (JSONObject on Android) rather than typed DTOs. Status, media requests and scheduled jobs are read under /api/v1, and search uses /api/v1/search. There is no dedicated per-service Retrofit interface or, on iOS, a dedicated client file: iOS goes through the generic MediaArr client.</p>
+</section>
+<section id="api">
+<h2>API</h2>
+<ul class="rows">
+<li><div class="call"><b>GET</b><code>/api/v1/status</code></div><p>version and commit tag (also the credential/health probe)</p></li>
+<li><div class="call"><b>GET</b><code>/api/v1/settings/public</code></div><p>fallback probe path used when checking the instance</p></li>
+<li><div class="call"><b>GET</b><code>/api/v1/request?take=25&amp;skip=0&amp;sort=added&amp;filter=all</code></div><p>recent media requests with status counts</p></li>
+<li><div class="call"><b>GET</b><code>/api/v1/search?query={term}&amp;page=1</code></div><p>search movies/series to request</p></li>
+<li><div class="call"><b>GET</b><code>/api/v1/settings/jobs</code></div><p>list scheduled jobs before running one</p></li>
+<li><div class="call"><b>POST</b><code>/api/v1/request/{id}/approve</code></div><p>approve a specific request</p></li>
+<li><div class="call"><b>POST</b><code>/api/v1/request/{id}/decline</code></div><p>decline a specific request</p></li>
+<li><div class="call"><b>POST</b><code>/api/v1/request</code></div><p>create a new media request from search</p></li>
+<li><div class="call"><b>POST</b><code>/api/v1/settings/jobs/{jobId}/run</code></div><p>run a scheduled job selected by id suffix</p></li>
+</ul>
+</section>
+<section id="authentication">
+<h2>Authentication</h2>
+<p>API key sent as the X-Api-Key header (shared AuthInterceptor rule for Jellyseerr).</p>
 </section>
 <section id="data">
 <h2>What the app shows</h2>
 <ul class="list">
 <li>Media requests and their status</li>
 </ul>
+<h3>Where the data comes from</h3>
+<dl class="rows">
+<div><dt>Version and commit tag</dt><dd>GET /api/v1/status</dd></div>
+<div><dt>Request totals: total, pending, approved and available counts, computed from request and media status values</dt><dd>GET /api/v1/request?take=25&amp;skip=0&amp;sort=added&amp;filter=all</dd></div>
+<div><dt>Recent requests list with per-request status</dt><dd>GET /api/v1/request?take=25&amp;skip=0&amp;sort=added&amp;filter=all</dd></div>
+<div><dt>Search results with media availability status (including 4K status when present)</dt><dd>GET /api/v1/search?query={term}&amp;page=1</dd></div>
+</dl>
 </section>
 <section id="actions">
 <h2>Actions / Controls</h2>
@@ -46,6 +83,45 @@
 <li>Approve or decline requests</li>
 </ul>
 <p>What you can do depends on the permissions of the account or token you use.</p>
+<h3>How actions are sent</h3>
+<ul class="rows">
+<li><p class="action">Approve the oldest pending request</p><p>First re-reads the request list to find the oldest pending request, then POST /api/v1/request/{id}/approve.</p><p><b>Safety:</b> Fails explicitly with &#x27;No pending Jellyseerr requests found&#x27; when none is pending, instead of acting on an arbitrary request.</p></li>
+<li><p class="action">Decline a request (single or oldest pending)</p><p>POST /api/v1/request/{id}/decline.</p><p><b>Safety:</b> Decline is treated as destructive: a UI confirmation dialog is required on both platforms, for both the single-request and the oldest-pending variants (register, round 4).</p></li>
+<li><p class="action">Request content from search</p><p>POST /api/v1/request with the selected media from search results.</p><p><b>Safety:</b> Only media returned by /api/v1/search can be requested; no request is fabricated.</p></li>
+<li><p class="action">Run the recently-added scan or the full scan job</p><p>GET /api/v1/settings/jobs, select the job whose id ends with -recently-added-scan or -full-scan and that is runnable, then POST /api/v1/settings/jobs/{jobId}/run.</p><p><b>Safety:</b> Selection is strictly by id suffix with no fallback: if no matching runnable job exists the action errors explicitly (&#x27;No runnable Jellyseerr job matching ...&#x27;) rather than running an arbitrary or first-listed job. This fixes an earlier dangerous keyword/first-job fallback, aligned on iOS and Android.</p></li>
+</ul>
+</section>
+<section id="edge-cases">
+<h2>Edge cases</h2>
+<dl class="rows">
+<div><dt>Not configured</dt><dd>The service does not appear as a Home card and is excluded from summary totals; it appears only as a compact row in the &#x27;Not configured&#x27; section, which opens the connection/login flow.</dd></div>
+<div><dt>Unreachable / timeout</dt><dd>The Home card shows an Offline / not-reachable badge and no summary figures, instead of stale or invented data; the dashboard surfaces a network error with retry.</dd></div>
+<div><dt>Expired or invalid credentials</dt><dd>An authenticated 401 marks the instance as unauthorized on Home (Offline state) via the global auth-error channel, rather than showing it as Online.</dd></div>
+<div><dt>Empty lists</dt><dd>With no pending requests, approve/decline-pending fail with an explicit &#x27;no pending requests&#x27; error instead of a silent no-op.</dd></div>
+<div><dt>Partial / approximate data</dt><dd>Snapshot counts are approximate by construction in the upstream data: request status 3 is ignored and media status 4 is counted as approved (register, round 4, noted as cosmetic and live-verification pending).</dd></div>
+</dl>
+</section>
+<section id="requirements">
+<h2>Requirements &amp; supported versions</h2>
+<ul class="list">
+<li>A Jellyseerr API key with permission to view and manage requests and to run jobs.</li>
+<li>For the scan actions, the corresponding scheduled jobs must exist and be enabled/runnable on the server.</li>
+</ul>
+<h3>Supported versions</h3>
+<ul class="list">
+<li>Jellyseerr API v1 (Seerr API) per the service register.</li>
+</ul>
+</section>
+<section id="platforms">
+<h2>Platform notes</h2>
+<p>Android has the full implementation in MediaArrRepository; iOS has no dedicated Jellyseerr client file and uses the generic MediaArr client, but the job-selection-by-suffix and decline-confirmation behaviours were explicitly aligned with Android in the register (round 2). The register&#x27;s round-1 note &#x27;only Android, no dedicated iOS client&#x27; refers to the dedicated client file, not to absence of the service on iOS.</p>
+</section>
+<section id="limits">
+<h2>Known limits</h2>
+<ul class="list">
+<li>Deleting a request exists upstream but is not exposed in the app.</li>
+<li>Snapshot request counts are approximate (status 3 ignored, media status 4 counted as approved).</li>
+</ul>
 </section>
 </div>
 </div>

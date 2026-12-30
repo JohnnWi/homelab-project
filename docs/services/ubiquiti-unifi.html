@@ -27,11 +27,40 @@
 <main id="main" class="wrap top">
 <a class="back" href="./">← All services</a>
 <div class="title"><span class="ico"><img src="../assets/icons/ubiquiti-unifi.png" width="512" height="512" alt=""></span><div><h1>Ubiquiti Network (UniFi)</h1></div></div>
-<div class="doc">
+<div class="doc has-toc">
+<nav class="toc" aria-label="On this page"><ul>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#api">API</a></li>
+<li><a href="#authentication">Authentication</a></li>
+<li><a href="#data">What the app shows</a></li>
+<li><a href="#actions">Actions / Controls</a></li>
+<li><a href="#edge-cases">Edge cases</a></li>
+<li><a href="#requirements">Requirements &amp; supported versions</a></li>
+<li><a href="#limits">Known limits</a></li>
+</ul></nav>
 <div class="body">
 <section id="overview">
 <h2>Overview</h2>
 <p>Network devices and connected clients.</p>
+<p>Supports two distinct UniFi APIs. (1) Local controller: the UniFi Network Integration API, reached per site under candidate prefixes proxy/network/integration/v1/... and v1/... (sites, devices, clients, networks), driven from Android through the generic UnifiApi GET/POST helpers. (2) Cloud Site Manager at https://api.ui.com: /v1/sites, /v1/hosts, /v1/devices (paged) and /ea/isp-metrics/5m for ISP metrics. The mode is chosen from the configured URL (authModeFor). Registry note: the local client list uses the local API, not the paginated Integration API path subject to cloud pagination rules, while the Integration API is used for actions.</p>
+</section>
+<section id="api">
+<h2>API</h2>
+<ul class="rows">
+<li><div class="call"><b>GET</b><code>https://api.ui.com/v1/sites?pageSize=100</code></div><p>Site Manager sites (paged via nextToken, max 20 pages in code)</p></li>
+<li><div class="call"><b>GET</b><code>https://api.ui.com/v1/hosts?pageSize=100</code></div><p>Site Manager hosts</p></li>
+<li><div class="call"><b>GET</b><code>https://api.ui.com/v1/devices?pageSize=100</code></div><p>Site Manager devices</p></li>
+<li><div class="call"><b>GET</b><code>https://api.ui.com/ea/isp-metrics/5m?duration=24h</code></div><p>ISP metrics series</p></li>
+<li><div class="call"><b>GET</b><code>proxy/network/integration/v1/sites (fallback v1/sites)</code></div><p>local sites</p></li>
+<li><div class="call"><b>GET</b><code>proxy/network/integration/v1/sites/{siteId}/devices (fallback v1/...)</code></div><p>devices per site, with ports/radios parsed</p></li>
+<li><div class="call"><b>GET</b><code>proxy/network/integration/v1/sites/{siteId}/clients (fallback v1/...)</code></div><p>clients per site</p></li>
+<li><div class="call"><b>GET</b><code>proxy/network/integration/v1/sites/{siteId}/networks (fallback v1/...)</code></div><p>networks per site</p></li>
+<li><div class="call"><b>POST</b><code>.../sites/{siteId}/clients/{clientId}/actions</code></div><p>guest authorization action (both modes, path adjusted per mode)</p></li>
+</ul>
+</section>
+<section id="authentication">
+<h2>Authentication</h2>
+<p>API key sent as the &#x27;X-API-Key&#x27; header in both modes (a blank key is rejected locally: &#x27;API key required.&#x27;). No username/password session login is used by the current client; URL normalisation and site validation were hardened in release 1.6.1 (apps.json changelog).</p>
 </section>
 <section id="data">
 <h2>What the app shows</h2>
@@ -39,6 +68,15 @@
 <li>Network devices</li>
 <li>Connected clients</li>
 </ul>
+<h3>Where the data comes from</h3>
+<dl class="rows">
+<div><dt>Sites</dt><dd>GET /v1/sites (cloud) or local sites endpoint</dd></div>
+<div><dt>Hosts (cloud mode only)</dt><dd>GET https://api.ui.com/v1/hosts</dd></div>
+<div><dt>Devices with ports and radios, online/total counts</dt><dd>devices endpoint per mode/site</dd></div>
+<div><dt>Clients (local mode; cloud dashboard returns an empty client list in code)</dt><dd>GET sites/{siteId}/clients (local)</dd></div>
+<div><dt>Networks (local mode)</dt><dd>GET sites/{siteId}/networks (local)</dd></div>
+<div><dt>ISP metrics for the last 24h (cloud mode)</dt><dd>GET https://api.ui.com/ea/isp-metrics/5m?duration=24h</dd></div>
+</dl>
 </section>
 <section id="actions">
 <h2>Actions / Controls</h2>
@@ -46,6 +84,37 @@
 <li>Authorize guest access</li>
 </ul>
 <p>What you can do depends on the permissions of the account or token you use.</p>
+<h3>How actions are sent</h3>
+<ul class="rows">
+<li><p class="action">Authorize a guest client</p><p>POST to sites/{siteId}/clients/{clientId}/actions with JSON body {action: AUTHORIZE_GUEST_ACCESS, timeLimitMinutes: minutes} — cloud URL on api.ui.com or the local candidate prefixes, chosen by auth mode; minutes is clamped to at least 1 (default 120)</p><p><b>Safety:</b> Duration is clamped in code (coerceAtLeast(1)); no retry of the action call is described</p></li>
+</ul>
+</section>
+<section id="edge-cases">
+<h2>Edge cases</h2>
+<dl class="rows">
+<div><dt>Local path prefix not supported by the controller</dt><dd>getLocalJson/postLocalJson try each candidate prefix in order and throw the last error only if all fail</dd></div>
+<div><dt>One site&#x27;s devices/clients/networks fail (local mode)</dt><dd>Each per-site sub-read is wrapped in runCatching and contributes an empty list, while other sites still load; per-site fetching is concurrency-limited by a semaphore</dd></div>
+<div><dt>Cloud hosts/devices/ISP metrics fail</dt><dd>Those deferred reads fall back to empty lists (getOrDefault(emptyList())); the sites read is not optional and its failure fails the dashboard</dd></div>
+<div><dt>Blank API key</dt><dd>Authentication is refused locally before any request</dd></div>
+</dl>
+</section>
+<section id="requirements">
+<h2>Requirements &amp; supported versions</h2>
+<ul class="list">
+<li>Either a UniFi API key for the local Network application (Integration API) or a UniFi Site Manager (api.ui.com) API key, matching the configured URL</li>
+<li>For guest authorization, a site and client ID as returned by the lists</li>
+</ul>
+<h3>Supported versions</h3>
+<ul class="list">
+<li>UniFi Network 11.x / UniFi OS 6.x (registry upstream table; the app does not use the legacy alarm endpoints removed in 10.6 and treats IDs as UUID strings)</li>
+</ul>
+</section>
+<section id="limits">
+<h2>Known limits</h2>
+<ul class="list">
+<li>Cloud Site Manager mode shows no clients or networks (the code returns empty lists for them) and local mode shows no hosts or ISP metrics</li>
+<li>No device adoption, restart, firmware, network/WLAN editing calls were found — guest authorization is the only write</li>
+</ul>
 </section>
 </div>
 </div>

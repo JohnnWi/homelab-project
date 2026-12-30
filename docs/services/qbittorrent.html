@@ -27,11 +27,42 @@
 <main id="main" class="wrap top">
 <a class="back" href="./">← All services</a>
 <div class="title"><span class="ico"><img src="../assets/icons/qbittorrent.png" width="512" height="512" alt=""></span><div><h1>qBittorrent</h1></div></div>
-<div class="doc">
+<div class="doc has-toc">
+<nav class="toc" aria-label="On this page"><ul>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#api">API</a></li>
+<li><a href="#authentication">Authentication</a></li>
+<li><a href="#data">What the app shows</a></li>
+<li><a href="#actions">Actions / Controls</a></li>
+<li><a href="#edge-cases">Edge cases</a></li>
+<li><a href="#requirements">Requirements &amp; supported versions</a></li>
+<li><a href="#platforms">Platform notes</a></li>
+<li><a href="#limits">Known limits</a></li>
+</ul></nav>
 <div class="body">
 <section id="overview">
 <h2>Overview</h2>
 <p>Torrent progress and transfer speeds.</p>
+<p>Uses the qBittorrent WebUI API v2 under /api/v2/... On Android it is implemented inside the shared MediaArrRepository (session-cookie auth with recovery); on iOS in the dedicated QbittorrentAPIClient. Pause/resume behaviour is version-routed because qBittorrent 5.0 removed torrents/pause|resume in favour of torrents/stop|start.</p>
+</section>
+<section id="api">
+<h2>API</h2>
+<ul class="rows">
+<li><div class="call"><b>GET</b><code>/api/v2/app/version</code></div><p>version probe; validates a Bearer API key and drives the pause/resume routing</p></li>
+<li><div class="call"><b>POST</b><code>/api/v2/auth/login</code></div><p>username/password login returning a session cookie</p></li>
+<li><div class="call"><b>GET</b><code>/api/v2/transfer/info</code></div><p>global transfer speeds/state</p></li>
+<li><div class="call"><b>GET</b><code>/api/v2/torrents/info?filter=all</code></div><p>torrent list</p></li>
+<li><div class="call"><b>POST</b><code>/api/v2/torrents/stop / POST /api/v2/torrents/start</code></div><p>pause/resume on qBittorrent 5.x (and when version is unknown)</p></li>
+<li><div class="call"><b>POST</b><code>/api/v2/torrents/pause / POST /api/v2/torrents/resume</code></div><p>pause/resume only on qBittorrent 4.x</p></li>
+<li><div class="call"><b>POST</b><code>/api/v2/torrents/recheck</code></div><p>force recheck a torrent</p></li>
+<li><div class="call"><b>POST</b><code>/api/v2/torrents/reannounce</code></div><p>reannounce to trackers</p></li>
+<li><div class="call"><b>POST</b><code>/api/v2/torrents/delete</code></div><p>delete torrent, optionally with its files (deleteFiles)</p></li>
+<li><div class="call"><b>POST</b><code>/api/v2/transfer/toggleSpeedLimitsMode</code></div><p>toggle alternative speed limits</p></li>
+</ul>
+</section>
+<section id="authentication">
+<h2>Authentication</h2>
+<p>Two modes. (1) Username/password: POST /api/v2/auth/login; the full session cookie name=value is captured from Set-Cookie — on qBittorrent 5.2+ the cookie is named QBT_SID_&lt;port&gt; (legacy SID= is still accepted) and login success may be HTTP 204 while wrong credentials return 401 (registry issue #55). (2) API key sent as &#x27;Authorization: Bearer &lt;key&gt;&#x27; in the existing credential field. On an auth failure the Android repository attempts a single session refresh (refreshQbittorrentSession / qbittorrentRequestWithSessionRecovery) when stored credentials allow it.</p>
 </section>
 <section id="data">
 <h2>What the app shows</h2>
@@ -39,6 +70,12 @@
 <li>Torrent progress</li>
 <li>Transfer speeds</li>
 </ul>
+<h3>Where the data comes from</h3>
+<dl class="rows">
+<div><dt>Global download/upload speed and transfer state (card preview and dashboard)</dt><dd>GET /api/v2/transfer/info</dd></div>
+<div><dt>Torrent list with state, progress, speeds; Android filters/sorting aligned to iOS semantics in registry fix D07/D08 (checking = active not completed, error/missingFiles != completed, rank error 0 / downloading 1 / uploading 2 / checking 3 / paused 4 / other 5)</dt><dd>GET /api/v2/torrents/info?filter=all</dd></div>
+<div><dt>Server version (cached per instance, used for command routing)</dt><dd>GET /api/v2/app/version</dd></div>
+</dl>
 </section>
 <section id="actions">
 <h2>Actions / Controls</h2>
@@ -46,6 +83,44 @@
 <li>Pause, resume, recheck, or delete torrents</li>
 </ul>
 <p>What you can do depends on the permissions of the account or token you use.</p>
+<h3>How actions are sent</h3>
+<ul class="rows">
+<li><p class="action">Pause/resume one or all torrents</p><p>POST to torrents/stop|start on 5.x/unknown version, torrents/pause|resume only on 4.x, chosen after probing /api/v2/app/version (cached per instance)</p><p><b>Safety:</b> Version routing prevents the 404 that removed endpoints would return on 5.x (registry giro 4)</p></li>
+<li><p class="action">Recheck / reannounce a torrent</p><p>POST /api/v2/torrents/recheck and /api/v2/torrents/reannounce with the torrent hash as a form parameter</p></li>
+<li><p class="action">Delete a torrent, with or without its files</p><p>POST /api/v2/torrents/delete with hash and deleteFiles flag</p><p><b>Safety:</b> Confirmation dialog on both platforms (registry giro 4, a3cc91c): the dialog states whether the files will also be deleted; Android uses pendingDelete state in MediaArrScreen, iOS pendingDelete in QbittorrentDashboard</p></li>
+<li><p class="action">Toggle alternative speed limits</p><p>POST /api/v2/transfer/toggleSpeedLimitsMode</p><p><b>Safety:</b> This is a toggle: the endpoint flips the current mode rather than setting an explicit value in the calls found</p></li>
+</ul>
+</section>
+<section id="edge-cases">
+<h2>Edge cases</h2>
+<dl class="rows">
+<div><dt>Session expired / 401 during a request</dt><dd>Android recovers by re-logging in once and retrying the request (qbittorrentRequestWithSessionRecovery); iOS likewise refreshes the session via requestWithSessionRefresh/refreshSession when the error looks like an auth failure</dd></div>
+<div><dt>Login on qBittorrent 5.2+</dt><dd>HTTP 204 is treated as success and the renamed QBT_SID_&lt;port&gt; cookie is captured in full; wrong credentials (401) fail authentication</dd></div>
+<div><dt>Version cannot be determined</dt><dd>Pause/resume defaults to the 5.x stop/start commands</dd></div>
+<div><dt>iOS refresh timer tick missed during an active refresh</dt><dd>Registry giro 5 (C-05): the missed tick is recovered immediately after the refresh finishes</dd></div>
+</dl>
+</section>
+<section id="requirements">
+<h2>Requirements &amp; supported versions</h2>
+<ul class="list">
+<li>qBittorrent WebUI enabled</li>
+<li>Either WebUI username/password or an API key; the account must be allowed to bypass/complete WebUI auth from the app&#x27;s network as configured server-side</li>
+</ul>
+<h3>Supported versions</h3>
+<ul class="list">
+<li>qBittorrent 5.3.x / WebAPI 2.16.x targeted in the registry (breaking changes from 5.2.0: 204 login, QBT_SID_&lt;port&gt; cookie); 4.x still supported for pause/resume via the legacy endpoints</li>
+</ul>
+</section>
+<section id="platforms">
+<h2>Platform notes</h2>
+<p>Both platforms expose the same torrent actions. Implementation differs: Android shares MediaArrRepository with the *arr services, iOS uses a dedicated QbittorrentAPIClient.</p>
+</section>
+<section id="limits">
+<h2>Known limits</h2>
+<ul class="list">
+<li>The app does not call torrents/add: adding torrents, set location/category/priority/limits are not exposed (registry giro 4 explicitly lists them as not exposed)</li>
+<li>Registry notes the qBittorrent fixes were diff-reviewed but not verified against a live server or compiled in that environment</li>
+</ul>
 </section>
 </div>
 </div>

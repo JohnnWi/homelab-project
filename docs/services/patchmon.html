@@ -27,11 +27,42 @@
 <main id="main" class="wrap top">
 <a class="back" href="./">← All services</a>
 <div class="title"><span class="ico"><img src="../assets/icons/patchmon.png" width="512" height="512" alt=""></span><div><h1>PatchMon</h1></div></div>
-<div class="doc">
+<div class="doc has-toc">
+<nav class="toc" aria-label="On this page"><ul>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#api">API</a></li>
+<li><a href="#authentication">Authentication</a></li>
+<li><a href="#data">What the app shows</a></li>
+<li><a href="#actions">Actions / Controls</a></li>
+<li><a href="#edge-cases">Edge cases</a></li>
+<li><a href="#requirements">Requirements &amp; supported versions</a></li>
+<li><a href="#limits">Known limits</a></li>
+</ul></nav>
 <div class="body">
 <section id="overview">
 <h2>Overview</h2>
 <p>Host inventory, installed packages, and reports.</p>
+<p>Uses PatchMon&#x27;s official Integration API: note the doubled prefix in the real routes, /api/v1/api/hosts..., via a Retrofit interface. Reads cover the host list and a rich per-host detail set (info, stats, system, network, packages, package reports, agent queue, notes, integrations). The only write is host deletion. The repository caches the host list briefly (peekHosts) and retries idempotent reads with backoff.</p>
+</section>
+<section id="api">
+<h2>API</h2>
+<ul class="rows">
+<li><div class="call"><b>GET</b><code>/api/v1/api/hosts</code></div><p>host list (optional host-group filter)</p></li>
+<li><div class="call"><b>GET</b><code>/api/v1/api/hosts/{id}/info</code></div><p>host info</p></li>
+<li><div class="call"><b>GET</b><code>/api/v1/api/hosts/{id}/stats</code></div><p>host statistics</p></li>
+<li><div class="call"><b>GET</b><code>/api/v1/api/hosts/{id}/system</code></div><p>system details</p></li>
+<li><div class="call"><b>GET</b><code>/api/v1/api/hosts/{id}/network</code></div><p>network details</p></li>
+<li><div class="call"><b>GET</b><code>/api/v1/api/hosts/{id}/packages</code></div><p>packages</p></li>
+<li><div class="call"><b>GET</b><code>/api/v1/api/hosts/{id}/package_reports</code></div><p>package reports (paginated by limit)</p></li>
+<li><div class="call"><b>GET</b><code>/api/v1/api/hosts/{id}/agent_queue</code></div><p>queued agent tasks (paginated by limit)</p></li>
+<li><div class="call"><b>GET</b><code>/api/v1/api/hosts/{id}/notes</code></div><p>host notes</p></li>
+<li><div class="call"><b>GET</b><code>/api/v1/api/hosts/{id}/integrations</code></div><p>host integrations</p></li>
+<li><div class="call"><b>DELETE</b><code>/api/v1/api/hosts/{id}</code></div><p>delete a host</p></li>
+</ul>
+</section>
+<section id="authentication">
+<h2>Authentication</h2>
+<p>HTTP Basic auth built from an Integration API token key/secret pair stored in the username/password fields: &#x27;Authorization: Basic base64(key:secret)&#x27;. Error mapping is explicit: 401 = invalid credentials, 403 = insufficient scope/permissions, 404 = not found.</p>
 </section>
 <section id="data">
 <h2>What the app shows</h2>
@@ -40,6 +71,14 @@
 <li>Installed packages</li>
 <li>Reports</li>
 </ul>
+<h3>Where the data comes from</h3>
+<dl class="rows">
+<div><dt>Host list with group filter</dt><dd>GET /api/v1/api/hosts</dd></div>
+<div><dt>Host info and statistics</dt><dd>GET /api/v1/api/hosts/{id}/info and /stats</dd></div>
+<div><dt>System and network detail</dt><dd>GET /api/v1/api/hosts/{id}/system and /network</dd></div>
+<div><dt>Packages and package reports</dt><dd>GET /api/v1/api/hosts/{id}/packages and /package_reports</dd></div>
+<div><dt>Agent queue, notes and integrations</dt><dd>GET /api/v1/api/hosts/{id}/agent_queue, /notes, /integrations</dd></div>
+</dl>
 </section>
 <section id="actions">
 <h2>Actions / Controls</h2>
@@ -47,6 +86,36 @@
 <li>Remove hosts from PatchMon</li>
 </ul>
 <p>What you can do depends on the permissions of the account or token you use.</p>
+<h3>How actions are sent</h3>
+<ul class="rows">
+<li><p class="action">Delete a host</p><p>DELETE /api/v1/api/hosts/{id}, executed through the same backoff wrapper as reads.</p><p><b>Safety:</b> A UI confirmation is required before deletion (register, round 4: &#x27;DELETE host con scope corretto e conferma UI presente&#x27;); the token must carry the delete scope, and a 403 is reported as a permissions error rather than a generic failure.</p></li>
+</ul>
+</section>
+<section id="edge-cases">
+<h2>Edge cases</h2>
+<dl class="rows">
+<div><dt>Not configured</dt><dd>The service does not appear as a Home card and is excluded from summary totals; it appears only as a compact row in the &#x27;Not configured&#x27; section, which opens the connection/login flow.</dd></div>
+<div><dt>Unreachable / timeout</dt><dd>The Home card shows an Offline / not-reachable badge and no summary figures, instead of stale or invented data; the dashboard surfaces a network error with retry.</dd></div>
+<div><dt>Invalid credentials / insufficient scope</dt><dd>401 is mapped to an INVALID_CREDENTIALS error and 403 to a permissions/scope error, with any server-provided detail extracted from the error body; 404 maps to a not-found error.</dd></div>
+<div><dt>Transient failures</dt><dd>Requests run through executeWithBackoff, which retries with backoff before surfacing the mapped error.</dd></div>
+<div><dt>Empty lists</dt><dd>Hosts with no packages, reports, queued tasks or notes show empty sections; report/queue limits are coerced to at least 1.</dd></div>
+</dl>
+</section>
+<section id="requirements">
+<h2>Requirements &amp; supported versions</h2>
+<ul class="list">
+<li>A PatchMon Integration API token key/secret pair; the delete action additionally requires the host-delete scope on that token.</li>
+</ul>
+<h3>Supported versions</h3>
+<ul class="list">
+<li>Current PatchMon Integration API (all endpoints verified against the official Integration API in register round 4).</li>
+</ul>
+</section>
+<section id="limits">
+<h2>Known limits</h2>
+<ul class="list">
+<li>Deleting a host is the only write; no package installation, agent-task creation or host editing is exposed.</li>
+</ul>
 </section>
 </div>
 </div>

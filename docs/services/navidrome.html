@@ -27,11 +27,37 @@
 <main id="main" class="wrap top">
 <a class="back" href="./">← All services</a>
 <div class="title"><span class="ico"><img src="../assets/icons/navidrome.png" width="512" height="512" alt=""></span><div><h1>Navidrome</h1><span class="badge">Read-only</span></div></div>
-<div class="doc">
+<div class="doc has-toc">
+<nav class="toc" aria-label="On this page"><ul>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#api">API</a></li>
+<li><a href="#authentication">Authentication</a></li>
+<li><a href="#data">What the app shows</a></li>
+<li><a href="#actions">Actions / Controls</a></li>
+<li><a href="#edge-cases">Edge cases</a></li>
+<li><a href="#requirements">Requirements &amp; supported versions</a></li>
+<li><a href="#platforms">Platform notes</a></li>
+<li><a href="#limits">Known limits</a></li>
+</ul></nav>
 <div class="body">
 <section id="overview">
 <h2>Overview</h2>
 <p>Library statistics (artists and albums), recently added albums, and what is playing now.</p>
+<p>Uses the Subsonic / OpenSubsonic API as implemented by Navidrome: every call is a GET to {server}/rest/{method}.view with f=json, built and signed per request in the repository (the shared auth interceptor deliberately adds nothing for Navidrome). Responses use the standard {&quot;subsonic-response&quot;: {...}} envelope. The integration is read-only and deliberately never requests cover art, because getCoverArt URLs would carry credentials.</p>
+</section>
+<section id="api">
+<h2>API</h2>
+<ul class="rows">
+<li><div class="call"><b>GET</b><code>/rest/ping.view</code></div><p>server/type/version and credential validation at login</p></li>
+<li><div class="call"><b>GET</b><code>/rest/getArtists.view</code></div><p>artist index with per-artist album counts</p></li>
+<li><div class="call"><b>GET</b><code>/rest/getAlbumList2.view?type=newest&amp;size=10</code></div><p>10 newest albums</p></li>
+<li><div class="call"><b>GET</b><code>/rest/search3.view?query=&amp;artistCount=0&amp;albumCount=0&amp;songCount=0</code></div><p>used only to read the song totalHits when the server exposes it</p></li>
+<li><div class="call"><b>GET</b><code>/rest/getNowPlaying.view</code></div><p>currently playing entries (may legitimately be empty)</p></li>
+</ul>
+</section>
+<section id="authentication">
+<h2>Authentication</h2>
+<p>Subsonic token auth, signed per request: query parameters u (username), s (random salt), t = MD5(password + salt), v=1.16.1, c=HomelabDashboard, f=json. Username and password are the stored credentials; a Subsonic error code 40 in a &#x27;failed&#x27; envelope is treated as an authentication error. Signed URLs are kept out of logging and automatic fallback handling: the client is rebuilt with interceptors cleared and redirects disabled.</p>
 </section>
 <section id="data">
 <h2>What the app shows</h2>
@@ -40,10 +66,53 @@
 <li>Recently added albums</li>
 <li>What is playing now</li>
 </ul>
+<h3>Where the data comes from</h3>
+<dl class="rows">
+<div><dt>Server type and server version</dt><dd>GET /rest/ping.view</dd></div>
+<div><dt>Artist count and total album count (summed from per-artist albumCount)</dt><dd>GET /rest/getArtists.view</dd></div>
+<div><dt>Newest albums (10) with song count, duration and year</dt><dd>GET /rest/getAlbumList2.view?type=newest&amp;size=10</dd></div>
+<div><dt>Song total, only when the response actually contains totalHits; otherwise the statistic is simply not shown</dt><dd>GET /rest/search3.view</dd></div>
+<div><dt>Now-playing entries with artist, album and minutes-ago</dt><dd>GET /rest/getNowPlaying.view</dd></div>
+</dl>
 </section>
 <section id="actions">
 <h2>Actions / Controls</h2>
-<p><strong>Read-only.</strong> The app only reads from Navidrome. It offers no action that changes anything on the server.</p>
+<p><strong>Read-only.</strong> The app shows data from Navidrome and has no controls for it.</p>
+</section>
+<section id="edge-cases">
+<h2>Edge cases</h2>
+<dl class="rows">
+<div><dt>Not configured</dt><dd>The service does not appear as a Home card and is excluded from summary totals; it appears only as a compact row in the &#x27;Not configured&#x27; section, which opens the connection/login flow.</dd></div>
+<div><dt>Unreachable / timeout</dt><dd>The Home card shows an Offline / not-reachable badge and no summary figures, instead of stale or invented data; the dashboard surfaces a network error with retry.</dd></div>
+<div><dt>Invalid credentials</dt><dd>A Subsonic &#x27;failed&#x27; envelope with error code 40 raises an authentication exception that aborts the whole load (it is not downgraded to a per-panel failure and is not retried on the fallback URL).</dd></div>
+<div><dt>Partial data</dt><dd>Library, albums, songs and now-playing are independent panels: a failing panel shows as Failed while the others render. Optional OpenSubsonic fields (type, serverVersion) are tolerated when absent.</dd></div>
+<div><dt>Empty lists</dt><dd>getNowPlaying may legitimately return no entries: that is a dedicated empty state, not an error. If search3 does not expose totalHits, the song statistic is omitted rather than shown as zero.</dd></div>
+<div><dt>Fallback URL</dt><dd>At login/dashboard load the primary URL is tried first and the fallback only on ordinary connection failures, never after an authentication failure.</dd></div>
+</dl>
+</section>
+<section id="requirements">
+<h2>Requirements &amp; supported versions</h2>
+<ul class="list">
+<li>A Navidrome (or Subsonic-compatible) server with the Subsonic API enabled, and a username/password pair.</li>
+<li>API version negotiated as 1.16.1 (v=1.16.1) per the official Subsonic/OpenSubsonic documentation.</li>
+</ul>
+<h3>Supported versions</h3>
+<ul class="list">
+<li>Subsonic API 1.16.1 / OpenSubsonic as documented for Navidrome (register, Navidrome closure 2026-12-30).</li>
+</ul>
+</section>
+<section id="platforms">
+<h2>Platform notes</h2>
+<p>Implemented on both Android (NavidromeRepository) and iOS with the same signed-request contract; it arrived later than the other services (first published in beta 1.7.1-beta.7) per the register.</p>
+</section>
+<section id="limits">
+<h2>Known limits</h2>
+<ul class="list">
+<li>Read-only by declaration, like the other services of its phase.</li>
+<li>No cover art: getCoverArt is deliberately not used because its URLs would embed credentials.</li>
+<li>Live verification against a real Navidrome instance had not been performed at register closure; the contract is from the official documentation.</li>
+<li>Song total depends on the server exposing search3 totalHits; when absent, the statistic is hidden.</li>
+</ul>
 </section>
 </div>
 </div>

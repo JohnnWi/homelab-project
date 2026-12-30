@@ -27,17 +27,47 @@
 <main id="main" class="wrap top">
 <a class="back" href="./">← All services</a>
 <div class="title"><span class="ico"><img src="../assets/icons/gluetun.png" width="512" height="512" alt=""></span><div><h1>Gluetun</h1></div></div>
-<div class="doc">
+<div class="doc has-toc">
+<nav class="toc" aria-label="On this page"><ul>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#api">API</a></li>
+<li><a href="#authentication">Authentication</a></li>
+<li><a href="#data">What the app shows</a></li>
+<li><a href="#actions">Actions / Controls</a></li>
+<li><a href="#edge-cases">Edge cases</a></li>
+<li><a href="#requirements">Requirements &amp; supported versions</a></li>
+<li><a href="#limits">Known limits</a></li>
+</ul></nav>
 <div class="body">
 <section id="overview">
 <h2>Overview</h2>
 <p>VPN connection status.</p>
+<p>The app uses Gluetun&#x27;s HTTP control server API under /v1/. On Android it is handled inside the shared MediaArrRepository; on iOS through GenericAPIClient, with identical routes. It reads VPN status, public IP information and the forwarded port, and offers a VPN restart.</p>
+</section>
+<section id="api">
+<h2>API</h2>
+<ul class="rows">
+<li><div class="call"><b>GET</b><code>/v1/vpn/status</code></div><p>VPN status, provider and server name (also the login validation call)</p></li>
+<li><div class="call"><b>GET</b><code>/v1/publicip/ip</code></div><p>public IP, country/location (read both as JSON and as raw text)</p></li>
+<li><div class="call"><b>GET</b><code>/v1/portforward</code></div><p>forwarded port(s)</p></li>
+<li><div class="call"><b>PUT</b><code>/v1/vpn/status</code></div><p>set VPN status (stopped, then running) to restart the VPN</p></li>
+</ul>
+</section>
+<section id="authentication">
+<h2>Authentication</h2>
+<p>Optional control-server credentials: when an API key is configured, the app sends it both as X-Api-Key and as Bearer Authorization (Android auth interceptor and authenticate call; iOS auth headers do the same when a key is set). With no key configured, requests go out with only an Accept header.</p>
 </section>
 <section id="data">
 <h2>What the app shows</h2>
 <ul class="list">
 <li>VPN connection status</li>
 </ul>
+<h3>Where the data comes from</h3>
+<dl class="rows">
+<div><dt>VPN status, provider and server name</dt><dd>GET /v1/vpn/status (with openvpn/vpn nested fallbacks)</dd></div>
+<div><dt>Public IP and country</dt><dd>GET /v1/publicip/ip</dd></div>
+<div><dt>Forwarded port</dt><dd>GET /v1/portforward (ports array, or port/port_forwarded fields, or raw body)</dd></div>
+</dl>
 </section>
 <section id="actions">
 <h2>Actions / Controls</h2>
@@ -45,6 +75,36 @@
 <li>Restart the VPN</li>
 </ul>
 <p>What you can do depends on the permissions of the account or token you use.</p>
+<h3>How actions are sent</h3>
+<ul class="rows">
+<li><p class="action">Restart the VPN</p><p>PUT /v1/vpn/status with {status: stopped}, then PUT /v1/vpn/status with {status: running}</p><p><b>Safety:</b> The restart is only reported as successful when the second response&#x27;s outcome is &#x27;running&#x27; or &#x27;already running&#x27;; any other outcome raises an explicit &#x27;restart was not confirmed&#x27; error. Registry note: there is no single restart route upstream — if the start step fails, the VPN stays stopped (upstream behaviour, surfaced by the error)</p></li>
+</ul>
+</section>
+<section id="edge-cases">
+<h2>Edge cases</h2>
+<dl class="rows">
+<div><dt>Status payload shape varies (OpenVPN vs generic VPN)</dt><dd>Status/provider/server are read from top-level fields with openvpn.* and vpn.* nested fallbacks — the app previously used the OpenVPN-specific endpoints and was corrected to /v1/vpn/status (registry)</dd></div>
+<div><dt>Public IP not in JSON form</dt><dd>The endpoint is also read as raw text and used when the JSON fields are absent; missing IP shows as N/A</dd></div>
+<div><dt>No forwarded port</dt><dd>Shows N/A when the ports array is empty or the port fields are absent/zero</dd></div>
+<div><dt>Restart not confirmed by the server</dt><dd>Explicit error naming the returned outcome; no success is claimed</dd></div>
+</dl>
+</section>
+<section id="requirements">
+<h2>Requirements &amp; supported versions</h2>
+<ul class="list">
+<li>Gluetun&#x27;s control server reachable at the configured URL (and its auth configured consistently with the key stored in the app, if used)</li>
+</ul>
+<h3>Supported versions</h3>
+<ul class="list">
+<li>Gluetun control server current API (registry: /v1/vpn/status contract)</li>
+</ul>
+</section>
+<section id="limits">
+<h2>Known limits</h2>
+<ul class="list">
+<li>No other control-server routes (e.g. DNS or updater status) are used</li>
+<li>Restart is a stop+start sequence, not an atomic operation (upstream limitation recorded in the registry)</li>
+</ul>
 </section>
 </div>
 </div>

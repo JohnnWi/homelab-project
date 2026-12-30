@@ -27,11 +27,41 @@
 <main id="main" class="wrap top">
 <a class="back" href="./">← All services</a>
 <div class="title"><span class="ico"><img src="../assets/icons/beszel.png" width="512" height="512" alt=""></span><div><h1>Beszel</h1><span class="badge">Read-only</span></div></div>
-<div class="doc">
+<div class="doc has-toc">
+<nav class="toc" aria-label="On this page"><ul>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#api">API</a></li>
+<li><a href="#authentication">Authentication</a></li>
+<li><a href="#data">What the app shows</a></li>
+<li><a href="#actions">Actions / Controls</a></li>
+<li><a href="#edge-cases">Edge cases</a></li>
+<li><a href="#requirements">Requirements &amp; supported versions</a></li>
+<li><a href="#limits">Known limits</a></li>
+</ul></nav>
 <div class="body">
 <section id="overview">
 <h2>Overview</h2>
 <p>System metrics, disk health, and container logs.</p>
+<p>The app uses Beszel&#x27;s PocketBase-style REST API: collection record endpoints under /api/collections/ plus Beszel-specific container endpoints under /api/beszel/. Android uses a Retrofit interface (BeszelApi), iOS a dedicated BeszelAPIClient. The integration is read-only: the app never creates, updates or deletes records.</p>
+</section>
+<section id="api">
+<h2>API</h2>
+<ul class="rows">
+<li><div class="call"><b>POST</b><code>/api/collections/users/auth-with-password</code></div><p>login with identity (email) and password, returns an auth token</p></li>
+<li><div class="call"><b>GET</b><code>/api/collections/systems/records</code></div><p>system list, paged (page/perPage, sorted by -updated, projected fields)</p></li>
+<li><div class="call"><b>GET</b><code>/api/collections/systems/records/{id}</code></div><p>single system detail</p></li>
+<li><div class="call"><b>GET</b><code>/api/collections/system_stats/records</code></div><p>time-series system stats filtered by system, newest first</p></li>
+<li><div class="call"><b>GET</b><code>/api/collections/system_details/records</code></div><p>static system details (hostname, kernel, etc.) for a system</p></li>
+<li><div class="call"><b>GET</b><code>/api/collections/smart_devices/records</code></div><p>S.M.A.R.T. devices for a system, paged</p></li>
+<li><div class="call"><b>GET</b><code>/api/collections/containers/records</code></div><p>container records for a system</p></li>
+<li><div class="call"><b>GET</b><code>/api/collections/container_stats/records</code></div><p>container stats time series, newest first</p></li>
+<li><div class="call"><b>GET</b><code>/api/beszel/containers/logs</code></div><p>container logs for a system/container pair</p></li>
+<li><div class="call"><b>GET</b><code>/api/beszel/containers/info</code></div><p>container inspect info for a system/container pair</p></li>
+</ul>
+</section>
+<section id="authentication">
+<h2>Authentication</h2>
+<p>Username (email) and password exchanged at POST /api/collections/users/auth-with-password for a PocketBase auth token; the token is sent as a Bearer Authorization header. On HTTP 401/403 the shared interceptor performs a single serialized re-authentication with the stored credentials and retries once.</p>
 </section>
 <section id="data">
 <h2>What the app shows</h2>
@@ -40,10 +70,49 @@
 <li>Disk health</li>
 <li>Container logs</li>
 </ul>
+<h3>Where the data comes from</h3>
+<dl class="rows">
+<div><dt>System list with status, CPU, memory and disk usage (incl. extra filesystems)</dt><dd>GET /api/collections/systems/records (fields projection id,name,host,status,info.cpu,info.mp,info.dp,info.efs)</dd></div>
+<div><dt>System detail and historical CPU/memory/network/disk charts</dt><dd>GET /api/collections/systems/records/{id} and GET /api/collections/system_stats/records</dd></div>
+<div><dt>Hostname/kernel/details panel</dt><dd>GET /api/collections/system_details/records</dd></div>
+<div><dt>S.M.A.R.T. device health</dt><dd>GET /api/collections/smart_devices/records</dd></div>
+<div><dt>Container list and per-container CPU/memory/network history</dt><dd>GET /api/collections/containers/records and GET /api/collections/container_stats/records</dd></div>
+<div><dt>Container logs and inspect output</dt><dd>GET /api/beszel/containers/logs and GET /api/beszel/containers/info</dd></div>
+</dl>
 </section>
 <section id="actions">
 <h2>Actions / Controls</h2>
-<p><strong>Read-only.</strong> The app only reads from Beszel. It offers no action that changes anything on the server.</p>
+<p><strong>Read-only.</strong> The app shows data from Beszel and has no controls for it.</p>
+</section>
+<section id="edge-cases">
+<h2>Edge cases</h2>
+<dl class="rows">
+<div><dt>Token expired (HTTP 401/403)</dt><dd>A single serialized token refresh with the stored email/password is attempted and the request retried once; the refresh-on-empty-list loop risk against the login rate limit was removed (registry)</dd></div>
+<div><dt>Bad credentials at login</dt><dd>PocketBase HTTP 400 is mapped to an explicit &#x27;Authentication failed. Check your credentials and URL.&#x27; message; 401/403/429 are propagated as-is</dd></div>
+<div><dt>More than 50 systems or SMART devices</dt><dd>The repository pages through results (50 per page) until totalItems is reached, capped at 20 pages</dd></div>
+<div><dt>Missing token in login response</dt><dd>Login fails with a &#x27;Missing Beszel token&#x27; error instead of storing an empty credential</dd></div>
+<div><dt>Memory fields across versions</dt><dd>The parser reads the current raw-byte memory/swap fields with fallback to the deprecated GB fields (registry: fields changed in 0.21.1)</dd></div>
+<div><dt>Primary URL fails during login</dt><dd>The fallback URL is tried next; credential errors (400/401/403/429) abort immediately instead of trying the fallback</dd></div>
+</dl>
+</section>
+<section id="requirements">
+<h2>Requirements &amp; supported versions</h2>
+<ul class="list">
+<li>A Beszel user account (email and password) with access to the systems to display</li>
+<li>Beszel hub reachable at the configured URL</li>
+</ul>
+<h3>Supported versions</h3>
+<ul class="list">
+<li>Beszel 0.21.x (registry: 0.21.2 current at audit; raw-byte memory fields introduced in 0.21.1)</li>
+</ul>
+</section>
+<section id="limits">
+<h2>Known limits</h2>
+<ul class="list">
+<li>Read-only: no system or container actions are exposed (registry audit confirms no write routes)</li>
+<li>Registry: login rate limit introduced upstream in 0.21.2 (10/min) — repeated failed logins can be throttled server-side</li>
+<li>Container logs/info endpoints are subject to an upstream CONTAINER_DETAILS gate that still needed live verification at registry time</li>
+</ul>
 </section>
 </div>
 </div>

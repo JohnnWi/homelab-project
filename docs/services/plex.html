@@ -27,11 +27,38 @@
 <main id="main" class="wrap top">
 <a class="back" href="./">← All services</a>
 <div class="title"><span class="ico"><img src="../assets/icons/plex.png" width="512" height="512" alt=""></span><div><h1>Plex</h1><span class="badge">Read-only</span></div></div>
-<div class="doc">
+<div class="doc has-toc">
+<nav class="toc" aria-label="On this page"><ul>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#api">API</a></li>
+<li><a href="#authentication">Authentication</a></li>
+<li><a href="#data">What the app shows</a></li>
+<li><a href="#actions">Actions / Controls</a></li>
+<li><a href="#edge-cases">Edge cases</a></li>
+<li><a href="#requirements">Requirements &amp; supported versions</a></li>
+<li><a href="#platforms">Platform notes</a></li>
+<li><a href="#limits">Known limits</a></li>
+</ul></nav>
 <div class="body">
 <section id="overview">
 <h2>Overview</h2>
 <p>Libraries, active streams, recent additions, and watch history.</p>
+<p>Uses the Plex Media Server HTTP API (XML/JSON, JSON requested via Accept: application/json) against the configured server base URL. Android defines the calls in PlexApi (Retrofit) and parses the MediaContainer envelope in PlexRepository; iOS mirrors this in PlexAPIClient. Credential validation is done against an authenticated endpoint (GET /library/sections), not the public /identity endpoint — a registry fix after the old check accepted wrong credentials.</p>
+</section>
+<section id="api">
+<h2>API</h2>
+<ul class="rows">
+<li><div class="call"><b>GET</b><code>/</code></div><p>server info (MediaContainer)</p></li>
+<li><div class="call"><b>GET</b><code>/library/sections</code></div><p>list libraries; also used to validate the token</p></li>
+<li><div class="call"><b>GET</b><code>/library/sections/{key}/all?type=&amp;X-Plex-Container-Start=0&amp;X-Plex-Container-Size=0</code></div><p>library item count/size probe</p></li>
+<li><div class="call"><b>GET</b><code>/status/sessions</code></div><p>active playback sessions</p></li>
+<li><div class="call"><b>GET</b><code>/library/recentlyAdded?X-Plex-Container-Size=20</code></div><p>recently added items</p></li>
+<li><div class="call"><b>GET</b><code>/status/sessions/history/all?sort=viewedAt:desc&amp;X-Plex-Container-Size=30</code></div><p>watch history</p></li>
+</ul>
+</section>
+<section id="authentication">
+<h2>Authentication</h2>
+<p>Plex token sent as the X-Plex-Token header. Android authenticate() probes GET /library/sections with that header and throws on non-success; no username/password login flow in the client.</p>
 </section>
 <section id="data">
 <h2>What the app shows</h2>
@@ -41,10 +68,49 @@
 <li>Recent additions</li>
 <li>Watch history</li>
 </ul>
+<h3>Where the data comes from</h3>
+<dl class="rows">
+<div><dt>Server name/version info</dt><dd>GET /</dd></div>
+<div><dt>Libraries with per-library item counts</dt><dd>GET /library/sections plus GET /library/sections/{key}/all</dd></div>
+<div><dt>Active sessions (who/what is playing)</dt><dd>GET /status/sessions</dd></div>
+<div><dt>Recently added items (20)</dt><dd>GET /library/recentlyAdded</dd></div>
+<div><dt>Watch history (30, newest first); shown on Android as well after registry fix D01</dt><dd>GET /status/sessions/history/all</dd></div>
+</dl>
 </section>
 <section id="actions">
 <h2>Actions / Controls</h2>
-<p><strong>Read-only.</strong> The app only reads from Plex. It offers no action that changes anything on the server.</p>
+<p><strong>Read-only.</strong> The app shows data from Plex and has no controls for it.</p>
+</section>
+<section id="edge-cases">
+<h2>Edge cases</h2>
+<dl class="rows">
+<div><dt>Missing MediaContainer/Directory/Metadata fields in a response</dt><dd>Repository returns an empty list for that section instead of failing the whole dashboard (asObject/asArray fallbacks)</dd></div>
+<div><dt>Per-library size probe fails</dt><dd>Caught per-library in getLibrariesWithSizes; that library is still listed without failing the others</dd></div>
+<div><dt>Invalid token</dt><dd>Authentication fails explicitly because validation uses the authenticated /library/sections endpoint (registry: previous /identity check was public and accepted bad credentials)</dd></div>
+<div><dt>Networks with Plex local-auth exemption</dt><dd>Registry notes this as an exception to the authenticated check; no special handling is claimed in code</dd></div>
+</dl>
+</section>
+<section id="requirements">
+<h2>Requirements &amp; supported versions</h2>
+<ul class="list">
+<li>A Plex Media Server reachable at the configured URL</li>
+<li>A valid Plex token for the server</li>
+</ul>
+<h3>Supported versions</h3>
+<ul class="list">
+<li>Plex Media Server, current PMS (registry: &#x27;PMS corrente&#x27;); no pinned version in code</li>
+</ul>
+</section>
+<section id="platforms">
+<h2>Platform notes</h2>
+<p>Both platforms implement the same read-only dashboard. Registry giro 5: Android initially downloaded watch history without showing it; the iOS history section was mirrored to Android (D01).</p>
+</section>
+<section id="limits">
+<h2>Known limits</h2>
+<ul class="list">
+<li>Read-only in the app: no playback control, library scan or session termination endpoints are called</li>
+<li>Recently added is capped at 20 and history at 30 items by the client queries</li>
+</ul>
 </section>
 </div>
 </div>

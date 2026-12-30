@@ -27,11 +27,39 @@
 <main id="main" class="wrap top">
 <a class="back" href="./">← All services</a>
 <div class="title"><span class="ico"><img src="../assets/icons/prowlarr.png" width="512" height="512" alt=""></span><div><h1>Prowlarr</h1></div></div>
-<div class="doc">
+<div class="doc has-toc">
+<nav class="toc" aria-label="On this page"><ul>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#api">API</a></li>
+<li><a href="#authentication">Authentication</a></li>
+<li><a href="#data">What the app shows</a></li>
+<li><a href="#actions">Actions / Controls</a></li>
+<li><a href="#edge-cases">Edge cases</a></li>
+<li><a href="#requirements">Requirements &amp; supported versions</a></li>
+<li><a href="#limits">Known limits</a></li>
+</ul></nav>
 <div class="body">
 <section id="overview">
 <h2>Overview</h2>
 <p>Indexer health and search results.</p>
+<p>Uses the Prowlarr REST API v1. On Android it is not a separate Retrofit client: the shared MediaArrRepository calls paths under /api/v1 with the instance&#x27;s API key, and builds card previews and full snapshots from status, indexers, health, applications and history. iOS has a corresponding *arr-family client implementation with the same v1 paths (registry: Prowlarr verified, no contract defect found).</p>
+</section>
+<section id="api">
+<h2>API</h2>
+<ul class="rows">
+<li><div class="call"><b>GET</b><code>/api/v1/system/status</code></div><p>server status/version; also used to validate the API key</p></li>
+<li><div class="call"><b>GET</b><code>/api/v1/indexer</code></div><p>configured indexers</p></li>
+<li><div class="call"><b>GET</b><code>/api/v1/health</code></div><p>health messages</p></li>
+<li><div class="call"><b>GET</b><code>/api/v1/applications</code></div><p>connected applications (*arr apps)</p></li>
+<li><div class="call"><b>GET</b><code>/api/v1/history?page=1&amp;pageSize=10&amp;sortDirection=descending</code></div><p>recent history (paginated envelope with records/totalRecords)</p></li>
+<li><div class="call"><b>GET</b><code>/api/v1/search?query=&amp;type=search&amp;limit=25&amp;offset=0</code></div><p>release search across indexers</p></li>
+<li><div class="call"><b>POST</b><code>/api/v1/indexer/testall</code></div><p>test all indexers</p></li>
+<li><div class="call"><b>POST</b><code>/api/v1/command</code></div><p>run a named command (application sync, health check)</p></li>
+</ul>
+</section>
+<section id="authentication">
+<h2>Authentication</h2>
+<p>API key only. Android MediaArrRepository.authenticateWithApiKey validates the key against GET /api/v1/system/status; the key is applied to instance requests by the shared request layer (the *arr family uses the X-Api-Key header pattern, as in the dedicated Radarr/Sonarr iOS clients).</p>
 </section>
 <section id="data">
 <h2>What the app shows</h2>
@@ -39,6 +67,13 @@
 <li>Indexer health</li>
 <li>Search results</li>
 </ul>
+<h3>Where the data comes from</h3>
+<dl class="rows">
+<div><dt>Status/version, indexer count and health count (card preview)</dt><dd>GET /api/v1/system/status, /api/v1/indexer, /api/v1/health, /api/v1/applications</dd></div>
+<div><dt>Indexer list, connected applications and health messages</dt><dd>GET /api/v1/indexer, /api/v1/applications, /api/v1/health</dd></div>
+<div><dt>Recent grab/search history (10)</dt><dd>GET /api/v1/history</dd></div>
+<div><dt>Release search results (up to 25)</dt><dd>GET /api/v1/search</dd></div>
+</dl>
 </section>
 <section id="actions">
 <h2>Actions / Controls</h2>
@@ -47,6 +82,38 @@
 <li>Sync connected apps</li>
 </ul>
 <p>What you can do depends on the permissions of the account or token you use.</p>
+<h3>How actions are sent</h3>
+<ul class="rows">
+<li><p class="action">Test all indexers</p><p>POST /api/v1/indexer/testall via runProwlarrIndexerTest</p><p><b>Safety:</b> Registry giro 4 fix: if testall fails, the failure is surfaced as an honest error — the old chain that retried a body-less /indexer/test and then queued ApplicationIndexerSync while presenting it as a test was removed on both platforms</p></li>
+<li><p class="action">Sync applications</p><p>POST /api/v1/command via runProwlarrCommand (ApplicationIndexerSync candidate)</p><p><b>Safety:</b> Command is queued server-side; the app does not poll /command/{id} for completion (registry notes this for the whole *arr family)</p></li>
+<li><p class="action">Health check</p><p>POST /api/v1/command with candidates HealthCheck then CheckHealth</p><p><b>Safety:</b> Registry giro 4: the Prowlarr health command name is not confirmed in upstream source; a wrong name fails with a visible error rather than silently</p></li>
+</ul>
+</section>
+<section id="edge-cases">
+<h2>Edge cases</h2>
+<dl class="rows">
+<div><dt>testall fails</dt><dd>Error is propagated to the UI (see writes); no fallback fake-success action is queued</dd></div>
+<div><dt>History response shape</dt><dd>Read as a paginated envelope (records/totalRecords), verified correct in registry giro 2</dd></div>
+<div><dt>Empty indexers/applications/history</dt><dd>Sections render empty; preview counts are zero derived from the returned arrays</dd></div>
+</dl>
+</section>
+<section id="requirements">
+<h2>Requirements &amp; supported versions</h2>
+<ul class="list">
+<li>Prowlarr with its API key</li>
+<li>Indexers/applications configured in Prowlarr for search and sync to return data</li>
+</ul>
+<h3>Supported versions</h3>
+<ul class="list">
+<li>Prowlarr API v1 (stable) — registry upstream table</li>
+</ul>
+</section>
+<section id="limits">
+<h2>Known limits</h2>
+<ul class="list">
+<li>No indexer add/edit/delete, no application management and no release download/grab call were found in the client code</li>
+<li>Command completion is not polled after POST /api/v1/command</li>
+</ul>
 </section>
 </div>
 </div>

@@ -27,11 +27,35 @@
 <main id="main" class="wrap top">
 <a class="back" href="./">← All services</a>
 <div class="title"><span class="ico"><img src="../assets/icons/wakapi.png" width="513" height="513" alt=""></span><div><h1>Wakapi</h1><span class="badge">Read-only</span></div></div>
-<div class="doc">
+<div class="doc has-toc">
+<nav class="toc" aria-label="On this page"><ul>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#api">API</a></li>
+<li><a href="#authentication">Authentication</a></li>
+<li><a href="#data">What the app shows</a></li>
+<li><a href="#actions">Actions / Controls</a></li>
+<li><a href="#edge-cases">Edge cases</a></li>
+<li><a href="#requirements">Requirements &amp; supported versions</a></li>
+<li><a href="#platforms">Platform notes</a></li>
+<li><a href="#limits">Known limits</a></li>
+</ul></nav>
 <div class="body">
 <section id="overview">
 <h2>Overview</h2>
 <p>Daily coding activity and time summaries.</p>
+<p>Uses the Wakapi summary API plus its Wakatime-compatible endpoint. Android defines both path families in WakapiApi (Retrofit) — /api/summary and the root /summary variant, and /api/compat/wakatime/v1/users/current/summaries with its root variant — and WakapiRepository falls back between the path variants (withSummaryPathFallback) and caches results with a TTL. iOS mirrors this in WakapiAPIClient.</p>
+</section>
+<section id="api">
+<h2>API</h2>
+<ul class="rows">
+<li><div class="call"><b>GET</b><code>/api/summary?interval=today (fallback GET /summary?interval=today)</code></div><p>summary for an interval; also used to validate credentials</p></li>
+<li><div class="call"><b>GET</b><code>/api/summary?interval=&lt;interval&gt;&amp;project=&amp;language=&amp;editor=&amp;operating_system=&amp;machine=&amp;label=</code></div><p>filtered summary</p></li>
+<li><div class="call"><b>GET</b><code>/api/compat/wakatime/v1/users/current/summaries?range=last_6_months (fallback GET /compat/wakatime/v1/users/current/summaries)</code></div><p>daily summaries for the activity history</p></li>
+</ul>
+</section>
+<section id="authentication">
+<h2>Authentication</h2>
+<p>HTTP Basic authentication with the Wakapi API key as the credential: authenticateAgainst builds a Base64 encoding of the trimmed API key and sends it as &#x27;Authorization: Basic &lt;encoded&gt;&#x27;. The same summary probe validates the key during setup.</p>
 </section>
 <section id="data">
 <h2>What the app shows</h2>
@@ -39,10 +63,44 @@
 <li>Daily coding activity</li>
 <li>Time summaries</li>
 </ul>
+<h3>Where the data comes from</h3>
+<dl class="rows">
+<div><dt>Coding summary for the selected interval (totals and breakdowns by project/language/editor/OS/machine/label as returned)</dt><dd>GET /api/summary (or /summary fallback)</dd></div>
+<div><dt>Daily activity summaries over the last 6 months (for trends/history)</dt><dd>GET /api/compat/wakatime/v1/users/current/summaries (or root fallback)</dd></div>
+</dl>
 </section>
 <section id="actions">
 <h2>Actions / Controls</h2>
-<p><strong>Read-only.</strong> The app only reads from Wakapi. It offers no action that changes anything on the server.</p>
+<p><strong>Read-only.</strong> The app shows data from Wakapi and has no controls for it.</p>
+</section>
+<section id="edge-cases">
+<h2>Edge cases</h2>
+<dl class="rows">
+<div><dt>Server does not serve the /api-prefixed paths (or vice versa)</dt><dd>The repository retries the summary/daily calls against the root path variant (withSummaryPathFallback); authentication also probes both /api/summary and /summary</dd></div>
+<div><dt>Invalid API key / request failure</dt><dd>Exceptions are mapped to WakapiApiException (handleException) and surfaced as an error instead of empty statistics</dd></div>
+<div><dt>Repeated loads within the cache window</dt><dd>Summary and activity results are served from a timed cache (isFresh against CACHE_TTL_MS) instead of re-querying the server</dd></div>
+</dl>
+</section>
+<section id="requirements">
+<h2>Requirements &amp; supported versions</h2>
+<ul class="list">
+<li>A Wakapi instance with an API key for the user whose activity is shown</li>
+</ul>
+<h3>Supported versions</h3>
+<ul class="list">
+<li>Wakapi API, current (registry: &#x27;API corrente&#x27;, no confirmed contract defect; registry giro 2 verified the /api/... paths and the compat fallback are correct)</li>
+</ul>
+</section>
+<section id="platforms">
+<h2>Platform notes</h2>
+<p>Both platforms implement the same read-only dashboard; release 1.1.3 (apps.json changelog) was specifically a Wakapi dashboard compatibility/data-handling fix on both platforms.</p>
+</section>
+<section id="limits">
+<h2>Known limits</h2>
+<ul class="list">
+<li>Read-only: no heartbeat sending, project/label editing or user settings calls were found</li>
+<li>Daily history is requested with the fixed range last_6_months</li>
+</ul>
 </section>
 </div>
 </div>

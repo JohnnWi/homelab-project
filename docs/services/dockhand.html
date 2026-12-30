@@ -27,11 +27,50 @@
 <main id="main" class="wrap top">
 <a class="back" href="./">← All services</a>
 <div class="title"><span class="ico"><img src="../assets/icons/dockhand.png" width="512" height="512" alt=""></span><div><h1>Dockhand</h1></div></div>
-<div class="doc">
+<div class="doc has-toc">
+<nav class="toc" aria-label="On this page"><ul>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#api">API</a></li>
+<li><a href="#authentication">Authentication</a></li>
+<li><a href="#data">What the app shows</a></li>
+<li><a href="#actions">Actions / Controls</a></li>
+<li><a href="#edge-cases">Edge cases</a></li>
+<li><a href="#requirements">Requirements &amp; supported versions</a></li>
+<li><a href="#platforms">Platform notes</a></li>
+<li><a href="#limits">Known limits</a></li>
+</ul></nav>
 <div class="body">
 <section id="overview">
 <h2>Overview</h2>
 <p>Containers, stacks, and schedules.</p>
+<p>The app uses Dockhand&#x27;s REST API under /api/ of the configured instance, scoped per environment with an optional env query parameter. Android uses a Retrofit interface (DockhandApi) plus a large repository that also probes login and compose-save routes directly; iOS implements the same surface inside its Dockhand client (in LinuxUpdateAPIClient.swift). Reads cover dashboard stats, containers, stacks, images, volumes, networks, activity and schedules.</p>
+</section>
+<section id="api">
+<h2>API</h2>
+<ul class="rows">
+<li><div class="call"><b>POST</b><code>/api/auth/login</code></div><p>session login (fallbacks probed: /api/auth/local/login, /api/login)</p></li>
+<li><div class="call"><b>GET</b><code>/api/dashboard/stats</code></div><p>dashboard statistics for one environment</p></li>
+<li><div class="call"><b>GET</b><code>/api/environments</code></div><p>environment list</p></li>
+<li><div class="call"><b>GET</b><code>/api/containers</code></div><p>containers (env-scoped)</p></li>
+<li><div class="call"><b>GET</b><code>/api/containers/{id}</code></div><p>container detail</p></li>
+<li><div class="call"><b>GET</b><code>/api/containers/{id}/logs</code></div><p>container logs (tail parameter, default 140)</p></li>
+<li><div class="call"><b>POST</b><code>/api/containers/{id}/start|stop|restart</code></div><p>container actions</p></li>
+<li><div class="call"><b>GET</b><code>/api/stacks</code></div><p>stacks (env-scoped)</p></li>
+<li><div class="call"><b>GET</b><code>/api/stacks/{name}</code></div><p>stack detail</p></li>
+<li><div class="call"><b>POST</b><code>/api/stacks/{name}/start|stop|restart</code></div><p>stack actions</p></li>
+<li><div class="call"><b>PUT</b><code>or POST /api/stacks/{name}/compose</code></div><p>compose file save (probed paths: compose, docker-compose, file, update; upstream-verified form is PUT with {content})</p></li>
+<li><div class="call"><b>GET</b><code>/api/images</code></div><p>images</p></li>
+<li><div class="call"><b>GET</b><code>/api/volumes</code></div><p>volumes</p></li>
+<li><div class="call"><b>GET</b><code>/api/networks</code></div><p>networks</p></li>
+<li><div class="call"><b>GET</b><code>/api/activity</code></div><p>activity feed</p></li>
+<li><div class="call"><b>GET</b><code>/api/schedules</code></div><p>schedules</p></li>
+<li><div class="call"><b>GET</b><code>/api/schedules/{id}</code></div><p>schedule detail</p></li>
+<li><div class="call"><b>GET</b><code>/api/jobs/{jobId}</code></div><p>async job status polling after actions</p></li>
+</ul>
+</section>
+<section id="authentication">
+<h2>Authentication</h2>
+<p>Username and password session login: the app posts credentials (with an optional MFA code) to the login route and stores the returned session cookie, sent afterwards as a Cookie header. Instances with authentication disabled are detected by probing dashboard access without credentials. On an auth-looking dashboard failure (401/403, HTML or JSON error payload) the repository re-authenticates once with the stored credentials, saves the new cookie and reloads.</p>
 </section>
 <section id="data">
 <h2>What the app shows</h2>
@@ -40,6 +79,15 @@
 <li>Stacks</li>
 <li>Schedules</li>
 </ul>
+<h3>Where the data comes from</h3>
+<dl class="rows">
+<div><dt>Dashboard statistics (containers/stacks/images/volumes/networks counts)</dt><dd>GET /api/dashboard/stats, or synthesized client-side from the loaded lists when no environment is selected or stats parsing fails</dd></div>
+<div><dt>Environments</dt><dd>GET /api/environments</dd></div>
+<div><dt>Containers, detail and logs</dt><dd>GET /api/containers, GET /api/containers/{id}, GET /api/containers/{id}/logs</dd></div>
+<div><dt>Stacks and stack detail (including compose content)</dt><dd>GET /api/stacks and GET /api/stacks/{name}</dd></div>
+<div><dt>Images, volumes, networks</dt><dd>GET /api/images, GET /api/volumes, GET /api/networks</dd></div>
+<div><dt>Activity feed and schedules</dt><dd>GET /api/activity, GET /api/schedules, GET /api/schedules/{id}</dd></div>
+</dl>
 </section>
 <section id="actions">
 <h2>Actions / Controls</h2>
@@ -48,6 +96,45 @@
 <li>Edit Compose files</li>
 </ul>
 <p>What you can do depends on the permissions of the account or token you use.</p>
+<h3>How actions are sent</h3>
+<ul class="rows">
+<li><p class="action">Start/stop/restart a container</p><p>POST /api/containers/{id}/start|stop|restart; the result is resolved via the action response and, when a job id is returned, by polling GET /api/jobs/{jobId}</p><p><b>Safety:</b> Success is taken from the server/job response, not assumed from the HTTP send</p></li>
+<li><p class="action">Start/stop/restart a stack</p><p>POST /api/stacks/{name}/start|stop|restart with the same job-resolution flow</p><p><b>Safety:</b> Same job polling as container actions</p></li>
+<li><p class="action">Save an edited stack compose file</p><p>Probes candidate paths with PUT then POST and several payload keys ({compose}, {dockerCompose}, {content}, {yaml}, {stackFile}) until a non-404/405 response succeeds</p><p><b>Safety:</b> Compatibility probing stops at the first real (non-404/405) server error, which is reported; if every route is 404/405 the UI reports compose editing as unsupported by this Dockhand version. Registry note: upstream only honours PUT with {content}, and the hash/expectedHash optimistic-concurrency fields are not used by the app</p></li>
+</ul>
+</section>
+<section id="edge-cases">
+<h2>Edge cases</h2>
+<dl class="rows">
+<div><dt>Session expired</dt><dd>An auth-shaped error payload in the stats response is validated and turned into an explicit login-required state instead of empty 0/0 statistics (registry issue #47); the dashboard retries once after re-authentication</dd></div>
+<div><dt>Local login disabled on the instance (HTTP 403 mentioning local login)</dt><dd>Login stops with a &#x27;local login is disabled&#x27; error</dd></div>
+<div><dt>MFA required</dt><dd>Login surfaces a &#x27;two-factor authentication code required&#x27; error so the user can enter the code</dd></div>
+<div><dt>Stats endpoint fails for a selected environment</dt><dd>Statistics are synthesized from the already-loaded container/stack/image/volume/network lists</dd></div>
+<div><dt>One dashboard section fails</dt><dd>Sections load in parallel and individually fall back to empty lists; containers parsing throws login-required on auth payloads so the re-auth retry can run before treating the list as empty</dd></div>
+<div><dt>Job status unknown while polling</dt><dd>Registry note: an unknown job state is currently treated as immediate success — flagged as needing live verification</dd></div>
+</dl>
+</section>
+<section id="requirements">
+<h2>Requirements &amp; supported versions</h2>
+<ul class="list">
+<li>Dockhand reachable at the configured URL; a local account if authentication is enabled on the instance</li>
+<li>The account must have access to the environments to display</li>
+</ul>
+<h3>Supported versions</h3>
+<ul class="list">
+<li>Dockhand v1.0.62 (registry audit target)</li>
+</ul>
+</section>
+<section id="platforms">
+<h2>Platform notes</h2>
+<p>Android exposes per-service options for Dockhand (auto-refresh, refresh interval, activity limit) per the registry; no equivalent Android-only API difference was recorded for iOS.</p>
+</section>
+<section id="limits">
+<h2>Known limits</h2>
+<ul class="list">
+<li>Registry: live reproduction of the expired-session case (#47) was not possible during the audit; the fix is code-verified only</li>
+<li>Registry: compose-save probing tries multiple paths/payloads because the upstream contract was only partially documented; job states queued/pending handling needs live confirmation</li>
+</ul>
 </section>
 </div>
 </div>
