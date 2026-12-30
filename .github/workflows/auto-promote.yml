@@ -46,6 +46,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  GH_REPO: ${{ github.repository }} # nessun checkout nel workflow: gh deve risolvere {owner}/{repo} da qui
   PROMOTE_AFTER_BETAS: "3"
   MIN_LAST_BETA_AGE_HOURS: "24"
 
