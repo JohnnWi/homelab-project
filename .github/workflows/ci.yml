@@ -82,6 +82,9 @@ jobs:
     name: Android compile
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write # OIDC per upload Codecov senza token (solo informativo)
     defaults:
       run:
         working-directory: HomelabAndroid
@@ -97,6 +100,27 @@ jobs:
 
       - name: Compile Debug Kotlin
         run: ./gradlew :app:compileDebugKotlin --console=plain
+
+      # Copertura Codecov - SOLO informativa: questo step non deve mai
+      # far fallire il job (continue-on-error) e l'upload usa
+      # fail_ci_if_error: false. I test girano qui per produrre il
+      # report JaCoCo (task gia definito in app/build.gradle.kts);
+      # il gate vero resta la compilazione sopra.
+      - name: Unit tests and JaCoCo coverage report (informational)
+        continue-on-error: true
+        run: |
+          ./gradlew :app:testDebugUnitTest --console=plain || true
+          ./gradlew :app:jacocoTestReport -x testDebugUnitTest --console=plain || true
+
+      - name: Upload Android coverage to Codecov (informational)
+        if: always()
+        uses: codecov/codecov-action@v5
+        with:
+          use_oidc: true
+          fail_ci_if_error: false
+          disable_search: true
+          flags: android
+          files: HomelabAndroid/app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml
 
   ios-compile:
     name: iOS compile
