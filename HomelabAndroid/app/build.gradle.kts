@@ -8,7 +8,11 @@ plugins {
 
 android {
     namespace = "com.homelab.app"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "com.homelab.app"
