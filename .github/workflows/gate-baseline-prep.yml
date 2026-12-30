@@ -32,7 +32,7 @@ jobs:
           curl -sL -o "$RUNNER_TEMP/tools/detekt.zip" https://github.com/detekt/detekt/releases/download/v1.23.8/detekt-cli-1.23.8.zip
           cd "$RUNNER_TEMP/tools" && unzip -q detekt.zip
           "$RUNNER_TEMP/tools/ktlint" --version
-          "$RUNNER_TEMP/tools/detekt-cli-1.23.8/bin/detekt" --version
+          "$RUNNER_TEMP/tools/detekt-cli-1.23.8/bin/detekt-cli" --version
 
       - name: ktlint — JSON report of current violations
         working-directory: HomelabAndroid
@@ -79,7 +79,7 @@ jobs:
       - name: detekt — create the baseline
         working-directory: HomelabAndroid
         run: |
-          "$RUNNER_TEMP/tools/detekt-cli-1.23.8/bin/detekt" \
+          "$RUNNER_TEMP/tools/detekt-cli-1.23.8/bin/detekt-cli" \
             --input app/src \
             --build-upon-default-config \
             --baseline detekt-baseline.xml \
@@ -89,7 +89,7 @@ jobs:
       - name: detekt — verify the baseline (no new findings allowed)
         working-directory: HomelabAndroid
         run: |
-          "$RUNNER_TEMP/tools/detekt-cli-1.23.8/bin/detekt" \
+          "$RUNNER_TEMP/tools/detekt-cli-1.23.8/bin/detekt-cli" \
             --input app/src \
             --build-upon-default-config \
             --baseline detekt-baseline.xml
