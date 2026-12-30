@@ -4,6 +4,8 @@ Monitor and control 47 self-hosted services from your phone. Homelab Dashboard r
 
 **Website:** https://johnnwi.github.io/homelab-project/
 
+**Service documentation:** https://johnnwi.github.io/homelab-project/services/
+
 [Installation](#installation) · [Screenshots](#screenshots) · [Supported services](#supported-services) · [Support](#support)
 
 ## We are back
@@ -62,7 +64,7 @@ Both repos carry the same signed APK published on
 
 ## Supported services
 
-The table lists all **47 services**. The controls column shows examples of actions you can take with the appropriate permissions.
+The table lists all **47 services**. The controls column shows examples of actions you can take with the appropriate permissions. Per-service technical documentation (APIs, endpoints and edge cases) is in the [service documentation](https://johnnwi.github.io/homelab-project/services/).
 
 | Service | What you can see | Controls |
 | --- | --- | --- |
