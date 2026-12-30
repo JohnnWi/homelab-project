@@ -1461,6 +1461,23 @@ struct Translations {
     let navidromeAgo: String
     let navidromeMissing: String
     let navidromeSummary: String
+    let serviceChangeDetectionDesc: String
+    let loginHintChangeDetection: String
+    let changedetectionSummary: String
+    let changedetectionInstance: String
+    let changedetectionVersion: String
+    let changedetectionSites: String
+    let changedetectionQueue: String
+    let changedetectionChecked: String
+    let changedetectionChanged: String
+    let changedetectionError: String
+    let changedetectionPaused: String
+    let changedetectionRecheck: String
+    let changedetectionPause: String
+    let changedetectionResume: String
+    let changedetectionEmpty: String
+    let changedetectionQueued: String
+    let changedetectionUpdated: String
     let serviceVikunjaDesc: String
     let loginHintVikunja: String
     let vikunjaToken: String

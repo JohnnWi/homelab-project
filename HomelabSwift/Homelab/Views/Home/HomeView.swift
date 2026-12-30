@@ -250,6 +250,7 @@ struct HomeView: View {
         case .paperless:         PaperlessDashboard(instanceId: route.instanceId)
         case .linkding:    LinkdingDashboard(instanceId: route.instanceId)
         case .audiobookshelf:    AudiobookshelfDashboard(instanceId: route.instanceId)
+        case .changedetection:    ChangeDetectionDashboard(instanceId: route.instanceId)
         case .vikunja:    VikunjaDashboard(instanceId: route.instanceId)
         case .miniflux:    MinifluxDashboard(instanceId: route.instanceId)
         case .navidrome:    NavidromeDashboard(instanceId: route.instanceId)
@@ -517,6 +518,15 @@ struct HomeView: View {
                     label: String(format: localizer.t.audiobookshelfSummary,
                                   Formatters.formatNumber(summary.libraries),
                                   summary.total.map(Formatters.formatNumber) ?? "—")
+                )
+            case .changedetection:
+                guard let client = await servicesStore.changedetectionClient(instanceId: instanceId) else { return nil }
+                let summary = try await client.getSummary()
+                return ServiceSummaryInfo(
+                    value: summary.info.version,
+                    label: String(format: localizer.t.changedetectionSummary,
+                                  Formatters.formatNumber(summary.info.watchCount),
+                                  Formatters.formatNumber(summary.errorCount))
                 )
             case .vikunja:
                 guard let client = await servicesStore.vikunjaClient(instanceId: instanceId) else { return nil }

@@ -89,6 +89,7 @@ enum BackupServiceTypeMapper {
         case .paperless:         return "paperless-ngx"
         case .linkding:    return "linkding"
         case .audiobookshelf:    return "audiobookshelf"
+        case .changedetection:    return "changedetection"
         case .vikunja:    return "vikunja"
         case .miniflux:    return "miniflux"
         case .navidrome:    return "navidrome"
@@ -167,6 +168,7 @@ enum BackupServiceTypeMapper {
              "paperless":             return .paperless
         case "linkding":        return .linkding
         case "audiobookshelf":        return .audiobookshelf
+        case "changedetection":        return .changedetection
         case "vikunja":        return .vikunja
         case "miniflux":        return .miniflux
         case "navidrome":        return .navidrome

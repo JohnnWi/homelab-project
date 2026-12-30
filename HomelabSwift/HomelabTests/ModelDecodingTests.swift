@@ -2,6 +2,49 @@ import XCTest
 @testable import Homelab
 
 final class ModelDecodingTests: XCTestCase {
+    func testChangeDetectionWatchList() throws {
+        let data = Data("""
+        {
+          "00000000-0000-4000-8000-000000000001": {"url":"https://a.invalid","title":"","last_error":false,"paused":true,"last_checked":1700000000,"last_changed":null},
+          "00000000-0000-4000-8000-000000000002": {"url":"https://b.invalid","title":"B","last_error":"Timeout","paused":false,"muted":true,"last_changed":1700000001},
+          "00000000-0000-4000-8000-000000000003": {"url":"https://c.invalid","paused":false,"unknown":1},
+          "00000000-0000-4000-8000-000000000004": {"url":"https://d.invalid","paused":false,"last_error":null},
+          "00000000-0000-4000-8000-000000000005": {"url":42,"paused":false},
+          "00000000-0000-4000-8000-000000000006": null
+        }
+        """.utf8)
+        let watches = try JSONDecoder().decode(ChangeDetectionWatchList.self, from: data).watches
+        XCTAssertEqual(watches.count, 4)
+        XCTAssertEqual(watches.compactMap(\.lastError), ["Timeout"])
+        XCTAssertEqual(watches.first?.title, "B")
+        XCTAssertEqual(watches.first?.lastChanged?.timeIntervalSince1970, 1700000001)
+        let paused = try XCTUnwrap(watches.first(where: { $0.paused }))
+        XCTAssertEqual(paused.title, "https://a.invalid")
+        XCTAssertEqual(paused.lastChecked?.timeIntervalSince1970, 1700000000)
+        XCTAssertNil(paused.lastChanged)
+        XCTAssertFalse(paused.muted)
+        XCTAssertTrue(paused.tags.isEmpty)
+        let info = try JSONDecoder().decode(ChangeDetectionSystemInfo.self,
+            from: Data(#"{"version":"1.0","watch_count":4,"queue_size":0}"#.utf8))
+        XCTAssertEqual(info.queueSize, 0)
+        XCTAssertEqual(info.watchCount, 4)
+        XCTAssertEqual(try ChangeDetectionAPIClient.endpoint(base: "https://example.invalid/sub/", path: "watch").path,
+                       "/sub/api/v1/watch")
+    }
+
+    func testChangeDetectionBackupRoundTrip() throws {
+        let instance = ServiceInstance(id: UUID(), type: .changedetection, label: "Test",
+            url: "https://example.invalid", token: "", apiKey: "fake-key", fallbackUrl: "https://backup.invalid")
+        let data = try JSONEncoder().encode(instance.toBackupEntry(isPreferred: true))
+        let entry = try JSONDecoder().decode(BackupServiceEntry.self, from: data)
+        XCTAssertEqual(entry.type, "changedetection")
+        let restored = try XCTUnwrap(entry.toServiceInstance())
+        XCTAssertEqual(restored.type, .changedetection)
+        XCTAssertEqual(restored.apiKey, instance.apiKey)
+        XCTAssertEqual(restored.url, instance.url)
+        XCTAssertEqual(restored.fallbackUrl, instance.fallbackUrl)
+    }
+
 
     // MARK: - Portainer
 

@@ -75,6 +75,7 @@ struct ServiceLoginView: View {
             || serviceType == .paperless
             || serviceType == .linkding
             || serviceType == .audiobookshelf
+            || serviceType == .changedetection
             || serviceType == .vikunja
             || serviceType == .miniflux
             || serviceType == .gotify
@@ -90,6 +91,7 @@ struct ServiceLoginView: View {
         case .paperless:     return localizer.t.paperlessToken
         case .linkding:     return localizer.t.linkdingToken
         case .audiobookshelf:     return localizer.t.audiobookshelfToken
+        case .changedetection:     return localizer.t.loginApiKey
         case .vikunja:     return localizer.t.vikunjaToken
         case .miniflux:     return localizer.t.loginApiKey
         case .gotify:     return localizer.t.gotifyToken
@@ -446,6 +448,7 @@ struct ServiceLoginView: View {
         case .paperless:         return localizer.t.loginHintPaperless
         case .linkding:    return localizer.t.loginHintLinkding
         case .audiobookshelf:    return localizer.t.loginHintAudiobookshelf
+        case .changedetection:    return localizer.t.loginHintChangeDetection
         case .vikunja:    return localizer.t.loginHintVikunja
         case .miniflux:    return localizer.t.loginHintMiniflux
         case .navidrome:    return localizer.t.loginHintNavidrome
@@ -793,6 +796,26 @@ struct ServiceLoginView: View {
             return ServiceInstance(
                 id: existingInstanceId ?? UUID(),
                 type: .audiobookshelf,
+                label: label,
+                url: url,
+                token: "",
+                username: existingInstance?.username,
+                apiKey: token,
+                fallbackUrl: fallbackUrl,
+                allowSelfSigned: allowSelfSigned
+            )
+
+        case .changedetection:
+            let token = normalizedOptional(apiKey) ?? existingInstance?.apiKey
+            guard let token, !token.isEmpty else {
+                throw APIError.custom(localizer.t.loginHintChangeDetection)
+            }
+            let client = ChangeDetectionAPIClient(instanceId: existingInstanceId ?? UUID())
+            await client.configure(url: url, token: token, fallbackUrl: fallbackUrl, allowSelfSigned: allowSelfSigned)
+            try await client.authenticate()
+            return ServiceInstance(
+                id: existingInstanceId ?? UUID(),
+                type: .changedetection,
                 label: label,
                 url: url,
                 token: "",
