@@ -2173,4 +2173,19 @@
     <string name="linkding_token">API-Token</string>
     <string name="linkding_token_required">API-Token eingeben</string>
     <string name="linkding_summary">Aktive Lesezeichen %1$s\nTags %2$s</string>
+    <string name="service_navidrome">Navidrome</string>
+    <string name="login_hint_navidrome">Navidrome-Benutzername und Passwort eingeben. Nur Lesezugriff.</string>
+    <string name="navidrome_instance">Navidrome-Instanz</string>
+    <string name="navidrome_server">Server</string>
+    <string name="navidrome_library">Mediathek</string>
+    <string name="navidrome_artists">Künstler</string>
+    <string name="navidrome_albums">Alben</string>
+    <string name="navidrome_songs">Titel</string>
+    <string name="navidrome_recent">Zuletzt hinzugefügte Alben</string>
+    <string name="navidrome_empty">Keine Alben</string>
+    <string name="navidrome_playing">Aktuelle Wiedergabe</string>
+    <string name="navidrome_idle">Keine aktive Wiedergabe</string>
+    <string name="navidrome_ago">Vor %1$d Min.</string>
+    <string name="navidrome_missing">Navidrome ist nicht eingerichtet</string>
+    <string name="navidrome_summary">Künstler %1$s\nAlben %2$s</string>
 </resources>

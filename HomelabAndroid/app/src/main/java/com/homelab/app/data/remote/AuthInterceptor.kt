@@ -613,6 +613,7 @@ class AuthInterceptor @Inject constructor(
                     builder.addHeader("Authorization", "Bearer ${instance.apiKey}")
                 }
             }
+            ServiceType.NAVIDROME -> Unit // Signed per request in NavidromeRepository
             ServiceType.MINIFLUX -> {
                 if (!instance.apiKey.isNullOrBlank()) {
                     builder.header("X-Auth-Token", instance.apiKey)

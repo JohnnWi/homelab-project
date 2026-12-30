@@ -370,6 +370,7 @@ internal fun serviceDisplayNameForSettings(type: ServiceType): String {
         ServiceType.TRUENAS -> stringResource(R.string.service_truenas)
         ServiceType.HOME_ASSISTANT -> stringResource(R.string.service_home_assistant)
         ServiceType.IMMICH -> stringResource(R.string.service_immich)
+        ServiceType.NAVIDROME -> stringResource(R.string.service_navidrome)
         ServiceType.MINIFLUX -> stringResource(R.string.service_miniflux)
         ServiceType.LINKDING -> stringResource(R.string.service_linkding)
         ServiceType.GOTIFY -> stringResource(R.string.service_gotify)

@@ -251,6 +251,7 @@ fun ServiceLoginScreen(
                 ServiceType.TRUENAS -> stringResource(R.string.login_hint_truenas)
                 ServiceType.HOME_ASSISTANT -> stringResource(R.string.login_hint_homeassistant)
                 ServiceType.IMMICH -> stringResource(R.string.login_hint_immich)
+                ServiceType.NAVIDROME -> stringResource(R.string.login_hint_navidrome)
                 ServiceType.MINIFLUX -> stringResource(R.string.login_hint_miniflux)
                 ServiceType.LINKDING -> stringResource(R.string.login_hint_linkding)
                 ServiceType.GOTIFY -> stringResource(R.string.login_hint_gotify)

@@ -123,6 +123,32 @@ class BackupModelsTest {
     }
 
     @Test
+    fun `navidrome credentials and connection settings survive backup`() {
+        val entry = BackupServiceEntry(
+            type = "navidrome",
+            label = "Navidrome",
+            url = "https://primary.invalid/prefix",
+            username = "listener",
+            password = "test-password",
+            fallbackUrl = "https://fallback.invalid/prefix",
+            allowSelfSigned = true,
+            isPreferred = true
+        )
+        val instance = requireNotNull(entry.toServiceInstance())
+        assertEquals(ServiceType.NAVIDROME, instance.type)
+        listOf("NAVIDROME", "navidrome").forEach {
+            assertEquals(ServiceType.NAVIDROME, ServiceType.fromStoredName(it))
+        }
+        val restored = instance.toBackupEntry(isPreferred = true)
+        assertEquals(entry.type, restored.type)
+        assertEquals(entry.url, restored.url)
+        assertEquals(entry.fallbackUrl, restored.fallbackUrl)
+        assertEquals(entry.username, restored.username)
+        assertEquals(entry.password, restored.password)
+        assertEquals(entry.allowSelfSigned, restored.allowSelfSigned)
+    }
+
+    @Test
     fun `miniflux credentials and connection settings survive backup`() {
         val entry = BackupServiceEntry(
             type = "miniflux",

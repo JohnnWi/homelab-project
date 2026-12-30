@@ -29,6 +29,7 @@ import com.homelab.app.data.repository.TechnitiumRepository
 import com.homelab.app.data.repository.TrueNasRepository
 import com.homelab.app.data.repository.HomeAssistantRepository
 import com.homelab.app.data.repository.ImmichRepository
+import com.homelab.app.data.repository.NavidromeRepository
 import com.homelab.app.data.repository.MinifluxRepository
 import com.homelab.app.data.repository.LinkdingRepository
 import com.homelab.app.data.repository.GotifyRepository
@@ -88,6 +89,7 @@ class ServiceLoginViewModel @Inject constructor(
     private val trueNasRepository: TrueNasRepository,
     private val homeAssistantRepository: HomeAssistantRepository,
     private val immichRepository: ImmichRepository,
+    private val navidromeRepository: NavidromeRepository,
     private val minifluxRepository: MinifluxRepository,
     private val linkdingRepository: LinkdingRepository,
     private val gotifyRepository: GotifyRepository,
@@ -700,6 +702,33 @@ class ServiceLoginViewModel @Inject constructor(
                                 apiKey = trimmedApiKey,
                                 fallbackUrl = cleanFallbackUrl,
                                 allowSelfSigned = allowSelfSigned
+                            )
+                        }
+                        ServiceType.NAVIDROME -> {
+                            require(trimmedUsername.isNotBlank()) { context.getString(R.string.login_error_username_required) }
+                            val resolvedPassword = password.ifBlank {
+                                if (existing != null && existing.url == cleanUrl && existing.username == trimmedUsername) {
+                                    return@ifBlank existing.password.orEmpty()
+                                }
+                                throw IllegalArgumentException(context.getString(R.string.login_error_password_required))
+                            }
+                            require(resolvedPassword.isNotBlank()) { context.getString(R.string.login_error_password_required) }
+                            navidromeRepository.authenticate(
+                                url = cleanUrl,
+                                username = trimmedUsername,
+                                password = resolvedPassword,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned
+                            )
+                            ServiceInstance(
+                                id = instanceId,
+                                type = serviceType,
+                                label = normalizedLabel,
+                                url = cleanUrl,
+                                username = trimmedUsername,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned,
+                                password = resolvedPassword
                             )
                         }
                         ServiceType.MINIFLUX -> {

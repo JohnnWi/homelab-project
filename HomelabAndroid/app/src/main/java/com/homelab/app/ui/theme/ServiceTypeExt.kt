@@ -75,6 +75,7 @@ private fun ServiceType.brandColor(dark: Boolean): Color = when (this) {
     ServiceType.TRUENAS -> if (dark) Color(0xFF0095D5) else Color(0xFF0078B0)
     ServiceType.HOME_ASSISTANT -> if (dark) Color(0xFF48C6F5) else Color(0xFF007BA6)
     ServiceType.IMMICH -> if (dark) Color(0xFFADCBFA) else Color(0xFF4250AF)
+    ServiceType.NAVIDROME -> if (dark) Color(0xFFCE93D8) else Color(0xFF7B1FA2)
     ServiceType.MINIFLUX -> if (dark) Color(0xFFB0BEC5) else Color(0xFF37474F)
     ServiceType.LINKDING -> if (dark) Color(0xFFB7ABFF) else Color(0xFF5641A7)
     ServiceType.GOTIFY -> if (dark) Color(0xFF8ACBFF) else Color(0xFF12649A)
@@ -157,6 +158,7 @@ val ServiceType.iconUrl: String
         ServiceType.TRUENAS -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/truenas-scale.png"
         ServiceType.HOME_ASSISTANT -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/home-assistant.png"
         ServiceType.IMMICH -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/immich.png"
+        ServiceType.NAVIDROME -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/navidrome.png"
         ServiceType.MINIFLUX -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/miniflux.png"
         ServiceType.LINKDING -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/linkding.png"
         ServiceType.GOTIFY -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/gotify.png"
@@ -263,6 +265,7 @@ val ServiceType.fallbackIcon: ImageVector
         ServiceType.TRUENAS -> Icons.Default.Storage
         ServiceType.HOME_ASSISTANT -> Icons.Default.Home
         ServiceType.IMMICH -> Icons.Default.PhotoLibrary
+        ServiceType.NAVIDROME -> Icons.Default.MusicNote
         ServiceType.MINIFLUX -> Icons.Default.Source
         ServiceType.LINKDING -> Icons.Default.Star
         ServiceType.GOTIFY -> Icons.Default.Notifications

@@ -138,6 +138,7 @@ class ServicesRepository @Inject constructor(
                     ServiceType.PROXMOX -> listOf("/api2/json/version", "")
                     ServiceType.HOME_ASSISTANT -> listOf("/api/")
                     ServiceType.IMMICH -> listOf("/api/server/ping", "")
+                    ServiceType.NAVIDROME -> listOf("")
                     ServiceType.MINIFLUX -> listOf("")
                     ServiceType.LINKDING -> listOf("")
                     ServiceType.GOTIFY -> listOf("")
