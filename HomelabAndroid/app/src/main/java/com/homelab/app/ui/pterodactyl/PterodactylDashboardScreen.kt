@@ -17,14 +17,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -46,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -53,29 +54,28 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.pterodactyl.PterodactylResources
+import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.ui.components.ActionTile
 import com.homelab.app.ui.components.PanelCard
 import com.homelab.app.ui.components.ServiceInstancePicker
 import com.homelab.app.ui.components.ServicePage
 import com.homelab.app.ui.components.StatusBadge
 import com.homelab.app.ui.components.StatusMark
-import com.homelab.app.ui.common.ErrorScreen
-import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.ui.theme.FieldShape
 import com.homelab.app.ui.theme.StatusTone
 import com.homelab.app.ui.theme.color
 import com.homelab.app.ui.theme.containerColor
+import com.homelab.app.util.ResourceFormatters
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
-import androidx.compose.ui.platform.LocalContext
-import com.homelab.app.util.ResourceFormatters
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun PterodactylDashboardScreen(
     viewModel: PterodactylViewModel = hiltViewModel(),
     onNavigateBack: () -> Unit,
-    onNavigateToInstance: (String) -> Unit
+    onNavigateToInstance: (String) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
@@ -100,7 +100,7 @@ fun PterodactylDashboardScreen(
                         text = title,
                         style = MaterialTheme.typography.headlineSmall,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 navigationIcon = {
@@ -113,10 +113,10 @@ fun PterodactylDashboardScreen(
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { paddingValues ->
         Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
             if (instances.size > 1) {
@@ -124,7 +124,7 @@ fun PterodactylDashboardScreen(
                     instances = instances,
                     selectedInstanceId = viewModel.instanceId,
                     onInstanceSelected = { onNavigateToInstance(it.id) },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }
 
@@ -135,7 +135,7 @@ fun PterodactylDashboardScreen(
                 is UiState.Error -> {
                     ErrorScreen(
                         message = s.message,
-                        onRetry = s.retryAction ?: { viewModel.refresh() }
+                        onRetry = s.retryAction ?: { viewModel.refresh() },
                     )
                 }
                 is UiState.Success -> {
@@ -145,14 +145,14 @@ fun PterodactylDashboardScreen(
                             Text(
                                 text = stringResource(R.string.pterodactyl_no_servers),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     } else {
                         PullToRefreshBox(isRefreshing = isRefreshing, onRefresh = { viewModel.refresh() }) {
                             LazyColumn(
                                 contentPadding = PaddingValues(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 items(servers, key = { it.server.identifier }) { item ->
                                     PterodactylServerCard(
@@ -160,7 +160,7 @@ fun PterodactylDashboardScreen(
                                         isActionPending = actionServerId == item.server.identifier,
                                         onPowerSignal = { signal ->
                                             viewModel.sendPowerSignal(item.server.identifier, signal)
-                                        }
+                                        },
                                     )
                                 }
                             }
@@ -178,7 +178,7 @@ fun PterodactylDashboardScreen(
 private fun PterodactylServerCard(
     item: PterodactylServerWithResources,
     isActionPending: Boolean,
-    onPowerSignal: (String) -> Unit
+    onPowerSignal: (String) -> Unit,
 ) {
     val server = item.server
     val res = item.resources
@@ -187,21 +187,23 @@ private fun PterodactylServerCard(
     val isStarting = state == "starting"
     val isStopping = state == "stopping"
 
-    val tone = when {
-        server.isSuspended -> StatusTone.Error
-        server.isInstalling -> StatusTone.Info
-        isRunning -> StatusTone.Ok
-        isStarting || isStopping -> StatusTone.Info
-        else -> StatusTone.Unknown
-    }
-    val statusLabel = when {
-        server.isSuspended -> stringResource(R.string.pterodactyl_status_suspended)
-        server.isInstalling -> stringResource(R.string.pterodactyl_status_installing)
-        isRunning -> stringResource(R.string.pterodactyl_status_running)
-        isStarting -> stringResource(R.string.pterodactyl_status_starting)
-        isStopping -> stringResource(R.string.pterodactyl_status_stopping)
-        else -> stringResource(R.string.pterodactyl_status_offline)
-    }
+    val tone =
+        when {
+            server.isSuspended -> StatusTone.Error
+            server.isInstalling -> StatusTone.Info
+            isRunning -> StatusTone.Ok
+            isStarting || isStopping -> StatusTone.Info
+            else -> StatusTone.Unknown
+        }
+    val statusLabel =
+        when {
+            server.isSuspended -> stringResource(R.string.pterodactyl_status_suspended)
+            server.isInstalling -> stringResource(R.string.pterodactyl_status_installing)
+            isRunning -> stringResource(R.string.pterodactyl_status_running)
+            isStarting -> stringResource(R.string.pterodactyl_status_starting)
+            isStopping -> stringResource(R.string.pterodactyl_status_stopping)
+            else -> stringResource(R.string.pterodactyl_status_offline)
+        }
 
     PanelCard {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -211,7 +213,7 @@ private fun PterodactylServerCard(
                         text = server.name,
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 if (tone == StatusTone.Ok || tone == StatusTone.Unknown) {
@@ -229,29 +231,29 @@ private fun PterodactylServerCard(
                 Spacer(modifier = Modifier.height(12.dp))
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     ResourceChip(
                         icon = Icons.Default.Speed,
                         label = stringResource(R.string.pterodactyl_cpu),
-                        value = ResourceFormatters.formatPercent(res.resources.cpuAbsolute)
+                        value = ResourceFormatters.formatPercent(res.resources.cpuAbsolute),
                     )
                     ResourceChip(
                         icon = Icons.Default.Memory,
                         label = stringResource(R.string.pterodactyl_ram),
-                        value = ResourceFormatters.formatBytes(res.resources.memoryBytes.toDouble(), LocalContext.current)
+                        value = ResourceFormatters.formatBytes(res.resources.memoryBytes.toDouble(), LocalContext.current),
                     )
                     ResourceChip(
                         icon = Icons.Default.Storage,
                         label = stringResource(R.string.pterodactyl_disk),
-                        value = ResourceFormatters.formatBytes(res.resources.diskBytes.toDouble(), LocalContext.current)
+                        value = ResourceFormatters.formatBytes(res.resources.diskBytes.toDouble(), LocalContext.current),
                     )
                     val uptimeSecs = res.resources.uptime / 1000L
                     if (uptimeSecs > 0) {
                         ResourceChip(
                             icon = Icons.Default.Timer,
                             label = stringResource(R.string.pterodactyl_uptime),
-                            value = formatUptime(uptimeSecs)
+                            value = formatUptime(uptimeSecs),
                         )
                     }
                 }
@@ -265,7 +267,7 @@ private fun PterodactylServerCard(
                             icon = Icons.Default.PlayArrow,
                             label = stringResource(R.string.pterodactyl_action_start),
                             onClick = { onPowerSignal("start") },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
                         )
                     }
                     if (isRunning || isStarting) {
@@ -273,13 +275,13 @@ private fun PterodactylServerCard(
                             icon = Icons.Default.Refresh,
                             label = stringResource(R.string.pterodactyl_action_restart),
                             onClick = { onPowerSignal("restart") },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
                         )
                         ActionTile(
                             icon = Icons.Default.Stop,
                             label = stringResource(R.string.pterodactyl_action_stop),
                             onClick = { onPowerSignal("stop") },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
                         )
                     }
                     if (isRunning) {
@@ -288,7 +290,7 @@ private fun PterodactylServerCard(
                             label = stringResource(R.string.pterodactyl_action_kill),
                             onClick = { onPowerSignal("kill") },
                             tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
@@ -301,15 +303,16 @@ private fun PterodactylServerCard(
 private fun ResourceChip(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
-    value: String
+    value: String,
 ) {
     AssistChip(
         onClick = {},
         label = { Text("$label: $value", style = MaterialTheme.typography.labelSmall) },
         leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(14.dp)) },
-        colors = AssistChipDefaults.assistChipColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        )
+        colors =
+            AssistChipDefaults.assistChipColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            ),
     )
 }
 

@@ -19,7 +19,7 @@ fun NpmStreamForm(
     existing: NpmStream? = null,
     isLoading: Boolean,
     onDismiss: () -> Unit,
-    onSave: (NpmStreamRequest) -> Unit
+    onSave: (NpmStreamRequest) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -32,25 +32,26 @@ fun NpmStreamForm(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 32.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 32.dp)
+                    .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
                 text = stringResource(if (existing != null) R.string.npm_edit_stream else R.string.npm_add_stream),
-                style = MaterialTheme.typography.headlineSmall
+                style = MaterialTheme.typography.headlineSmall,
             )
 
             PortTextField(
                 value = incomingPort,
                 onValueChange = { incomingPort = it },
-                label = stringResource(R.string.npm_incoming_port)
+                label = stringResource(R.string.npm_incoming_port),
             )
 
             OutlinedTextField(
@@ -59,13 +60,13 @@ fun NpmStreamForm(
                 label = { Text(stringResource(R.string.npm_forwarding_host)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = FieldShape
+                shape = FieldShape,
             )
 
             PortTextField(
                 value = forwardingPort,
                 onValueChange = { forwardingPort = it },
-                label = stringResource(R.string.npm_forwarding_port)
+                label = stringResource(R.string.npm_forwarding_port),
             )
 
             HorizontalDivider()
@@ -83,14 +84,14 @@ fun NpmStreamForm(
                             forwardingPort = forwardingPort.toIntOrNull() ?: 0,
                             tcpForwarding = if (tcpForwarding) 1 else 0,
                             udpForwarding = if (udpForwarding) 1 else 0,
-                            enabled = if (enabled) 1 else 0
-                        )
+                            enabled = if (enabled) 1 else 0,
+                        ),
                     )
                 },
                 enabled = incomingPort.isNotBlank() && forwardingHost.isNotBlank() && forwardingPort.isNotBlank() && !isLoading,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 shape = FieldShape,
-                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)

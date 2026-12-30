@@ -4,5 +4,5 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class PiholeAddDomainRequest(
-    val domain: String
+    val domain: String,
 )

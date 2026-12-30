@@ -2,6 +2,49 @@ import XCTest
 @testable import Homelab
 
 final class ModelDecodingTests: XCTestCase {
+    func testChangeDetectionWatchList() throws {
+        let data = Data("""
+        {
+          "00000000-0000-4000-8000-000000000001": {"url":"https://a.invalid","title":"","last_error":false,"paused":true,"last_checked":1700000000,"last_changed":null},
+          "00000000-0000-4000-8000-000000000002": {"url":"https://b.invalid","title":"B","last_error":"Timeout","paused":false,"muted":true,"last_changed":1700000001},
+          "00000000-0000-4000-8000-000000000003": {"url":"https://c.invalid","paused":false,"unknown":1},
+          "00000000-0000-4000-8000-000000000004": {"url":"https://d.invalid","paused":false,"last_error":null},
+          "00000000-0000-4000-8000-000000000005": {"url":42,"paused":false},
+          "00000000-0000-4000-8000-000000000006": null
+        }
+        """.utf8)
+        let watches = try JSONDecoder().decode(ChangeDetectionWatchList.self, from: data).watches
+        XCTAssertEqual(watches.count, 4)
+        XCTAssertEqual(watches.compactMap(\.lastError), ["Timeout"])
+        XCTAssertEqual(watches.first?.title, "B")
+        XCTAssertEqual(watches.first?.lastChanged?.timeIntervalSince1970, 1700000001)
+        let paused = try XCTUnwrap(watches.first(where: { $0.paused }))
+        XCTAssertEqual(paused.title, "https://a.invalid")
+        XCTAssertEqual(paused.lastChecked?.timeIntervalSince1970, 1700000000)
+        XCTAssertNil(paused.lastChanged)
+        XCTAssertFalse(paused.muted)
+        XCTAssertTrue(paused.tags.isEmpty)
+        let info = try JSONDecoder().decode(ChangeDetectionSystemInfo.self,
+            from: Data(#"{"version":"1.0","watch_count":4,"queue_size":0}"#.utf8))
+        XCTAssertEqual(info.queueSize, 0)
+        XCTAssertEqual(info.watchCount, 4)
+        XCTAssertEqual(try ChangeDetectionAPIClient.endpoint(base: "https://example.invalid/sub/", path: "watch").path,
+                       "/sub/api/v1/watch")
+    }
+
+    func testChangeDetectionBackupRoundTrip() throws {
+        let instance = ServiceInstance(id: UUID(), type: .changedetection, label: "Test",
+            url: "https://example.invalid", token: "", apiKey: "fake-key", fallbackUrl: "https://backup.invalid")
+        let data = try JSONEncoder().encode(instance.toBackupEntry(isPreferred: true))
+        let entry = try JSONDecoder().decode(BackupServiceEntry.self, from: data)
+        XCTAssertEqual(entry.type, "changedetection")
+        let restored = try XCTUnwrap(entry.toServiceInstance())
+        XCTAssertEqual(restored.type, .changedetection)
+        XCTAssertEqual(restored.apiKey, instance.apiKey)
+        XCTAssertEqual(restored.url, instance.url)
+        XCTAssertEqual(restored.fallbackUrl, instance.fallbackUrl)
+    }
+
 
     // MARK: - Portainer
 
@@ -1626,6 +1669,39 @@ extension ModelDecodingTests {
 }
 
 extension ModelDecodingTests {
+    func testVikunjaProjectsAndDates() throws {
+        let decoder = JSONDecoder()
+        let projects = try decoder.decode([VikunjaProject].self, from: Data("""
+        [{"id":7,"title":"Sample","is_archived":false,"extra":42}]
+        """.utf8))
+        XCTAssertEqual(projects.first?.isArchived, false)
+        XCTAssertNil(projects.first?.description)
+        let tasks = try decoder.decode([VikunjaTask].self, from: Data("""
+        [{"id":1,"title":"A","due_date":"0001-01-01T00:00:00Z"},
+         {"id":2,"title":"B","due_date":"2026-03-01T10:00:00.123Z","priority":5,"project_id":7}]
+        """.utf8))
+        XCTAssertNil(tasks[0].dueDate)
+        XCTAssertEqual(tasks[0].priority, 0)
+        XCTAssertNotNil(tasks[1].dueDate)
+        XCTAssertEqual(tasks[1].priority, 5)
+        XCTAssertEqual(tasks[1].projectId, 7)
+        XCTAssertEqual(try VikunjaAPIClient.endpoint(base: "https://example.invalid/sub/", path: "projects").path,
+                       "/sub/api/v1/projects")
+    }
+
+    func testVikunjaUpdatePreservesUnknownFields() throws {
+        let raw = Data("""
+        {"id":3,"title":"Example","done":false,"labels":[{"id":2,"color":null}],"weight":1.5,"flag":true}
+        """.utf8)
+        let task = try JSONDecoder().decode(VikunjaTask.self, from: raw)
+        var expected = try XCTUnwrap(JSONSerialization.jsonObject(with: raw) as? [String: Any])
+        for done in [true, false] {
+            expected["done"] = done
+            let body = try JSONEncoder().encode(task.settingDone(true).settingDone(done))
+            XCTAssertEqual(try JSONSerialization.jsonObject(with: body) as? NSDictionary, expected as NSDictionary)
+        }
+    }
+
     func testMinifluxProfileFeedsAndCounters() throws {
         let decoder = MinifluxAPIClient.decoder()
         let profile = try decoder.decode(MinifluxProfile.self, from: Data(#"{"id":4,"username":"reader","is_admin":true}"#.utf8))
@@ -1677,5 +1753,49 @@ extension ModelDecodingTests {
         let url = try MinifluxAPIClient.endpoint(base: base, path: "entries", query: MinifluxAPIClient.unreadQuery)
         XCTAssertEqual(url.absoluteString, "https://example.invalid/rss/sub/v1/entries?status=unread&limit=10&order=published_at&direction=desc")
         XCTAssertEqual(try MinifluxAPIClient.endpoint(base: base, path: "feeds/counters").path, "/rss/sub/v1/feeds/counters")
+    }
+}
+
+extension ModelDecodingTests {
+    private func navidrome(_ fields: String) throws -> NavidromeResponse {
+        try NavidromeResponse(Data(#"{"subsonic-response":{"status":"ok",\#(fields)}}"#.utf8))
+    }
+
+    func testNavidromeLibraryAndOptionalSongTotal() throws {
+        let response = try navidrome(#""artists":{"index":[{"artist":[{"albumCount":2}]},{"artist":[{"albumCount":"3"}]}]}"#)
+        let library = try response.library()
+        XCTAssertEqual(library.artists, 2)
+        XCTAssertEqual(library.albums, 5)
+        XCTAssertNil(response.songs())
+        XCTAssertEqual(try navidrome(#""searchResult3":{"totalHits":"0"}"#).songs(), 0)
+        XCTAssertNil(try navidrome(#""searchResult3":{"totalHits":-1}"#).songs())
+        XCTAssertThrowsError(try navidrome(#""artists":{"index":[{"artist":[{}]}]}"#).library())
+    }
+
+    func testNavidromeEnvelopeAndPanels() throws {
+        let failed = Data(#"{"subsonic-response":{"status":"failed","error":{"code":40}}}"#.utf8)
+        XCTAssertThrowsError(try NavidromeResponse(failed)) { error in
+            guard case APIError.unauthorized = error else { return XCTFail("Expected unauthorized") }
+        }
+        let response = try navidrome(#""version":"1.16.1","serverVersion":"0.55","nowPlaying":{}"#)
+        XCTAssertEqual(try response.server().serverVersion, "0.55")
+        XCTAssertTrue(try response.playing().isEmpty)
+        XCTAssertThrowsError(try response.recent())
+        let albums = try navidrome(#""albumList2":{"album":[{"name":"Example","year":2024}]}"#).recent()
+        XCTAssertEqual(albums.first?.year, "2024")
+    }
+
+    func testNavidromeBackupAndEndpoint() throws {
+        let instance = ServiceInstance(type: .navidrome, label: "Music", url: "https://example.org/music/",
+                                       username: "listener", allowSelfSigned: false, password: "secret")
+        let backup = instance.toBackupEntry(isPreferred: true)
+        XCTAssertEqual(backup.type, "navidrome")
+        let restored = try XCTUnwrap(backup.toServiceInstance())
+        XCTAssertEqual(restored.type, .navidrome)
+        XCTAssertEqual(restored.username, instance.username)
+        XCTAssertEqual(restored.password, instance.password)
+        let url = try NavidromeAPIClient.endpoint(base: instance.url + "?old=1#fragment", path: "ping",
+                                                  query: [URLQueryItem(name: "u", value: "a+b")])
+        XCTAssertEqual(url.absoluteString, "https://example.org/music/rest/ping.view?u=a%2Bb")
     }
 }

@@ -29,27 +29,27 @@ interface AdGuardHomeApi {
         @Header("Authorization") authorization: String,
         @Header("X-Homelab-Service") service: String = "AdGuardHome",
         @Header("X-Homelab-Bypass") bypass: String = "true",
-        @Header("X-Homelab-Allow-Self-Signed") allowSelfSigned: String = "false"
+        @Header("X-Homelab-Allow-Self-Signed") allowSelfSigned: String = "false",
     ): AdGuardStatus
 
     @GET("control/status")
     suspend fun getStatus(
         @Header("X-Homelab-Service") service: String = "AdGuardHome",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): AdGuardStatus
 
     @GET("control/stats")
     suspend fun getStats(
         @Header("X-Homelab-Service") service: String = "AdGuardHome",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Query("interval") intervalMs: Long? = null
+        @Query("interval") intervalMs: Long? = null,
     ): AdGuardStats
 
     @POST("control/protection")
     suspend fun setProtection(
         @Header("X-Homelab-Service") service: String = "AdGuardHome",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Body request: AdGuardProtectionRequest
+        @Body request: AdGuardProtectionRequest,
     )
 
     @GET("control/querylog")
@@ -60,99 +60,99 @@ interface AdGuardHomeApi {
         @Query("search") search: String? = null,
         @Query("reason") reason: String? = null,
         @Query("response_status") legacyStatus: String? = null,
-        @Query("offset") offset: Int? = null
+        @Query("offset") offset: Int? = null,
     ): AdGuardQueryLogResponse
 
     @GET("control/filtering/status")
     suspend fun getFilteringStatus(
         @Header("X-Homelab-Service") service: String = "AdGuardHome",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): AdGuardFilteringStatus
 
     @POST("control/filtering/set_rules")
     suspend fun setUserRules(
         @Header("X-Homelab-Service") service: String = "AdGuardHome",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Body request: AdGuardSetRulesRequest
+        @Body request: AdGuardSetRulesRequest,
     )
 
     @POST("control/filtering/add_url")
     suspend fun addFilter(
         @Header("X-Homelab-Service") service: String = "AdGuardHome",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Body request: AdGuardFilterAddRequest
+        @Body request: AdGuardFilterAddRequest,
     )
 
     @POST("control/filtering/remove_url")
     suspend fun removeFilter(
         @Header("X-Homelab-Service") service: String = "AdGuardHome",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Body request: AdGuardFilterRemoveRequest
+        @Body request: AdGuardFilterRemoveRequest,
     )
 
     @POST("control/filtering/set_url")
     suspend fun setFilter(
         @Header("X-Homelab-Service") service: String = "AdGuardHome",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Body request: AdGuardFilterSetUrlRequest
+        @Body request: AdGuardFilterSetUrlRequest,
     )
 
     @GET("control/blocked_services/all")
     suspend fun getBlockedServicesAll(
         @Header("X-Homelab-Service") service: String = "AdGuardHome",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): AdGuardBlockedServicesAll
 
     @GET("control/blocked_services/get")
     suspend fun getBlockedServicesSchedule(
         @Header("X-Homelab-Service") service: String = "AdGuardHome",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): AdGuardBlockedServicesSchedule
 
     @PUT("control/blocked_services/update")
     suspend fun updateBlockedServices(
         @Header("X-Homelab-Service") service: String = "AdGuardHome",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Body request: AdGuardBlockedServicesSchedule
+        @Body request: AdGuardBlockedServicesSchedule,
     )
 
     @GET("control/rewrite/list")
     suspend fun getRewrites(
         @Header("X-Homelab-Service") service: String = "AdGuardHome",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): List<AdGuardRewriteEntry>
 
     @POST("control/rewrite/add")
     suspend fun addRewrite(
         @Header("X-Homelab-Service") service: String = "AdGuardHome",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Body request: AdGuardRewriteEntry
+        @Body request: AdGuardRewriteEntry,
     )
 
     @POST("control/rewrite/delete")
     suspend fun deleteRewrite(
         @Header("X-Homelab-Service") service: String = "AdGuardHome",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Body request: AdGuardRewriteEntry
+        @Body request: AdGuardRewriteEntry,
     )
 
     @PUT("control/rewrite/update")
     suspend fun updateRewrite(
         @Header("X-Homelab-Service") service: String = "AdGuardHome",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Body request: AdGuardRewriteUpdate
+        @Body request: AdGuardRewriteUpdate,
     )
 
     @GET("control/rewrite/settings")
     suspend fun getRewriteSettings(
         @Header("X-Homelab-Service") service: String = "AdGuardHome",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): AdGuardRewriteSettings
 
     @PUT("control/rewrite/settings/update")
     suspend fun updateRewriteSettings(
         @Header("X-Homelab-Service") service: String = "AdGuardHome",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Body request: AdGuardRewriteSettings
+        @Body request: AdGuardRewriteSettings,
     )
 }

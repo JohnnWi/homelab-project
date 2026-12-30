@@ -21,7 +21,6 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
-import java.io.IOException
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -30,9 +29,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import java.io.IOException
 
 class BackupManagerTest {
-
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
@@ -48,9 +47,10 @@ class BackupManagerTest {
         every { LocaleListCompat.forLanguageTags("it") } returns locales
         every { AppCompatDelegate.setApplicationLocales(any()) } just Runs
 
-        coEvery { repository.getAllInstances() } returns listOf(
-            ServiceInstance(id = "1", type = ServiceType.GITEA, label = "Git", url = "https://git.invalid", token = "t")
-        )
+        coEvery { repository.getAllInstances() } returns
+            listOf(
+                ServiceInstance(id = "1", type = ServiceType.GITEA, label = "Git", url = "https://git.invalid", token = "t"),
+            )
         every { repository.preferredInstanceIdByType } returns flowOf(mapOf(ServiceType.GITEA to "1"))
         coEvery { repository.replaceFromBackup(any()) } returns 1
 
@@ -71,51 +71,55 @@ class BackupManagerTest {
     }
 
     @Test
-    fun `settings are exported and applied after the services`() = runTest {
-        val envelope = exportedEnvelope()
-        assertEquals(BackupSettings("dark", "it", listOf("PLEX"), listOf("GITEA", "PIHOLE")), envelope.settings)
+    fun `settings are exported and applied after the services`() =
+        runTest {
+            val envelope = exportedEnvelope()
+            assertEquals(BackupSettings("dark", "it", listOf("PLEX"), listOf("GITEA", "PIHOLE")), envelope.settings)
 
-        assertEquals(1, manager.applyBackup(envelope, selected))
+            assertEquals(1, manager.applyBackup(envelope, selected))
 
-        coVerifyOrder {
-            repository.replaceFromBackup(any())
-            preferences.setThemeMode(ThemeMode.DARK)
-            preferences.setHiddenServices(setOf(ServiceType.PLEX))
-            preferences.setServiceOrder(listOf(ServiceType.GITEA, ServiceType.PIHOLE))
-            preferences.setLanguageMode(LanguageMode.ITALIAN)
-            AppCompatDelegate.setApplicationLocales(locales)
+            coVerifyOrder {
+                repository.replaceFromBackup(any())
+                preferences.setThemeMode(ThemeMode.DARK)
+                preferences.setHiddenServices(setOf(ServiceType.PLEX))
+                preferences.setServiceOrder(listOf(ServiceType.GITEA, ServiceType.PIHOLE))
+                preferences.setLanguageMode(LanguageMode.ITALIAN)
+                AppCompatDelegate.setApplicationLocales(locales)
+            }
         }
-    }
 
     @Test
-    fun `missing or unknown settings leave preferences untouched`() = runTest {
-        val envelope = exportedEnvelope()
+    fun `missing or unknown settings leave preferences untouched`() =
+        runTest {
+            val envelope = exportedEnvelope()
 
-        manager.applyBackup(envelope.copy(settings = null), selected)
-        manager.applyBackup(envelope.copy(settings = BackupSettings(theme = "sepia", language = "xx")), selected)
+            manager.applyBackup(envelope.copy(settings = null), selected)
+            manager.applyBackup(envelope.copy(settings = BackupSettings(theme = "sepia", language = "xx")), selected)
 
-        verifyNoSettingsWritten()
-    }
-
-    @Test
-    fun `failed service restore does not touch settings`() = runTest {
-        val envelope = exportedEnvelope()
-        coEvery { repository.replaceFromBackup(any()) } throws IOException("services")
-
-        assertTrue(runCatching { manager.applyBackup(envelope, selected) }.exceptionOrNull() is IOException)
-
-        verifyNoSettingsWritten()
-    }
+            verifyNoSettingsWritten()
+        }
 
     @Test
-    fun `settings failure is reported without rolling back services`() = runTest {
-        val envelope = exportedEnvelope()
-        coEvery { preferences.setThemeMode(any()) } throws IOException("settings")
+    fun `failed service restore does not touch settings`() =
+        runTest {
+            val envelope = exportedEnvelope()
+            coEvery { repository.replaceFromBackup(any()) } throws IOException("services")
 
-        assertEquals("settings", runCatching { manager.applyBackup(envelope, selected) }.exceptionOrNull()?.message)
+            assertTrue(runCatching { manager.applyBackup(envelope, selected) }.exceptionOrNull() is IOException)
 
-        coVerify(exactly = 1) { repository.replaceFromBackup(any()) }
-    }
+            verifyNoSettingsWritten()
+        }
+
+    @Test
+    fun `settings failure is reported without rolling back services`() =
+        runTest {
+            val envelope = exportedEnvelope()
+            coEvery { preferences.setThemeMode(any()) } throws IOException("settings")
+
+            assertEquals("settings", runCatching { manager.applyBackup(envelope, selected) }.exceptionOrNull()?.message)
+
+            coVerify(exactly = 1) { repository.replaceFromBackup(any()) }
+        }
 
     private fun verifyNoSettingsWritten() {
         coVerify(exactly = 0) {

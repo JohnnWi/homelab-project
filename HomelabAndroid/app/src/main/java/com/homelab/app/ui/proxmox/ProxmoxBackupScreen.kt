@@ -1,6 +1,4 @@
 package com.homelab.app.ui.proxmox
-import com.homelab.app.R
-import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -8,16 +6,26 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.homelab.app.R
 import com.homelab.app.data.remote.dto.proxmox.ProxmoxBackupJob
+import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.components.PanelCard
+import com.homelab.app.ui.components.ServicePage
+import com.homelab.app.ui.components.StatusDot
+import com.homelab.app.ui.components.Tag
+import com.homelab.app.ui.proxmox.components.ProxmoxEmptyState
 import com.homelab.app.ui.theme.FieldShape
 import com.homelab.app.ui.theme.StatusGray
 import com.homelab.app.ui.theme.StatusGreen
@@ -29,21 +37,13 @@ import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
-import com.homelab.app.ui.common.ErrorScreen
-import com.homelab.app.ui.common.LoadingScreen
-import com.homelab.app.ui.proxmox.components.ProxmoxEmptyState
-import com.homelab.app.ui.components.PanelCard
-import com.homelab.app.ui.components.ServicePage
-import com.homelab.app.ui.components.StatusDot
-import com.homelab.app.ui.components.Tag
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProxmoxBackupScreen(
     onNavigateBack: () -> Unit,
-    viewModel: ProxmoxViewModel = hiltViewModel()
+    viewModel: ProxmoxViewModel = hiltViewModel(),
 ) {
     val jobLoadingIds by viewModel.jobLoadingIds.collectAsStateWithLifecycle()
     val backupJobsState by viewModel.backupJobsState.collectAsStateWithLifecycle()
@@ -79,54 +79,54 @@ fun ProxmoxBackupScreen(
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
-        }
+        },
     ) { padding ->
         PullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = { refresh() },
-            modifier = Modifier.padding(padding)
+            modifier = Modifier.padding(padding),
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
-            when (val state = backupJobsState) {
-                is UiState.Idle, is UiState.Loading -> {
-                    LoadingScreen()
-                }
-                is UiState.Error -> {
-                    ErrorScreen(
-                        message = state.message,
-                        onRetry = state.retryAction ?: { viewModel.fetchBackupJobs() }
-                    )
-                }
-                is UiState.Success -> {
-                    val jobs = state.data
-                    if (jobs.isEmpty()) {
-                        ProxmoxEmptyState(
-                            icon = Icons.Default.Backup,
-                            title = stringResource(R.string.proxmox_no_backup_jobs)
+                when (val state = backupJobsState) {
+                    is UiState.Idle, is UiState.Loading -> {
+                        LoadingScreen()
+                    }
+                    is UiState.Error -> {
+                        ErrorScreen(
+                            message = state.message,
+                            onRetry = state.retryAction ?: { viewModel.fetchBackupJobs() },
                         )
-                    } else {
-                        LazyColumn(
-                            contentPadding = PaddingValues(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            items(jobs, key = { it.id ?: "unknown" }) { job ->
-                                BackupJobCard(
-                                    job = job,
-                                    color = serviceColor,
-                                    isDark = isDark,
-                                    canRun = job.id != null && viewModel.backupKeys(job).none { it in jobLoadingIds },
-                                    onRunNow = { viewModel.triggerBackupJob(job) }
-                                )
+                    }
+                    is UiState.Success -> {
+                        val jobs = state.data
+                        if (jobs.isEmpty()) {
+                            ProxmoxEmptyState(
+                                icon = Icons.Default.Backup,
+                                title = stringResource(R.string.proxmox_no_backup_jobs),
+                            )
+                        } else {
+                            LazyColumn(
+                                contentPadding = PaddingValues(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                items(jobs, key = { it.id ?: "unknown" }) { job ->
+                                    BackupJobCard(
+                                        job = job,
+                                        color = serviceColor,
+                                        isDark = isDark,
+                                        canRun = job.id != null && viewModel.backupKeys(job).none { it in jobLoadingIds },
+                                        onRunNow = { viewModel.triggerBackupJob(job) },
+                                    )
+                                }
                             }
                         }
                     }
+                    else -> {
+                        LoadingScreen()
+                    }
                 }
-                else -> {
-                    LoadingScreen()
-                }
-            }
             }
         }
     }
@@ -138,7 +138,7 @@ private fun BackupJobCard(
     color: Color,
     isDark: Boolean,
     canRun: Boolean,
-    onRunNow: () -> Unit
+    onRunNow: () -> Unit,
 ) {
     PanelCard {
         Column(Modifier.padding(12.dp)) {
@@ -147,21 +147,28 @@ private fun BackupJobCard(
                     Icons.Default.Backup,
                     contentDescription = null,
                     tint = color,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(22.dp),
                 )
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
                         text = job.id ?: stringResource(R.string.proxmox_unknown_status),
-                        style = MaterialTheme.typography.labelLarge
+                        style = MaterialTheme.typography.labelLarge,
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         StatusDot(if (job.isEnabled) StatusTone.Ok else StatusTone.Unknown)
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            text = if (job.isEnabled) stringResource(R.string.proxmox_enabled) else stringResource(R.string.proxmox_disabled),
+                            text =
+                                if (job.isEnabled) {
+                                    stringResource(
+                                        R.string.proxmox_enabled,
+                                    )
+                                } else {
+                                    stringResource(R.string.proxmox_disabled)
+                                },
                             color = if (job.isEnabled) StatusGreen else StatusGray,
-                            style = MaterialTheme.typography.bodySmall
+                            style = MaterialTheme.typography.bodySmall,
                         )
                     }
                 }
@@ -175,13 +182,13 @@ private fun BackupJobCard(
                     Icons.Default.Schedule,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(14.dp)
+                    modifier = Modifier.size(14.dp),
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = job.schedule ?: stringResource(R.string.proxmox_no_schedule),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodySmall,
                 )
             }
 
@@ -193,13 +200,13 @@ private fun BackupJobCard(
                     Icons.Default.Storage,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(14.dp)
+                    modifier = Modifier.size(14.dp),
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = job.storage ?: stringResource(R.string.proxmox_unknown_status),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodySmall,
                 )
             }
 
@@ -226,7 +233,7 @@ private fun BackupJobCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodySmall,
                 )
             }
 
@@ -237,8 +244,7 @@ private fun BackupJobCard(
                 onClick = onRunNow,
                 enabled = canRun,
                 modifier = Modifier.fillMaxWidth(),
-
-                shape = FieldShape
+                shape = FieldShape,
             ) {
                 Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
@@ -249,6 +255,9 @@ private fun BackupJobCard(
 }
 
 @Composable
-private fun Chip(text: String, fontSize: androidx.compose.ui.unit.TextUnit) {
+private fun Chip(
+    text: String,
+    fontSize: androidx.compose.ui.unit.TextUnit,
+) {
     Tag(text)
 }

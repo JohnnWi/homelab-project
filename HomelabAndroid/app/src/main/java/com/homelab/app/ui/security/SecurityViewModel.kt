@@ -11,43 +11,45 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
-class SecurityViewModel @Inject constructor(
-    private val preferencesRepository: LocalPreferencesRepository,
-    private val servicesRepository: com.homelab.app.data.repository.ServicesRepository
-) : ViewModel() {
+class SecurityViewModel
+    @Inject
+    constructor(
+        private val preferencesRepository: LocalPreferencesRepository,
+        private val servicesRepository: com.homelab.app.data.repository.ServicesRepository,
+    ) : ViewModel() {
+        val lockoutSeconds = preferencesRepository.lockoutSeconds
 
-    val lockoutSeconds = preferencesRepository.lockoutSeconds
-    suspend fun resetPinAttempts() = preferencesRepository.resetPinAttempts()
+        suspend fun resetPinAttempts() = preferencesRepository.resetPinAttempts()
 
-    val isPinSet: StateFlow<Boolean> = preferencesRepository.isPinSet
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+        val isPinSet: StateFlow<Boolean> =
+            preferencesRepository.isPinSet
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
-    val biometricEnabled: StateFlow<Boolean> = preferencesRepository.biometricEnabled
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+        val biometricEnabled: StateFlow<Boolean> =
+            preferencesRepository.biometricEnabled
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
-    fun savePin(pin: String) {
-        viewModelScope.launch {
-            preferencesRepository.savePin(pin)
+        fun savePin(pin: String) {
+            viewModelScope.launch {
+                preferencesRepository.savePin(pin)
+            }
+        }
+
+        suspend fun verifyPin(pin: String): Boolean = preferencesRepository.verifyPin(pin)
+
+        fun setBiometricEnabled(enabled: Boolean) {
+            viewModelScope.launch {
+                preferencesRepository.setBiometricEnabled(enabled)
+            }
+        }
+
+        fun clearSecurity() {
+            viewModelScope.launch {
+                preferencesRepository.clearSecurity()
+            }
+        }
+
+        fun checkTailscale() {
+            servicesRepository.checkTailscale()
         }
     }
-
-    suspend fun verifyPin(pin: String): Boolean {
-        return preferencesRepository.verifyPin(pin)
-    }
-
-    fun setBiometricEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            preferencesRepository.setBiometricEnabled(enabled)
-        }
-    }
-
-    fun clearSecurity() {
-        viewModelScope.launch {
-            preferencesRepository.clearSecurity()
-        }
-    }
-
-    fun checkTailscale() {
-        servicesRepository.checkTailscale()
-    }
-}

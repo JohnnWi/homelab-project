@@ -11,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -25,7 +26,6 @@ import com.homelab.app.ui.theme.FieldShape
 import com.homelab.app.ui.theme.PanelShape
 import com.homelab.app.ui.theme.TileShape
 import com.homelab.app.ui.theme.color
-import androidx.compose.ui.graphics.Color
 
 @Composable
 fun UpdatePopupDialog(
@@ -33,42 +33,45 @@ fun UpdatePopupDialog(
     changelog: String?,
     updateUrl: String,
     onUpdate: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
 ) {
     val uriHandler = LocalUriHandler.current
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false
-        )
+        properties =
+            DialogProperties(
+                usePlatformDefaultWidth = false,
+            ),
     ) {
         Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
             shape = PanelShape,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = panelBorder()
+            border = panelBorder(),
         ) {
             Column(
-                horizontalAlignment = Alignment.CenterHorizontally
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 // Colored header section
                 Box(
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     // Header background
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        color = Color.Transparent
+                        color = Color.Transparent,
                     ) {
                         Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 36.dp, bottom = 24.dp, start = 24.dp, end = 24.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 36.dp, bottom = 24.dp, start = 24.dp, end = 24.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             // Icon
                             IconTile(Icons.Default.SystemUpdate, tint = MaterialTheme.colorScheme.primary, size = 56.dp)
@@ -77,7 +80,7 @@ fun UpdatePopupDialog(
                             Text(
                                 text = stringResource(R.string.update_popup_title),
                                 style = MaterialTheme.typography.headlineSmall,
-                                textAlign = TextAlign.Center
+                                textAlign = TextAlign.Center,
                             )
 
                             // Version badge
@@ -88,22 +91,23 @@ fun UpdatePopupDialog(
                     // Close button top-right
                     IconButton(
                         onClick = onDismiss,
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(top = 8.dp, end = 8.dp)
-                            .size(36.dp)
+                        modifier =
+                            Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = 8.dp, end = 8.dp)
+                                .size(36.dp),
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = stringResource(R.string.close),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
 
                 HorizontalDivider(
                     modifier = Modifier.padding(horizontal = 16.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant
+                    color = MaterialTheme.colorScheme.outlineVariant,
                 )
 
                 // Changelog or generic message
@@ -112,19 +116,21 @@ fun UpdatePopupDialog(
                         shape = TileShape,
                         color = MaterialTheme.colorScheme.surfaceContainer,
                         border = panelBorder(),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                            .padding(top = 16.dp)
-                            .heightIn(min = 180.dp, max = 380.dp)
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
+                                .padding(top = 16.dp)
+                                .heightIn(min = 180.dp, max = 380.dp),
                     ) {
                         Text(
                             text = changelog,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier
-                                .verticalScroll(rememberScrollState())
-                                .padding(16.dp)
+                            modifier =
+                                Modifier
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(16.dp),
                         )
                     }
                 } else {
@@ -133,9 +139,10 @@ fun UpdatePopupDialog(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .padding(horizontal = 24.dp)
-                            .padding(top = 16.dp)
+                        modifier =
+                            Modifier
+                                .padding(horizontal = 24.dp)
+                                .padding(top = 16.dp),
                     )
                 }
 
@@ -147,15 +154,16 @@ fun UpdatePopupDialog(
                         uriHandler.openUri(updateUrl)
                         onUpdate()
                     },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .heightIn(min = 48.dp),
-                    shape = FieldShape
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .heightIn(min = 48.dp),
+                    shape = FieldShape,
                 ) {
                     Text(
                         text = stringResource(R.string.settings_update_action),
-                        style = MaterialTheme.typography.labelLarge
+                        style = MaterialTheme.typography.labelLarge,
                     )
                 }
 

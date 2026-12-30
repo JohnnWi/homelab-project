@@ -1,12 +1,12 @@
 package com.homelab.app.data.remote.dto.pihole
 
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
 @Serializable
 data class PiholeStats(
     val queries: PiholeQueryStats,
-    val gravity: PiholeGravityStats
+    val gravity: PiholeGravityStats,
 )
 
 @Serializable
@@ -17,18 +17,18 @@ data class PiholeQueryStats(
     val unique_domains: Int,
     val forwarded: Int,
     val cached: Int,
-    val types: Map<String, Int>? = null
+    val types: Map<String, Int>? = null,
 )
 
 @Serializable
 data class PiholeGravityStats(
     val domains_being_blocked: Int,
-    val last_update: Long
+    val last_update: Long,
 )
 
 @Serializable
 data class PiholeBlockingStatus(
-    val blocking: String
+    val blocking: String,
 ) {
     val isEnabled: Boolean
         get() = blocking == "enabled"
@@ -36,21 +36,21 @@ data class PiholeBlockingStatus(
 
 @Serializable
 data class PiholeQueryHistory(
-    val history: List<PiholeHistoryEntry>
+    val history: List<PiholeHistoryEntry>,
 )
 
 @Serializable
 data class PiholeHistoryEntry(
     val timestamp: Double,
     val total: Int,
-    val blocked: Int
+    val blocked: Int,
 )
 
 @Serializable
 data class PiholeUpstream(
     val upstreams: List<PiholeUpstreamEntry>,
     val total_queries: Int,
-    val forwarded_queries: Int
+    val forwarded_queries: Int,
 )
 
 @Serializable
@@ -58,41 +58,50 @@ data class PiholeUpstreamEntry(
     val count: Int,
     val ip: String?,
     val name: String?,
-    val port: Int
+    val port: Int,
 )
 
 @Serializable
 data class PiholeAuthResponse(
-    val session: Session
+    val session: Session,
 ) {
     @Serializable
     data class Session(
         val sid: String,
         val valid: Boolean,
-        val totp: Boolean? = null
+        val totp: Boolean? = null,
     )
 }
 
 // Custom domain objects for UI
 data class PiholeTopItem(
-    val id: String = java.util.UUID.randomUUID().toString(),
+    val id: String =
+        java.util.UUID
+            .randomUUID()
+            .toString(),
     val domain: String,
-    val count: Int
+    val count: Int,
 )
 
 data class PiholeTopClient(
-    val id: String = java.util.UUID.randomUUID().toString(),
+    val id: String =
+        java.util.UUID
+            .randomUUID()
+            .toString(),
     val name: String,
     val ip: String,
-    val count: Int
+    val count: Int,
 )
 
 data class PiholeQueryLogEntry(
-    val id: String = java.util.UUID.randomUUID().toString(),
+    val id: String =
+        java.util.UUID
+            .randomUUID()
+            .toString(),
     val timestamp: Long,
     val domain: String,
     val client: String,
-    val status: String
+    val status: String,
 ) {
     val isBlocked: Boolean
         get() = status.lowercase().contains("block") || status.lowercase().contains("deny") || status.lowercase().contains("gravity")
@@ -101,7 +110,7 @@ data class PiholeQueryLogEntry(
 @Serializable
 data class PiholeBlockingRequest(
     val blocking: Boolean,
-    val timer: Int? = null
+    val timer: Int? = null,
 )
 
 @Serializable
@@ -122,19 +131,19 @@ data class PiholeStatsLegacyResponse(
     val reply_IP: Int,
     val privacy_level: Int,
     val status: String,
-    val gravity_last_updated: GravityLastUpdated? = null
+    val gravity_last_updated: GravityLastUpdated? = null,
 )
 
 @Serializable
 data class GravityLastUpdated(
     val file_exists: Boolean,
     val absolute: Long,
-    val relative: GravityRelative
+    val relative: GravityRelative,
 )
 
 @Serializable
 data class GravityRelative(
     val days: Int,
     val hours: Int,
-    val minutes: Int
+    val minutes: Int,
 )

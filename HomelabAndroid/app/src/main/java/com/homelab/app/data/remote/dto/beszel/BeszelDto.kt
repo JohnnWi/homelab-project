@@ -19,7 +19,7 @@ data class BeszelSystem(
     val status: String,
     val info: BeszelSystemInfo? = null,
     val created: String? = null,
-    val updated: String? = null
+    val updated: String? = null,
 ) {
     val isOnline: Boolean get() = status == "up"
 }
@@ -45,7 +45,7 @@ data class BeszelSystemInfo(
     val h: String? = null,
     val t: Double? = null,
     val c: Int? = null,
-    val efs: Map<String, Double?>? = null
+    val efs: Map<String, Double?>? = null,
 ) {
     val cpuValue: Double get() = cpu ?: 0.0
     val mpValue: Double get() = mp ?: 0.0
@@ -74,7 +74,7 @@ data class BeszelSystemsResponse(
     val items: List<BeszelSystem>,
     val totalItems: Int? = null,
     val page: Int? = null,
-    val perPage: Int? = null
+    val perPage: Int? = null,
 )
 
 @Serializable
@@ -83,7 +83,7 @@ data class BeszelSystemRecord(
     val system: String? = null,
     val stats: BeszelRecordStats,
     val created: String? = null,
-    val updated: String? = null
+    val updated: String? = null,
 )
 
 @Serializable
@@ -120,7 +120,7 @@ data class BeszelRecordStats(
     val cpub: List<Double>? = null,
     val cpus: List<Double>? = null,
     val dc: List<BeszelContainer>? = null,
-    val g: Map<String, BeszelGpuEntry>? = null
+    val g: Map<String, BeszelGpuEntry>? = null,
 ) {
     val cpuValue: Double get() = cpu ?: 0.0
     val mpValue: Double get() = mp ?: 0.0
@@ -152,20 +152,21 @@ data class BeszelRecordStats(
         get() = swapRawBytes?.getOrNull(0)?.let { (it / 1073741824.0).takeIf { v -> v > 0.0 } } ?: s?.takeIf { it > 0.0 }
 
     val maxTempCelsius: Double?
-        get() = t
-            ?.jsonObject
-            ?.values
-            ?.mapNotNull { it.jsonPrimitive.doubleOrNull }
-            ?.maxOrNull()
+        get() =
+            t
+                ?.jsonObject
+                ?.values
+                ?.mapNotNull { it.jsonPrimitive.doubleOrNull }
+                ?.maxOrNull()
 
     val temperatureSensors: Map<String, Double>
-        get() = t
-            ?.jsonObject
-            ?.mapNotNull { (name, value) ->
-                value.jsonPrimitive.doubleOrNull?.let { name to it }
-            }
-            ?.toMap()
-            .orEmpty()
+        get() =
+            t
+                ?.jsonObject
+                ?.mapNotNull { (name, value) ->
+                    value.jsonPrimitive.doubleOrNull?.let { name to it }
+                }?.toMap()
+                .orEmpty()
 
     val loadAvgValues: List<Double> get() = la ?: emptyList()
 
@@ -174,19 +175,20 @@ data class BeszelRecordStats(
     val cpuCoreUsageValues: List<Double> get() = cpus ?: emptyList()
 
     val networkInterfaces: Map<String, BeszelNetworkInterface>
-        get() = ni
-            ?.mapNotNull { (name, values) ->
-                val uploadRate = values.getOrNull(0) ?: return@mapNotNull null
-                val downloadRate = values.getOrNull(1) ?: return@mapNotNull null
-                name to BeszelNetworkInterface(
-                    uploadRateBytesPerSec = uploadRate,
-                    downloadRateBytesPerSec = downloadRate,
-                    uploadTotalBytes = values.getOrNull(2),
-                    downloadTotalBytes = values.getOrNull(3)
-                )
-            }
-            ?.toMap()
-            .orEmpty()
+        get() =
+            ni
+                ?.mapNotNull { (name, values) ->
+                    val uploadRate = values.getOrNull(0) ?: return@mapNotNull null
+                    val downloadRate = values.getOrNull(1) ?: return@mapNotNull null
+                    name to
+                        BeszelNetworkInterface(
+                            uploadRateBytesPerSec = uploadRate,
+                            downloadRateBytesPerSec = downloadRate,
+                            uploadTotalBytes = values.getOrNull(2),
+                            downloadTotalBytes = values.getOrNull(3),
+                        )
+                }?.toMap()
+                .orEmpty()
 
     val bandwidthUpBytesPerSec: Double?
         get() = b?.getOrNull(0) ?: ns?.times(BESZEL_MB_TO_BYTES)
@@ -229,7 +231,9 @@ data class BeszelRecordStats(
         get() = primaryGpu?.mt
 
     fun gpuUsagePercent(key: String): Double? = g?.get(key)?.u
+
     fun gpuPowerWatts(key: String): Double? = g?.get(key)?.p
+
     fun gpuVramPercent(key: String): Double? = g?.get(key)?.memUsagePercent
 }
 
@@ -239,17 +243,18 @@ data class BeszelGpuEntry(
     val u: Double? = null,
     val p: Double? = null,
     val mu: Double? = null,
-    val mt: Double? = null
+    val mt: Double? = null,
 ) {
     val memUsedMb: Double get() = mu ?: 0.0
     val memTotalMb: Double get() = mt ?: 0.0
 
     val memUsagePercent: Double?
-        get() = if (mt != null && mt > 0.0 && mu != null) {
-            (mu / mt * 100.0).coerceIn(0.0, 100.0)
-        } else {
-            null
-        }
+        get() =
+            if (mt != null && mt > 0.0 && mu != null) {
+                (mu / mt * 100.0).coerceIn(0.0, 100.0)
+            } else {
+                null
+            }
 }
 
 @Serializable
@@ -259,7 +264,7 @@ data class BeszelFsEntry(
     val r: Double? = null,
     val w: Double? = null,
     val rb: Double? = null,
-    val wb: Double? = null
+    val wb: Double? = null,
 ) {
     val readBytesPerSec: Double?
         get() = rb ?: r
@@ -275,7 +280,7 @@ data class BeszelContainer(
     val m: Double? = null,
     val b: List<Double>? = null,
     val ns: Double? = null,
-    val nr: Double? = null
+    val nr: Double? = null,
 ) {
     val id: String get() = n
     val name: String get() = n
@@ -292,7 +297,7 @@ data class BeszelNetworkInterface(
     val uploadRateBytesPerSec: Double,
     val downloadRateBytesPerSec: Double,
     val uploadTotalBytes: Double?,
-    val downloadTotalBytes: Double?
+    val downloadTotalBytes: Double?,
 )
 
 @Serializable
@@ -300,20 +305,20 @@ data class BeszelRecordsResponse(
     val items: List<BeszelSystemRecord>,
     val totalItems: Int? = null,
     val page: Int? = null,
-    val perPage: Int? = null
+    val perPage: Int? = null,
 )
 
 @Serializable
 data class BeszelAuthResponse(
     val token: String,
-    val record: BeszelUserRecord? = null
+    val record: BeszelUserRecord? = null,
 )
 
 @Serializable
 data class BeszelUserRecord(
     val id: String,
     val email: String? = null,
-    val username: String? = null
+    val username: String? = null,
 )
 
 @Serializable
@@ -321,7 +326,7 @@ data class BeszelSystemDetailsResponse(
     val items: List<BeszelSystemDetails>,
     val totalItems: Int? = null,
     val page: Int? = null,
-    val perPage: Int? = null
+    val perPage: Int? = null,
 )
 
 @Serializable
@@ -338,7 +343,7 @@ data class BeszelSystemDetails(
     val memory: Long? = null,
     val cpu: String? = null,
     val podman: Boolean? = null,
-    val updated: String? = null
+    val updated: String? = null,
 )
 
 @Serializable
@@ -349,7 +354,7 @@ data class BeszelSmartAttribute(
     @SerialName("w") val worst: Int? = null,
     @SerialName("t") val threshold: Int? = null,
     @SerialName("rv") val rawValue: Long? = null,
-    @SerialName("rs") val rawString: String? = null
+    @SerialName("rs") val rawString: String? = null,
 )
 
 @Serializable
@@ -365,7 +370,7 @@ data class BeszelSmartDevice(
     @SerialName("cycles") val cycles: Int? = null,
     @SerialName("temp") val temperatureCelsius: Double? = null,
     val updated: String? = null,
-    val attributes: List<BeszelSmartAttribute> = emptyList()
+    val attributes: List<BeszelSmartAttribute> = emptyList(),
 )
 
 // MARK: - Container Records (individual container info)
@@ -383,19 +388,25 @@ data class BeszelContainerRecord(
     val status: String? = null,
     val image: String? = null,
     val system: String? = null,
-    val updated: Long? = null
+    val updated: Long? = null,
 ) {
     val cpuValue: Double get() = cpu ?: 0.0
     val memoryValue: Double get() = memory ?: 0.0
     val netValue: Double get() = net ?: 0.0
 
     val healthEnum: BeszelContainerHealth
-        get() = BeszelContainerHealth.entries.firstOrNull { it.value == (health ?: 0) }
-            ?: BeszelContainerHealth.NONE
+        get() =
+            BeszelContainerHealth.entries.firstOrNull { it.value == (health ?: 0) }
+                ?: BeszelContainerHealth.NONE
 }
 
-enum class BeszelContainerHealth(val value: Int) {
-    NONE(0), STARTING(1), HEALTHY(2), UNHEALTHY(3)
+enum class BeszelContainerHealth(
+    val value: Int,
+) {
+    NONE(0),
+    STARTING(1),
+    HEALTHY(2),
+    UNHEALTHY(3),
 }
 
 @Serializable
@@ -403,7 +414,7 @@ data class BeszelContainerRecordsResponse(
     val items: List<BeszelContainerRecord>,
     val totalItems: Int? = null,
     val page: Int? = null,
-    val perPage: Int? = null
+    val perPage: Int? = null,
 )
 
 // MARK: - Container Stats (time series)
@@ -413,7 +424,7 @@ data class BeszelContainerStatsRecord(
     val id: String,
     val system: String? = null,
     val stats: List<BeszelContainerStat>,
-    val created: String? = null
+    val created: String? = null,
 )
 
 @Serializable
@@ -422,7 +433,7 @@ data class BeszelContainerStat(
     val c: Double,
     val m: Double,
     val ns: Double? = null,
-    val nr: Double? = null
+    val nr: Double? = null,
 ) {
     val name: String get() = n
     val cpuValue: Double get() = c
@@ -436,7 +447,7 @@ data class BeszelContainerStatsResponse(
     val items: List<BeszelContainerStatsRecord>,
     val totalItems: Int? = null,
     val page: Int? = null,
-    val perPage: Int? = null
+    val perPage: Int? = null,
 )
 
 @Serializable
@@ -444,5 +455,5 @@ data class BeszelSmartDevicesResponse(
     val items: List<BeszelSmartDevice>,
     val totalItems: Int? = null,
     val page: Int? = null,
-    val perPage: Int? = null
+    val perPage: Int? = null,
 )

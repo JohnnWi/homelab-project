@@ -10,6 +10,7 @@ import androidx.compose.material.icons.automirrored.filled.CallSplit
 import androidx.compose.material.icons.automirrored.filled.Comment
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,6 +21,13 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.proxmox.ProxmoxNetworkInterface
+import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.components.PanelCard
+import com.homelab.app.ui.components.ServicePage
+import com.homelab.app.ui.components.StatusBadge
+import com.homelab.app.ui.components.Tag
+import com.homelab.app.ui.proxmox.components.ProxmoxEmptyState
 import com.homelab.app.ui.theme.ChipShape
 import com.homelab.app.ui.theme.StatusGray
 import com.homelab.app.ui.theme.StatusTone
@@ -30,25 +38,19 @@ import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.ui.theme.servicePanelColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
-import com.homelab.app.ui.common.ErrorScreen
-import com.homelab.app.ui.common.LoadingScreen
-import com.homelab.app.ui.proxmox.components.ProxmoxEmptyState
-import com.homelab.app.ui.components.PanelCard
-import com.homelab.app.ui.components.ServicePage
-import com.homelab.app.ui.components.StatusBadge
-import com.homelab.app.ui.components.Tag
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import kotlinx.coroutines.launch
 
-private fun proxmoxCardColor(isDarkTheme: Boolean, accent: Color): Color =
-    servicePanelColor(isDarkTheme, accent)
+private fun proxmoxCardColor(
+    isDarkTheme: Boolean,
+    accent: Color,
+): Color = servicePanelColor(isDarkTheme, accent)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProxmoxNetworkScreen(
     node: String,
     onNavigateBack: () -> Unit,
-    viewModel: ProxmoxViewModel = hiltViewModel()
+    viewModel: ProxmoxViewModel = hiltViewModel(),
 ) {
     val networkState by viewModel.networkState.collectAsStateWithLifecycle()
     val isDark = isThemeDark()
@@ -72,14 +74,16 @@ fun ProxmoxNetworkScreen(
         ServiceType.PROXMOX,
         topBar = {
             TopAppBar(
-                title = { Column {
-                    Text(stringResource(R.string.proxmox_network_configuration))
-                    Text(
-                        node,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                } },
+                title = {
+                    Column {
+                        Text(stringResource(R.string.proxmox_network_configuration))
+                        Text(
+                            node,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
@@ -90,60 +94,60 @@ fun ProxmoxNetworkScreen(
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
-        }
+        },
     ) { padding ->
         PullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = { refresh() },
-            modifier = Modifier.padding(padding)
+            modifier = Modifier.padding(padding),
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
-            when (val state = networkState) {
-                is UiState.Idle -> {
-                    LoadingScreen()
-                }
-                is UiState.Loading -> {
-                    LoadingScreen()
-                }
-                is UiState.Error -> {
-                    ErrorScreen(
-                        message = state.message,
-                        onRetry = { viewModel.fetchNetwork(node) }
-                    )
-                }
-                is UiState.Offline -> {
-                    ErrorScreen(
-                        message = stringResource(R.string.error_network),
-                        onRetry = { viewModel.fetchNetwork(node) },
-                        isOffline = true
-                    )
-                }
-                is UiState.Success -> {
-                    val interfaces = state.data
-                    if (interfaces.isEmpty()) {
-                        ProxmoxEmptyState(
-                            icon = Icons.Default.Lan,
-                            title = stringResource(R.string.proxmox_no_network)
+                when (val state = networkState) {
+                    is UiState.Idle -> {
+                        LoadingScreen()
+                    }
+                    is UiState.Loading -> {
+                        LoadingScreen()
+                    }
+                    is UiState.Error -> {
+                        ErrorScreen(
+                            message = state.message,
+                            onRetry = { viewModel.fetchNetwork(node) },
                         )
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier.animateContentSize(),
-                            contentPadding = PaddingValues(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            items(interfaces, key = { it.iface }) { iface ->
-                                NetworkInterfaceCard(
-                                    iface = iface,
-                                    isDark = isDark,
-                                    accentColor = serviceColor
-                                )
+                    }
+                    is UiState.Offline -> {
+                        ErrorScreen(
+                            message = stringResource(R.string.error_network),
+                            onRetry = { viewModel.fetchNetwork(node) },
+                            isOffline = true,
+                        )
+                    }
+                    is UiState.Success -> {
+                        val interfaces = state.data
+                        if (interfaces.isEmpty()) {
+                            ProxmoxEmptyState(
+                                icon = Icons.Default.Lan,
+                                title = stringResource(R.string.proxmox_no_network),
+                            )
+                        } else {
+                            LazyColumn(
+                                modifier = Modifier.animateContentSize(),
+                                contentPadding = PaddingValues(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                items(interfaces, key = { it.iface }) { iface ->
+                                    NetworkInterfaceCard(
+                                        iface = iface,
+                                        isDark = isDark,
+                                        accentColor = serviceColor,
+                                    )
+                                }
                             }
                         }
                     }
                 }
-            }
             }
         }
     }
@@ -153,15 +157,16 @@ fun ProxmoxNetworkScreen(
 private fun NetworkInterfaceCard(
     iface: ProxmoxNetworkInterface,
     isDark: Boolean,
-    accentColor: Color
+    accentColor: Color,
 ) {
-    val (icon, typeLabel, typeColor) = when (iface.type?.lowercase()) {
-        "bridge" -> Triple(Icons.Default.DeviceHub, "Bridge", accentColor)
-        "bond" -> Triple(Icons.Default.Link, "Bond", accentColor)
-        "eth" -> Triple(Icons.Default.Lan, "Ethernet", accentColor)
-        "alias" -> Triple(Icons.AutoMirrored.Filled.CallSplit, "Alias", accentColor)
-        else -> Triple(Icons.Default.Router, iface.type ?: stringResource(R.string.proxmox_unknown_status), accentColor)
-    }
+    val (icon, typeLabel, typeColor) =
+        when (iface.type?.lowercase()) {
+            "bridge" -> Triple(Icons.Default.DeviceHub, "Bridge", accentColor)
+            "bond" -> Triple(Icons.Default.Link, "Bond", accentColor)
+            "eth" -> Triple(Icons.Default.Lan, "Ethernet", accentColor)
+            "alias" -> Triple(Icons.AutoMirrored.Filled.CallSplit, "Alias", accentColor)
+            else -> Triple(Icons.Default.Router, iface.type ?: stringResource(R.string.proxmox_unknown_status), accentColor)
+        }
 
     PanelCard {
         Column(Modifier.padding(12.dp)) {
@@ -169,14 +174,14 @@ private fun NetworkInterfaceCard(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                     Icon(
                         icon,
                         contentDescription = null,
                         tint = typeColor,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(20.dp),
                     )
                     Spacer(Modifier.width(8.dp))
                     Column {
@@ -213,7 +218,11 @@ private fun NetworkInterfaceCard(
             // Bond / Bridge details
             if (iface.type?.lowercase() == "bridge" && !iface.bridge_ports.isNullOrBlank()) {
                 Spacer(Modifier.height(4.dp))
-                InfoRowWithIcon(icon = Icons.Default.DeviceHub, label = stringResource(R.string.proxmox_bridge_ports), value = iface.bridge_ports)
+                InfoRowWithIcon(
+                    icon = Icons.Default.DeviceHub,
+                    label = stringResource(R.string.proxmox_bridge_ports),
+                    value = iface.bridge_ports,
+                )
             }
             if (iface.type?.lowercase() == "bond" && !iface.bond_mode.isNullOrBlank()) {
                 Spacer(Modifier.height(4.dp))
@@ -229,14 +238,14 @@ private fun NetworkInterfaceCard(
                         Icons.AutoMirrored.Filled.Comment,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(14.dp).align(Alignment.CenterVertically)
+                        modifier = Modifier.size(14.dp).align(Alignment.CenterVertically),
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
                         iface.comments,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodySmall
+                        style = MaterialTheme.typography.bodySmall,
                     )
                 }
             }
@@ -248,26 +257,26 @@ private fun NetworkInterfaceCard(
 private fun InfoRowWithIcon(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
-    value: String
+    value: String,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
             Icon(
                 icon,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(13.dp)
+                modifier = Modifier.size(13.dp),
             )
             Spacer(Modifier.width(6.dp))
             Text(
                 label,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
-                style = MaterialTheme.typography.bodySmall
+                style = MaterialTheme.typography.bodySmall,
             )
         }
         Text(value, modifier = Modifier.weight(1.5f), maxLines = 2, style = MaterialTheme.typography.labelSmall)

@@ -2,53 +2,51 @@ package com.homelab.app
 
 import android.os.Bundle
 import android.view.WindowManager
-import androidx.compose.material3.Button
-import androidx.compose.material3.Text
-import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.core.os.LocaleListCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
-import dagger.hilt.android.AndroidEntryPoint
-import com.homelab.app.ui.theme.HomelabTheme
+import com.homelab.app.data.repository.LocalPreferencesRepository
+import com.homelab.app.data.repository.ServicesRepository
+import com.homelab.app.data.repository.ThemeMode
 import com.homelab.app.ui.navigation.AppNavigation
 import com.homelab.app.ui.security.LockScreen
 import com.homelab.app.ui.security.PinSetupScreen
 import com.homelab.app.ui.security.SecurityViewModel
 import com.homelab.app.ui.settings.SettingsViewModel
 import com.homelab.app.ui.settings.UpdatePopupDialog
+import com.homelab.app.ui.theme.HomelabTheme
+import com.homelab.app.util.AppIconManager
 import com.homelab.app.util.NotificationHelper
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-
 import javax.inject.Inject
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.homelab.app.data.repository.LocalPreferencesRepository
-import com.homelab.app.data.repository.ThemeMode
-import com.homelab.app.data.repository.ServicesRepository
-import com.homelab.app.util.AppIconManager
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
-
     @Inject
     lateinit var preferencesRepository: LocalPreferencesRepository
 
@@ -74,23 +72,25 @@ class MainActivity : AppCompatActivity() {
             try {
                 // Safety timeout: if any DataStore read or DB call hangs (e.g. corrupted
                 // storage, MIUI restrictions), the splash screen must still dismiss within 10s.
-                val loaded = withTimeoutOrNull(10_000L) {
-                    val prefs = preferencesRepository.startupPreferences()
-                    AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(prefs.language.code))
-                    val selectedIcon = prefs.icon
-                    // Isolate icon switching: on MIUI/Xiaomi the PackageManager can throw
-                    // SecurityException or NameNotFoundException for component aliases.
-                    runCatching {
-                        if (!appIconManager.isApplied(selectedIcon)) {
-                            appIconManager.apply(selectedIcon)
+                val loaded =
+                    withTimeoutOrNull(10_000L) {
+                        val prefs = preferencesRepository.startupPreferences()
+                        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(prefs.language.code))
+                        val selectedIcon = prefs.icon
+                        // Isolate icon switching: on MIUI/Xiaomi the PackageManager can throw
+                        // SecurityException or NameNotFoundException for component aliases.
+                        runCatching {
+                            if (!appIconManager.isApplied(selectedIcon)) {
+                                appIconManager.apply(selectedIcon)
+                            }
                         }
-                    }
-                    servicesRepository.initialize()
+                        servicesRepository.initialize()
 
-                    val setup = !prefs.onboardingCompleted && !prefs.pinSet &&
-                        servicesRepository.allInstances.first().isEmpty()
-                    prefs.pinSet to setup
-                }
+                        val setup =
+                            !prefs.onboardingCompleted && !prefs.pinSet &&
+                                servicesRepository.allInstances.first().isEmpty()
+                        prefs.pinSet to setup
+                    }
                 if (loaded != null) {
                     initialPinSet = loaded.first
                     needsSetup = loaded.second
@@ -126,11 +126,12 @@ class MainActivity : AppCompatActivity() {
             val biometricEnabled by preferencesRepository.biometricEnabled.collectAsState(initial = false)
             val isPinSet by preferencesRepository.isPinSet.collectAsState(initial = initialPinSet)
 
-            val darkTheme = when (themeMode) {
-                ThemeMode.LIGHT -> false
-                ThemeMode.DARK -> true
-                ThemeMode.SYSTEM -> isSystemInDarkTheme()
-            }
+            val darkTheme =
+                when (themeMode) {
+                    ThemeMode.LIGHT -> false
+                    ThemeMode.DARK -> true
+                    ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                }
 
             SideEffect {
                 val controller = WindowCompat.getInsetsController(window, window.decorView)
@@ -164,7 +165,7 @@ class MainActivity : AppCompatActivity() {
                             },
                             onEnableBiometric = { enabled ->
                                 securityVm.setBiometricEnabled(enabled)
-                            }
+                            },
                         )
                     }
                     isPinSet && !isUnlocked -> {
@@ -173,7 +174,7 @@ class MainActivity : AppCompatActivity() {
                             onUnlock = { isUnlocked = true },
                             lockoutSeconds = securityVm.lockoutSeconds,
                             resetAttempts = securityVm::resetPinAttempts,
-                            onVerifyPin = { pin -> securityVm.verifyPin(pin) }
+                            onVerifyPin = { pin -> securityVm.verifyPin(pin) },
                         )
                     }
                     else -> {
@@ -192,7 +193,7 @@ class MainActivity : AppCompatActivity() {
                                 },
                                 onDismiss = {
                                     settingsVm.dismissUpdatePopup()
-                                }
+                                },
                             )
                         }
                     }

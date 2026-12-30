@@ -6,11 +6,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lan
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenu
-import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -26,8 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lan
 import com.homelab.app.R
 import com.homelab.app.domain.model.ServiceInstance
 import com.homelab.app.ui.theme.FieldShape
@@ -40,7 +40,7 @@ fun ServiceInstancePicker(
     selectedInstanceId: String,
     onInstanceSelected: (ServiceInstance) -> Unit,
     modifier: Modifier = Modifier,
-    label: String? = null
+    label: String? = null,
 ) {
     if (instances.size <= 1) return
 
@@ -51,7 +51,7 @@ fun ServiceInstancePicker(
     ExposedDropdownMenuBox(
         expanded = expanded,
         onExpandedChange = { expanded = !expanded },
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth(),
     ) {
         OutlinedTextField(
             value = selectedInstance.label.ifBlank { selectedInstance.type.displayName },
@@ -62,30 +62,32 @@ fun ServiceInstancePicker(
                 Text(
                     text = selectedInstance.url,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             },
             leadingIcon = {
                 Icon(
                     Icons.Default.Lan,
                     contentDescription = resolvedLabel,
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = MaterialTheme.colorScheme.primary,
                 )
             },
             shape = FieldShape,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
-            ),
+            colors =
+                OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                ),
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-            modifier = Modifier
-                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                .fillMaxWidth()
+            modifier =
+                Modifier
+                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                    .fillMaxWidth(),
         )
 
         ExposedDropdownMenu(
             expanded = expanded,
-            onDismissRequest = { expanded = false }
+            onDismissRequest = { expanded = false },
         ) {
             instances.forEach { instance ->
                 DropdownMenuItem(
@@ -94,14 +96,21 @@ fun ServiceInstancePicker(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = instance.label.ifBlank { instance.type.displayName },
-                                    style = if (instance.id == selectedInstanceId) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium
+                                    style =
+                                        if (instance.id ==
+                                            selectedInstanceId
+                                        ) {
+                                            MaterialTheme.typography.titleSmall
+                                        } else {
+                                            MaterialTheme.typography.bodyMedium
+                                        },
                                 )
                                 Text(
                                     text = instance.url,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                             if (instance.id == selectedInstanceId) {
@@ -109,7 +118,7 @@ fun ServiceInstancePicker(
                                 Text(
                                     text = stringResource(R.string.service_instance_active),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = MaterialTheme.colorScheme.primary,
                                 )
                             }
                         }
@@ -117,7 +126,7 @@ fun ServiceInstancePicker(
                     onClick = {
                         expanded = false
                         onInstanceSelected(instance)
-                    }
+                    },
                 )
             }
         }

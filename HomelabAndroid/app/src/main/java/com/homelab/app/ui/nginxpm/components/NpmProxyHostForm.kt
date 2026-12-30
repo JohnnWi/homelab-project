@@ -20,7 +20,7 @@ fun NpmProxyHostForm(
     accessLists: List<NpmAccessList>,
     isLoading: Boolean,
     onDismiss: () -> Unit,
-    onSave: (NpmProxyHostRequest) -> Unit
+    onSave: (NpmProxyHostRequest) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -42,19 +42,20 @@ fun NpmProxyHostForm(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 32.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 32.dp)
+                    .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
                 text = stringResource(if (existing != null) R.string.npm_edit_proxy_host else R.string.npm_add_proxy_host),
-                style = MaterialTheme.typography.headlineSmall
+                style = MaterialTheme.typography.headlineSmall,
             )
 
             DomainNamesInput(domains = domainNames, onDomainsChanged = { domainNames = it })
@@ -67,25 +68,25 @@ fun NpmProxyHostForm(
                 label = { Text(stringResource(R.string.npm_forward_host)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = FieldShape
+                shape = FieldShape,
             )
 
             PortTextField(
                 value = forwardPort,
                 onValueChange = { forwardPort = it },
-                label = stringResource(R.string.npm_forward_port)
+                label = stringResource(R.string.npm_forward_port),
             )
 
             CertificateDropdown(
                 certificates = certificates,
                 selectedId = certificateId,
-                onSelected = { certificateId = it }
+                onSelected = { certificateId = it },
             )
 
             AccessListDropdown(
                 accessLists = accessLists,
                 selectedId = accessListId,
-                onSelected = { accessListId = it }
+                onSelected = { accessListId = it },
             )
 
             HorizontalDivider()
@@ -108,7 +109,7 @@ fun NpmProxyHostForm(
                 minLines = 3,
                 maxLines = 6,
                 modifier = Modifier.fillMaxWidth(),
-                shape = FieldShape
+                shape = FieldShape,
             )
 
             Button(
@@ -129,14 +130,14 @@ fun NpmProxyHostForm(
                             hstsEnabled = if (hsts) 1 else 0,
                             hstsSubdomains = if (hstsSubdomains) 1 else 0,
                             enabled = if (enabled) 1 else 0,
-                            advancedConfig = advancedConfig
-                        )
+                            advancedConfig = advancedConfig,
+                        ),
                     )
                 },
                 enabled = domainNames.isNotEmpty() && forwardHost.isNotBlank() && !isLoading,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 shape = FieldShape,
-                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)

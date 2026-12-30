@@ -10,41 +10,30 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.stringResource
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.portainer.*
-import com.homelab.app.ui.theme.ChipShape
-import com.homelab.app.ui.theme.FieldShape
-import com.homelab.app.ui.theme.PanelShape
-import com.homelab.app.ui.theme.Spacing
-import com.homelab.app.ui.theme.StatusGreen
-import com.homelab.app.ui.theme.StatusRed
-import com.homelab.app.ui.theme.StatusTone
-import com.homelab.app.ui.theme.TileShape
-import com.homelab.app.ui.theme.color
-import com.homelab.app.ui.theme.containerColor
-import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.ui.common.ErrorScreen
 import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.ui.components.ActionTile
@@ -56,15 +45,26 @@ import com.homelab.app.ui.components.Tag
 import com.homelab.app.ui.components.TileCard
 import com.homelab.app.ui.components.loadColor
 import com.homelab.app.ui.components.panelBorder
-import com.homelab.app.util.ServiceType
+import com.homelab.app.ui.theme.ChipShape
+import com.homelab.app.ui.theme.FieldShape
+import com.homelab.app.ui.theme.PanelShape
+import com.homelab.app.ui.theme.Spacing
+import com.homelab.app.ui.theme.StatusGreen
+import com.homelab.app.ui.theme.StatusRed
+import com.homelab.app.ui.theme.StatusTone
+import com.homelab.app.ui.theme.TileShape
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
+import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.util.ResourceFormatters
+import com.homelab.app.util.ServiceType
 import java.time.Instant
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ContainerDetailScreen(
     onNavigateBack: () -> Unit,
-    viewModel: ContainerDetailViewModel = hiltViewModel()
+    viewModel: ContainerDetailViewModel = hiltViewModel(),
 ) {
     val container by viewModel.container.collectAsStateWithLifecycle()
     val stats by viewModel.stats.collectAsStateWithLifecycle()
@@ -73,11 +73,13 @@ fun ContainerDetailScreen(
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
 
-    val tabs = remember(composeFile) {
-        val list = mutableListOf<Int>(R.string.portainer_info_tab, R.string.portainer_stats, R.string.portainer_logs, R.string.portainer_env)
-        if (composeFile != null) list.add(R.string.portainer_compose)
-        list
-    }
+    val tabs =
+        remember(composeFile) {
+            val list =
+                mutableListOf<Int>(R.string.portainer_info_tab, R.string.portainer_stats, R.string.portainer_logs, R.string.portainer_env)
+            if (composeFile != null) list.add(R.string.portainer_compose)
+            list
+        }
 
     var selectedTabIndex by remember(tabs) { mutableIntStateOf(0) }
 
@@ -99,9 +101,9 @@ fun ContainerDetailScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
-        }
+        },
     ) { paddingValues ->
         if (isLoading && container == null) {
             LoadingScreen(Modifier.padding(paddingValues))
@@ -109,20 +111,21 @@ fun ContainerDetailScreen(
             ErrorScreen(
                 message = error ?: stringResource(R.string.error_unknown),
                 onRetry = { viewModel.fetchContainerDetails() },
-                modifier = Modifier.padding(paddingValues)
+                modifier = Modifier.padding(paddingValues),
             )
         } else {
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues)
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
                 container?.let { detail ->
                     ContainerHeaderCard(
                         detail = detail,
                         onAction = { viewModel.executeAction(it) },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                 }
@@ -133,14 +136,14 @@ fun ContainerDetailScreen(
                     shape = PanelShape,
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     modifier = Modifier.fillMaxWidth(),
-                    border = panelBorder()
+                    border = panelBorder(),
                 ) {
                     Column {
                         PrimaryScrollableTabRow(
                             selectedTabIndex = selectedTabIndex,
                             containerColor = Color.Transparent,
                             edgePadding = Spacing.s,
-                            divider = { HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant) }
+                            divider = { HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant) },
                         ) {
                             tabs.forEachIndexed { index, resId ->
                                 Tab(
@@ -150,17 +153,18 @@ fun ContainerDetailScreen(
                                         selectedTabIndex = index
                                     },
                                     text = { Text(stringResource(resId), maxLines = 1) },
-                                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                         }
 
                         Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .verticalScroll(rememberScrollState())
-                                .padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
                             val tabResId = tabs.getOrNull(selectedTabIndex)
                             when (tabResId) {
@@ -179,18 +183,22 @@ fun ContainerDetailScreen(
 }
 
 @Composable
-private fun InfoTabContent(
-    detail: com.homelab.app.data.remote.dto.portainer.ContainerDetail?
-) {
+private fun InfoTabContent(detail: com.homelab.app.data.remote.dto.portainer.ContainerDetail?) {
     if (detail == null) return
 
     InfoSection(
         title = stringResource(R.string.portainer_section_container),
-        icon = Icons.Default.Dns
+        icon = Icons.Default.Dns,
     ) {
         InfoRow(stringResource(R.string.portainer_id_label), detail.id.ifBlank { stringResource(R.string.not_available) })
-        InfoRow(stringResource(R.string.portainer_created), detail.created.takeIf { it.isNotBlank() }?.let(ResourceFormatters::formatDateTime) ?: stringResource(R.string.not_available))
-        InfoRow(stringResource(R.string.portainer_hostname_label), detail.config.hostname.ifBlank { stringResource(R.string.not_available) })
+        InfoRow(
+            stringResource(R.string.portainer_created),
+            detail.created.takeIf { it.isNotBlank() }?.let(ResourceFormatters::formatDateTime) ?: stringResource(R.string.not_available),
+        )
+        InfoRow(
+            stringResource(R.string.portainer_hostname_label),
+            detail.config.hostname.ifBlank { stringResource(R.string.not_available) },
+        )
         InfoRow(stringResource(R.string.portainer_workdir_label), detail.config.workingDir ?: stringResource(R.string.not_available))
         InfoRow(stringResource(R.string.portainer_image), detail.config.image.ifBlank { stringResource(R.string.not_available) })
     }
@@ -199,9 +207,14 @@ private fun InfoTabContent(
 
     InfoSection(
         title = stringResource(R.string.portainer_section_network),
-        icon = Icons.Default.Public
+        icon = Icons.Default.Public,
     ) {
-        InfoRow(stringResource(R.string.portainer_network_mode_label), detail.hostConfig.networkMode.ifBlank { stringResource(R.string.not_available) })
+        InfoRow(
+            stringResource(R.string.portainer_network_mode_label),
+            detail.hostConfig.networkMode.ifBlank {
+                stringResource(R.string.not_available)
+            },
+        )
         val networks = detail.networkSettings.networks
         if (networks.isEmpty()) {
             InfoRow(stringResource(R.string.portainer_network_ip), stringResource(R.string.not_available))
@@ -216,13 +229,13 @@ private fun InfoTabContent(
 
     InfoSection(
         title = stringResource(R.string.portainer_section_volumes),
-        icon = Icons.Default.Storage
+        icon = Icons.Default.Storage,
     ) {
         if (detail.mounts.isEmpty()) {
             Text(
                 text = stringResource(R.string.portainer_volumes_empty),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {
             detail.mounts.forEach { mount ->
@@ -236,24 +249,25 @@ private fun InfoTabContent(
 private fun ContainerHeaderCard(
     detail: com.homelab.app.data.remote.dto.portainer.ContainerDetail,
     onAction: (ContainerAction) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
-    val statusLabel = when {
-        detail.state.paused -> stringResource(R.string.portainer_paused)
-        detail.state.running -> stringResource(R.string.portainer_running)
-        else -> stringResource(R.string.portainer_stopped)
-    }
+    val statusLabel =
+        when {
+            detail.state.paused -> stringResource(R.string.portainer_paused)
+            detail.state.running -> stringResource(R.string.portainer_running)
+            else -> stringResource(R.string.portainer_stopped)
+        }
     val uptimeSeconds = calculateUptimeSeconds(detail.state.startedAt)
-    val uptimeLabel = uptimeSeconds?.let {
-        ResourceFormatters.formatUptimeHours(it.toDouble(), androidx.compose.ui.platform.LocalContext.current)
-    } ?: detail.state.status.ifBlank { stringResource(R.string.not_available) }
-
+    val uptimeLabel =
+        uptimeSeconds?.let {
+            ResourceFormatters.formatUptimeHours(it.toDouble(), androidx.compose.ui.platform.LocalContext.current)
+        } ?: detail.state.status.ifBlank { stringResource(R.string.not_available) }
 
     Surface(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = panelBorder(),
-        modifier = modifier
+        modifier = modifier,
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -261,7 +275,7 @@ private fun ContainerHeaderCard(
                     text = detail.displayName,
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.weight(1f),
-                    maxLines = 1
+                    maxLines = 1,
                 )
                 val pillStatus = if (detail.state.paused) "paused" else detail.state.status
                 StatusPill(label = statusLabel, status = pillStatus)
@@ -270,40 +284,85 @@ private fun ContainerHeaderCard(
             Text(
                 text = detail.config.image.ifBlank { stringResource(R.string.not_available) },
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
             Text(
                 text = "${stringResource(R.string.beszel_uptime)}: $uptimeLabel",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            val actions = buildList {
-                if (detail.state.running && !detail.state.paused) {
-                    add(ActionSegment(stringResource(R.string.portainer_stop), Icons.Default.Stop, StatusRed) { onAction(ContainerAction.stop) })
-                    add(ActionSegment(stringResource(R.string.portainer_restart), Icons.Default.Refresh, MaterialTheme.colorScheme.primary) { onAction(ContainerAction.restart) })
-                    add(ActionSegment(stringResource(R.string.portainer_pause), Icons.Default.Pause, MaterialTheme.colorScheme.primary) { onAction(ContainerAction.pause) })
-                } else if (detail.state.paused) {
-                    add(ActionSegment(stringResource(R.string.portainer_resume), Icons.Default.PlayArrow, StatusGreen) { onAction(ContainerAction.unpause) })
-                    add(ActionSegment(stringResource(R.string.portainer_stop), Icons.Default.Stop, StatusRed) { onAction(ContainerAction.stop) })
-                } else {
-                    add(ActionSegment(stringResource(R.string.portainer_start), Icons.Default.PlayArrow, StatusGreen) { onAction(ContainerAction.start) })
+            val actions =
+                buildList {
+                    if (detail.state.running && !detail.state.paused) {
+                        add(
+                            ActionSegment(
+                                stringResource(R.string.portainer_stop),
+                                Icons.Default.Stop,
+                                StatusRed,
+                            ) { onAction(ContainerAction.stop) },
+                        )
+                        add(
+                            ActionSegment(
+                                stringResource(R.string.portainer_restart),
+                                Icons.Default.Refresh,
+                                MaterialTheme.colorScheme.primary,
+                            ) {
+                                onAction(ContainerAction.restart)
+                            },
+                        )
+                        add(
+                            ActionSegment(
+                                stringResource(R.string.portainer_pause),
+                                Icons.Default.Pause,
+                                MaterialTheme.colorScheme.primary,
+                            ) {
+                                onAction(ContainerAction.pause)
+                            },
+                        )
+                    } else if (detail.state.paused) {
+                        add(
+                            ActionSegment(
+                                stringResource(R.string.portainer_resume),
+                                Icons.Default.PlayArrow,
+                                StatusGreen,
+                            ) { onAction(ContainerAction.unpause) },
+                        )
+                        add(
+                            ActionSegment(
+                                stringResource(R.string.portainer_stop),
+                                Icons.Default.Stop,
+                                StatusRed,
+                            ) { onAction(ContainerAction.stop) },
+                        )
+                    } else {
+                        add(
+                            ActionSegment(
+                                stringResource(R.string.portainer_start),
+                                Icons.Default.PlayArrow,
+                                StatusGreen,
+                            ) { onAction(ContainerAction.start) },
+                        )
+                    }
                 }
-            }
             ActionSegmentGroup(actions = actions)
         }
     }
 }
 
 @Composable
-private fun StatusPill(label: String, status: String) {
-    val tone = when (status.lowercase()) {
-        "running" -> StatusTone.Ok
-        "paused" -> StatusTone.Warning
-        "dead" -> StatusTone.Error
-        else -> StatusTone.Unknown
-    }
+private fun StatusPill(
+    label: String,
+    status: String,
+) {
+    val tone =
+        when (status.lowercase()) {
+            "running" -> StatusTone.Ok
+            "paused" -> StatusTone.Warning
+            "dead" -> StatusTone.Error
+            else -> StatusTone.Unknown
+        }
     StatusBadge(tone, label)
 }
 
@@ -311,7 +370,7 @@ private data class ActionSegment(
     val label: String,
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
     val color: Color,
-    val onClick: () -> Unit
+    val onClick: () -> Unit,
 )
 
 @Composable
@@ -328,11 +387,11 @@ private fun ActionSegmentGroup(actions: List<ActionSegment>) {
 private fun InfoSection(
     title: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    content: @Composable ColumnScope.() -> Unit
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(icon, contentDescription = title, tint = ServiceType.PORTAINER.primaryColor, modifier = Modifier.size(20.dp))
@@ -354,7 +413,7 @@ private fun VolumeChip(mount: com.homelab.app.data.remote.dto.portainer.Containe
                 Text(
                     text = mount.source,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -383,11 +442,15 @@ private fun StatsTabContent(stats: com.homelab.app.data.remote.dto.portainer.Con
     val memLimit = stats.memory_stats.limit
     val memPercent = if (memLimit > 0) (memUsage.toDouble() / memLimit.toDouble()) * 100 else 0.0
     val context = androidx.compose.ui.platform.LocalContext.current
-    val memoryLabel = if (memLimit > 0) {
-        "${com.homelab.app.util.ResourceFormatters.formatBytes(memUsage.toDouble(), context)} / ${com.homelab.app.util.ResourceFormatters.formatBytes(memLimit.toDouble(), context)}"
-    } else {
-        stringResource(R.string.not_available)
-    }
+    val memoryLabel =
+        if (memLimit > 0) {
+            "${com.homelab.app.util.ResourceFormatters.formatBytes(
+                memUsage.toDouble(),
+                context,
+            )} / ${com.homelab.app.util.ResourceFormatters.formatBytes(memLimit.toDouble(), context)}"
+        } else {
+            stringResource(R.string.not_available)
+        }
 
     val totalRx = stats.networks?.values?.sumOf { it.rx_bytes } ?: 0L
     val totalTx = stats.networks?.values?.sumOf { it.tx_bytes } ?: 0L
@@ -403,11 +466,11 @@ private fun StatsTabContent(stats: com.homelab.app.data.remote.dto.portainer.Con
                 Text(
                     text = stringResource(R.string.portainer_cpu_usage),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
                     text = ResourceFormatters.formatPercent(cpuPercent),
-                    style = MaterialTheme.typography.titleLarge
+                    style = MaterialTheme.typography.titleLarge,
                 )
                 Meter(cpuProgress, fill = loadColor(cpuProgress, ServiceType.PORTAINER.primaryColor), height = 6.dp)
             }
@@ -418,18 +481,18 @@ private fun StatsTabContent(stats: com.homelab.app.data.remote.dto.portainer.Con
                 Text(
                     text = stringResource(R.string.beszel_memory),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
                     text = memoryLabel,
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Meter(memProgress, fill = loadColor(memProgress, ServiceType.PORTAINER.primaryColor), height = 6.dp)
                 Text(
                     text = stringResource(R.string.portainer_memory_percent) + ": " + memPercentLabel,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -440,22 +503,28 @@ private fun StatsTabContent(stats: com.homelab.app.data.remote.dto.portainer.Con
                     Text(
                         text = stringResource(R.string.portainer_section_network),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     InfoRow(
                         label = stringResource(R.string.beszel_download),
-                        value = com.homelab.app.util.ResourceFormatters.formatBytes(totalRx.toDouble(), context)
+                        value =
+                            com.homelab.app.util.ResourceFormatters
+                                .formatBytes(totalRx.toDouble(), context),
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     InfoRow(
                         label = stringResource(R.string.beszel_upload),
-                        value = com.homelab.app.util.ResourceFormatters.formatBytes(totalTx.toDouble(), context)
+                        value =
+                            com.homelab.app.util.ResourceFormatters
+                                .formatBytes(totalTx.toDouble(), context),
                     )
                     if (totalNet > 0) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         InfoRow(
                             label = stringResource(R.string.beszel_network_io),
-                            value = com.homelab.app.util.ResourceFormatters.formatBytes(totalNet.toDouble(), context)
+                            value =
+                                com.homelab.app.util.ResourceFormatters
+                                    .formatBytes(totalNet.toDouble(), context),
                         )
                     }
                 }
@@ -466,12 +535,17 @@ private fun StatsTabContent(stats: com.homelab.app.data.remote.dto.portainer.Con
 
 @Composable
 private fun EnvTabContent(detail: com.homelab.app.data.remote.dto.portainer.ContainerDetail?) {
-    val env = detail?.config?.env.orEmpty().filter { it.isNotBlank() }
+    val env =
+        detail
+            ?.config
+            ?.env
+            .orEmpty()
+            .filter { it.isNotBlank() }
     if (env.isEmpty()) {
         Text(
             text = stringResource(R.string.portainer_env_empty),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         return
     }
@@ -485,12 +559,12 @@ private fun EnvTabContent(detail: com.homelab.app.data.remote.dto.portainer.Cont
                 Text(
                     text = key,
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
                     text = if (value.isNotBlank()) value else stringResource(R.string.not_available),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -512,11 +586,14 @@ private fun LogsTabContent(logs: String?) {
 }
 
 @Composable
-private fun InfoRow(label: String, value: String) {
+private fun InfoRow(
+    label: String,
+    value: String,
+) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
@@ -525,7 +602,7 @@ private fun InfoRow(label: String, value: String) {
             modifier = Modifier.weight(1f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            softWrap = false
+            softWrap = false,
         )
         Spacer(modifier = Modifier.width(12.dp))
         Text(
@@ -535,7 +612,7 @@ private fun InfoRow(label: String, value: String) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             softWrap = false,
-            textAlign = androidx.compose.ui.text.style.TextAlign.End
+            textAlign = androidx.compose.ui.text.style.TextAlign.End,
         )
     }
 }

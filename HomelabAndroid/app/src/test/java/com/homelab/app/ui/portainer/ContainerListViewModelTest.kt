@@ -20,26 +20,29 @@ class ContainerListViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     @Test
-    fun `reads instance id from saved state and uses it for container loading`() = runTest {
-        val repository = mockk<PortainerRepository>()
-        coEvery { repository.getContainers("instance-123", 5, any()) } returns emptyList()
+    fun `reads instance id from saved state and uses it for container loading`() =
+        runTest {
+            val repository = mockk<PortainerRepository>()
+            coEvery { repository.getContainers("instance-123", 5, any()) } returns emptyList()
 
-        val context = mockk<Context>(relaxed = true)
-        val viewModel = ContainerListViewModel(
-            repository = repository,
-            context = context,
-            savedStateHandle = SavedStateHandle(
-                mapOf(
-                    "instanceId" to "instance-123",
-                    "endpointId" to 5
+            val context = mockk<Context>(relaxed = true)
+            val viewModel =
+                ContainerListViewModel(
+                    repository = repository,
+                    context = context,
+                    savedStateHandle =
+                        SavedStateHandle(
+                            mapOf(
+                                "instanceId" to "instance-123",
+                                "endpointId" to 5,
+                            ),
+                        ),
                 )
-            )
-        )
 
-        advanceUntilIdle()
+            advanceUntilIdle()
 
-        assertEquals("instance-123", viewModel.instanceId)
-        assertEquals(5, viewModel.endpointId)
-        coVerify { repository.getContainers("instance-123", 5, true) }
-    }
+            assertEquals("instance-123", viewModel.instanceId)
+            assertEquals(5, viewModel.endpointId)
+            coVerify { repository.getContainers("instance-123", 5, true) }
+        }
 }

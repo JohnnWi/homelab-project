@@ -2,35 +2,35 @@
 
 package com.homelab.app.data.remote.dto.nginxpm
 
-import java.time.Instant
 import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.JsonDecoder
-import kotlinx.serialization.json.JsonEncoder
-import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
-import kotlinx.serialization.KSerializer
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonEncoder
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.intOrNull
+import java.time.Instant
 
 @Serializable
 data class NpmTokenResponse(
     val token: String,
-    val expires: String? = null
+    val expires: String? = null,
 )
 
 @Serializable
 data class NpmTokenResult(
     val result: NpmTokenResponse? = null,
     val token: String? = null,
-    val expires: String? = null
+    val expires: String? = null,
 ) {
     val resolvedToken: String
         get() = result?.token ?: token ?: ""
@@ -41,7 +41,7 @@ data class NpmHostReport(
     val proxy: Int = 0,
     val redirection: Int = 0,
     val stream: Int = 0,
-    val dead: Int = 0
+    val dead: Int = 0,
 ) {
     val total: Int get() = proxy + redirection + stream + dead
 }
@@ -71,7 +71,7 @@ data class NpmProxyHost(
     @Serializable(with = IntBooleanAsIntSerializer::class)
     val enabled: Int = 1,
     val meta: NpmProxyHostMeta? = null,
-    @SerialName("access_list_id") val accessListId: Int = 0
+    @SerialName("access_list_id") val accessListId: Int = 0,
 ) {
     val isEnabled: Boolean get() = enabled == 1
     val hasSSL: Boolean get() = certificateId > 0
@@ -85,21 +85,21 @@ data class NpmProxyHostMeta(
     @SerialName("letsencrypt_agree") val letsencryptAgree: Boolean = false,
     @SerialName("dns_challenge") val dnsChallenge: Boolean = false,
     @SerialName("nginx_online") val nginxOnline: Boolean = false,
-    @SerialName("nginx_err") val nginxErr: String? = null
+    @SerialName("nginx_err") val nginxErr: String? = null,
 )
 
 @Serializable
 data class NpmHealthResponse(
     val status: String = "",
     @Serializable(with = NpmVersionSerializer::class)
-    val version: NpmVersion? = null
+    val version: NpmVersion? = null,
 )
 
 @Serializable
 data class NpmVersion(
     val major: Int = 0,
     val minor: Int = 0,
-    val revision: Int = 0
+    val revision: Int = 0,
 ) {
     val display: String get() = "$major.$minor.$revision"
 
@@ -109,7 +109,7 @@ data class NpmVersion(
             return NpmVersion(
                 major = parts.getOrNull(0)?.toIntOrNull() ?: 0,
                 minor = parts.getOrNull(1)?.toIntOrNull() ?: 0,
-                revision = parts.getOrNull(2)?.toIntOrNull() ?: 0
+                revision = parts.getOrNull(2)?.toIntOrNull() ?: 0,
             )
         }
     }
@@ -139,14 +139,19 @@ object NpmVersionSerializer : KSerializer<NpmVersion?> {
         return null
     }
 
-    override fun serialize(encoder: Encoder, value: NpmVersion?) {
+    override fun serialize(
+        encoder: Encoder,
+        value: NpmVersion?,
+    ) {
         if (value != null && encoder is JsonEncoder) {
             encoder.encodeJsonElement(
-                JsonObject(mapOf(
-                    "major" to JsonPrimitive(value.major),
-                    "minor" to JsonPrimitive(value.minor),
-                    "revision" to JsonPrimitive(value.revision)
-                ))
+                JsonObject(
+                    mapOf(
+                        "major" to JsonPrimitive(value.major),
+                        "minor" to JsonPrimitive(value.minor),
+                        "revision" to JsonPrimitive(value.revision),
+                    ),
+                ),
             )
         }
     }
@@ -176,7 +181,7 @@ data class NpmRedirectionHost(
     @Serializable(with = IntBooleanAsIntSerializer::class)
     val enabled: Int = 1,
     val meta: NpmProxyHostMeta? = null,
-    @SerialName("access_list_id") val accessListId: Int = 0
+    @SerialName("access_list_id") val accessListId: Int = 0,
 ) {
     val isEnabled: Boolean get() = enabled == 1
     val hasSSL: Boolean get() = certificateId > 0
@@ -197,7 +202,7 @@ data class NpmStream(
     @SerialName("udp_forwarding") val udpForwarding: Int = 0,
     @Serializable(with = IntBooleanAsIntSerializer::class)
     val enabled: Int = 1,
-    val meta: NpmProxyHostMeta? = null
+    val meta: NpmProxyHostMeta? = null,
 ) {
     val isEnabled: Boolean get() = enabled == 1
     val isOnline: Boolean get() = meta?.nginxOnline == true
@@ -220,7 +225,7 @@ data class NpmDeadHost(
     @SerialName("http2_support") val http2Support: Int = 0,
     @Serializable(with = IntBooleanAsIntSerializer::class)
     val enabled: Int = 1,
-    val meta: NpmProxyHostMeta? = null
+    val meta: NpmProxyHostMeta? = null,
 ) {
     val isEnabled: Boolean get() = enabled == 1
     val hasSSL: Boolean get() = certificateId > 0
@@ -236,7 +241,7 @@ data class NpmCertificate(
     @SerialName("nice_name") val niceName: String = "",
     @SerialName("domain_names") val domainNames: List<String> = emptyList(),
     @SerialName("expires_on") val expiresOn: String? = null,
-    val meta: JsonObject? = null
+    val meta: JsonObject? = null,
 ) {
     val isExpired: Boolean get() {
         val exp = expiresOn ?: return false
@@ -261,26 +266,26 @@ data class NpmAccessList(
     @Serializable(with = IntBooleanAsIntSerializer::class)
     @SerialName("satisfy_any") val satisfyAny: Int = 0,
     val items: List<NpmAccessListItem>? = null,
-    val clients: List<NpmAccessListClient>? = null
+    val clients: List<NpmAccessListClient>? = null,
 )
 
 @Serializable
 data class NpmAccessListItem(
     val username: String = "",
-    val password: String = ""
+    val password: String = "",
 )
 
 @Serializable
 data class NpmAccessListClient(
     val address: String = "",
-    val directive: String = "allow"
+    val directive: String = "allow",
 )
 
 @Serializable
 data class NpmAccessListRequest(
     val name: String,
     val items: List<NpmAccessListItem>,
-    val clients: List<NpmAccessListClient>
+    val clients: List<NpmAccessListClient>,
 )
 
 @Serializable
@@ -293,7 +298,7 @@ data class NpmUser(
     val name: String? = null,
     val nickname: String? = null,
     val avatar: String? = null,
-    val roles: List<String>? = null
+    val roles: List<String>? = null,
 )
 
 @Serializable
@@ -304,7 +309,7 @@ data class NpmUserRequest(
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val password: String = "",
     val roles: List<String> = listOf("user"),
-    @SerialName("is_disabled") val isDisabled: Boolean = false
+    @SerialName("is_disabled") val isDisabled: Boolean = false,
 )
 
 @Serializable
@@ -317,7 +322,7 @@ data class NpmAuditLog(
     @SerialName("object_id") val objectId: Int? = null,
     val action: String? = null,
     val meta: JsonElement? = null,
-    val user: NpmUser? = null
+    val user: NpmUser? = null,
 )
 
 @Serializable
@@ -326,7 +331,7 @@ data class NpmSetting(
     val name: String = "",
     val description: String? = null,
     val value: JsonElement? = null,
-    val meta: JsonObject? = null
+    val meta: JsonObject? = null,
 )
 
 @Serializable
@@ -347,7 +352,7 @@ data class NpmProxyHostRequest(
     val enabled: Int = 1,
     @SerialName("advanced_config") val advancedConfig: String = "",
     val locations: List<JsonObject> = emptyList(),
-    val meta: NpmProxyHostMeta = NpmProxyHostMeta()
+    val meta: NpmProxyHostMeta = NpmProxyHostMeta(),
 )
 
 @Serializable
@@ -366,7 +371,7 @@ data class NpmRedirectionHostRequest(
     @SerialName("block_exploits") val blockExploits: Int = 0,
     val enabled: Int = 1,
     @SerialName("advanced_config") val advancedConfig: String = "",
-    val meta: NpmProxyHostMeta = NpmProxyHostMeta()
+    val meta: NpmProxyHostMeta = NpmProxyHostMeta(),
 )
 
 @Serializable
@@ -377,7 +382,7 @@ data class NpmStreamRequest(
     @SerialName("tcp_forwarding") val tcpForwarding: Int = 1,
     @SerialName("udp_forwarding") val udpForwarding: Int = 0,
     val enabled: Int = 1,
-    val meta: JsonObject? = null
+    val meta: JsonObject? = null,
 )
 
 @Serializable
@@ -390,7 +395,7 @@ data class NpmDeadHostRequest(
     @SerialName("http2_support") val http2Support: Int = 0,
     val enabled: Int = 1,
     @SerialName("advanced_config") val advancedConfig: String = "",
-    val meta: NpmProxyHostMeta = NpmProxyHostMeta()
+    val meta: NpmProxyHostMeta = NpmProxyHostMeta(),
 )
 
 @Serializable
@@ -398,22 +403,22 @@ data class NpmCertificateRequest(
     val provider: String = "letsencrypt",
     @SerialName("nice_name") val niceName: String,
     @SerialName("domain_names") val domainNames: List<String>,
-    val meta: NpmCertificateRequestMeta = NpmCertificateRequestMeta()
+    val meta: NpmCertificateRequestMeta = NpmCertificateRequestMeta(),
 )
 
 @Serializable
 data class NpmCertificateRequestMeta(
     @SerialName("letsencrypt_agree") val letsencryptAgree: Boolean = true,
     @SerialName("letsencrypt_email") val letsencryptEmail: String = "",
-    @SerialName("dns_challenge") val dnsChallenge: Boolean = false
+    @SerialName("dns_challenge") val dnsChallenge: Boolean = false,
 )
 
 object IntBooleanAsIntSerializer : KSerializer<Int> {
     override val descriptor: SerialDescriptor =
         PrimitiveSerialDescriptor("IntBooleanAsIntSerializer", PrimitiveKind.INT)
 
-    override fun deserialize(decoder: Decoder): Int {
-        return if (decoder is JsonDecoder) {
+    override fun deserialize(decoder: Decoder): Int =
+        if (decoder is JsonDecoder) {
             val element = decoder.decodeJsonElement()
             if (element is JsonPrimitive) {
                 element.intOrNull
@@ -425,9 +430,11 @@ object IntBooleanAsIntSerializer : KSerializer<Int> {
         } else {
             decoder.decodeInt()
         }
-    }
 
-    override fun serialize(encoder: Encoder, value: Int) {
+    override fun serialize(
+        encoder: Encoder,
+        value: Int,
+    ) {
         if (encoder is JsonEncoder) {
             encoder.encodeJsonElement(JsonPrimitive(value))
         } else {

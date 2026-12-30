@@ -1,7 +1,7 @@
 package com.homelab.app.data.remote.api
 
-import com.homelab.app.data.remote.dto.wakapi.WakapiSummaryResponse
 import com.homelab.app.data.remote.dto.wakapi.WakapiDailySummariesResponse
+import com.homelab.app.data.remote.dto.wakapi.WakapiSummaryResponse
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.Query
@@ -17,7 +17,7 @@ interface WakapiApi {
         @Query("editor") editor: String? = null,
         @Query("operating_system") operatingSystem: String? = null,
         @Query("machine") machine: String? = null,
-        @Query("label") label: String? = null
+        @Query("label") label: String? = null,
     ): WakapiSummaryResponse
 
     @GET("summary")
@@ -30,7 +30,7 @@ interface WakapiApi {
         @Query("editor") editor: String? = null,
         @Query("operating_system") operatingSystem: String? = null,
         @Query("machine") machine: String? = null,
-        @Query("label") label: String? = null
+        @Query("label") label: String? = null,
     ): WakapiSummaryResponse
 
     @GET("api/compat/wakatime/v1/users/current/summaries")
@@ -43,7 +43,7 @@ interface WakapiApi {
         @Query("editor") editor: String? = null,
         @Query("operating_system") operatingSystem: String? = null,
         @Query("machine") machine: String? = null,
-        @Query("label") label: String? = null
+        @Query("label") label: String? = null,
     ): WakapiDailySummariesResponse
 
     @GET("compat/wakatime/v1/users/current/summaries")
@@ -56,6 +56,6 @@ interface WakapiApi {
         @Query("editor") editor: String? = null,
         @Query("operating_system") operatingSystem: String? = null,
         @Query("machine") machine: String? = null,
-        @Query("label") label: String? = null
+        @Query("label") label: String? = null,
     ): WakapiDailySummariesResponse
 }

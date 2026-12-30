@@ -229,7 +229,7 @@ struct SettingsView: View {
                 title: localizer.t.settingsContactTelegram,
                 iconUrl: "https://cdn.jsdelivr.net/gh/selfhst/icons/png/telegram.png",
                 fallbackSystemName: "paperplane",
-                url: "https://t.me/finalyxre"
+                url: "https://t.me/andreacipcip"
             )
             Hairline()
             ContactRow(

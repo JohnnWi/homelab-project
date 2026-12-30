@@ -22,13 +22,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberSwipeToDismissBoxState
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -45,6 +46,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.ui.common.ErrorScreen
 import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.components.IconTile
+import com.homelab.app.ui.components.ServicePage
+import com.homelab.app.ui.components.Tag
 import com.homelab.app.ui.theme.ChipShape
 import com.homelab.app.ui.theme.FieldShape
 import com.homelab.app.ui.theme.Spacing
@@ -53,18 +57,14 @@ import com.homelab.app.ui.theme.StatusRed
 import com.homelab.app.ui.theme.TileShape
 import com.homelab.app.ui.theme.color
 import com.homelab.app.ui.theme.containerColor
-import com.homelab.app.ui.components.IconTile
-import com.homelab.app.ui.components.ServicePage
-import com.homelab.app.ui.components.Tag
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
-import androidx.compose.ui.graphics.Color
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdGuardHomeUserRulesScreen(
     onNavigateBack: () -> Unit,
-    viewModel: AdGuardHomeViewModel = hiltViewModel()
+    viewModel: AdGuardHomeViewModel = hiltViewModel(),
 ) {
     val rulesState by viewModel.userRulesState.collectAsStateWithLifecycle()
 
@@ -90,9 +90,9 @@ fun AdGuardHomeUserRulesScreen(
                         Icon(Icons.Default.Add, contentDescription = stringResource(R.string.adguard_add_rule))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
-        }
+        },
     ) { paddingValues ->
         when (val state = rulesState) {
             is UiState.Loading, is UiState.Idle -> {
@@ -102,27 +102,37 @@ fun AdGuardHomeUserRulesScreen(
                 ErrorScreen(message = state.message, onRetry = { state.retryAction?.invoke() }, modifier = Modifier.padding(paddingValues))
             }
             is UiState.Offline -> {
-                ErrorScreen(message = "", onRetry = { viewModel.fetchUserRules() }, isOffline = true, modifier = Modifier.padding(paddingValues))
+                ErrorScreen(
+                    message = "",
+                    onRetry = { viewModel.fetchUserRules() },
+                    isOffline = true,
+                    modifier = Modifier.padding(paddingValues),
+                )
             }
             is UiState.Success -> {
                 val rules = state.data
                 LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(paddingValues)
-                        .padding(horizontal = 16.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(paddingValues)
+                            .padding(horizontal = 16.dp),
                     contentPadding = PaddingValues(top = Spacing.l, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (rules.isEmpty()) {
                         item {
-                            AdGuardEmptyState(text = stringResource(R.string.adguard_no_user_rules), modifier = Modifier.fillParentMaxSize())
+                            AdGuardEmptyState(
+                                text = stringResource(R.string.adguard_no_user_rules),
+                                modifier = Modifier.fillParentMaxSize(),
+                            )
                         }
                     } else {
                         items(rules, key = { it }) { rule ->
                             val dismissState = rememberSwipeToDismissBoxState()
-                            val isActive = dismissState.currentValue != SwipeToDismissBoxValue.Settled ||
-                                dismissState.targetValue != SwipeToDismissBoxValue.Settled
+                            val isActive =
+                                dismissState.currentValue != SwipeToDismissBoxValue.Settled ||
+                                    dismissState.targetValue != SwipeToDismissBoxValue.Settled
                             LaunchedEffect(dismissState.currentValue) {
                                 if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart) {
                                     pendingDelete = rule
@@ -132,7 +142,7 @@ fun AdGuardHomeUserRulesScreen(
                             SwipeToDismissBox(
                                 state = dismissState,
                                 backgroundContent = { AdGuardDeleteBackground(isActive = isActive) },
-                                enableDismissFromStartToEnd = false
+                                enableDismissFromStartToEnd = false,
                             ) {
                                 UserRuleRow(rule = rule)
                             }
@@ -149,7 +159,7 @@ fun AdGuardHomeUserRulesScreen(
             onAdd = { rule ->
                 viewModel.addUserRule(rule)
                 showAddDialog = false
-            }
+            },
         )
     }
 
@@ -166,7 +176,7 @@ fun AdGuardHomeUserRulesScreen(
             },
             dismissButton = {
                 TextButton(onClick = { pendingDelete = null }) { Text(stringResource(R.string.cancel)) }
-            }
+            },
         )
     }
 }
@@ -185,7 +195,7 @@ private fun UserRuleRow(rule: String) {
                     cleanRule(rule),
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Tag(if (isAllow) stringResource(R.string.adguard_allow) else stringResource(R.string.adguard_blocked_label), color = accent)
@@ -194,7 +204,10 @@ private fun UserRuleRow(rule: String) {
 }
 
 @Composable
-private fun AddRuleDialog(onDismiss: () -> Unit, onAdd: (String) -> Unit) {
+private fun AddRuleDialog(
+    onDismiss: () -> Unit,
+    onAdd: (String) -> Unit,
+) {
     var rule by remember { mutableStateOf("") }
 
     AlertDialog(
@@ -207,7 +220,7 @@ private fun AddRuleDialog(onDismiss: () -> Unit, onAdd: (String) -> Unit) {
                     onValueChange = { rule = it },
                     label = { Text(stringResource(R.string.adguard_rule)) },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = FieldShape
+                    shape = FieldShape,
                 )
             }
         },
@@ -216,15 +229,19 @@ private fun AddRuleDialog(onDismiss: () -> Unit, onAdd: (String) -> Unit) {
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-        }
+        },
     )
 }
 
 private fun cleanRule(rule: String): String {
     var cleaned = rule.trim()
-    if (cleaned.startsWith("@@||")) cleaned = cleaned.removePrefix("@@||")
-    else if (cleaned.startsWith("@@|")) cleaned = cleaned.removePrefix("@@|")
-    else if (cleaned.startsWith("@@")) cleaned = cleaned.removePrefix("@@")
+    if (cleaned.startsWith("@@||")) {
+        cleaned = cleaned.removePrefix("@@||")
+    } else if (cleaned.startsWith("@@|")) {
+        cleaned = cleaned.removePrefix("@@|")
+    } else if (cleaned.startsWith("@@")) {
+        cleaned = cleaned.removePrefix("@@")
+    }
     if (cleaned.startsWith("||")) cleaned = cleaned.removePrefix("||")
     if (cleaned.startsWith("|")) cleaned = cleaned.removePrefix("|")
     if (cleaned.endsWith("^")) cleaned = cleaned.removeSuffix("^")

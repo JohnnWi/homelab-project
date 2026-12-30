@@ -15,7 +15,10 @@ import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 
 object ErrorHandler {
-    fun getMessage(context: Context, error: Throwable?): String {
+    fun getMessage(
+        context: Context,
+        error: Throwable?,
+    ): String {
         Logger.e("ErrorHandler", "Handling error", error)
         return when (error) {
             is HtmlResponseException -> context.getString(R.string.error_html_response)
@@ -70,9 +73,9 @@ object ErrorHandler {
                 val msg = error.message.orEmpty()
                 when {
                     msg == "Healthchecks authentication failed" ||
-                    msg == "Linux Update authentication failed" ||
-                    msg == "Pangolin authentication failed" ||
-                    msg.startsWith("401:") || msg.startsWith("403:") ->
+                        msg == "Linux Update authentication failed" ||
+                        msg == "Pangolin authentication failed" ||
+                        msg.startsWith("401:") || msg.startsWith("403:") ->
                         context.getString(R.string.error_invalid_credentials)
                     else -> error.localizedMessage ?: context.getString(R.string.error_unknown)
                 }

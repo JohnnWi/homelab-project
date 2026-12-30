@@ -1,6 +1,4 @@
 package com.homelab.app.ui.proxmox
-import com.homelab.app.R
-import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -15,12 +13,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.homelab.app.R
 import com.homelab.app.data.remote.dto.proxmox.ProxmoxStorageIso
+import com.homelab.app.ui.components.PanelCard
+import com.homelab.app.ui.components.ServicePage
 import com.homelab.app.ui.theme.FieldShape
 import com.homelab.app.ui.theme.StatusGreen
 import com.homelab.app.ui.theme.color
@@ -28,20 +30,20 @@ import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.ui.theme.servicePanelColor
-import com.homelab.app.ui.components.PanelCard
-import com.homelab.app.ui.components.ServicePage
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 
-private fun createCardColor(isDarkTheme: Boolean, accent: Color): Color =
-    servicePanelColor(isDarkTheme, accent)
+private fun createCardColor(
+    isDarkTheme: Boolean,
+    accent: Color,
+): Color = servicePanelColor(isDarkTheme, accent)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProxmoxGuestCreateScreen(
     onNavigateBack: () -> Unit,
     onNavigateToJournal: (String) -> Unit = {},
-    viewModel: ProxmoxViewModel = hiltViewModel()
+    viewModel: ProxmoxViewModel = hiltViewModel(),
 ) {
     val instances by viewModel.instances.collectAsStateWithLifecycle()
     val isoListState by viewModel.isoListState.collectAsStateWithLifecycle()
@@ -81,10 +83,11 @@ fun ProxmoxGuestCreateScreen(
     var successUpid by remember { mutableStateOf("") }
     var createError by remember { mutableStateOf<String?>(null) }
 
-    val nodes = when (nodesState) {
-        is com.homelab.app.util.UiState.Success -> (nodesState as com.homelab.app.util.UiState.Success<List<String>>).data
-        else -> emptyList()
-    }
+    val nodes =
+        when (nodesState) {
+            is com.homelab.app.util.UiState.Success -> (nodesState as com.homelab.app.util.UiState.Success<List<String>>).data
+            else -> emptyList()
+        }
 
     // Fetch next VMID on load
     LaunchedEffect(Unit) {
@@ -94,9 +97,9 @@ fun ProxmoxGuestCreateScreen(
     // Handle next VMID result
     LaunchedEffect(nextVmidState) {
         if (vmid.isBlank()) {
-        if (nextVmidState is UiState.Success) {
-            vmid = (nextVmidState as UiState.Success).data
-        }
+            if (nextVmidState is UiState.Success) {
+                vmid = (nextVmidState as UiState.Success).data
+            }
         }
     }
 
@@ -124,12 +127,13 @@ fun ProxmoxGuestCreateScreen(
             viewModel.fetchIsoList(
                 node = selectedNode,
                 storage = selectedStorage,
-                content = if (isQemu) "iso" else "vztmpl"
+                content = if (isQemu) "iso" else "vztmpl",
             )
         }
     }
 
     val resources = androidx.compose.ui.platform.LocalContext.current.resources
+
     fun createGuest() {
         if (selectedNode.isBlank()) {
             createError = resources.getString(R.string.proxmox_node_required)
@@ -154,11 +158,12 @@ fun ProxmoxGuestCreateScreen(
                 node = selectedNode,
                 isQemu = isQemu,
                 templateId = source,
-                body = mapOf(
-                    "newid" to vmid,
-                    (if (isQemu) "name" else "hostname") to name,
-                    "full" to "1"
-                )
+                body =
+                    mapOf(
+                        "newid" to vmid,
+                        (if (isQemu) "name" else "hostname") to name,
+                        "full" to "1",
+                    ),
             )
             return
         }
@@ -179,7 +184,7 @@ fun ProxmoxGuestCreateScreen(
             }
 
             body["scsihw"] = "virtio-scsi-pci"
-            body["scsi0"] = "${selectedStorage.ifBlank { "local-lvm" }}:${diskSize}"
+            body["scsi0"] = "${selectedStorage.ifBlank { "local-lvm" }}:$diskSize"
         } else {
             // LXC creation
             body["vmid"] = vmid
@@ -187,7 +192,7 @@ fun ProxmoxGuestCreateScreen(
             body["cores"] = cores
             body["memory"] = memory
             body["net0"] = "name=eth0,bridge=$networkBridge"
-            body["rootfs"] = "${selectedStorage.ifBlank { "local-lvm" }}:${diskSize}"
+            body["rootfs"] = "${selectedStorage.ifBlank { "local-lvm" }}:$diskSize"
 
             if (selectedIso != null) {
                 body["ostemplate"] = selectedIso!!
@@ -197,7 +202,7 @@ fun ProxmoxGuestCreateScreen(
         viewModel.createGuest(
             node = selectedNode,
             isQemu = isQemu,
-            body = body
+            body = body,
         )
     }
 
@@ -216,14 +221,14 @@ fun ProxmoxGuestCreateScreen(
                         Icon(Icons.Default.Description, contentDescription = stringResource(R.string.proxmox_journal))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
-        }
+        },
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             LazyColumn(
                 contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 // Guest Type Selector
                 item {
@@ -231,24 +236,24 @@ fun ProxmoxGuestCreateScreen(
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text(
                                 stringResource(R.string.proxmox_guest_type),
-                                style = MaterialTheme.typography.titleMedium
+                                style = MaterialTheme.typography.titleMedium,
                             )
                             Spacer(Modifier.height(8.dp))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 FilterChip(
                                     selected = isQemu,
                                     onClick = { isQemu = true },
                                     label = { Text(stringResource(R.string.proxmox_vm_qemu)) },
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.weight(1f),
                                 )
                                 FilterChip(
                                     selected = !isQemu,
                                     onClick = { isQemu = false },
                                     label = { Text(stringResource(R.string.proxmox_container_lxc)) },
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.weight(1f),
                                 )
                             }
                         }
@@ -261,7 +266,7 @@ fun ProxmoxGuestCreateScreen(
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text(
                                 stringResource(R.string.proxmox_basics),
-                                style = MaterialTheme.typography.titleMedium
+                                style = MaterialTheme.typography.titleMedium,
                             )
                             Spacer(Modifier.height(12.dp))
 
@@ -271,13 +276,13 @@ fun ProxmoxGuestCreateScreen(
                                 label = { Text(stringResource(R.string.proxmox_node_label)) },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
-                                shape = FieldShape
+                                shape = FieldShape,
                             )
                             Spacer(Modifier.height(8.dp))
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 OutlinedTextField(
                                     value = vmid,
@@ -286,13 +291,13 @@ fun ProxmoxGuestCreateScreen(
                                     modifier = Modifier.weight(1f),
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    shape = FieldShape
+                                    shape = FieldShape,
                                 )
                                 Button(
                                     onClick = { viewModel.fetchNextVmid() },
                                     enabled = selectedNode.isNotBlank(),
                                     modifier = Modifier.align(Alignment.Bottom),
-                                    shape = FieldShape
+                                    shape = FieldShape,
                                 ) {
                                     Icon(Icons.Default.AutoFixHigh, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(4.dp))
@@ -307,28 +312,29 @@ fun ProxmoxGuestCreateScreen(
                                 label = { Text(stringResource(R.string.proxmox_name)) },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
-                                shape = FieldShape
+                                shape = FieldShape,
                             )
 
                             if (isQemu) {
                                 Spacer(Modifier.height(8.dp))
                                 var osExpanded by remember { mutableStateOf(false) }
-                                val osOptions = listOf(
-                                    "l26" to "Linux 6.x - 2.6 Kernel",
-                                    "l24" to "Linux 2.4 Kernel",
-                                    "win11" to "Microsoft Windows 11",
-                                    "win10" to "Microsoft Windows 10",
-                                    "win8" to "Microsoft Windows 8/2012",
-                                    "win7" to "Microsoft Windows 7/2008",
-                                    "w2k8" to "Microsoft Windows Vista/2008",
-                                    "wxp" to "Microsoft Windows XP/2003",
-                                    "w2k" to "Microsoft Windows 2000",
-                                    "other" to "Other"
-                                )
+                                val osOptions =
+                                    listOf(
+                                        "l26" to "Linux 6.x - 2.6 Kernel",
+                                        "l24" to "Linux 2.4 Kernel",
+                                        "win11" to "Microsoft Windows 11",
+                                        "win10" to "Microsoft Windows 10",
+                                        "win8" to "Microsoft Windows 8/2012",
+                                        "win7" to "Microsoft Windows 7/2008",
+                                        "w2k8" to "Microsoft Windows Vista/2008",
+                                        "wxp" to "Microsoft Windows XP/2003",
+                                        "w2k" to "Microsoft Windows 2000",
+                                        "other" to "Other",
+                                    )
 
                                 ExposedDropdownMenuBox(
                                     expanded = osExpanded,
-                                    onExpandedChange = { osExpanded = it }
+                                    onExpandedChange = { osExpanded = it },
                                 ) {
                                     OutlinedTextField(
                                         value = osOptions.find { it.first == ostype }?.second ?: ostype,
@@ -337,11 +343,11 @@ fun ProxmoxGuestCreateScreen(
                                         label = { Text(stringResource(R.string.proxmox_os_type)) },
                                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = osExpanded) },
                                         modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
-                                        shape = FieldShape
+                                        shape = FieldShape,
                                     )
                                     ExposedDropdownMenu(
                                         expanded = osExpanded,
-                                        onDismissRequest = { osExpanded = false }
+                                        onDismissRequest = { osExpanded = false },
                                     ) {
                                         osOptions.forEach { (value, label) ->
                                             DropdownMenuItem(
@@ -349,7 +355,7 @@ fun ProxmoxGuestCreateScreen(
                                                 onClick = {
                                                     ostype = value
                                                     osExpanded = false
-                                                }
+                                                },
                                             )
                                         }
                                     }
@@ -365,17 +371,17 @@ fun ProxmoxGuestCreateScreen(
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text(
                                 stringResource(R.string.proxmox_media_template),
-                                style = MaterialTheme.typography.titleMedium
+                                style = MaterialTheme.typography.titleMedium,
                             )
                             Spacer(Modifier.height(12.dp))
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Checkbox(
                                     checked = useTemplate,
-                                    onCheckedChange = { useTemplate = it }
+                                    onCheckedChange = { useTemplate = it },
                                 )
                                 Text(stringResource(R.string.proxmox_use_template))
                             }
@@ -389,7 +395,7 @@ fun ProxmoxGuestCreateScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    shape = FieldShape
+                                    shape = FieldShape,
                                 )
                             } else {
                                 Spacer(Modifier.height(8.dp))
@@ -400,15 +406,35 @@ fun ProxmoxGuestCreateScreen(
                                         selectedStorage = it
                                         selectedIso = null
                                     },
-                                    label = { Text(if (isQemu) stringResource(R.string.proxmox_iso_storage) else stringResource(R.string.proxmox_template_storage)) },
+                                    label = {
+                                        Text(
+                                            if (isQemu) {
+                                                stringResource(
+                                                    R.string.proxmox_iso_storage,
+                                                )
+                                            } else {
+                                                stringResource(R.string.proxmox_template_storage)
+                                            },
+                                        )
+                                    },
                                     modifier = Modifier.fillMaxWidth(),
                                     singleLine = true,
                                     trailingIcon = {
                                         IconButton(onClick = { fetchIsos() }) {
-                                            Icon(Icons.Default.Refresh, contentDescription = if (isQemu) stringResource(R.string.proxmox_load_isos) else stringResource(R.string.proxmox_load_templates))
+                                            Icon(
+                                                Icons.Default.Refresh,
+                                                contentDescription =
+                                                    if (isQemu) {
+                                                        stringResource(
+                                                            R.string.proxmox_load_isos,
+                                                        )
+                                                    } else {
+                                                        stringResource(R.string.proxmox_load_templates)
+                                                    },
+                                            )
                                         }
                                     },
-                                    shape = FieldShape
+                                    shape = FieldShape,
                                 )
 
                                 Spacer(Modifier.height(8.dp))
@@ -422,27 +448,56 @@ fun ProxmoxGuestCreateScreen(
                                         val isos = state.data
                                         if (isos.isEmpty()) {
                                             Text(
-                                                if (isQemu) stringResource(R.string.proxmox_no_isos, selectedStorage) else stringResource(R.string.proxmox_no_templates, selectedStorage),
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                if (isQemu) {
+                                                    stringResource(
+                                                        R.string.proxmox_no_isos,
+                                                        selectedStorage,
+                                                    )
+                                                } else {
+                                                    stringResource(R.string.proxmox_no_templates, selectedStorage)
+                                                },
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
                                         } else {
                                             var isoExpanded by remember { mutableStateOf(false) }
                                             ExposedDropdownMenuBox(
                                                 expanded = isoExpanded,
-                                                onExpandedChange = { isoExpanded = it }
+                                                onExpandedChange = { isoExpanded = it },
                                             ) {
                                                 OutlinedTextField(
-                                                    value = selectedIso?.substringAfterLast("/") ?: if (isQemu) stringResource(R.string.proxmox_select_iso) else stringResource(R.string.proxmox_select_template),
+                                                    value =
+                                                        selectedIso?.substringAfterLast("/")
+                                                            ?: if (isQemu) {
+                                                                stringResource(
+                                                                    R.string.proxmox_select_iso,
+                                                                )
+                                                            } else {
+                                                                stringResource(R.string.proxmox_select_template)
+                                                            },
                                                     onValueChange = {},
                                                     readOnly = true,
-                                                    label = { Text(if (isQemu) stringResource(R.string.proxmox_iso_image) else stringResource(R.string.proxmox_template_label)) },
+                                                    label = {
+                                                        Text(
+                                                            if (isQemu) {
+                                                                stringResource(
+                                                                    R.string.proxmox_iso_image,
+                                                                )
+                                                            } else {
+                                                                stringResource(R.string.proxmox_template_label)
+                                                            },
+                                                        )
+                                                    },
                                                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = isoExpanded) },
-                                                    modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
-                                                    shape = FieldShape
+                                                    modifier =
+                                                        Modifier
+                                                            .menuAnchor(
+                                                                ExposedDropdownMenuAnchorType.PrimaryNotEditable,
+                                                            ).fillMaxWidth(),
+                                                    shape = FieldShape,
                                                 )
                                                 ExposedDropdownMenu(
                                                     expanded = isoExpanded,
-                                                    onDismissRequest = { isoExpanded = false }
+                                                    onDismissRequest = { isoExpanded = false },
                                                 ) {
                                                     isos.forEach { iso ->
                                                         DropdownMenuItem(
@@ -452,14 +507,14 @@ fun ProxmoxGuestCreateScreen(
                                                                     Text(
                                                                         iso.formattedSize,
                                                                         style = MaterialTheme.typography.bodySmall,
-                                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                                     )
                                                                 }
                                                             },
                                                             onClick = {
                                                                 selectedIso = iso.volid
                                                                 isoExpanded = false
-                                                            }
+                                                            },
                                                         )
                                                     }
                                                 }
@@ -482,7 +537,7 @@ fun ProxmoxGuestCreateScreen(
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text(
                                 stringResource(R.string.proxmox_hardware),
-                                style = MaterialTheme.typography.titleMedium
+                                style = MaterialTheme.typography.titleMedium,
                             )
                             Spacer(Modifier.height(12.dp))
 
@@ -493,7 +548,7 @@ fun ProxmoxGuestCreateScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                shape = FieldShape
+                                shape = FieldShape,
                             )
                             Spacer(Modifier.height(8.dp))
 
@@ -504,7 +559,7 @@ fun ProxmoxGuestCreateScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                shape = FieldShape
+                                shape = FieldShape,
                             )
                             Spacer(Modifier.height(8.dp))
 
@@ -515,7 +570,7 @@ fun ProxmoxGuestCreateScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                shape = FieldShape
+                                shape = FieldShape,
                             )
                             Spacer(Modifier.height(8.dp))
 
@@ -525,7 +580,7 @@ fun ProxmoxGuestCreateScreen(
                                 label = { Text(stringResource(R.string.proxmox_network_bridge)) },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
-                                shape = FieldShape
+                                shape = FieldShape,
                             )
                         }
                     }
@@ -537,13 +592,13 @@ fun ProxmoxGuestCreateScreen(
                         onClick = { createGuest() },
                         modifier = Modifier.fillMaxWidth().height(56.dp),
                         enabled = selectedNode.isNotBlank() && vmid.isNotBlank() && name.isNotBlank(),
-                        shape = FieldShape
+                        shape = FieldShape,
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
                         Text(
                             stringResource(if (isQemu) R.string.proxmox_create_vm else R.string.proxmox_create_container),
-                            style = MaterialTheme.typography.bodyLarge
+                            style = MaterialTheme.typography.bodyLarge,
                         )
                     }
                     Spacer(Modifier.height(16.dp))
@@ -553,15 +608,16 @@ fun ProxmoxGuestCreateScreen(
             // Loading overlay
             if (createResultState is UiState.Loading) {
                 Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.3f)),
-                    contentAlignment = Alignment.Center
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.3f)),
+                    contentAlignment = Alignment.Center,
                 ) {
                     Card {
                         Column(
                             modifier = Modifier.padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                            horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             CircularProgressIndicator()
                             Spacer(Modifier.height(16.dp))
@@ -588,11 +644,11 @@ fun ProxmoxGuestCreateScreen(
                     onClick = {
                         showSuccessDialog = false
                         viewModel.clearGuestCreateResult()
-                    }
+                    },
                 ) {
                     Text(stringResource(R.string.proxmox_ok))
                 }
-            }
+            },
         )
     }
 
@@ -604,7 +660,7 @@ fun ProxmoxGuestCreateScreen(
                 TextButton(onClick = { createError = null }) {
                     Text(stringResource(R.string.proxmox_dismiss), color = MaterialTheme.colorScheme.inversePrimary)
                 }
-            }
+            },
         ) {
             Text(error)
         }

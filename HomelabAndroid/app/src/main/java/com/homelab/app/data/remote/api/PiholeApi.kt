@@ -1,24 +1,23 @@
 package com.homelab.app.data.remote.api
 
+import com.homelab.app.data.remote.dto.pihole.PiholeAddDomainRequest
 import com.homelab.app.data.remote.dto.pihole.PiholeAuthResponse
 import com.homelab.app.data.remote.dto.pihole.PiholeBlockingRequest
 import com.homelab.app.data.remote.dto.pihole.PiholeBlockingStatus
 import com.homelab.app.data.remote.dto.pihole.PiholeQueryHistory
 import com.homelab.app.data.remote.dto.pihole.PiholeStats
 import com.homelab.app.data.remote.dto.pihole.PiholeUpstream
-import com.homelab.app.data.remote.dto.pihole.PiholeAddDomainRequest
 import kotlinx.serialization.json.JsonElement
 import retrofit2.http.*
 
 interface PiholeApi {
-
     @POST
     suspend fun authenticate(
         @Url url: String,
         @Header("X-Homelab-Service") service: String = "Pihole",
         @Header("X-Homelab-Bypass") bypass: String = "true",
         @Header("X-Homelab-Allow-Self-Signed") allowSelfSigned: String = "false",
-        @Body credentials: Map<String, String>
+        @Body credentials: Map<String, String>,
     ): PiholeAuthResponse
 
     @GET
@@ -26,21 +25,21 @@ interface PiholeApi {
         @Url url: String,
         @Header("X-Homelab-Service") service: String = "Pihole",
         @Header("X-Homelab-Bypass") bypass: String = "true",
-        @Header("X-Homelab-Allow-Self-Signed") allowSelfSigned: String = "false"
+        @Header("X-Homelab-Allow-Self-Signed") allowSelfSigned: String = "false",
     ): JsonElement
 
     @GET("api/stats/summary")
     suspend fun getStats(
         @Header("X-Homelab-Service") service: String = "Pihole",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Query("auth") auth: String? = null
+        @Query("auth") auth: String? = null,
     ): PiholeStats
 
     @GET("api/dns/blocking")
     suspend fun getBlockingStatus(
         @Header("X-Homelab-Service") service: String = "Pihole",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Query("auth") auth: String? = null
+        @Query("auth") auth: String? = null,
     ): PiholeBlockingStatus
 
     @POST("api/dns/blocking")
@@ -48,7 +47,7 @@ interface PiholeApi {
         @Header("X-Homelab-Service") service: String = "Pihole",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Query("auth") auth: String? = null,
-        @Body request: PiholeBlockingRequest
+        @Body request: PiholeBlockingRequest,
     )
 
     // Domains (v6 API)
@@ -56,7 +55,7 @@ interface PiholeApi {
     suspend fun getDomainsRaw(
         @Header("X-Homelab-Service") service: String = "Pihole",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Query("auth") auth: String? = null
+        @Query("auth") auth: String? = null,
     ): JsonElement
 
     @GET("admin/api.php")
@@ -64,7 +63,7 @@ interface PiholeApi {
         @Header("X-Homelab-Service") service: String = "Pihole",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Query("list") list: String = "all",
-        @Query("auth") auth: String? = null
+        @Query("auth") auth: String? = null,
     ): JsonElement
 
     @POST("api/domains/{list}/exact")
@@ -73,7 +72,7 @@ interface PiholeApi {
         @Header("X-Homelab-Service") service: String = "Pihole",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Query("auth") auth: String? = null,
-        @Body request: PiholeAddDomainRequest
+        @Body request: PiholeAddDomainRequest,
     )
 
     @GET("admin/api.php")
@@ -82,7 +81,7 @@ interface PiholeApi {
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Query("list") list: String,
         @Query("add") domain: String,
-        @Query("auth") auth: String? = null
+        @Query("auth") auth: String? = null,
     ): JsonElement
 
     @DELETE("api/domains/{list}/{kind}/{domain}")
@@ -92,7 +91,7 @@ interface PiholeApi {
         @Path("domain") domain: String,
         @Header("X-Homelab-Service") service: String = "Pihole",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Query("auth") auth: String? = null
+        @Query("auth") auth: String? = null,
     )
 
     @GET("admin/api.php")
@@ -101,18 +100,18 @@ interface PiholeApi {
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Query("list") list: String,
         @Query("sub") domain: String,
-        @Query("auth") auth: String? = null
+        @Query("auth") auth: String? = null,
     ): JsonElement
 
     // Pi-Hole APIs return dynamic formats (arrays vs objects based on version v5/v6)
     // We return JsonElement and parse it manually in Repository exactly as iOS does.
-    
+
     @GET("api/stats/top_domains")
     suspend fun getTopDomains(
         @Header("X-Homelab-Service") service: String = "Pihole",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Query("auth") auth: String? = null,
-        @Query("count") count: Int = 10
+        @Query("count") count: Int = 10,
     ): JsonElement
 
     @GET("api/stats/top_queries")
@@ -120,7 +119,7 @@ interface PiholeApi {
         @Header("X-Homelab-Service") service: String = "Pihole",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Query("auth") auth: String? = null,
-        @Query("count") count: Int = 10
+        @Query("count") count: Int = 10,
     ): JsonElement
 
     @GET("api/stats/top_domains?blocked=true")
@@ -128,7 +127,7 @@ interface PiholeApi {
         @Header("X-Homelab-Service") service: String = "Pihole",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Query("auth") auth: String? = null,
-        @Query("count") count: Int = 10
+        @Query("count") count: Int = 10,
     ): JsonElement
 
     @GET("api/stats/top_ads")
@@ -136,7 +135,7 @@ interface PiholeApi {
         @Header("X-Homelab-Service") service: String = "Pihole",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Query("auth") auth: String? = null,
-        @Query("count") count: Int = 10
+        @Query("count") count: Int = 10,
     ): JsonElement
 
     @GET("api/stats/top_clients")
@@ -144,7 +143,7 @@ interface PiholeApi {
         @Header("X-Homelab-Service") service: String = "Pihole",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Query("auth") auth: String? = null,
-        @Query("count") count: Int = 10
+        @Query("count") count: Int = 10,
     ): JsonElement
 
     @GET("api/stats/top_sources")
@@ -152,14 +151,14 @@ interface PiholeApi {
         @Header("X-Homelab-Service") service: String = "Pihole",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Query("auth") auth: String? = null,
-        @Query("count") count: Int = 10
+        @Query("count") count: Int = 10,
     ): JsonElement
 
     @GET("api/history")
     suspend fun getQueryHistory(
         @Header("X-Homelab-Service") service: String = "Pihole",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Query("auth") auth: String? = null
+        @Query("auth") auth: String? = null,
     ): PiholeQueryHistory
 
     @GET("api/queries")
@@ -168,7 +167,7 @@ interface PiholeApi {
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Query("auth") auth: String? = null,
         @Query("from") from: Long,
-        @Query("until") until: Long
+        @Query("until") until: Long,
     ): JsonElement
 
     @GET("admin/api.php")
@@ -178,13 +177,13 @@ interface PiholeApi {
         @Query("getAllQueriesRaw") getAllQueriesRaw: Int = 1,
         @Query("from") from: Long,
         @Query("until") until: Long,
-        @Query("auth") auth: String? = null
+        @Query("auth") auth: String? = null,
     ): JsonElement
 
     @GET("api/stats/upstreams")
     suspend fun getUpstreams(
         @Header("X-Homelab-Service") service: String = "Pihole",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Query("auth") auth: String? = null
+        @Query("auth") auth: String? = null,
     ): PiholeUpstream
 }

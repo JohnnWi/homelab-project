@@ -36,7 +36,7 @@ fun NpmUserForm(
     editing: NpmUser?,
     isLoading: Boolean,
     onDismiss: () -> Unit,
-    onSave: (NpmUserRequest) -> Unit
+    onSave: (NpmUserRequest) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -55,19 +55,20 @@ fun NpmUserForm(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 32.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 32.dp)
+                    .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
                 text = stringResource(if (editing != null) R.string.npm_edit_user else R.string.npm_add_user),
-                style = androidx.compose.material3.MaterialTheme.typography.headlineSmall
+                style = androidx.compose.material3.MaterialTheme.typography.headlineSmall,
             )
 
             OutlinedTextField(
@@ -77,7 +78,7 @@ fun NpmUserForm(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 shape = FieldShape,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             )
 
             OutlinedTextField(
@@ -86,7 +87,7 @@ fun NpmUserForm(
                 label = { Text(stringResource(R.string.npm_user_name)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = FieldShape
+                shape = FieldShape,
             )
 
             OutlinedTextField(
@@ -95,7 +96,7 @@ fun NpmUserForm(
                 label = { Text(stringResource(R.string.npm_user_nickname)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = FieldShape
+                shape = FieldShape,
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -107,13 +108,13 @@ fun NpmUserForm(
                     modifier = Modifier.fillMaxWidth(),
                     shape = FieldShape,
                     visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 )
                 if (editing != null) {
                     Text(
                         text = stringResource(R.string.npm_user_password_hint),
                         style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
-                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -122,18 +123,18 @@ fun NpmUserForm(
                 Text(
                     text = stringResource(R.string.npm_user_role),
                     style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
-                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
                         selected = role == "admin",
                         onClick = { role = "admin" },
-                        label = { Text(stringResource(R.string.npm_user_role_admin)) }
+                        label = { Text(stringResource(R.string.npm_user_role_admin)) },
                     )
                     FilterChip(
                         selected = role == "user",
                         onClick = { role = "user" },
-                        label = { Text(stringResource(R.string.npm_user_role_user)) }
+                        label = { Text(stringResource(R.string.npm_user_role_user)) },
                     )
                 }
             }
@@ -141,7 +142,7 @@ fun NpmUserForm(
             FormSwitch(
                 label = stringResource(R.string.npm_disabled),
                 checked = disabled,
-                onCheckedChange = { disabled = it }
+                onCheckedChange = { disabled = it },
             )
 
             Button(
@@ -156,14 +157,14 @@ fun NpmUserForm(
                             nickname = trimmedNickname,
                             password = password,
                             roles = listOf(role),
-                            isDisabled = disabled
-                        )
+                            isDisabled = disabled,
+                        ),
                     )
                 },
                 enabled = email.trim().isNotBlank() && (editing != null || password.isNotBlank()) && !isLoading,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 shape = FieldShape,
-                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)

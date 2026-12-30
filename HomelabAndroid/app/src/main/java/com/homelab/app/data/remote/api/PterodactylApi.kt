@@ -10,22 +10,21 @@ import retrofit2.http.POST
 import retrofit2.http.Path
 
 interface PterodactylApi {
-
     @GET("api/client")
     suspend fun getServers(
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): PterodactylServerListResponse
 
     @GET("api/client/servers/{identifier}/resources")
     suspend fun getServerResources(
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Path("identifier") identifier: String
+        @Path("identifier") identifier: String,
     ): PterodactylResourcesResponse
 
     @POST("api/client/servers/{identifier}/power")
     suspend fun sendPowerSignal(
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("identifier") identifier: String,
-        @Body body: PterodactylPowerRequest
+        @Body body: PterodactylPowerRequest,
     )
 }

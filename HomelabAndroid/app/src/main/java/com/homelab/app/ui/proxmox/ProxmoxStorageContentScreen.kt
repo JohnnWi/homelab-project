@@ -21,6 +21,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.proxmox.ProxmoxStorageContent
+import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.common.StateMessage
+import com.homelab.app.ui.components.PanelCard
+import com.homelab.app.ui.components.ServicePage
 import com.homelab.app.ui.theme.StatusOrange
 import com.homelab.app.ui.theme.StatusRed
 import com.homelab.app.ui.theme.color
@@ -30,16 +35,13 @@ import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.ui.theme.servicePanelColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
-import com.homelab.app.ui.common.ErrorScreen
-import com.homelab.app.ui.common.LoadingScreen
-import com.homelab.app.ui.common.StateMessage
-import com.homelab.app.ui.components.PanelCard
-import com.homelab.app.ui.components.ServicePage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-private fun proxmoxCardColor(isDarkTheme: Boolean, accent: Color): Color =
-    servicePanelColor(isDarkTheme, accent)
+private fun proxmoxCardColor(
+    isDarkTheme: Boolean,
+    accent: Color,
+): Color = servicePanelColor(isDarkTheme, accent)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,13 +49,14 @@ fun ProxmoxStorageContentScreen(
     node: String,
     storage: String,
     onNavigateBack: () -> Unit,
-    viewModel: ProxmoxViewModel = hiltViewModel()
+    viewModel: ProxmoxViewModel = hiltViewModel(),
 ) {
     val selection by viewModel.storageContentState.collectAsStateWithLifecycle()
     val isDark = isThemeDark()
     val serviceColor = ServiceType.PROXMOX.primaryColor
-    val storageContentState = selection?.takeIf { it.node == node && it.storage == storage }?.content
-        ?: UiState.Loading
+    val storageContentState =
+        selection?.takeIf { it.node == node && it.storage == storage }?.content
+            ?: UiState.Loading
     var isRefreshing by remember(node, storage) { mutableStateOf(false) }
     var showDeleteDialog by remember(node, storage) { mutableStateOf<ProxmoxStorageContent?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -79,10 +82,10 @@ fun ProxmoxStorageContentScreen(
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             when (val state = storageContentState) {
@@ -95,14 +98,14 @@ fun ProxmoxStorageContentScreen(
                 is UiState.Error -> {
                     ErrorScreen(
                         message = state.message,
-                        onRetry = { viewModel.fetchStorageContent(node, storage) }
+                        onRetry = { viewModel.fetchStorageContent(node, storage) },
                     )
                 }
                 is UiState.Offline -> {
                     ErrorScreen(
                         message = stringResource(R.string.error_network),
                         onRetry = { viewModel.fetchStorageContent(node, storage) },
-                        isOffline = true
+                        isOffline = true,
                     )
                 }
                 is UiState.Success -> {
@@ -110,7 +113,7 @@ fun ProxmoxStorageContentScreen(
                     if (content.isEmpty()) {
                         StateMessage(
                             icon = Icons.Default.FolderOpen,
-                            title = stringResource(R.string.proxmox_empty_storage)
+                            title = stringResource(R.string.proxmox_empty_storage),
                         )
                     } else {
                         PullToRefreshBox(
@@ -122,18 +125,18 @@ fun ProxmoxStorageContentScreen(
                                     isRefreshing = false
                                 }
                             },
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier.fillMaxSize(),
                         ) {
                             LazyColumn(
                                 contentPadding = PaddingValues(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 items(content, key = { it.volid }) { item ->
                                     StorageContentRow(
                                         content = item,
                                         color = serviceColor,
                                         isDark = isDark,
-                                        onDelete = { showDeleteDialog = item }
+                                        onDelete = { showDeleteDialog = item },
                                     )
                                 }
                             }
@@ -162,9 +165,9 @@ fun ProxmoxStorageContentScreen(
                                     snackbarHostState.showSnackbar(resources.getString(R.string.proxmox_volume_deleted))
                                 }
                                 showDeleteDialog = null
-                            }
+                            },
                         )
-                    }
+                    },
                 ) {
                     Text(stringResource(R.string.proxmox_delete), color = StatusRed)
                 }
@@ -173,13 +176,18 @@ fun ProxmoxStorageContentScreen(
                 TextButton(onClick = { showDeleteDialog = null }) {
                     Text(stringResource(R.string.proxmox_cancel))
                 }
-            }
+            },
         )
     }
 }
 
 @Composable
-private fun StorageContentRow(content: ProxmoxStorageContent, color: Color, isDark: Boolean, onDelete: () -> Unit) {
+private fun StorageContentRow(
+    content: ProxmoxStorageContent,
+    color: Color,
+    isDark: Boolean,
+    onDelete: () -> Unit,
+) {
     var showMenu by remember { mutableStateOf(false) }
 
     PanelCard {
@@ -189,7 +197,7 @@ private fun StorageContentRow(content: ProxmoxStorageContent, color: Color, isDa
                 contentTypeIcon(content.content),
                 contentDescription = null,
                 tint = color,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(20.dp),
             )
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
@@ -198,31 +206,36 @@ private fun StorageContentRow(content: ProxmoxStorageContent, color: Color, isDa
                         content.volid,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.labelMedium
+                        style = MaterialTheme.typography.labelMedium,
                     )
                     if (content.isProtected) {
                         Spacer(Modifier.width(6.dp))
-                        Icon(Icons.Default.Lock, contentDescription = stringResource(R.string.proxmox_protected), tint = StatusOrange, modifier = Modifier.size(12.dp))
+                        Icon(
+                            Icons.Default.Lock,
+                            contentDescription = stringResource(R.string.proxmox_protected),
+                            tint = StatusOrange,
+                            modifier = Modifier.size(12.dp),
+                        )
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         content.content ?: "-",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall
+                        style = MaterialTheme.typography.bodySmall,
                     )
                     if (content.vmid != null) {
                         Text(
                             "  VM: ${content.vmid}",
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall
+                            style = MaterialTheme.typography.bodySmall,
                         )
                     }
                     if (!content.format.isNullOrBlank()) {
                         Text(
                             "  Format: ${content.format}",
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall
+                            style = MaterialTheme.typography.bodySmall,
                         )
                     }
                 }
@@ -232,7 +245,7 @@ private fun StorageContentRow(content: ProxmoxStorageContent, color: Color, isDa
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodySmall
+                        style = MaterialTheme.typography.bodySmall,
                     )
                 }
             }
@@ -241,18 +254,18 @@ private fun StorageContentRow(content: ProxmoxStorageContent, color: Color, isDa
                 Box {
                     IconButton(
                         onClick = { showMenu = true },
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(24.dp),
                     ) {
                         Icon(
                             Icons.Default.MoreVert,
                             contentDescription = stringResource(R.string.proxmox_actions),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(16.dp),
                         )
                     }
                     DropdownMenu(
                         expanded = showMenu,
-                        onDismissRequest = { showMenu = false }
+                        onDismissRequest = { showMenu = false },
                     ) {
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.proxmox_delete), color = StatusRed) },
@@ -262,7 +275,7 @@ private fun StorageContentRow(content: ProxmoxStorageContent, color: Color, isDa
                             onClick = {
                                 showMenu = false
                                 onDelete()
-                            }
+                            },
                         )
                     }
                 }
@@ -272,12 +285,11 @@ private fun StorageContentRow(content: ProxmoxStorageContent, color: Color, isDa
 }
 
 @Composable
-private fun contentTypeIcon(contentType: String?): androidx.compose.ui.graphics.vector.ImageVector {
-    return when (contentType?.lowercase()) {
+private fun contentTypeIcon(contentType: String?): androidx.compose.ui.graphics.vector.ImageVector =
+    when (contentType?.lowercase()) {
         "images" -> Icons.Default.Computer
         "iso" -> Icons.Default.DiscFull
         "backup", "vztmpl" -> Icons.Default.Folder
         "rootdir" -> Icons.Default.Storage
         else -> Icons.Default.Description
     }
-}

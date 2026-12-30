@@ -14,51 +14,50 @@ import retrofit2.http.POST
 import retrofit2.http.Path
 
 interface LinuxUpdateApi {
-
     @GET("api/dashboard/stats")
     suspend fun getDashboardStats(
         @Header("X-Homelab-Service") service: String = "Linux Update",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): LinuxUpdateDashboardStatsResponse
 
     @GET("api/dashboard/systems")
     suspend fun getDashboardSystems(
         @Header("X-Homelab-Service") service: String = "Linux Update",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): LinuxUpdateDashboardSystemsResponse
 
     @POST("api/cache/refresh")
     suspend fun refreshCache(
         @Header("X-Homelab-Service") service: String = "Linux Update",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): LinuxUpdateJobStartResponse
 
     @GET("api/systems/{systemId}")
     suspend fun getSystemDetail(
         @Path("systemId") systemId: Int,
         @Header("X-Homelab-Service") service: String = "Linux Update",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): LinuxUpdateSystemDetailResponse
 
     @POST("api/systems/{systemId}/check")
     suspend fun checkSystem(
         @Path("systemId") systemId: Int,
         @Header("X-Homelab-Service") service: String = "Linux Update",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): LinuxUpdateJobStartResponse
 
     @POST("api/systems/{systemId}/upgrade")
     suspend fun upgradeSystem(
         @Path("systemId") systemId: Int,
         @Header("X-Homelab-Service") service: String = "Linux Update",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): LinuxUpdateJobStartResponse
 
     @POST("api/systems/{systemId}/full-upgrade")
     suspend fun fullUpgradeSystem(
         @Path("systemId") systemId: Int,
         @Header("X-Homelab-Service") service: String = "Linux Update",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): LinuxUpdateJobStartResponse
 
     @POST("api/systems/{systemId}/upgrade-packages")
@@ -66,7 +65,7 @@ interface LinuxUpdateApi {
         @Path("systemId") systemId: Int,
         @Body request: LinuxUpdateUpgradePackagesRequest,
         @Header("X-Homelab-Service") service: String = "Linux Update",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): LinuxUpdateJobStartResponse
 
     @POST("api/systems/{systemId}/upgrade/{packageName}")
@@ -74,20 +73,20 @@ interface LinuxUpdateApi {
         @Path("systemId") systemId: Int,
         @Path("packageName") packageName: String,
         @Header("X-Homelab-Service") service: String = "Linux Update",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): LinuxUpdateJobStartResponse
 
     @POST("api/systems/{systemId}/reboot")
     suspend fun rebootSystem(
         @Path("systemId") systemId: Int,
         @Header("X-Homelab-Service") service: String = "Linux Update",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): LinuxUpdateRebootResponse
 
     @GET("api/jobs/{jobId}")
     suspend fun getJobStatus(
         @Path("jobId") jobId: String,
         @Header("X-Homelab-Service") service: String = "Linux Update",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): LinuxUpdateJobStatusResponse
 }

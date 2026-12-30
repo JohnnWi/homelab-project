@@ -1,9 +1,9 @@
 package com.homelab.app.data.repository
 
-import java.time.Instant
 import kotlinx.serialization.json.Json
 import org.junit.Assert.*
 import org.junit.Test
+import java.time.Instant
 
 class LinkdingRepositoryTest {
     private fun json(raw: String) = Json.parseToJsonElement(raw)
@@ -17,7 +17,10 @@ class LinkdingRepositoryTest {
 
     @Test
     fun `bookmark titles fall back and invalid dates stay local to the row`() {
-        val page = parseLinkdingBookmarks(json("""
+        val page =
+            parseLinkdingBookmarks(
+                json(
+                    """
             {"count":42,"next":null,"previous":null,"results":[
                 {"id":1,"url":"https://one.invalid","title":"Title","website_title":"Other",
                  "is_archived":true,"unread":true,"shared":true,"tag_names":["a","b"],
@@ -25,7 +28,9 @@ class LinkdingRepositoryTest {
                 {"id":2,"url":"https://two.invalid","title":" ","website_title":"Site","date_added":"bad"},
                 {"id":3,"url":"https://three.invalid","title":"","website_title":null}
             ]}
-        """))
+        """,
+                ),
+            )
         assertEquals(42L, page.count)
         assertEquals(listOf("Title", "Site", "https://three.invalid"), page.results.map { it.title })
         val first = page.results.first()
