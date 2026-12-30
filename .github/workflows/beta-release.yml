@@ -258,5 +258,5 @@ jobs:
           # rivaluta soglia (3 beta) e anzianita (24 ore): se il blocco
           # e maturo, auto-promote.yml promuove da solo. Il dispatch e
           # esplicito perche la release e stata creata col GITHUB_TOKEN.
-          gh workflow run auto-promote.yml --ref beta
+          gh workflow run auto-promote.yml --ref beta || echo "::warning::auto-promote.yml non ancora sul ramo di default: dispatch saltato (la regola si arma dopo la prima promozione che porta il file su main)"
           echo "Dispatched auto-promote.yml (promotion rule check)"
