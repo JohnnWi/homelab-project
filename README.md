@@ -2,6 +2,8 @@
 
 Monitor and control 44 self-hosted services from your phone. Homelab Dashboard runs natively on iPhone with SwiftUI and on Android with Jetpack Compose.
 
+**Website:** https://johnnwi.github.io/homelab-project/
+
 [Installation](#installation) · [Supported services](#supported-services) · [Support](#support)
 
 ## We are back

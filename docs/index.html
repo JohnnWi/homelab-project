@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Homelab Dashboard — your homelab, in your pocket</title>
+<meta name="description" content="Monitor and control 44 self-hosted services from your phone. Native iOS (SwiftUI) and Android (Jetpack Compose) apps.">
+<style>
+  :root{
+    --bg:#0B1215; --surface:#131C20; --surface2:#1A262B; --text:#E8F0EE;
+    --muted:#9DB4AE; --brand:#2FD6B0; --brand-deep:#007562; --line:#24333A;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.55}
+  a{color:var(--brand);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+  header{border-bottom:1px solid var(--line);background:var(--surface)}
+  .bar{display:flex;align-items:center;gap:14px;padding:14px 0}
+  .bar img{width:40px;height:40px;border-radius:9px}
+  .bar .name{font-weight:700;font-size:19px}
+  .bar nav{margin-left:auto;display:flex;gap:18px;font-size:15px}
+  .hero{padding:56px 0 40px;display:grid;grid-template-columns:1.15fr .85fr;gap:36px;align-items:center}
+  h1{font-size:42px;line-height:1.15;margin:0 0 14px}
+  h1 .accent{color:var(--brand)}
+  .lead{color:var(--muted);font-size:18px;margin:0 0 26px}
+  .cta{display:flex;flex-wrap:wrap;gap:12px}
+  .btn{display:inline-block;padding:12px 20px;border-radius:10px;font-weight:600;
+    background:var(--brand-deep);color:#fff;border:1px solid var(--brand-deep)}
+  .btn:hover{text-decoration:none;background:#0A8A6E}
+  .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+  .btn.ghost:hover{border-color:var(--brand);color:var(--brand)}
+  .hero figure{margin:0;text-align:center}
+  .hero figure img{width:min(300px,80vw);border-radius:22px;border:1px solid var(--line)}
+  figcaption{color:var(--muted);font-size:13px;margin-top:8px}
+  section{padding:36px 0}
+  h2{font-size:26px;margin:0 0 8px}
+  .sub{color:var(--muted);margin:0 0 22px}
+  .shots{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .shots figure{margin:0;text-align:center}
+  .shots img{width:100%;border-radius:16px;border:1px solid var(--line)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;
+    padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:9px;
+    font-size:13.5px;text-align:center}
+  .tile img{width:40px;height:40px;object-fit:contain}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .card h3{margin:0 0 8px;font-size:17px}
+  .card p{color:var(--muted);margin:0;font-size:15px}
+  .dl{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .dl .card p{margin-bottom:12px}
+  code{background:var(--surface2);padding:2px 7px;border-radius:6px;font-size:13px;
+    word-break:break-all}
+  footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);font-size:14px}
+  footer .row{display:flex;flex-wrap:wrap;gap:16px}
+  @media (max-width:820px){
+    .hero{grid-template-columns:1fr;padding-top:36px}
+    h1{font-size:32px}
+    .shots{grid-template-columns:repeat(2,1fr)}
+    .cards,.dl{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <img src="assets/app-icon.png" alt="Homelab Dashboard icon">
+    <span class="name">Homelab Dashboard</span>
+    <nav>
+      <a href="#services">Services</a>
+      <a href="#download">Download</a>
+      <a href="https://github.com/JohnnWi/homelab-project">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <div>
+      <h1>Your whole homelab.<br><span class="accent">One app.</span></h1>
+      <p class="lead">Monitor and control 44 self-hosted services from your phone.
+      Native on iPhone (SwiftUI) and Android (Jetpack Compose), with real controls —
+      not just dashboards — and a shared design system in five languages.</p>
+      <div class="cta">
+        <a class="btn" href="https://github.com/JohnnWi/homelab-project/releases/latest">Get the latest release</a>
+        <a class="btn ghost" href="#download">All install options</a>
+      </div>
+    </div>
+    <figure>
+      <img src="assets/shots/home-dark.png" alt="Homelab Dashboard home screen, dark theme">
+      <figcaption>The home screen — every service at a glance.</figcaption>
+    </figure>
+  </div>
+
+  <section>
+    <h2>Screenshots</h2>
+    <p class="sub">Real screens from the 1.7.0 Android app.</p>
+    <div class="shots">
+      <figure><img src="assets/shots/onboarding.png" alt="Welcome screen"><figcaption>Welcome</figcaption></figure>
+      <figure><img src="assets/shots/home-light.png" alt="Home screen, light theme"><figcaption>Home, light theme</figcaption></figure>
+      <figure><img src="assets/shots/settings-dark.png" alt="Settings with theme and app icon options"><figcaption>Theme &amp; app icon options</figcaption></figure>
+      <figure><img src="assets/shots/connect-service.png" alt="Connect a service instance"><figcaption>Connect a service</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="services">
+    <h2>44 services</h2>
+    <p class="sub">Every integration is built on the service's official API and shows its official icon.</p>
+    <div class="grid">
+      <div class="tile"><img src="assets/icons/adguard-home.png" alt="AdGuard Home icon" loading="lazy"><span>AdGuard Home</span></div>
+      <div class="tile"><img src="assets/icons/audiobookshelf.png" alt="Audiobookshelf icon" loading="lazy"><span>Audiobookshelf</span></div>
+      <div class="tile"><img src="assets/icons/bazarr.png" alt="Bazarr icon" loading="lazy"><span>Bazarr</span></div>
+      <div class="tile"><img src="assets/icons/beszel.png" alt="Beszel icon" loading="lazy"><span>Beszel</span></div>
+      <div class="tile"><img src="assets/icons/calagopus.png" alt="Calagopus icon" loading="lazy"><span>Calagopus</span></div>
+      <div class="tile"><img src="assets/icons/crafty-controller.png" alt="Crafty Controller icon" loading="lazy"><span>Crafty Controller</span></div>
+      <div class="tile"><img src="assets/icons/dockhand.png" alt="Dockhand icon" loading="lazy"><span>Dockhand</span></div>
+      <div class="tile"><img src="assets/icons/dockmon.png" alt="DockMon icon" loading="lazy"><span>DockMon</span></div>
+      <div class="tile"><img src="assets/icons/flaresolverr.png" alt="FlareSolverr icon" loading="lazy"><span>FlareSolverr</span></div>
+      <div class="tile"><img src="assets/icons/gitea.png" alt="Gitea icon" loading="lazy"><span>Gitea</span></div>
+      <div class="tile"><img src="assets/icons/gluetun.png" alt="Gluetun icon" loading="lazy"><span>Gluetun</span></div>
+      <div class="tile"><img src="assets/icons/gotify.png" alt="Gotify icon" loading="lazy"><span>Gotify</span></div>
+      <div class="tile"><img src="assets/icons/healthchecks.png" alt="Healthchecks icon" loading="lazy"><span>Healthchecks</span></div>
+      <div class="tile"><img src="assets/icons/home-assistant.png" alt="Home Assistant icon" loading="lazy"><span>Home Assistant</span></div>
+      <div class="tile"><img src="assets/icons/immich.png" alt="Immich icon" loading="lazy"><span>Immich</span></div>
+      <div class="tile"><img src="assets/icons/jellyfin.png" alt="Jellyfin icon" loading="lazy"><span>Jellyfin</span></div>
+      <div class="tile"><img src="assets/icons/jellyseerr.png" alt="Jellyseerr icon" loading="lazy"><span>Jellyseerr</span></div>
+      <div class="tile"><img src="assets/icons/jellystat.png" alt="Jellystat icon" loading="lazy"><span>Jellystat</span></div>
+      <div class="tile"><img src="assets/icons/komodo.png" alt="Komodo icon" loading="lazy"><span>Komodo</span></div>
+      <div class="tile"><img src="assets/icons/lidarr.png" alt="Lidarr icon" loading="lazy"><span>Lidarr</span></div>
+      <div class="tile"><img src="assets/icons/linkding.png" alt="Linkding icon" loading="lazy"><span>Linkding</span></div>
+      <div class="tile"><img src="assets/icons/linux-update-dashboard.png" alt="Linux Update icon" loading="lazy"><span>Linux Update</span></div>
+      <div class="tile"><img src="assets/icons/maltrail.png" alt="Maltrail icon" loading="lazy"><span>Maltrail</span></div>
+      <div class="tile"><img src="assets/icons/mealie.png" alt="Mealie icon" loading="lazy"><span>Mealie</span></div>
+      <div class="tile"><img src="assets/icons/miniflux.png" alt="Miniflux icon" loading="lazy"><span>Miniflux</span></div>
+      <div class="tile"><img src="assets/icons/nginx-proxy-manager.png" alt="Nginx Proxy Manager icon" loading="lazy"><span>Nginx Proxy Manager</span></div>
+      <div class="tile"><img src="assets/icons/pangolin.png" alt="Pangolin icon" loading="lazy"><span>Pangolin</span></div>
+      <div class="tile"><img src="assets/icons/paperless-ngx.png" alt="Paperless-ngx icon" loading="lazy"><span>Paperless-ngx</span></div>
+      <div class="tile"><img src="assets/icons/patchmon.png" alt="PatchMon icon" loading="lazy"><span>PatchMon</span></div>
+      <div class="tile"><img src="assets/icons/pi-hole.png" alt="Pi-hole icon" loading="lazy"><span>Pi-hole</span></div>
+      <div class="tile"><img src="assets/icons/plex.png" alt="Plex icon" loading="lazy"><span>Plex</span></div>
+      <div class="tile"><img src="assets/icons/portainer.png" alt="Portainer icon" loading="lazy"><span>Portainer</span></div>
+      <div class="tile"><img src="assets/icons/prowlarr.png" alt="Prowlarr icon" loading="lazy"><span>Prowlarr</span></div>
+      <div class="tile"><img src="assets/icons/proxmox.png" alt="Proxmox VE icon" loading="lazy"><span>Proxmox VE</span></div>
+      <div class="tile"><img src="assets/icons/pterodactyl.png" alt="Pterodactyl icon" loading="lazy"><span>Pterodactyl</span></div>
+      <div class="tile"><img src="assets/icons/qbittorrent.png" alt="qBittorrent icon" loading="lazy"><span>qBittorrent</span></div>
+      <div class="tile"><img src="assets/icons/radarr.png" alt="Radarr icon" loading="lazy"><span>Radarr</span></div>
+      <div class="tile"><img src="assets/icons/sonarr.png" alt="Sonarr icon" loading="lazy"><span>Sonarr</span></div>
+      <div class="tile"><img src="assets/icons/technitium.png" alt="Technitium DNS icon" loading="lazy"><span>Technitium DNS</span></div>
+      <div class="tile"><img src="assets/icons/truenas-scale.png" alt="TrueNAS icon" loading="lazy"><span>TrueNAS</span></div>
+      <div class="tile"><img src="assets/icons/ubiquiti-unifi.png" alt="Ubiquiti Network (UniFi) icon" loading="lazy"><span>Ubiquiti Network (UniFi)</span></div>
+      <div class="tile"><img src="assets/icons/unraid.png" alt="Unraid icon" loading="lazy"><span>Unraid</span></div>
+      <div class="tile"><img src="assets/icons/uptime-kuma.png" alt="Uptime Kuma icon" loading="lazy"><span>Uptime Kuma</span></div>
+      <div class="tile"><img src="assets/icons/wakapi.png" alt="Wakapi icon" loading="lazy"><span>Wakapi</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>More than monitoring</h2>
+    <div class="cards">
+      <div class="card"><h3>Real controls</h3>
+        <p>Start and stop containers and VMs, run Proxmox backups, switch Home Assistant entities, activate scenes, pause Jellyfin sessions, manage subtitles in Bazarr — with confirmations where an action is destructive.</p></div>
+      <div class="card"><h3>Two channels, zero effort</h3>
+        <p>Every change ships first as an automatic beta pre-release; proven betas are promoted to stable. AltStore sources and a personal F-Droid repo update themselves at every release.</p></div>
+      <div class="card"><h3>Private by design</h3>
+        <p>The app talks only to your own servers, on your LAN or over your VPN. No accounts, no analytics, no third-party cloud in between.</p></div>
+    </div>
+  </section>
+
+  <section id="download">
+    <h2>Download &amp; install</h2>
+    <p class="sub">Version 1.7.0 is the current stable release. Android users upgrading from an older version: 1.7.0 is signed with a new key, so a one-time reinstall is required.</p>
+    <div class="dl">
+      <div class="card"><h3>iPhone · iOS 26+</h3>
+        <p>Add the AltStore / SideStore source:</p>
+        <p><code>https://raw.githubusercontent.com/JohnnWi/homelab-project/main/apps.json</code></p>
+        <p>Beta channel: <code>https://raw.githubusercontent.com/JohnnWi/homelab-project/main/apps-beta.json</code></p>
+        <p><a href="https://github.com/JohnnWi/homelab-project/releases/latest">Or download the unsigned IPA from GitHub Releases</a></p></div>
+      <div class="card"><h3>Android · 8.0+</h3>
+        <p><a href="https://github.com/JohnnWi/homelab-project/releases/latest">Download the signed APK from GitHub Releases</a></p>
+        <p>Personal F-Droid repo (stable):<br><code>https://johnnwi.github.io/homelab-project/fdroid/repo?fingerprint=4F6B0FBB02DB151263410AF9A0A6ED95FFC0EF2CFC59CDDA2A97C7C1CBD6853D</code></p>
+        <p>Beta repo: <code>https://johnnwi.github.io/homelab-project/fdroid-beta/repo?fingerprint=4F6B0FBB02DB151263410AF9A0A6ED95FFC0EF2CFC59CDDA2A97C7C1CBD6853D</code></p></div>
+    </div>
+  </section>
+</div>
+
+<footer>
+  <div class="wrap row">
+    <span>Homelab Dashboard — Apache-2.0</span>
+    <a href="https://github.com/JohnnWi/homelab-project">Repository</a>
+    <a href="https://t.me/andreacipcip">Telegram @andreacipcip</a>
+    <a href="privacy.html">Privacy</a>
+    <a href="support.html">Support</a>
+  </div>
+</footer>
+</body>
+</html>
