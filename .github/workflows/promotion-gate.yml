@@ -121,12 +121,13 @@ jobs:
       - name: Release build
         env:
           GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g"
-        run: ./gradlew :app:assembleRelease --console=plain
+        run: ./gradlew -Dorg.gradle.jvmargs=-Xmx4g :app:assembleRelease --console=plain
 
       - name: Full unit tests and JaCoCo coverage
         env:
           GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g"
-        run: ./gradlew :app:testDebugUnitTest :app:jacocoTestReport --console=plain
+        run: ./gradlew --stop >/dev/null 2>&1 || true
+          ./gradlew -Dorg.gradle.jvmargs=-Xmx4g :app:testDebugUnitTest :app:jacocoTestReport --console=plain
 
       - name: Coverage summary (informational only, never blocks)
         if: always()
