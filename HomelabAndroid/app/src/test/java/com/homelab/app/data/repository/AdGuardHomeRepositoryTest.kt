@@ -11,7 +11,7 @@ import retrofit2.HttpException
 class AdGuardHomeRepositoryTest {
     private val http = RepositoryFixtures()
     private val api = http.retrofit.create(AdGuardHomeApi::class.java)
-    private val repository = AdGuardHomeRepository(api, http.retrofit, mockk())
+    private val repository = AdGuardHomeRepository(api, mockk())
 
     @Test
     fun `getQueryLog maps records with optional fields missing`() =
@@ -57,16 +57,29 @@ class AdGuardHomeRepositoryTest {
         }
 
     @Test
-    fun `unsupported reason filters retry with legacy status`() =
+    fun `getQueryLog sends reason filters and never the removed response_status`() =
+        runTest {
+            http.enqueue("""{"items":[{"rule":"ads.example","status":"BLOCKED"}]}""")
+            val row = repository.getQueryLog("lab", responseStatus = "blocked", offset = 12).single()
+            assertEquals("ads.example", row.domain)
+            assertTrue(row.blocked)
+            val request = http.requests.single()
+            assertEquals(
+                listOf("FilteredBlackList", "FilteredBlockedService"),
+                request.url.queryParameterValues("reason"),
+            )
+            assertEquals(null, request.url.queryParameter("response_status"))
+            assertEquals("12", request.url.queryParameter("offset"))
+        }
+
+    @Test
+    fun `getQueryLog surfaces a 400 instead of retrying with the removed legacy parameter`() =
         runTest {
             http.enqueue("""{"message":"unknown reason"}""", 400)
-            http.enqueue("""{"items":[{"rule":"fallback.example","status":"BLOCKED"}]}""")
-            val row = repository.getQueryLog("lab", responseStatus = "blocked", offset = 12).single()
-            assertEquals("fallback.example", row.domain)
-            assertTrue(row.blocked)
-            val reasons = http.requests.first().url.queryParameterValues("reason")
-            assertEquals(listOf("FilteredBlackList", "FilteredBlockedService"), reasons)
-            assertEquals("blocked", http.requests.last().url.queryParameter("response_status"))
-            assertEquals("12", http.requests.last().url.queryParameter("offset"))
+            val error = runCatching { repository.getQueryLog("lab", responseStatus = "blocked") }.exceptionOrNull()
+            assertEquals(400, (error as HttpException).code())
+            // No legacy retry: exactly one request went out, with reason only.
+            val request = http.requests.single()
+            assertEquals(null, request.url.queryParameter("response_status"))
         }
 }

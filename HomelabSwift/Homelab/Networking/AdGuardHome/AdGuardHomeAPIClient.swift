@@ -117,11 +117,10 @@ actor AdGuardHomeAPIClient {
         case "safe_search": reasons = ["FilteredSafeSearch"]
         default: reasons = []
         }
-        if reasons.isEmpty, let responseStatus, !responseStatus.isEmpty {
-            items.append(URLQueryItem(name: "response_status", value: responseStatus))
-        } else {
-            items.append(contentsOf: reasons.map { URLQueryItem(name: "reason", value: $0) })
-        }
+        // AdGuard Home 1.0 removed the legacy response_status parameter:
+        // the reason filter (available since 0.107.77) is the only filter
+        // sent, on both server lines. No reasons means no status filter.
+        items.append(contentsOf: reasons.map { URLQueryItem(name: "reason", value: $0) })
         if let offset { items.append(URLQueryItem(name: "offset", value: String(offset))) }
 
         var components = URLComponents()
@@ -129,20 +128,12 @@ actor AdGuardHomeAPIClient {
         components.queryItems = items
         let path = components.url?.absoluteString ?? "/querylog"
 
-        let data: Data
-        do {
-            data = try await engine.requestData(baseURL: baseURL, fallbackURL: fallbackURL, path: path, headers: authHeaders())
-        } catch {
-            guard case APIError.httpError(400, _) = error,
-                  !reasons.isEmpty, let responseStatus else {
-                throw error
-            }
-            items.removeAll { $0.name == "reason" }
-            items.append(URLQueryItem(name: "response_status", value: responseStatus))
-            components.queryItems = items
-            guard let legacyPath = components.string else { throw APIError.invalidURL }
-            data = try await engine.requestData(baseURL: baseURL, fallbackURL: fallbackURL, path: legacyPath, headers: authHeaders())
-        }
+        // No legacy retry: an error from the server (for example HTTP 400)
+        // surfaces to the caller instead of silently returning unfiltered
+        // results through the removed response_status parameter.
+        let data = try await engine.requestData(
+            baseURL: baseURL, fallbackURL: fallbackURL, path: path, headers: authHeaders()
+        )
         let root = try JSONSerialization.jsonObject(with: data)
         let (entries, total, page, pages, oldest) = parseQueryLogPayload(root)
         return AdGuardQueryLogPage(items: entries, total: total, page: page, pages: pages, oldest: oldest)
