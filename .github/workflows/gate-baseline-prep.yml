@@ -57,7 +57,11 @@ jobs:
               errors = entry.get("errors", [])
               if not errors:
                   continue
-              f = ET.SubElement(root, "file", {"name": entry["file"]})
+              name = entry["file"]
+              marker = "HomelabAndroid/"
+              if marker in name:
+                  name = name.split(marker, 1)[1]
+              f = ET.SubElement(root, "file", {"name": name})
               for e in errors:
                   ET.SubElement(f, "error", {
                       "line": str(e["line"]),
