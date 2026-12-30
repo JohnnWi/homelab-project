@@ -34,6 +34,8 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
+  actions: write # dispatch della CI sul ramo bot/*
 
 concurrency:
   group: fdroid-repo
@@ -130,10 +132,11 @@ jobs:
           rm -rf "$GITHUB_WORKSPACE/docs/$CHANNEL/repo"
           cp -r "$WORK/repo" "$GITHUB_WORKSPACE/docs/$CHANNEL/repo"
 
-      - name: Commit updated repo to main
+      - name: Commit updated repo via PR (ruleset-safe)
         env:
           CHANNEL: ${{ steps.rel.outputs.channel }}
           TAG: ${{ steps.rel.outputs.tag }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -143,4 +146,14 @@ jobs:
             exit 0
           fi
           git commit -m "fdroid: update $CHANNEL repo for $TAG"
-          git push origin main
+          # Ruleset di main: PR + CI obbligatorie, bypass bot non
+          # impostabile su repo personale. Ramo bot/* + PR + CI via
+          # dispatch + merge automatico (come update-altstore).
+          BRANCH="bot/fdroid-$CHANNEL-$TAG-${{ github.run_id }}"
+          git checkout -b "$BRANCH"
+          git push origin "$BRANCH"
+          gh workflow run ci.yml --ref "$BRANCH"
+          gh pr create --base main --head "$BRANCH" \
+            --title "fdroid: update $CHANNEL repo for $TAG" \
+            --body "Aggiornamento automatico archivio F-Droid ($CHANNEL) per la release $TAG. Merge automatico a controlli verdi."
+          gh pr merge "$BRANCH" --auto --merge

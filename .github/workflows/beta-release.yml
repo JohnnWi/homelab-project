@@ -242,3 +242,7 @@ jobs:
           # update-altstore.yml tramite l'evento release: lo avviamo noi.
           gh workflow run update-altstore.yml --ref main -f tag="$TAG"
           echo "Dispatched update-altstore.yml for $TAG"
+          # Anche fdroid-repo.yml va avviato a mano: il suo trigger
+          # release:published non scatta per le release create col token.
+          gh workflow run fdroid-repo.yml --ref main -f tag="$TAG"
+          echo "Dispatched fdroid-repo.yml for $TAG"
