@@ -27,6 +27,15 @@
       ],
       "versions": [
         {
+          "version": "1.7.2",
+          "buildVersion": "57",
+          "date": "2026-12-30",
+          "localizedDescription": "Homelab Dashboard **v1.7.2** is out.\n\nThis stable release gathers **8 beta releases** published since v1.7.0 (v1.7.1-beta.5, v1.7.1-beta.6, v1.7.1-beta.7, v1.7.1-beta.9, v1.7.1-beta.10, v1.7.1-beta.12, v1.7.2-beta.2, v1.7.2-beta.3), promoted after the full promotion gate passed on the final tree.\n\n## Highlights\n\n- **47 services** in total, on both apps (iOS SwiftUI and Android Jetpack Compose).\n- **Navidrome** (45th service): read-only dashboard over the Subsonic/OpenSubsonic API (artists, newest albums, now playing, library totals).\n- **Vikunja** and **ChangeDetection.io**: full read/write dashboards (add/complete/reopen tasks; recheck, pause and resume watches).\n- **Telegram link in Settings**: a direct link to https://t.me/andreacipcip at the bottom of the Settings screen, on both platforms.\n- **Codecov in informational mode**: coverage is measured and reported for Android and iOS; it never blocks a build or a release.\n- Screenshots, README and the project site were reworked along the way (tall captures, corrected framed shots, screenshots section trimmed to the two Home screens).\n- Release plumbing hardened: a reinforced promotion gate (full Android and iOS suites, lint baselines, site check) and an automatic promotion rule that groups every 3 betas into a stable.\n\n## Changes by beta\n\n### v1.7.1-beta.5\n\n- docs: screenshot veri della 1.7.0 e sezione Screenshots nel README\n\n### v1.7.1-beta.6\n\n- fix(flusso): i bot scrivono su main via PR con merge automatico\n\n### v1.7.1-beta.7\n\n- chore(graphify): refresh graph for Navidrome\n- docs(readme): add Navidrome, 45 services\n- feat(ios): add read-only Navidrome dashboard via Subsonic\n- feat(android): add read-only Navidrome dashboard via Subsonic\n\n### v1.7.1-beta.9\n\n- fix(ios): ripristina le chiusure dei tre gruppi Navidrome in project.pbxproj (perse nella risoluzione conflitti del rebase)\n\n### v1.7.1-beta.10\n\n- docs(readme): schermate 1.7.0 nei telai di Andrea (iPhone da ZoeWallet, Android da ciprianiandrea.com)\n\n### v1.7.1-beta.12\n\n- docs(readme): sezione Screenshots ridotta alle due schermate Home (scuro Android, chiaro iPhone)\n\n### v1.7.2-beta.2\n\n- feat(ci): Codecov informativo - flag ios (export xccov + upload)\n\n### v1.7.2-beta.3\n\n- fix(beta-release): il dispatch della regola di promozione non deve far fallire la pubblicazione finche auto-promote non e sul ramo di default [skip beta]\n- fix(ci): i job che chiamano workflow riutilizzabili concedono id-token: write (richiesto dagli upload Codecov OIDC, senza il run fallisce in avvio) [skip beta]\n- feat(impostazioni): il collegamento Telegram punta a t.me/andreacipcip\n",
+          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.2/Homelab.ipa",
+          "size": 31956860,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.7.0",
           "buildVersion": "40",
           "date": "2026-12-30",
@@ -342,6 +351,16 @@
     }
   ],
   "news": [
+    {
+      "title": "v1.7.2 — Homelab Dashboard **v1.7.2** is out.",
+      "identifier": "release-1.7.2",
+      "caption": "Homelab Dashboard **v1.7.2** is out. This stable release gathers **8 beta releases** published since v1.7.0 (v1.7.1-beta.5, v1.7.1-beta.6, v1.7.1-beta.7, v1.7.1-beta.9, v1.7.1-beta.10, v1.7.1-beta.12, v1.7.2-beta.2, v1.7.2-beta.3), promoted after the full promotion gate passed on the final tree. - **47 services** in total, on both apps (iOS SwiftUI and Android Jetpack Compose).",
+      "date": "2026-12-30",
+      "tintColor": "#4A90D9",
+      "notify": true,
+      "url": "https://github.com/JohnnWi/homelab-project/releases/tag/v1.7.2",
+      "appID": "homelab.foreverhomelab"
+    },
     {
       "title": "v1.7.0 — **Homelab Dashboard is back.** The project was archived in June 2026;",
       "identifier": "release-1.7.0",
