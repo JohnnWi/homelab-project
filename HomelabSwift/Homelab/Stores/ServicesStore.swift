@@ -37,6 +37,7 @@ private final class ServiceClientManager {
     private var paperlessClients: [UUID: PaperlessAPIClient] = [:]
     private var linkdingClients: [UUID: LinkdingAPIClient] = [:]
     private var audiobookshelfClients: [UUID: AudiobookshelfAPIClient] = [:]
+    private var vikunjaClients: [UUID: VikunjaAPIClient] = [:]
     private var minifluxClients: [UUID: MinifluxAPIClient] = [:]
     private var navidromeClients: [UUID: NavidromeAPIClient] = [:]
     private var gotifyClients: [UUID: GotifyAPIClient] = [:]
@@ -341,6 +342,15 @@ private final class ServiceClientManager {
         return client
     }
 
+    func vikunjaClient(id: UUID) -> VikunjaAPIClient {
+        if let client = vikunjaClients[id] {
+            return client
+        }
+        let client = VikunjaAPIClient(instanceId: id)
+        vikunjaClients[id] = client
+        return client
+    }
+
     func minifluxClient(id: UUID) -> MinifluxAPIClient {
         if let client = minifluxClients[id] {
             return client
@@ -481,6 +491,8 @@ private final class ServiceClientManager {
             linkdingClients.removeValue(forKey: id)
         case .audiobookshelf:
             audiobookshelfClients.removeValue(forKey: id)
+        case .vikunja:
+            vikunjaClients.removeValue(forKey: id)
         case .miniflux:
             minifluxClients.removeValue(forKey: id)
         case .navidrome:
@@ -536,6 +548,7 @@ private final class ServiceClientManager {
         paperlessClients = paperlessClients.filter { knownInstanceIds.contains($0.key) }
         linkdingClients = linkdingClients.filter { knownInstanceIds.contains($0.key) }
         audiobookshelfClients = audiobookshelfClients.filter { knownInstanceIds.contains($0.key) }
+        vikunjaClients = vikunjaClients.filter { knownInstanceIds.contains($0.key) }
         minifluxClients = minifluxClients.filter { knownInstanceIds.contains($0.key) }
         navidromeClients = navidromeClients.filter { knownInstanceIds.contains($0.key) }
         gotifyClients = gotifyClients.filter { knownInstanceIds.contains($0.key) }
@@ -980,6 +993,11 @@ final class ServicesStore {
         return clientManager.audiobookshelfClient(id: instance.id)
     }
 
+    func vikunjaClient(instanceId: UUID) async -> VikunjaAPIClient? {
+        guard let instance = instancesById[instanceId], instance.type == .vikunja else { return nil }
+        return clientManager.vikunjaClient(id: instance.id)
+    }
+
     func minifluxClient(instanceId: UUID) async -> MinifluxAPIClient? {
         guard let instance = instancesById[instanceId], instance.type == .miniflux else { return nil }
         return clientManager.minifluxClient(id: instance.id)
@@ -1098,6 +1116,8 @@ final class ServicesStore {
             ok = await clientManager.linkdingClient(id: instanceId).ping()
         case .audiobookshelf:
             ok = await clientManager.audiobookshelfClient(id: instanceId).ping()
+        case .vikunja:
+            ok = await clientManager.vikunjaClient(id: instanceId).ping()
         case .miniflux:
             ok = await clientManager.minifluxClient(id: instanceId).ping()
         case .navidrome:
@@ -1645,6 +1665,15 @@ final class ServicesStore {
 
         case .audiobookshelf:
             let client = clientManager.audiobookshelfClient(id: instance.id)
+            await client.configure(
+                url: instance.url,
+                token: instance.apiKey ?? "",
+                fallbackUrl: instance.fallbackUrl,
+                allowSelfSigned: instance.allowSelfSigned
+            )
+
+        case .vikunja:
+            let client = clientManager.vikunjaClient(id: instance.id)
             await client.configure(
                 url: instance.url,
                 token: instance.apiKey ?? "",

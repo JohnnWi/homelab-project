@@ -1461,6 +1461,21 @@ struct Translations {
     let navidromeAgo: String
     let navidromeMissing: String
     let navidromeSummary: String
+    let serviceVikunjaDesc: String
+    let loginHintVikunja: String
+    let vikunjaToken: String
+    let vikunjaInstance: String
+    let vikunjaVersion: String
+    let vikunjaProjects: String
+    let vikunjaOpen: String
+    let vikunjaEmpty: String
+    let vikunjaPriority: String
+    let vikunjaDone: String
+    let vikunjaAdd: String
+    let vikunjaProject: String
+    let vikunjaTitle: String
+    let vikunjaForbidden: String
+    let vikunjaSummary: String
     let serviceMinifluxDesc: String
     let loginHintMiniflux: String
     let minifluxFeeds: String

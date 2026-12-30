@@ -1626,6 +1626,39 @@ extension ModelDecodingTests {
 }
 
 extension ModelDecodingTests {
+    func testVikunjaProjectsAndDates() throws {
+        let decoder = JSONDecoder()
+        let projects = try decoder.decode([VikunjaProject].self, from: Data("""
+        [{"id":7,"title":"Sample","is_archived":false,"extra":42}]
+        """.utf8))
+        XCTAssertEqual(projects.first?.isArchived, false)
+        XCTAssertNil(projects.first?.description)
+        let tasks = try decoder.decode([VikunjaTask].self, from: Data("""
+        [{"id":1,"title":"A","due_date":"0001-01-01T00:00:00Z"},
+         {"id":2,"title":"B","due_date":"2026-03-01T10:00:00.123Z","priority":5,"project_id":7}]
+        """.utf8))
+        XCTAssertNil(tasks[0].dueDate)
+        XCTAssertEqual(tasks[0].priority, 0)
+        XCTAssertNotNil(tasks[1].dueDate)
+        XCTAssertEqual(tasks[1].priority, 5)
+        XCTAssertEqual(tasks[1].projectId, 7)
+        XCTAssertEqual(try VikunjaAPIClient.endpoint(base: "https://example.invalid/sub/", path: "projects").path,
+                       "/sub/api/v1/projects")
+    }
+
+    func testVikunjaUpdatePreservesUnknownFields() throws {
+        let raw = Data("""
+        {"id":3,"title":"Example","done":false,"labels":[{"id":2,"color":null}],"weight":1.5,"flag":true}
+        """.utf8)
+        let task = try JSONDecoder().decode(VikunjaTask.self, from: raw)
+        var expected = try XCTUnwrap(JSONSerialization.jsonObject(with: raw) as? [String: Any])
+        for done in [true, false] {
+            expected["done"] = done
+            let body = try JSONEncoder().encode(task.settingDone(true).settingDone(done))
+            XCTAssertEqual(try JSONSerialization.jsonObject(with: body) as? NSDictionary, expected as NSDictionary)
+        }
+    }
+
     func testMinifluxProfileFeedsAndCounters() throws {
         let decoder = MinifluxAPIClient.decoder()
         let profile = try decoder.decode(MinifluxProfile.self, from: Data(#"{"id":4,"username":"reader","is_admin":true}"#.utf8))
