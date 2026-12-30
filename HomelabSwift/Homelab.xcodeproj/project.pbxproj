@@ -24,6 +24,9 @@
 		6B8053466D08405D89FB4F4C /* LinkdingDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 929AB65884694887BBCAE2E1 /* LinkdingDashboard.swift */; };
 		7BCAE3B2EF664862A97B30AA /* AudiobookshelfDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC27B3066228437D8559D763 /* AudiobookshelfDashboard.swift */; };
 		FDFF9662EEFD447185029428 /* MinifluxDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 994DCFB285A047A5B809DFA5 /* MinifluxDashboard.swift */; };
+		516D82A245564B4987EC25B3 /* NavidromeDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C393294348C4B1696F75DED /* NavidromeDashboard.swift */; };
+		7726CCA201B449F2A1B39D98 /* ChangeDetectionDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44AE1FB68FF64F0CB730FADA /* ChangeDetectionDashboard.swift */; };
+		0135387ACBDA43B880F07C8F /* VikunjaDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 133407A0CF3C4FE18195A24B /* VikunjaDashboard.swift */; };
 		3264729ECDC9400B97E7A31D /* GotifyDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF9D8DEB17664EF8AAC35E9E /* GotifyDashboard.swift */; };
 		3E71EFEB5DE146428F0B9E7C /* MealieDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1F8C6A6BA9548D9A35FE188 /* MealieDashboard.swift */; };
 		B677185030C09980E8D19234 /* JellyfinDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0232ABC6532911032570D83E /* JellyfinDashboard.swift */; };
@@ -57,6 +60,9 @@
 		20DB49D66C294FEFBCC1BF9B /* LinkdingModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F999C3EDE9344892997E444A /* LinkdingModels.swift */; };
 		15F5406BA0594ABCA1ADEB0D /* AudiobookshelfModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CB1AAFDC06247ADAFF18E19 /* AudiobookshelfModels.swift */; };
 		D4DE8B70930D4377B40A873F /* MinifluxModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5EBA39311AA4090B7197398 /* MinifluxModels.swift */; };
+		FF491A1BC3F24B3283A41EA6 /* NavidromeModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5E7FEDA4EE94332B6DBC281 /* NavidromeModels.swift */; };
+		6BFB01D6338B4871A6E3EB68 /* ChangeDetectionModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B2F91FB7AFE47AB8ECCE6B5 /* ChangeDetectionModels.swift */; };
+		44F879D005F048788048EDB3 /* VikunjaModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C67A385E4B4AB7A4EA912D /* VikunjaModels.swift */; };
 		D09ABE670E844E5AAF256407 /* GotifyModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBCEC7D68FBD48678C823EE3 /* GotifyModels.swift */; };
 		C8D08F99BB764A1AA1744782 /* MealieModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6B8E12786FA47C38B768CAB /* MealieModels.swift */; };
 		B74ECDB9F60F2EACE718E317 /* JellyfinModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 540A81C67A6C8C09CF5C709F /* JellyfinModels.swift */; };
@@ -86,6 +92,9 @@
 		E7DB3A2F76B54E60B813402E /* LinkdingAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02CA972A8B204A948C44B08D /* LinkdingAPIClient.swift */; };
 		DEE14E53FF9F42D39F8A5E11 /* AudiobookshelfAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB5190EDB8044ECDBD6391C2 /* AudiobookshelfAPIClient.swift */; };
 		D3370871F1B64914B289FC40 /* MinifluxAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48CC45D4818E4656860444AA /* MinifluxAPIClient.swift */; };
+		CDF1874AA4634D5399AFE2CE /* NavidromeAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8617DBD31C3A46E781CD2F79 /* NavidromeAPIClient.swift */; };
+		02AFA9CABCDC4FD6BCB4CC86 /* ChangeDetectionAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAD8925B0E394E6D8AB77F1B /* ChangeDetectionAPIClient.swift */; };
+		5DD0864FA29044898DC24809 /* VikunjaAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F11E098103040D7BC5E0E56 /* VikunjaAPIClient.swift */; };
 		50E08D622DAA4BA88C0AB65D /* GotifyAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1148D49574E4747804D9C13 /* GotifyAPIClient.swift */; };
 		C6CA8E89FD494BD3BB7E965B /* MealieAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16573A0AD8EE466EA0B601AC /* MealieAPIClient.swift */; };
 		50850FBDF04BDFF67429D72E /* JellyfinAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F8B8DDF48F9E98A868B5703 /* JellyfinAPIClient.swift */; };
@@ -301,6 +310,9 @@
 		929AB65884694887BBCAE2E1 /* LinkdingDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkdingDashboard.swift; sourceTree = "<group>"; };
 		AC27B3066228437D8559D763 /* AudiobookshelfDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudiobookshelfDashboard.swift; sourceTree = "<group>"; };
 		994DCFB285A047A5B809DFA5 /* MinifluxDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MinifluxDashboard.swift; sourceTree = "<group>"; };
+		5C393294348C4B1696F75DED /* NavidromeDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavidromeDashboard.swift; sourceTree = "<group>"; };
+		44AE1FB68FF64F0CB730FADA /* ChangeDetectionDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChangeDetectionDashboard.swift; sourceTree = "<group>"; };
+		133407A0CF3C4FE18195A24B /* VikunjaDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VikunjaDashboard.swift; sourceTree = "<group>"; };
 		AF9D8DEB17664EF8AAC35E9E /* GotifyDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GotifyDashboard.swift; sourceTree = "<group>"; };
 		E1F8C6A6BA9548D9A35FE188 /* MealieDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealieDashboard.swift; sourceTree = "<group>"; };
 		0232ABC6532911032570D83E /* JellyfinDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JellyfinDashboard.swift; sourceTree = "<group>"; };
@@ -338,6 +350,9 @@
 		F999C3EDE9344892997E444A /* LinkdingModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkdingModels.swift; sourceTree = "<group>"; };
 		7CB1AAFDC06247ADAFF18E19 /* AudiobookshelfModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudiobookshelfModels.swift; sourceTree = "<group>"; };
 		E5EBA39311AA4090B7197398 /* MinifluxModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MinifluxModels.swift; sourceTree = "<group>"; };
+		C5E7FEDA4EE94332B6DBC281 /* NavidromeModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavidromeModels.swift; sourceTree = "<group>"; };
+		5B2F91FB7AFE47AB8ECCE6B5 /* ChangeDetectionModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChangeDetectionModels.swift; sourceTree = "<group>"; };
+		B2C67A385E4B4AB7A4EA912D /* VikunjaModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VikunjaModels.swift; sourceTree = "<group>"; };
 		DBCEC7D68FBD48678C823EE3 /* GotifyModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GotifyModels.swift; sourceTree = "<group>"; };
 		D6B8E12786FA47C38B768CAB /* MealieModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealieModels.swift; sourceTree = "<group>"; };
 		540A81C67A6C8C09CF5C709F /* JellyfinModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JellyfinModels.swift; sourceTree = "<group>"; };
@@ -391,6 +406,9 @@
 		02CA972A8B204A948C44B08D /* LinkdingAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkdingAPIClient.swift; sourceTree = "<group>"; };
 		EB5190EDB8044ECDBD6391C2 /* AudiobookshelfAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudiobookshelfAPIClient.swift; sourceTree = "<group>"; };
 		48CC45D4818E4656860444AA /* MinifluxAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MinifluxAPIClient.swift; sourceTree = "<group>"; };
+		8617DBD31C3A46E781CD2F79 /* NavidromeAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavidromeAPIClient.swift; sourceTree = "<group>"; };
+		BAD8925B0E394E6D8AB77F1B /* ChangeDetectionAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChangeDetectionAPIClient.swift; sourceTree = "<group>"; };
+		3F11E098103040D7BC5E0E56 /* VikunjaAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VikunjaAPIClient.swift; sourceTree = "<group>"; };
 		F1148D49574E4747804D9C13 /* GotifyAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GotifyAPIClient.swift; sourceTree = "<group>"; };
 		16573A0AD8EE466EA0B601AC /* MealieAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealieAPIClient.swift; sourceTree = "<group>"; };
 		7F8B8DDF48F9E98A868B5703 /* JellyfinAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JellyfinAPIClient.swift; sourceTree = "<group>"; };
@@ -740,6 +758,30 @@
 			path = Miniflux;
 			sourceTree = "<group>";
 		};
+		88DAB096ED98482FAF117068 /* Navidrome */ = {
+			isa = PBXGroup;
+			children = (
+				C5E7FEDA4EE94332B6DBC281 /* NavidromeModels.swift */,
+			);
+			path = Navidrome;
+			sourceTree = "<group>";
+		};
+		F556401C94834C5480C08B9A /* ChangeDetection */ = {
+			isa = PBXGroup;
+			children = (
+				5B2F91FB7AFE47AB8ECCE6B5 /* ChangeDetectionModels.swift */,
+			);
+			path = ChangeDetection;
+			sourceTree = "<group>";
+		};
+		DE8734EF133247169454A644 /* Vikunja */ = {
+			isa = PBXGroup;
+			children = (
+				B2C67A385E4B4AB7A4EA912D /* VikunjaModels.swift */,
+			);
+			path = Vikunja;
+			sourceTree = "<group>";
+		};
 		8D6BC7FF78DB4CCCA74674DA /* Gotify */ = {
 			isa = PBXGroup;
 			children = (
@@ -819,6 +861,9 @@
 				220D52A962DD4BDBA41E79DC /* Linkding */,
 				B2AF0A33C2E8494D9D25330D /* Audiobookshelf */,
 				112FC8BF1F2D46CC9491A7E8 /* Miniflux */,
+				88DAB096ED98482FAF117068 /* Navidrome */,
+				F556401C94834C5480C08B9A /* ChangeDetection */,
+				DE8734EF133247169454A644 /* Vikunja */,
 				8D6BC7FF78DB4CCCA74674DA /* Gotify */,
 				8A68C09BD59E4983931178E8 /* Mealie */,
 				1E4A717DCC5994A0B9E3AC57 /* Jellyfin */,
@@ -1046,6 +1091,30 @@
 				994DCFB285A047A5B809DFA5 /* MinifluxDashboard.swift */,
 			);
 			path = Miniflux;
+			sourceTree = "<group>";
+		};
+		E00CEFB1C18246E3B2A063F4 /* Navidrome */ = {
+			isa = PBXGroup;
+			children = (
+				5C393294348C4B1696F75DED /* NavidromeDashboard.swift */,
+			);
+			path = Navidrome;
+			sourceTree = "<group>";
+		};
+		174206B98F0E4F9B99E138B7 /* ChangeDetection */ = {
+			isa = PBXGroup;
+			children = (
+				44AE1FB68FF64F0CB730FADA /* ChangeDetectionDashboard.swift */,
+			);
+			path = ChangeDetection;
+			sourceTree = "<group>";
+		};
+		BA7A5C8EB5F541A0A2A2A41D /* Vikunja */ = {
+			isa = PBXGroup;
+			children = (
+				133407A0CF3C4FE18195A24B /* VikunjaDashboard.swift */,
+			);
+			path = Vikunja;
 			sourceTree = "<group>";
 		};
 		46FB6EDC9B274627AABBAFA9 /* Gotify */ = {
@@ -1317,6 +1386,9 @@
 				9421919BD78242A1B04876B7 /* Linkding */,
 				52B8BF57F857470983B6FB6A /* Audiobookshelf */,
 				4F1BADA3AAB24B81A5174B26 /* Miniflux */,
+				E00CEFB1C18246E3B2A063F4 /* Navidrome */,
+				174206B98F0E4F9B99E138B7 /* ChangeDetection */,
+				BA7A5C8EB5F541A0A2A2A41D /* Vikunja */,
 				46FB6EDC9B274627AABBAFA9 /* Gotify */,
 				8D831B3ACE52470F9E4D0E49 /* Mealie */,
 				F6AD02097ECAA1DDA9B4A713 /* Jellyfin */,
@@ -1433,6 +1505,30 @@
 			path = Miniflux;
 			sourceTree = "<group>";
 		};
+		61D44A2492F445FD9873ED5F /* Navidrome */ = {
+			isa = PBXGroup;
+			children = (
+				8617DBD31C3A46E781CD2F79 /* NavidromeAPIClient.swift */,
+			);
+			path = Navidrome;
+			sourceTree = "<group>";
+		};
+		00A09B8CF030449CBE205D39 /* ChangeDetection */ = {
+			isa = PBXGroup;
+			children = (
+				BAD8925B0E394E6D8AB77F1B /* ChangeDetectionAPIClient.swift */,
+			);
+			path = ChangeDetection;
+			sourceTree = "<group>";
+		};
+		B3ABDA7871A94F62831C5F42 /* Vikunja */ = {
+			isa = PBXGroup;
+			children = (
+				3F11E098103040D7BC5E0E56 /* VikunjaAPIClient.swift */,
+			);
+			path = Vikunja;
+			sourceTree = "<group>";
+		};
 		B08F046180284E94A2BE2A8D /* Gotify */ = {
 			isa = PBXGroup;
 			children = (
@@ -1536,6 +1632,9 @@
 				9D916D3A5866459B91DACCDD /* Linkding */,
 				C4CE1381ACC24A0D9A72584F /* Audiobookshelf */,
 				18D9E369DE5E42D4985F6786 /* Miniflux */,
+				61D44A2492F445FD9873ED5F /* Navidrome */,
+				00A09B8CF030449CBE205D39 /* ChangeDetection */,
+				B3ABDA7871A94F62831C5F42 /* Vikunja */,
 				B08F046180284E94A2BE2A8D /* Gotify */,
 				2180D2E0004A47719142AAE1 /* Mealie */,
 				59D46509AB1B62E33F8CF1E7 /* Jellyfin */,
@@ -1937,6 +2036,9 @@
 				E7DB3A2F76B54E60B813402E /* LinkdingAPIClient.swift in Sources */,
 				DEE14E53FF9F42D39F8A5E11 /* AudiobookshelfAPIClient.swift in Sources */,
 				D3370871F1B64914B289FC40 /* MinifluxAPIClient.swift in Sources */,
+				CDF1874AA4634D5399AFE2CE /* NavidromeAPIClient.swift in Sources */,
+				02AFA9CABCDC4FD6BCB4CC86 /* ChangeDetectionAPIClient.swift in Sources */,
+				5DD0864FA29044898DC24809 /* VikunjaAPIClient.swift in Sources */,
 				50E08D622DAA4BA88C0AB65D /* GotifyAPIClient.swift in Sources */,
 				C6CA8E89FD494BD3BB7E965B /* MealieAPIClient.swift in Sources */,
 				50850FBDF04BDFF67429D72E /* JellyfinAPIClient.swift in Sources */,
@@ -1948,6 +2050,9 @@
 				6B8053466D08405D89FB4F4C /* LinkdingDashboard.swift in Sources */,
 				7BCAE3B2EF664862A97B30AA /* AudiobookshelfDashboard.swift in Sources */,
 				FDFF9662EEFD447185029428 /* MinifluxDashboard.swift in Sources */,
+				516D82A245564B4987EC25B3 /* NavidromeDashboard.swift in Sources */,
+				7726CCA201B449F2A1B39D98 /* ChangeDetectionDashboard.swift in Sources */,
+				0135387ACBDA43B880F07C8F /* VikunjaDashboard.swift in Sources */,
 				3264729ECDC9400B97E7A31D /* GotifyDashboard.swift in Sources */,
 				3E71EFEB5DE146428F0B9E7C /* MealieDashboard.swift in Sources */,
 				B677185030C09980E8D19234 /* JellyfinDashboard.swift in Sources */,
@@ -1959,6 +2064,9 @@
 				20DB49D66C294FEFBCC1BF9B /* LinkdingModels.swift in Sources */,
 				15F5406BA0594ABCA1ADEB0D /* AudiobookshelfModels.swift in Sources */,
 				D4DE8B70930D4377B40A873F /* MinifluxModels.swift in Sources */,
+				FF491A1BC3F24B3283A41EA6 /* NavidromeModels.swift in Sources */,
+				6BFB01D6338B4871A6E3EB68 /* ChangeDetectionModels.swift in Sources */,
+				44F879D005F048788048EDB3 /* VikunjaModels.swift in Sources */,
 				D09ABE670E844E5AAF256407 /* GotifyModels.swift in Sources */,
 				C8D08F99BB764A1AA1744782 /* MealieModels.swift in Sources */,
 				B74ECDB9F60F2EACE718E317 /* JellyfinModels.swift in Sources */,

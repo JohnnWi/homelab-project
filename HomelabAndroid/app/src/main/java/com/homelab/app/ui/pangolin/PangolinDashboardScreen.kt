@@ -15,11 +15,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -34,10 +34,10 @@ import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.VpnLock
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
@@ -64,12 +64,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.ui.platform.LocalContext
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.pangolin.PangolinDomain
 import com.homelab.app.data.remote.dto.pangolin.PangolinResource
@@ -77,6 +77,8 @@ import com.homelab.app.data.remote.dto.pangolin.PangolinSite
 import com.homelab.app.data.remote.dto.pangolin.PangolinSiteResource
 import com.homelab.app.data.remote.dto.pangolin.PangolinTarget
 import com.homelab.app.domain.model.ServiceInstance
+import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.ui.components.HomelabPanel
 import com.homelab.app.ui.components.IconTile
 import com.homelab.app.ui.components.MetricTile
@@ -92,8 +94,6 @@ import com.homelab.app.ui.theme.StatusTone
 import com.homelab.app.ui.theme.color
 import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.primaryColor
-import com.homelab.app.ui.common.ErrorScreen
-import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.util.ServiceType
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -103,19 +103,19 @@ import kotlin.math.roundToInt
 
 private data class PangolinPublicEditorState(
     val resource: PangolinResource,
-    val targets: List<PangolinTarget>
+    val targets: List<PangolinTarget>,
 )
 
 private data class PangolinDropdownOption<T>(
     val value: T,
-    val label: String
+    val label: String,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PangolinDashboardScreen(
     onNavigateBack: () -> Unit,
-    viewModel: PangolinViewModel = hiltViewModel()
+    viewModel: PangolinViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val instances by viewModel.instances.collectAsStateWithLifecycle()
@@ -150,65 +150,68 @@ fun PangolinDashboardScreen(
                         Icon(Icons.Default.Refresh, contentDescription = strings.refresh)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                    scrolledContainerColor = Color.Transparent
-                )
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        scrolledContainerColor = Color.Transparent,
+                    ),
             )
-        }
+        },
     ) { padding ->
         Box(
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
         ) {
             when (val state = uiState) {
-            PangolinUiState.Loading -> {
-                LoadingScreen(Modifier.padding(padding))
+                PangolinUiState.Loading -> {
+                    LoadingScreen(Modifier.padding(padding))
+                }
+                is PangolinUiState.Error -> {
+                    ErrorScreen(
+                        message = state.message,
+                        onRetry = { viewModel.refresh() },
+                        modifier = Modifier.padding(padding),
+                    )
+                }
+                is PangolinUiState.Success -> {
+                    PangolinContent(
+                        strings = strings,
+                        padding = padding,
+                        data = state.data,
+                        instances = instances,
+                        onSelectInstance = viewModel::setPreferredInstance,
+                        onSelectOrg = viewModel::selectOrg,
+                        onEditPublicResource = { resource, targets ->
+                            editingPublicResource = PangolinPublicEditorState(resource, targets)
+                        },
+                        onEditPrivateResource = { resource ->
+                            editingPrivateResource = resource
+                        },
+                        onCreatePublicResource = {
+                            creatingPublicResource = true
+                        },
+                        onCreatePrivateResource = {
+                            creatingPrivateResource = true
+                        },
+                        onTogglePublicResource = { resource ->
+                            val actionKey = "public-${resource.resourceId}"
+                            togglingResourceKey = actionKey
+                            val result = viewModel.togglePublicResource(resource)
+                            togglingResourceKey = null
+                            result.fold(
+                                onSuccess = { enabled ->
+                                    snackbarHostState.showSnackbar(
+                                        "${resource.name} • ${if (enabled) strings.enabled else strings.disabled}",
+                                    )
+                                },
+                                onFailure = { error ->
+                                    snackbarHostState.showSnackbar(error.message ?: strings.error)
+                                },
+                            )
+                        },
+                        togglingResourceKey = togglingResourceKey,
+                    )
+                }
             }
-            is PangolinUiState.Error -> {
-                ErrorScreen(
-                    message = state.message,
-                    onRetry = { viewModel.refresh() },
-                    modifier = Modifier.padding(padding)
-                )
-            }
-            is PangolinUiState.Success -> {
-                PangolinContent(
-                    strings = strings,
-                    padding = padding,
-                    data = state.data,
-                    instances = instances,
-                    onSelectInstance = viewModel::setPreferredInstance,
-                    onSelectOrg = viewModel::selectOrg,
-                    onEditPublicResource = { resource, targets ->
-                        editingPublicResource = PangolinPublicEditorState(resource, targets)
-                    },
-                    onEditPrivateResource = { resource ->
-                        editingPrivateResource = resource
-                    },
-                    onCreatePublicResource = {
-                        creatingPublicResource = true
-                    },
-                    onCreatePrivateResource = {
-                        creatingPrivateResource = true
-                    },
-                    onTogglePublicResource = { resource ->
-                        val actionKey = "public-${resource.resourceId}"
-                        togglingResourceKey = actionKey
-                        val result = viewModel.togglePublicResource(resource)
-                        togglingResourceKey = null
-                        result.fold(
-                            onSuccess = { enabled ->
-                                snackbarHostState.showSnackbar("${resource.name} • ${if (enabled) strings.enabled else strings.disabled}")
-                            },
-                            onFailure = { error ->
-                                snackbarHostState.showSnackbar(error.message ?: strings.error)
-                            }
-                        )
-                    },
-                    togglingResourceKey = togglingResourceKey
-                )
-            }
-        }
         }
     }
 
@@ -228,9 +231,9 @@ fun PangolinDashboardScreen(
                     },
                     onFailure = { error ->
                         snackbarHostState.showSnackbar(error.message ?: strings.error)
-                    }
+                    },
                 )
-            }
+            },
         )
     }
 
@@ -249,9 +252,9 @@ fun PangolinDashboardScreen(
                     },
                     onFailure = { error ->
                         snackbarHostState.showSnackbar(error.message ?: strings.error)
-                    }
+                    },
                 )
-            }
+            },
         )
     }
 
@@ -270,9 +273,9 @@ fun PangolinDashboardScreen(
                     },
                     onFailure = { error ->
                         snackbarHostState.showSnackbar(error.message ?: strings.error)
-                    }
+                    },
                 )
-            }
+            },
         )
     }
 
@@ -290,9 +293,9 @@ fun PangolinDashboardScreen(
                     },
                     onFailure = { error ->
                         snackbarHostState.showSnackbar(error.message ?: strings.error)
-                    }
+                    },
                 )
-            }
+            },
         )
     }
 }
@@ -311,15 +314,16 @@ private fun PangolinContent(
     onCreatePublicResource: () -> Unit,
     onCreatePrivateResource: () -> Unit,
     onTogglePublicResource: suspend (PangolinResource) -> Unit,
-    togglingResourceKey: String? = null
+    togglingResourceKey: String? = null,
 ) {
     val accent = ServiceType.PANGOLIN.primaryColor
     LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(padding),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .padding(padding),
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
             HomelabPanel(contentSpacing = 12.dp) {
@@ -328,23 +332,24 @@ private fun PangolinContent(
                     Column {
                         Text(
                             text = data.orgs.firstOrNull { it.orgId == data.selectedOrgId }?.name ?: strings.serviceName,
-                            style = MaterialTheme.typography.titleLarge
+                            style = MaterialTheme.typography.titleLarge,
                         )
                         Text(
                             text = strings.overviewSubtitle,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
-                val tiles = listOf(
-                    Triple(Icons.Default.Lan, strings.sites, data.sites.size.toString()),
-                    Triple(Icons.Default.VpnLock, strings.privateResources, data.siteResources.size.toString()),
-                    Triple(Icons.Default.Public, strings.publicResources, data.resources.size.toString()),
-                    Triple(Icons.Default.Security, strings.clients, data.clientEntries.size.toString()),
-                    Triple(Icons.Default.Cloud, strings.domains, data.domains.size.toString()),
-                    Triple(Icons.Default.Dns, strings.traffic, formatTraffic(data.sites, data.clientEntries))
-                )
+                val tiles =
+                    listOf(
+                        Triple(Icons.Default.Lan, strings.sites, data.sites.size.toString()),
+                        Triple(Icons.Default.VpnLock, strings.privateResources, data.siteResources.size.toString()),
+                        Triple(Icons.Default.Public, strings.publicResources, data.resources.size.toString()),
+                        Triple(Icons.Default.Security, strings.clients, data.clientEntries.size.toString()),
+                        Triple(Icons.Default.Cloud, strings.domains, data.domains.size.toString()),
+                        Triple(Icons.Default.Dns, strings.traffic, formatTraffic(data.sites, data.clientEntries)),
+                    )
                 tiles.chunked(2).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         row.forEach { (icon, label, value) ->
@@ -361,7 +366,7 @@ private fun PangolinContent(
                     instances.forEach { instance ->
                         AssistChip(
                             onClick = { onSelectInstance(instance.id) },
-                            label = { Text(instance.label, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                            label = { Text(instance.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         )
                     }
                 }
@@ -379,9 +384,12 @@ private fun PangolinContent(
                                 selected = selected,
                                 onClick = { onSelectOrg(org.orgId) },
                                 label = { Text(org.name) },
-                                leadingIcon = if (selected) {
-                                    { Icon(Icons.Default.Dns, contentDescription = null, modifier = Modifier.size(18.dp)) }
-                                } else null
+                                leadingIcon =
+                                    if (selected) {
+                                        { Icon(Icons.Default.Dns, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                                    } else {
+                                        null
+                                    },
                             )
                         }
                     }
@@ -394,17 +402,19 @@ private fun PangolinContent(
             PangolinRowCard(
                 title = site.name,
                 subtitle = listOfNotNull(site.address, site.subnet, site.type).joinToString(" • "),
-                supporting = buildString {
-                    append(if (site.online) strings.online else strings.offline)
-                    site.newtVersion?.takeIf { it.isNotBlank() }?.let { append(" • ${strings.newtVersion(it)}") }
-                    site.exitNodeName?.takeIf { it.isNotBlank() }?.let { append(" • ${strings.exitNode(it)}") }
-                },
+                supporting =
+                    buildString {
+                        append(if (site.online) strings.online else strings.offline)
+                        site.newtVersion?.takeIf { it.isNotBlank() }?.let { append(" • ${strings.newtVersion(it)}") }
+                        site.exitNodeName?.takeIf { it.isNotBlank() }?.let { append(" • ${strings.exitNode(it)}") }
+                    },
                 tone = if (site.online) StatusTone.Ok else StatusTone.Error,
-                detailChips = listOfNotNull(
-                    formatTraffic(site.megabytesIn, site.megabytesOut),
-                    site.newtUpdateAvailable?.takeIf { it }?.let { strings.newtUpdate },
-                    site.exitNodeEndpoint?.takeIf { it.isNotBlank() }?.let { strings.endpoint(it) }
-                )
+                detailChips =
+                    listOfNotNull(
+                        formatTraffic(site.megabytesIn, site.megabytesOut),
+                        site.newtUpdateAvailable?.takeIf { it }?.let { strings.newtUpdate },
+                        site.exitNodeEndpoint?.takeIf { it.isNotBlank() }?.let { strings.endpoint(it) },
+                    ),
             )
         }
 
@@ -414,26 +424,34 @@ private fun PangolinContent(
                 trailing = strings.enabledCount(data.siteResources.count { it.enabled }),
                 actionContentDescription = strings.createPrivateResource,
                 onAction = onCreatePrivateResource.takeIf { data.sites.isNotEmpty() },
-                actionTint = accent
+                actionTint = accent,
             )
         }
         items(data.siteResources.take(8), key = { "sr-${it.siteResourceId}" }) { resource ->
             PangolinRowCard(
                 title = resource.name,
                 subtitle = listOfNotNull(resource.siteName, resource.destination).joinToString(" • "),
-                supporting = listOfNotNull(resource.mode, resource.protocol?.uppercase(), resource.proxyPort?.let { strings.proxyPort(it) }).joinToString(" • "),
+                supporting =
+                    listOfNotNull(
+                        resource.mode,
+                        resource.protocol?.uppercase(),
+                        resource.proxyPort?.let {
+                            strings.proxyPort(it)
+                        },
+                    ).joinToString(" • "),
                 tone = if (resource.enabled) StatusTone.Ok else StatusTone.Unknown,
                 onEdit = { onEditPrivateResource(resource) },
                 editContentDescription = strings.edit,
-                detailChips = listOfNotNull(
-                    resource.destinationPort?.let { strings.destinationPort(it) },
-                    resource.alias?.takeIf { it.isNotBlank() }?.let { strings.alias(it) },
-                    resource.tcpPortRangeString?.takeIf { it.isNotBlank() }?.let { strings.tcpPorts(it) },
-                    resource.udpPortRangeString?.takeIf { it.isNotBlank() }?.let { strings.udpPorts(it) },
-                    resource.authDaemonPort?.let { strings.authDaemonPort(it) },
-                    resource.authDaemonMode?.takeIf { it.isNotBlank() }?.let { it.uppercase() },
-                    resource.disableIcmp?.takeIf { it }?.let { strings.icmpOff }
-                )
+                detailChips =
+                    listOfNotNull(
+                        resource.destinationPort?.let { strings.destinationPort(it) },
+                        resource.alias?.takeIf { it.isNotBlank() }?.let { strings.alias(it) },
+                        resource.tcpPortRangeString?.takeIf { it.isNotBlank() }?.let { strings.tcpPorts(it) },
+                        resource.udpPortRangeString?.takeIf { it.isNotBlank() }?.let { strings.udpPorts(it) },
+                        resource.authDaemonPort?.let { strings.authDaemonPort(it) },
+                        resource.authDaemonMode?.takeIf { it.isNotBlank() }?.let { it.uppercase() },
+                        resource.disableIcmp?.takeIf { it }?.let { strings.icmpOff },
+                    ),
             )
         }
 
@@ -443,7 +461,7 @@ private fun PangolinContent(
                 trailing = strings.enabledCount(data.resources.count { it.enabled }),
                 actionContentDescription = strings.createPublicResource,
                 onAction = onCreatePublicResource.takeIf { data.sites.isNotEmpty() },
-                actionTint = accent
+                actionTint = accent,
             )
         }
         items(data.resources.take(8), key = { "res-${it.resourceId}" }) { resource ->
@@ -451,29 +469,32 @@ private fun PangolinContent(
             PangolinRowCard(
                 title = resource.name,
                 subtitle = listOfNotNull(resource.fullDomain, resource.protocol?.uppercase()).joinToString(" • "),
-                supporting = listOf(
-                    if (resource.enabled) strings.enabled else strings.disabled,
-                    strings.targetsCount(targets.size),
-                    strings.healthSummary(targets)
-                ).joinToString(" • "),
-                tone = when {
-                    targets.any { (it.healthStatus ?: "").contains("unhealthy", ignoreCase = true) } -> StatusTone.Error
-                    resource.enabled -> StatusTone.Ok
-                    else -> StatusTone.Unknown
-                },
+                supporting =
+                    listOf(
+                        if (resource.enabled) strings.enabled else strings.disabled,
+                        strings.targetsCount(targets.size),
+                        strings.healthSummary(targets),
+                    ).joinToString(" • "),
+                tone =
+                    when {
+                        targets.any { (it.healthStatus ?: "").contains("unhealthy", ignoreCase = true) } -> StatusTone.Error
+                        resource.enabled -> StatusTone.Ok
+                        else -> StatusTone.Unknown
+                    },
                 onEdit = { onEditPublicResource(resource, targets) },
                 onToggle = { onTogglePublicResource(resource) },
                 toggleContentDescription = if (resource.enabled) strings.disableAction else strings.enableAction,
                 editContentDescription = strings.edit,
                 toggleTint = if (resource.enabled) MaterialTheme.colorScheme.error else accent,
                 toggleLoading = togglingResourceKey == "public-${resource.resourceId}",
-                detailChips = listOfNotNull(
-                    resource.ssl.takeIf { it }?.let { "TLS" },
-                    resource.sso.takeIf { it }?.let { "SSO" },
-                    resource.whitelist.takeIf { it }?.let { strings.whitelist },
-                    resource.http.takeIf { it }?.let { "HTTP" },
-                    resource.proxyPort?.let { strings.proxyPort(it) }
-                ),
+                detailChips =
+                    listOfNotNull(
+                        resource.ssl.takeIf { it }?.let { "TLS" },
+                        resource.sso.takeIf { it }?.let { "SSO" },
+                        resource.whitelist.takeIf { it }?.let { strings.whitelist },
+                        resource.http.takeIf { it }?.let { "HTTP" },
+                        resource.proxyPort?.let { strings.proxyPort(it) },
+                    ),
                 extraContent = {
                     if (targets.isNotEmpty()) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -482,7 +503,7 @@ private fun PangolinContent(
                             }
                         }
                     }
-                }
+                },
             )
         }
 
@@ -492,20 +513,22 @@ private fun PangolinContent(
                 title = client.name,
                 subtitle = client.subtitle,
                 supporting = buildClientSupporting(strings, client),
-                tone = when {
-                    client.blocked -> StatusTone.Warning
-                    client.online -> StatusTone.Ok
-                    else -> StatusTone.Unknown
-                },
-                detailChips = listOfNotNull(
-                    client.source.let(strings::clientSource),
-                    client.agent?.takeIf { it.isNotBlank() }?.let(strings::agent),
-                    client.approvalState?.takeIf { it.isNotBlank() }?.let(strings::approvalState),
-                    client.version?.takeIf { it.isNotBlank() }?.let { strings.olmVersion(it) },
-                    client.updateAvailable.takeIf { it }?.let { strings.agentUpdate },
-                    formatTraffic(client.trafficIn, client.trafficOut),
-                    client.linkedSites.takeIf { it.isNotEmpty() }?.let { strings.linkedSites(it.size) }
-                )
+                tone =
+                    when {
+                        client.blocked -> StatusTone.Warning
+                        client.online -> StatusTone.Ok
+                        else -> StatusTone.Unknown
+                    },
+                detailChips =
+                    listOfNotNull(
+                        client.source.let(strings::clientSource),
+                        client.agent?.takeIf { it.isNotBlank() }?.let(strings::agent),
+                        client.approvalState?.takeIf { it.isNotBlank() }?.let(strings::approvalState),
+                        client.version?.takeIf { it.isNotBlank() }?.let { strings.olmVersion(it) },
+                        client.updateAvailable.takeIf { it }?.let { strings.agentUpdate },
+                        formatTraffic(client.trafficIn, client.trafficOut),
+                        client.linkedSites.takeIf { it.isNotEmpty() }?.let { strings.linkedSites(it.size) },
+                    ),
             )
         }
 
@@ -514,35 +537,42 @@ private fun PangolinContent(
             PangolinRowCard(
                 title = domain.baseDomain,
                 subtitle = listOfNotNull(domain.type, domain.certResolver).joinToString(" • "),
-                supporting = buildString {
-                    append(if (domain.verified) strings.verified else strings.pending)
-                    if (domain.failed) {
-                        append(" • ")
-                        append(domain.errorMessage ?: strings.error)
-                    }
-                },
-                tone = when {
-                    domain.failed -> StatusTone.Error
-                    domain.verified -> StatusTone.Ok
-                    else -> StatusTone.Warning
-                },
-                detailChips = listOfNotNull(
-                    domain.configManaged?.let { if (it) strings.managed else strings.manual },
-                    domain.preferWildcardCert?.takeIf { it }?.let { strings.wildcard },
-                    domain.tries?.takeIf { it > 0 }?.let { strings.tries(it) }
-                )
+                supporting =
+                    buildString {
+                        append(if (domain.verified) strings.verified else strings.pending)
+                        if (domain.failed) {
+                            append(" • ")
+                            append(domain.errorMessage ?: strings.error)
+                        }
+                    },
+                tone =
+                    when {
+                        domain.failed -> StatusTone.Error
+                        domain.verified -> StatusTone.Ok
+                        else -> StatusTone.Warning
+                    },
+                detailChips =
+                    listOfNotNull(
+                        domain.configManaged?.let { if (it) strings.managed else strings.manual },
+                        domain.preferWildcardCert?.takeIf { it }?.let { strings.wildcard },
+                        domain.tries?.takeIf { it > 0 }?.let { strings.tries(it) },
+                    ),
             )
         }
     }
 }
 
-private fun buildClientSupporting(strings: PangolinStrings, client: PangolinClientEntry): String {
-    val status = when {
-        client.blocked -> strings.blocked
-        client.archived -> strings.archived
-        client.online -> strings.online
-        else -> strings.offline
-    }
+private fun buildClientSupporting(
+    strings: PangolinStrings,
+    client: PangolinClientEntry,
+): String {
+    val status =
+        when {
+            client.blocked -> strings.blocked
+            client.archived -> strings.archived
+            client.online -> strings.online
+            else -> strings.offline
+        }
     return buildString {
         append(status)
         if (client.linkedSites.isNotEmpty()) {
@@ -552,13 +582,20 @@ private fun buildClientSupporting(strings: PangolinStrings, client: PangolinClie
     }
 }
 
-private fun formatTraffic(sites: List<PangolinSite>, clients: List<PangolinClientEntry>): String {
-    val totalMegabytes = sites.sumOf { (it.megabytesIn ?: 0.0) + (it.megabytesOut ?: 0.0) } +
-        clients.sumOf { (it.trafficIn ?: 0.0) + (it.trafficOut ?: 0.0) }
+private fun formatTraffic(
+    sites: List<PangolinSite>,
+    clients: List<PangolinClientEntry>,
+): String {
+    val totalMegabytes =
+        sites.sumOf { (it.megabytesIn ?: 0.0) + (it.megabytesOut ?: 0.0) } +
+            clients.sumOf { (it.trafficIn ?: 0.0) + (it.trafficOut ?: 0.0) }
     return formatTrafficValue(totalMegabytes)
 }
 
-private fun formatTraffic(inMegabytes: Double?, outMegabytes: Double?): String? {
+private fun formatTraffic(
+    inMegabytes: Double?,
+    outMegabytes: Double?,
+): String? {
     val totalMegabytes = (inMegabytes ?: 0.0) + (outMegabytes ?: 0.0)
     if (totalMegabytes <= 0.0) return null
     return formatTrafficValue(totalMegabytes)
@@ -588,18 +625,18 @@ private fun PangolinSection(
     trailing: String,
     actionContentDescription: String? = null,
     onAction: (() -> Unit)? = null,
-    actionTint: Color = Color.Unspecified
+    actionTint: Color = Color.Unspecified,
 ) {
     val resolvedActionTint = if (actionTint == Color.Unspecified) MaterialTheme.colorScheme.primary else actionTint
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, style = MaterialTheme.typography.titleMedium)
         Row(
             horizontalArrangement = Arrangement.spacedBy(2.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(trailing, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             onAction?.let {
@@ -607,7 +644,7 @@ private fun PangolinSection(
                     Icon(
                         imageVector = Icons.Default.Add,
                         contentDescription = actionContentDescription,
-                        tint = resolvedActionTint
+                        tint = resolvedActionTint,
                     )
                 }
             }
@@ -628,23 +665,24 @@ private fun PangolinRowCard(
     editContentDescription: String? = null,
     toggleTint: Color = ServiceType.PANGOLIN.primaryColor,
     toggleLoading: Boolean = false,
-    extraContent: (@Composable () -> Unit)? = null
+    extraContent: (@Composable () -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     Surface(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = panelBorder()
+        border = panelBorder(),
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 StatusDot(tone)
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -652,32 +690,44 @@ private fun PangolinRowCard(
                         title,
                         style = MaterialTheme.typography.titleSmall,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                     if (subtitle.isNotBlank()) {
-                        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            subtitle,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                     if (supporting.isNotBlank()) {
-                        Text(supporting, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            supporting,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     onToggle?.let {
                         IconButton(
                             onClick = { scope.launch { it() } },
-                            enabled = !toggleLoading
+                            enabled = !toggleLoading,
                         ) {
                             if (toggleLoading) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(18.dp),
                                     strokeWidth = 2.dp,
-                                    color = toggleTint
+                                    color = toggleTint,
                                 )
                             } else {
                                 Icon(
                                     imageVector = Icons.Default.PowerSettingsNew,
                                     contentDescription = toggleContentDescription,
-                                    tint = toggleTint
+                                    tint = toggleTint,
                                 )
                             }
                         }
@@ -687,7 +737,7 @@ private fun PangolinRowCard(
                             Icon(
                                 imageVector = Icons.Default.Edit,
                                 contentDescription = editContentDescription,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
@@ -696,7 +746,7 @@ private fun PangolinRowCard(
             if (detailChips.isNotEmpty()) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     detailChips.forEach { chip ->
                         Tag(chip)
@@ -716,18 +766,20 @@ private fun PangolinPublicResourceEditorSheet(
     targets: List<PangolinTarget>,
     sites: List<PangolinSite>,
     onDismiss: () -> Unit,
-    onSave: suspend (PangolinPublicResourceUpdateInput) -> Unit
+    onSave: suspend (PangolinPublicResourceUpdateInput) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val initialTarget = remember(targets) { targets.firstOrNull { it.enabled } ?: targets.firstOrNull() }
-    val siteOptions = remember(sites) {
-        sites.sortedBy { it.name.lowercase() }.map { PangolinDropdownOption(it.siteId, it.name) }
-    }
-    val targetOptions = remember(targets) {
-        targets.map { target ->
-            PangolinDropdownOption(target.targetId, "${target.ip}:${target.port}")
+    val siteOptions =
+        remember(sites) {
+            sites.sortedBy { it.name.lowercase() }.map { PangolinDropdownOption(it.siteId, it.name) }
         }
-    }
+    val targetOptions =
+        remember(targets) {
+            targets.map { target ->
+                PangolinDropdownOption(target.targetId, "${target.ip}:${target.port}")
+            }
+        }
 
     var saving by remember(resource.resourceId) { mutableStateOf(false) }
     var name by remember(resource.resourceId) { mutableStateOf(resource.name) }
@@ -748,21 +800,23 @@ private fun PangolinPublicResourceEditorSheet(
         targetEnabled = target?.enabled ?: true
     }
 
-    val canSave = name.isNotBlank() && (
-        selectedTargetId == null ||
-            (selectedSiteId != null && targetIp.isNotBlank() && targetPort.toIntOrNull() != null)
+    val canSave =
+        name.isNotBlank() && (
+            selectedTargetId == null ||
+                (selectedSiteId != null && targetIp.isNotBlank() && targetPort.toIntOrNull() != null)
         )
 
     ModalBottomSheet(
-        onDismissRequest = { if (!saving) onDismiss() }
+        onDismissRequest = { if (!saving) onDismiss() },
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(strings.editPublicResource, style = MaterialTheme.typography.titleLarge)
             resource.fullDomain?.takeIf { it.isNotBlank() }?.let {
@@ -775,25 +829,25 @@ private fun PangolinPublicResourceEditorSheet(
                 label = { Text(strings.name) },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !saving,
-                shape = FieldShape
+                shape = FieldShape,
             )
             PangolinSwitchRow(
                 title = strings.enabled,
                 checked = enabled,
                 enabled = !saving,
-                onCheckedChange = { enabled = it }
+                onCheckedChange = { enabled = it },
             )
             PangolinSwitchRow(
                 title = strings.pangolinSso,
                 checked = sso,
                 enabled = !saving,
-                onCheckedChange = { sso = it }
+                onCheckedChange = { sso = it },
             )
             PangolinSwitchRow(
                 title = strings.tls,
                 checked = ssl,
                 enabled = !saving,
-                onCheckedChange = { ssl = it }
+                onCheckedChange = { ssl = it },
             )
 
             if (targetOptions.isNotEmpty()) {
@@ -806,7 +860,7 @@ private fun PangolinPublicResourceEditorSheet(
                         enabled = !saving,
                         onSelected = { targetId ->
                             syncTarget(targets.firstOrNull { it.targetId == targetId })
-                        }
+                        },
                     )
                 }
                 PangolinDropdownField(
@@ -814,7 +868,7 @@ private fun PangolinPublicResourceEditorSheet(
                     selectedValue = selectedSiteId,
                     options = siteOptions,
                     enabled = !saving,
-                    onSelected = { selectedSiteId = it }
+                    onSelected = { selectedSiteId = it },
                 )
                 OutlinedTextField(
                     value = targetIp,
@@ -822,7 +876,7 @@ private fun PangolinPublicResourceEditorSheet(
                     label = { Text(strings.targetIp) },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !saving,
-                    shape = FieldShape
+                    shape = FieldShape,
                 )
                 OutlinedTextField(
                     value = targetPort,
@@ -831,21 +885,25 @@ private fun PangolinPublicResourceEditorSheet(
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !saving,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    shape = FieldShape
+                    shape = FieldShape,
                 )
                 PangolinSwitchRow(
                     title = strings.targetEnabled,
                     checked = targetEnabled,
                     enabled = !saving,
-                    onCheckedChange = { targetEnabled = it }
+                    onCheckedChange = { targetEnabled = it },
                 )
             } else {
-                Text(strings.noEditableTargets, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    strings.noEditableTargets,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
+                horizontalArrangement = Arrangement.End,
             ) {
                 TextButton(onClick = onDismiss, enabled = !saving) {
                     Text(strings.cancel)
@@ -867,15 +925,15 @@ private fun PangolinPublicResourceEditorSheet(
                                         targetSiteId = selectedSiteId,
                                         targetIp = targetIp,
                                         targetPort = targetPort,
-                                        targetEnabled = targetEnabled
-                                    )
+                                        targetEnabled = targetEnabled,
+                                    ),
                                 )
                             } finally {
                                 saving = false
                             }
                         }
                     },
-                    enabled = canSave && !saving
+                    enabled = canSave && !saving,
                 ) {
                     Text(if (saving) strings.saving else strings.save)
                 }
@@ -893,25 +951,29 @@ private fun PangolinPublicResourceCreateSheet(
     sites: List<PangolinSite>,
     domains: List<PangolinDomain>,
     onDismiss: () -> Unit,
-    onSave: suspend (PangolinPublicResourceCreateInput) -> Unit
+    onSave: suspend (PangolinPublicResourceCreateInput) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val siteOptions = remember(sites) {
-        sites.sortedBy { it.name.lowercase() }.map { PangolinDropdownOption(it.siteId, it.name) }
-    }
-    val domainOptions = remember(domains) {
-        domains.sortedBy { it.baseDomain.lowercase() }.map { PangolinDropdownOption(it.domainId, it.baseDomain) }
-    }
-    val protocolOptions = listOf(
-        PangolinDropdownOption("http", strings.httpResource),
-        PangolinDropdownOption("tcp", strings.tcpResource),
-        PangolinDropdownOption("udp", strings.udpResource)
-    )
-    val targetMethodOptions = listOf(
-        PangolinDropdownOption("http", strings.httpMethod),
-        PangolinDropdownOption("https", strings.httpsMethod),
-        PangolinDropdownOption("h2c", strings.h2cMethod)
-    )
+    val siteOptions =
+        remember(sites) {
+            sites.sortedBy { it.name.lowercase() }.map { PangolinDropdownOption(it.siteId, it.name) }
+        }
+    val domainOptions =
+        remember(domains) {
+            domains.sortedBy { it.baseDomain.lowercase() }.map { PangolinDropdownOption(it.domainId, it.baseDomain) }
+        }
+    val protocolOptions =
+        listOf(
+            PangolinDropdownOption("http", strings.httpResource),
+            PangolinDropdownOption("tcp", strings.tcpResource),
+            PangolinDropdownOption("udp", strings.udpResource),
+        )
+    val targetMethodOptions =
+        listOf(
+            PangolinDropdownOption("http", strings.httpMethod),
+            PangolinDropdownOption("https", strings.httpsMethod),
+            PangolinDropdownOption("h2c", strings.h2cMethod),
+        )
 
     var saving by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
@@ -927,23 +989,25 @@ private fun PangolinPublicResourceCreateSheet(
     var targetMethod by remember { mutableStateOf("http") }
 
     val isHttp = protocol == "http"
-    val canSave = name.isNotBlank() &&
-        selectedSiteId > 0 &&
-        targetIp.isNotBlank() &&
-        targetPort.toIntOrNull() != null &&
-        (!isHttp || selectedDomainId.isNotBlank()) &&
-        (isHttp || proxyPort.toIntOrNull() != null)
+    val canSave =
+        name.isNotBlank() &&
+            selectedSiteId > 0 &&
+            targetIp.isNotBlank() &&
+            targetPort.toIntOrNull() != null &&
+            (!isHttp || selectedDomainId.isNotBlank()) &&
+            (isHttp || proxyPort.toIntOrNull() != null)
 
     ModalBottomSheet(
-        onDismissRequest = { if (!saving) onDismiss() }
+        onDismissRequest = { if (!saving) onDismiss() },
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(strings.createPublicResource, style = MaterialTheme.typography.titleLarge)
 
@@ -953,14 +1017,14 @@ private fun PangolinPublicResourceCreateSheet(
                 label = { Text(strings.name) },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !saving,
-                shape = FieldShape
+                shape = FieldShape,
             )
             PangolinDropdownField(
                 label = strings.protocolLabel,
                 selectedValue = protocol,
                 options = protocolOptions,
                 enabled = !saving,
-                onSelected = { protocol = it }
+                onSelected = { protocol = it },
             )
             if (isHttp) {
                 PangolinDropdownField(
@@ -968,7 +1032,7 @@ private fun PangolinPublicResourceCreateSheet(
                     selectedValue = selectedDomainId,
                     options = domainOptions,
                     enabled = !saving && domainOptions.isNotEmpty(),
-                    onSelected = { selectedDomainId = it }
+                    onSelected = { selectedDomainId = it },
                 )
                 OutlinedTextField(
                     value = subdomain,
@@ -976,7 +1040,7 @@ private fun PangolinPublicResourceCreateSheet(
                     label = { Text(strings.subdomainLabel) },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !saving,
-                    shape = FieldShape
+                    shape = FieldShape,
                 )
             } else {
                 OutlinedTextField(
@@ -986,14 +1050,14 @@ private fun PangolinPublicResourceCreateSheet(
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !saving,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    shape = FieldShape
+                    shape = FieldShape,
                 )
             }
             PangolinSwitchRow(
                 title = strings.enabled,
                 checked = enabled,
                 enabled = !saving,
-                onCheckedChange = { enabled = it }
+                onCheckedChange = { enabled = it },
             )
 
             Text(strings.target, style = MaterialTheme.typography.titleMedium)
@@ -1002,7 +1066,7 @@ private fun PangolinPublicResourceCreateSheet(
                 selectedValue = selectedSiteId,
                 options = siteOptions,
                 enabled = !saving,
-                onSelected = { selectedSiteId = it }
+                onSelected = { selectedSiteId = it },
             )
             OutlinedTextField(
                 value = targetIp,
@@ -1010,7 +1074,7 @@ private fun PangolinPublicResourceCreateSheet(
                 label = { Text(strings.targetIp) },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !saving,
-                shape = FieldShape
+                shape = FieldShape,
             )
             OutlinedTextField(
                 value = targetPort,
@@ -1019,7 +1083,7 @@ private fun PangolinPublicResourceCreateSheet(
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !saving,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                shape = FieldShape
+                shape = FieldShape,
             )
             if (isHttp) {
                 PangolinDropdownField(
@@ -1027,19 +1091,19 @@ private fun PangolinPublicResourceCreateSheet(
                     selectedValue = targetMethod,
                     options = targetMethodOptions,
                     enabled = !saving,
-                    onSelected = { targetMethod = it }
+                    onSelected = { targetMethod = it },
                 )
             }
             PangolinSwitchRow(
                 title = strings.targetEnabled,
                 checked = targetEnabled,
                 enabled = !saving,
-                onCheckedChange = { targetEnabled = it }
+                onCheckedChange = { targetEnabled = it },
             )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
+                horizontalArrangement = Arrangement.End,
             ) {
                 TextButton(onClick = onDismiss, enabled = !saving) {
                     Text(strings.cancel)
@@ -1062,15 +1126,15 @@ private fun PangolinPublicResourceCreateSheet(
                                         targetIp = targetIp,
                                         targetPort = targetPort,
                                         targetEnabled = targetEnabled,
-                                        targetMethod = if (isHttp) targetMethod else null
-                                    )
+                                        targetMethod = if (isHttp) targetMethod else null,
+                                    ),
                                 )
                             } finally {
                                 saving = false
                             }
                         }
                     },
-                    enabled = canSave && !saving
+                    enabled = canSave && !saving,
                 ) {
                     Text(if (saving) strings.saving else strings.save)
                 }
@@ -1088,21 +1152,24 @@ private fun PangolinPrivateResourceEditorSheet(
     resource: PangolinSiteResource,
     sites: List<PangolinSite>,
     onDismiss: () -> Unit,
-    onSave: suspend (PangolinPrivateResourceUpdateInput) -> Unit
+    onSave: suspend (PangolinPrivateResourceUpdateInput) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val siteOptions = remember(sites) {
-        sites.sortedBy { it.name.lowercase() }.map { PangolinDropdownOption(it.siteId, it.name) }
-    }
-    val modeOptions = listOf(
-        PangolinDropdownOption("host", strings.hostMode),
-        PangolinDropdownOption("cidr", strings.cidrMode)
-    )
-    val authDaemonOptions = listOf(
-        PangolinDropdownOption("", strings.none),
-        PangolinDropdownOption("site", strings.siteMode),
-        PangolinDropdownOption("remote", strings.remoteMode)
-    )
+    val siteOptions =
+        remember(sites) {
+            sites.sortedBy { it.name.lowercase() }.map { PangolinDropdownOption(it.siteId, it.name) }
+        }
+    val modeOptions =
+        listOf(
+            PangolinDropdownOption("host", strings.hostMode),
+            PangolinDropdownOption("cidr", strings.cidrMode),
+        )
+    val authDaemonOptions =
+        listOf(
+            PangolinDropdownOption("", strings.none),
+            PangolinDropdownOption("site", strings.siteMode),
+            PangolinDropdownOption("remote", strings.remoteMode),
+        )
 
     var saving by remember(resource.siteResourceId) { mutableStateOf(false) }
     var name by remember(resource.siteResourceId) { mutableStateOf(resource.name) }
@@ -1117,28 +1184,30 @@ private fun PangolinPrivateResourceEditorSheet(
     var authDaemonPort by remember(resource.siteResourceId) { mutableStateOf(resource.authDaemonPort?.toString().orEmpty()) }
     var authDaemonMode by remember(resource.siteResourceId) { mutableStateOf(resource.authDaemonMode.orEmpty()) }
 
-    val canSave = name.isNotBlank() &&
-        destination.isNotBlank() &&
-        selectedSiteId > 0 &&
-        mode in setOf("host", "cidr") &&
-        (authDaemonPort.isBlank() || authDaemonPort.toIntOrNull() != null)
+    val canSave =
+        name.isNotBlank() &&
+            destination.isNotBlank() &&
+            selectedSiteId > 0 &&
+            mode in setOf("host", "cidr") &&
+            (authDaemonPort.isBlank() || authDaemonPort.toIntOrNull() != null)
 
     ModalBottomSheet(
-        onDismissRequest = { if (!saving) onDismiss() }
+        onDismissRequest = { if (!saving) onDismiss() },
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(strings.editPrivateResource, style = MaterialTheme.typography.titleLarge)
             Text(
                 text = listOfNotNull(resource.siteName, resource.protocol?.uppercase()).joinToString(" • "),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
             OutlinedTextField(
@@ -1147,21 +1216,21 @@ private fun PangolinPrivateResourceEditorSheet(
                 label = { Text(strings.name) },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !saving,
-                shape = FieldShape
+                shape = FieldShape,
             )
             PangolinDropdownField(
                 label = strings.site,
                 selectedValue = selectedSiteId,
                 options = siteOptions,
                 enabled = !saving,
-                onSelected = { selectedSiteId = it }
+                onSelected = { selectedSiteId = it },
             )
             PangolinDropdownField(
                 label = strings.mode,
                 selectedValue = mode,
                 options = modeOptions,
                 enabled = !saving,
-                onSelected = { mode = it }
+                onSelected = { mode = it },
             )
             OutlinedTextField(
                 value = destination,
@@ -1169,7 +1238,7 @@ private fun PangolinPrivateResourceEditorSheet(
                 label = { Text(strings.destination) },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !saving,
-                shape = FieldShape
+                shape = FieldShape,
             )
             OutlinedTextField(
                 value = alias,
@@ -1177,7 +1246,7 @@ private fun PangolinPrivateResourceEditorSheet(
                 label = { Text(strings.aliasLabel) },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !saving,
-                shape = FieldShape
+                shape = FieldShape,
             )
             OutlinedTextField(
                 value = tcpPorts,
@@ -1185,7 +1254,7 @@ private fun PangolinPrivateResourceEditorSheet(
                 label = { Text(strings.tcpPortsLabel) },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !saving,
-                shape = FieldShape
+                shape = FieldShape,
             )
             OutlinedTextField(
                 value = udpPorts,
@@ -1193,7 +1262,7 @@ private fun PangolinPrivateResourceEditorSheet(
                 label = { Text(strings.udpPortsLabel) },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !saving,
-                shape = FieldShape
+                shape = FieldShape,
             )
             OutlinedTextField(
                 value = authDaemonPort,
@@ -1202,25 +1271,25 @@ private fun PangolinPrivateResourceEditorSheet(
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !saving,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                shape = FieldShape
+                shape = FieldShape,
             )
             PangolinDropdownField(
                 label = strings.authDaemonModeLabel,
                 selectedValue = authDaemonMode,
                 options = authDaemonOptions,
                 enabled = !saving,
-                onSelected = { authDaemonMode = it }
+                onSelected = { authDaemonMode = it },
             )
             PangolinSwitchRow(
                 title = strings.disableIcmp,
                 checked = disableIcmp,
                 enabled = !saving,
-                onCheckedChange = { disableIcmp = it }
+                onCheckedChange = { disableIcmp = it },
             )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
+                horizontalArrangement = Arrangement.End,
             ) {
                 TextButton(onClick = onDismiss, enabled = !saving) {
                     Text(strings.cancel)
@@ -1244,15 +1313,15 @@ private fun PangolinPrivateResourceEditorSheet(
                                         udpPortRangeString = udpPorts,
                                         disableIcmp = disableIcmp,
                                         authDaemonPort = authDaemonPort,
-                                        authDaemonMode = authDaemonMode.ifBlank { null }
-                                    )
+                                        authDaemonMode = authDaemonMode.ifBlank { null },
+                                    ),
                                 )
                             } finally {
                                 saving = false
                             }
                         }
                     },
-                    enabled = canSave && !saving
+                    enabled = canSave && !saving,
                 ) {
                     Text(if (saving) strings.saving else strings.save)
                 }
@@ -1269,21 +1338,24 @@ private fun PangolinPrivateResourceCreateSheet(
     strings: PangolinStrings,
     sites: List<PangolinSite>,
     onDismiss: () -> Unit,
-    onSave: suspend (PangolinPrivateResourceCreateInput) -> Unit
+    onSave: suspend (PangolinPrivateResourceCreateInput) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val siteOptions = remember(sites) {
-        sites.sortedBy { it.name.lowercase() }.map { PangolinDropdownOption(it.siteId, it.name) }
-    }
-    val modeOptions = listOf(
-        PangolinDropdownOption("host", strings.hostMode),
-        PangolinDropdownOption("cidr", strings.cidrMode)
-    )
-    val authDaemonOptions = listOf(
-        PangolinDropdownOption("", strings.none),
-        PangolinDropdownOption("site", strings.siteMode),
-        PangolinDropdownOption("remote", strings.remoteMode)
-    )
+    val siteOptions =
+        remember(sites) {
+            sites.sortedBy { it.name.lowercase() }.map { PangolinDropdownOption(it.siteId, it.name) }
+        }
+    val modeOptions =
+        listOf(
+            PangolinDropdownOption("host", strings.hostMode),
+            PangolinDropdownOption("cidr", strings.cidrMode),
+        )
+    val authDaemonOptions =
+        listOf(
+            PangolinDropdownOption("", strings.none),
+            PangolinDropdownOption("site", strings.siteMode),
+            PangolinDropdownOption("remote", strings.remoteMode),
+        )
 
     var saving by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
@@ -1298,22 +1370,24 @@ private fun PangolinPrivateResourceCreateSheet(
     var authDaemonPort by remember { mutableStateOf("") }
     var authDaemonMode by remember { mutableStateOf("") }
 
-    val canSave = name.isNotBlank() &&
-        destination.isNotBlank() &&
-        selectedSiteId > 0 &&
-        mode in setOf("host", "cidr") &&
-        (authDaemonPort.isBlank() || authDaemonPort.toIntOrNull() != null)
+    val canSave =
+        name.isNotBlank() &&
+            destination.isNotBlank() &&
+            selectedSiteId > 0 &&
+            mode in setOf("host", "cidr") &&
+            (authDaemonPort.isBlank() || authDaemonPort.toIntOrNull() != null)
 
     ModalBottomSheet(
-        onDismissRequest = { if (!saving) onDismiss() }
+        onDismissRequest = { if (!saving) onDismiss() },
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(strings.createPrivateResource, style = MaterialTheme.typography.titleLarge)
 
@@ -1323,21 +1397,21 @@ private fun PangolinPrivateResourceCreateSheet(
                 label = { Text(strings.name) },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !saving,
-                shape = FieldShape
+                shape = FieldShape,
             )
             PangolinDropdownField(
                 label = strings.site,
                 selectedValue = selectedSiteId,
                 options = siteOptions,
                 enabled = !saving,
-                onSelected = { selectedSiteId = it }
+                onSelected = { selectedSiteId = it },
             )
             PangolinDropdownField(
                 label = strings.mode,
                 selectedValue = mode,
                 options = modeOptions,
                 enabled = !saving,
-                onSelected = { mode = it }
+                onSelected = { mode = it },
             )
             OutlinedTextField(
                 value = destination,
@@ -1345,7 +1419,7 @@ private fun PangolinPrivateResourceCreateSheet(
                 label = { Text(strings.destination) },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !saving,
-                shape = FieldShape
+                shape = FieldShape,
             )
             OutlinedTextField(
                 value = alias,
@@ -1353,7 +1427,7 @@ private fun PangolinPrivateResourceCreateSheet(
                 label = { Text(strings.aliasLabel) },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !saving,
-                shape = FieldShape
+                shape = FieldShape,
             )
             OutlinedTextField(
                 value = tcpPorts,
@@ -1361,7 +1435,7 @@ private fun PangolinPrivateResourceCreateSheet(
                 label = { Text(strings.tcpPortsLabel) },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !saving,
-                shape = FieldShape
+                shape = FieldShape,
             )
             OutlinedTextField(
                 value = udpPorts,
@@ -1369,7 +1443,7 @@ private fun PangolinPrivateResourceCreateSheet(
                 label = { Text(strings.udpPortsLabel) },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !saving,
-                shape = FieldShape
+                shape = FieldShape,
             )
             OutlinedTextField(
                 value = authDaemonPort,
@@ -1378,25 +1452,25 @@ private fun PangolinPrivateResourceCreateSheet(
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !saving,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                shape = FieldShape
+                shape = FieldShape,
             )
             PangolinDropdownField(
                 label = strings.authDaemonModeLabel,
                 selectedValue = authDaemonMode,
                 options = authDaemonOptions,
                 enabled = !saving,
-                onSelected = { authDaemonMode = it }
+                onSelected = { authDaemonMode = it },
             )
             PangolinSwitchRow(
                 title = strings.disableIcmp,
                 checked = disableIcmp,
                 enabled = !saving,
-                onCheckedChange = { disableIcmp = it }
+                onCheckedChange = { disableIcmp = it },
             )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
+                horizontalArrangement = Arrangement.End,
             ) {
                 TextButton(onClick = onDismiss, enabled = !saving) {
                     Text(strings.cancel)
@@ -1419,15 +1493,15 @@ private fun PangolinPrivateResourceCreateSheet(
                                         udpPortRangeString = udpPorts,
                                         disableIcmp = disableIcmp,
                                         authDaemonPort = authDaemonPort,
-                                        authDaemonMode = authDaemonMode.ifBlank { null }
-                                    )
+                                        authDaemonMode = authDaemonMode.ifBlank { null },
+                                    ),
                                 )
                             } finally {
                                 saving = false
                             }
                         }
                     },
-                    enabled = canSave && !saving
+                    enabled = canSave && !saving,
                 ) {
                     Text(if (saving) strings.saving else strings.save)
                 }
@@ -1443,24 +1517,25 @@ private fun PangolinSwitchRow(
     title: String,
     checked: Boolean,
     enabled: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
 ) {
     Surface(
         shape = FieldShape,
-        color = MaterialTheme.colorScheme.surfaceContainer
+        color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Switch(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
-                enabled = enabled
+                enabled = enabled,
             )
         }
     }
@@ -1473,14 +1548,14 @@ private fun <T> PangolinDropdownField(
     selectedValue: T?,
     options: List<PangolinDropdownOption<T>>,
     enabled: Boolean,
-    onSelected: (T) -> Unit
+    onSelected: (T) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val selectedLabel = options.firstOrNull { it.value == selectedValue }?.label.orEmpty()
 
     ExposedDropdownMenuBox(
         expanded = expanded && enabled,
-        onExpandedChange = { expanded = if (enabled) it else false }
+        onExpandedChange = { expanded = if (enabled) it else false },
     ) {
         OutlinedTextField(
             value = selectedLabel,
@@ -1489,14 +1564,15 @@ private fun <T> PangolinDropdownField(
             enabled = enabled,
             label = { Text(label) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-            modifier = Modifier
-                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true)
-                .fillMaxWidth(),
-            shape = FieldShape
+            modifier =
+                Modifier
+                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true)
+                    .fillMaxWidth(),
+            shape = FieldShape,
         )
         ExposedDropdownMenu(
             expanded = expanded && enabled,
-            onDismissRequest = { expanded = false }
+            onDismissRequest = { expanded = false },
         ) {
             options.forEach { option ->
                 DropdownMenuItem(
@@ -1504,7 +1580,7 @@ private fun <T> PangolinDropdownField(
                     onClick = {
                         onSelected(option.value)
                         expanded = false
-                    }
+                    },
                 )
             }
         }
@@ -1512,13 +1588,17 @@ private fun <T> PangolinDropdownField(
 }
 
 @Composable
-private fun PangolinTargetRow(target: PangolinTarget, strings: PangolinStrings) {
+private fun PangolinTargetRow(
+    target: PangolinTarget,
+    strings: PangolinStrings,
+) {
     TileCard {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatusDot(targetTone(target))
@@ -1526,20 +1606,21 @@ private fun PangolinTargetRow(target: PangolinTarget, strings: PangolinStrings) 
                     text = "${target.ip}:${target.port}",
                     style = MaterialTheme.typography.labelLarge,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-            val supporting = listOfNotNull(
-                target.method?.uppercase(),
-                target.path?.takeIf { it.isNotBlank() },
-                target.pathMatchType?.takeIf { it.isNotBlank() }?.uppercase(),
-                target.rewritePath?.takeIf { it.isNotBlank() }?.let { strings.rewrite(it) }
-            ).joinToString(" • ")
+            val supporting =
+                listOfNotNull(
+                    target.method?.uppercase(),
+                    target.path?.takeIf { it.isNotBlank() },
+                    target.pathMatchType?.takeIf { it.isNotBlank() }?.uppercase(),
+                    target.rewritePath?.takeIf { it.isNotBlank() }?.let { strings.rewrite(it) },
+                ).joinToString(" • ")
             if (supporting.isNotBlank()) {
                 Text(
                     text = supporting,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1548,7 +1629,7 @@ private fun PangolinTargetRow(target: PangolinTarget, strings: PangolinStrings) 
                     target.hcEnabled?.let { if (it) strings.healthCheck else null },
                     target.hcHealth?.takeIf { it.isNotBlank() }?.let(strings::healthStatus),
                     target.hcPath?.takeIf { it.isNotBlank() }?.let { strings.healthPath(it) },
-                    target.priority?.let { strings.priority(it) }
+                    target.priority?.let { strings.priority(it) },
                 ).forEach { chip ->
                     Tag(chip)
                 }
@@ -1563,7 +1644,9 @@ private fun rememberPangolinStrings(): PangolinStrings {
     return remember(context) { PangolinStrings(context) }
 }
 
-private class PangolinStrings(private val context: Context) {
+private class PangolinStrings(
+    private val context: Context,
+) {
     val serviceName: String = context.getString(R.string.service_pangolin)
     val back: String = context.getString(R.string.back)
     val cancel: String = context.getString(R.string.cancel)
@@ -1639,44 +1722,67 @@ private class PangolinStrings(private val context: Context) {
     val remoteMode: String = context.getString(R.string.pangolin_authd_mode_remote)
 
     fun onlineCount(count: Int): String = context.getString(R.string.pangolin_online_count, count)
+
     fun enabledCount(count: Int): String = context.getString(R.string.pangolin_enabled_count, count)
+
     fun verifiedCount(count: Int): String = context.getString(R.string.pangolin_verified_count, count)
+
     fun linkedSites(count: Int): String = context.getString(R.string.pangolin_linked_sites, count)
+
     fun tries(count: Int): String = context.getString(R.string.pangolin_tries, count)
+
     fun targetsCount(count: Int): String = context.getString(R.string.pangolin_targets_count, count)
+
     fun newtVersion(value: String): String = context.getString(R.string.pangolin_newt_version, value)
+
     fun exitNode(value: String): String = context.getString(R.string.pangolin_exit_node, value)
+
     fun endpoint(value: String): String = context.getString(R.string.pangolin_endpoint, value)
+
     fun proxyPort(value: Int): String = context.getString(R.string.pangolin_proxy_port, value)
+
     fun destinationPort(value: Int): String = context.getString(R.string.pangolin_destination_port, value)
+
     fun alias(value: String): String = context.getString(R.string.pangolin_alias, value)
+
     fun tcpPorts(value: String): String = context.getString(R.string.pangolin_tcp_ports, value)
+
     fun udpPorts(value: String): String = context.getString(R.string.pangolin_udp_ports, value)
+
     fun authDaemonPort(value: Int): String = context.getString(R.string.pangolin_authd_port, value)
+
     fun olmVersion(value: String): String = context.getString(R.string.pangolin_olm_version, value)
+
     fun rewrite(value: String): String = context.getString(R.string.pangolin_rewrite, value)
+
     fun healthPath(value: String): String = context.getString(R.string.pangolin_health_path, value)
+
     fun priority(value: Int): String = context.getString(R.string.pangolin_priority, value)
+
     fun agent(value: String): String = context.getString(R.string.pangolin_agent, value)
-    fun clientSource(value: PangolinClientSource): String = when (value) {
-        PangolinClientSource.MACHINE -> context.getString(R.string.pangolin_machine_client)
-        PangolinClientSource.USER_DEVICE -> context.getString(R.string.pangolin_user_device)
-    }
 
-    fun approvalState(value: String): String = when (value.trim().lowercase()) {
-        "approved" -> context.getString(R.string.pangolin_approved)
-        "pending" -> pending
-        "blocked" -> blocked
-        "archived" -> archived
-        else -> value.replaceFirstChar { it.titlecase() }
-    }
+    fun clientSource(value: PangolinClientSource): String =
+        when (value) {
+            PangolinClientSource.MACHINE -> context.getString(R.string.pangolin_machine_client)
+            PangolinClientSource.USER_DEVICE -> context.getString(R.string.pangolin_user_device)
+        }
 
-    fun healthStatus(value: String): String = when {
-        value.contains("unhealthy", ignoreCase = true) -> context.getString(R.string.pangolin_unhealthy)
-        value.contains("healthy", ignoreCase = true) -> context.getString(R.string.pangolin_healthy)
-        value.contains("pending", ignoreCase = true) -> pending
-        else -> value.replaceFirstChar { it.titlecase() }
-    }
+    fun approvalState(value: String): String =
+        when (value.trim().lowercase()) {
+            "approved" -> context.getString(R.string.pangolin_approved)
+            "pending" -> pending
+            "blocked" -> blocked
+            "archived" -> archived
+            else -> value.replaceFirstChar { it.titlecase() }
+        }
+
+    fun healthStatus(value: String): String =
+        when {
+            value.contains("unhealthy", ignoreCase = true) -> context.getString(R.string.pangolin_unhealthy)
+            value.contains("healthy", ignoreCase = true) -> context.getString(R.string.pangolin_healthy)
+            value.contains("pending", ignoreCase = true) -> pending
+            else -> value.replaceFirstChar { it.titlecase() }
+        }
 
     fun healthSummary(targets: List<PangolinTarget>): String {
         if (targets.isEmpty()) return ""

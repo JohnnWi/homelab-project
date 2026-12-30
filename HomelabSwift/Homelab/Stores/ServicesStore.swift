@@ -37,7 +37,10 @@ private final class ServiceClientManager {
     private var paperlessClients: [UUID: PaperlessAPIClient] = [:]
     private var linkdingClients: [UUID: LinkdingAPIClient] = [:]
     private var audiobookshelfClients: [UUID: AudiobookshelfAPIClient] = [:]
+    private var changedetectionClients: [UUID: ChangeDetectionAPIClient] = [:]
+    private var vikunjaClients: [UUID: VikunjaAPIClient] = [:]
     private var minifluxClients: [UUID: MinifluxAPIClient] = [:]
+    private var navidromeClients: [UUID: NavidromeAPIClient] = [:]
     private var gotifyClients: [UUID: GotifyAPIClient] = [:]
     private var mealieClients: [UUID: MealieAPIClient] = [:]
     private var jellyfinClients: [UUID: JellyfinAPIClient] = [:]
@@ -340,12 +343,39 @@ private final class ServiceClientManager {
         return client
     }
 
+    func changedetectionClient(id: UUID) -> ChangeDetectionAPIClient {
+        if let client = changedetectionClients[id] {
+            return client
+        }
+        let client = ChangeDetectionAPIClient(instanceId: id)
+        changedetectionClients[id] = client
+        return client
+    }
+
+    func vikunjaClient(id: UUID) -> VikunjaAPIClient {
+        if let client = vikunjaClients[id] {
+            return client
+        }
+        let client = VikunjaAPIClient(instanceId: id)
+        vikunjaClients[id] = client
+        return client
+    }
+
     func minifluxClient(id: UUID) -> MinifluxAPIClient {
         if let client = minifluxClients[id] {
             return client
         }
         let client = MinifluxAPIClient(instanceId: id)
         minifluxClients[id] = client
+        return client
+    }
+
+    func navidromeClient(id: UUID) -> NavidromeAPIClient {
+        if let client = navidromeClients[id] {
+            return client
+        }
+        let client = NavidromeAPIClient(instanceId: id)
+        navidromeClients[id] = client
         return client
     }
 
@@ -471,8 +501,14 @@ private final class ServiceClientManager {
             linkdingClients.removeValue(forKey: id)
         case .audiobookshelf:
             audiobookshelfClients.removeValue(forKey: id)
+        case .changedetection:
+            changedetectionClients.removeValue(forKey: id)
+        case .vikunja:
+            vikunjaClients.removeValue(forKey: id)
         case .miniflux:
             minifluxClients.removeValue(forKey: id)
+        case .navidrome:
+            navidromeClients.removeValue(forKey: id)
         case .gotify:
             gotifyClients.removeValue(forKey: id)
         case .mealie:
@@ -524,7 +560,10 @@ private final class ServiceClientManager {
         paperlessClients = paperlessClients.filter { knownInstanceIds.contains($0.key) }
         linkdingClients = linkdingClients.filter { knownInstanceIds.contains($0.key) }
         audiobookshelfClients = audiobookshelfClients.filter { knownInstanceIds.contains($0.key) }
+        changedetectionClients = changedetectionClients.filter { knownInstanceIds.contains($0.key) }
+        vikunjaClients = vikunjaClients.filter { knownInstanceIds.contains($0.key) }
         minifluxClients = minifluxClients.filter { knownInstanceIds.contains($0.key) }
+        navidromeClients = navidromeClients.filter { knownInstanceIds.contains($0.key) }
         gotifyClients = gotifyClients.filter { knownInstanceIds.contains($0.key) }
         mealieClients = mealieClients.filter { knownInstanceIds.contains($0.key) }
         jellyfinClients = jellyfinClients.filter { knownInstanceIds.contains($0.key) }
@@ -967,9 +1006,24 @@ final class ServicesStore {
         return clientManager.audiobookshelfClient(id: instance.id)
     }
 
+    func changedetectionClient(instanceId: UUID) async -> ChangeDetectionAPIClient? {
+        guard let instance = instancesById[instanceId], instance.type == .changedetection else { return nil }
+        return clientManager.changedetectionClient(id: instance.id)
+    }
+
+    func vikunjaClient(instanceId: UUID) async -> VikunjaAPIClient? {
+        guard let instance = instancesById[instanceId], instance.type == .vikunja else { return nil }
+        return clientManager.vikunjaClient(id: instance.id)
+    }
+
     func minifluxClient(instanceId: UUID) async -> MinifluxAPIClient? {
         guard let instance = instancesById[instanceId], instance.type == .miniflux else { return nil }
         return clientManager.minifluxClient(id: instance.id)
+    }
+
+    func navidromeClient(instanceId: UUID) async -> NavidromeAPIClient? {
+        guard let instance = instancesById[instanceId], instance.type == .navidrome else { return nil }
+        return clientManager.navidromeClient(id: instance.id)
     }
 
     func gotifyClient(instanceId: UUID) async -> GotifyAPIClient? {
@@ -1080,8 +1134,14 @@ final class ServicesStore {
             ok = await clientManager.linkdingClient(id: instanceId).ping()
         case .audiobookshelf:
             ok = await clientManager.audiobookshelfClient(id: instanceId).ping()
+        case .changedetection:
+            ok = await clientManager.changedetectionClient(id: instanceId).ping()
+        case .vikunja:
+            ok = await clientManager.vikunjaClient(id: instanceId).ping()
         case .miniflux:
             ok = await clientManager.minifluxClient(id: instanceId).ping()
+        case .navidrome:
+            ok = await clientManager.navidromeClient(id: instanceId).ping()
         case .gotify:
             ok = await clientManager.gotifyClient(id: instanceId).ping()
         case .mealie:
@@ -1632,11 +1692,39 @@ final class ServicesStore {
                 allowSelfSigned: instance.allowSelfSigned
             )
 
+        case .changedetection:
+            let client = clientManager.changedetectionClient(id: instance.id)
+            await client.configure(
+                url: instance.url,
+                token: instance.apiKey ?? "",
+                fallbackUrl: instance.fallbackUrl,
+                allowSelfSigned: instance.allowSelfSigned
+            )
+
+        case .vikunja:
+            let client = clientManager.vikunjaClient(id: instance.id)
+            await client.configure(
+                url: instance.url,
+                token: instance.apiKey ?? "",
+                fallbackUrl: instance.fallbackUrl,
+                allowSelfSigned: instance.allowSelfSigned
+            )
+
         case .miniflux:
             let client = clientManager.minifluxClient(id: instance.id)
             await client.configure(
                 url: instance.url,
                 token: instance.apiKey ?? "",
+                fallbackUrl: instance.fallbackUrl,
+                allowSelfSigned: instance.allowSelfSigned
+            )
+
+        case .navidrome:
+            let client = clientManager.navidromeClient(id: instance.id)
+            await client.configure(
+                url: instance.url,
+                username: instance.username ?? "",
+                password: instance.password ?? "",
                 fallbackUrl: instance.fallbackUrl,
                 allowSelfSigned: instance.allowSelfSigned
             )

@@ -1,6 +1,5 @@
 package com.homelab.app.data.remote.dto.linux_update
 
-import java.util.Locale
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -12,15 +11,16 @@ import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
+import java.util.Locale
 
 @Serializable
 data class LinuxUpdateDashboardStatsResponse(
-    val stats: LinuxUpdateDashboardStats = LinuxUpdateDashboardStats()
+    val stats: LinuxUpdateDashboardStats = LinuxUpdateDashboardStats(),
 )
 
 @Serializable
 data class LinuxUpdateDashboardSystemsResponse(
-    val systems: List<LinuxUpdateSystem> = emptyList()
+    val systems: List<LinuxUpdateSystem> = emptyList(),
 )
 
 @Serializable
@@ -28,7 +28,7 @@ data class LinuxUpdateSystemDetailResponse(
     val system: LinuxUpdateSystem = LinuxUpdateSystem(),
     val updates: List<LinuxUpdatePackageUpdate> = emptyList(),
     val hiddenUpdates: List<LinuxUpdatePackageUpdate> = emptyList(),
-    val history: List<LinuxUpdateHistoryEntry> = emptyList()
+    val history: List<LinuxUpdateHistoryEntry> = emptyList(),
 )
 
 @Serializable
@@ -39,27 +39,27 @@ data class LinuxUpdateJobStartResponse(
     val id: String? = null,
     val jobId: String? = null,
     val error: String? = null,
-    val message: String? = null
+    val message: String? = null,
 )
 
 @Serializable
 data class LinuxUpdateUpgradePackagesRequest(
     @SerialName("packageNames") val packageNames: List<String> = emptyList(),
-    val packages: List<String> = emptyList()
+    val packages: List<String> = emptyList(),
 )
 
 @Serializable
 data class LinuxUpdateJobStatusResponse(
     val status: String = "",
     val result: JsonElement? = null,
-    val error: String? = null
+    val error: String? = null,
 )
 
 @Serializable
 data class LinuxUpdateRebootResponse(
     @Serializable(with = FlexibleBoolSerializer::class) val success: Boolean = false,
     val message: String? = null,
-    val error: String? = null
+    val error: String? = null,
 )
 
 @Serializable
@@ -70,7 +70,7 @@ data class LinuxUpdateDashboardStats(
     @Serializable(with = FlexibleIntSerializer::class) val unreachable: Int = 0,
     @Serializable(with = FlexibleIntSerializer::class) val checkIssues: Int = 0,
     @Serializable(with = FlexibleIntSerializer::class) val totalUpdates: Int = 0,
-    @Serializable(with = FlexibleIntSerializer::class) val needsReboot: Int = 0
+    @Serializable(with = FlexibleIntSerializer::class) val needsReboot: Int = 0,
 )
 
 @Serializable
@@ -78,14 +78,14 @@ data class LinuxUpdateLastCheckSummary(
     val status: String = "",
     val error: String? = null,
     @SerialName("startedAt") val startedAt: String? = null,
-    @SerialName("completedAt") val completedAt: String? = null
+    @SerialName("completedAt") val completedAt: String? = null,
 )
 
 @Serializable
 data class LinuxUpdateActiveOperation(
     val type: String = "",
     @SerialName("startedAt") val startedAt: String? = null,
-    @SerialName("packageName") val packageName: String? = null
+    @SerialName("packageName") val packageName: String? = null,
 )
 
 @Serializable
@@ -107,28 +107,35 @@ data class LinuxUpdateSystem(
     val cacheAge: String? = null,
     @Serializable(with = FlexibleBoolSerializer::class) val isStale: Boolean = false,
     val activeOperation: LinuxUpdateActiveOperation? = null,
-    @Serializable(with = FlexibleBoolSerializer::class) val supportsFullUpgrade: Boolean = false
+    @Serializable(with = FlexibleBoolSerializer::class) val supportsFullUpgrade: Boolean = false,
 ) {
     val needsRebootFlag: Boolean
         get() = needsReboot == 1
 
     val isReachableFlag: Boolean?
-        get() = when (isReachable) {
-            1 -> true
-            -1 -> false
-            else -> null
-        }
+        get() =
+            when (isReachable) {
+                1 -> true
+                -1 -> false
+                else -> null
+            }
 
     val hasCheckIssue: Boolean
         get() {
-            val status = lastCheck?.status?.trim()?.lowercase(Locale.ROOT).orEmpty()
+            val status =
+                lastCheck
+                    ?.status
+                    ?.trim()
+                    ?.lowercase(Locale.ROOT)
+                    .orEmpty()
             return status == "failed" || status == "warning"
         }
 
     val osSummary: String
         get() {
-            val details = listOf(osName, osVersion, arch)
-                .mapNotNull { it?.trim()?.takeIf(String::isNotEmpty) }
+            val details =
+                listOf(osName, osVersion, arch)
+                    .mapNotNull { it?.trim()?.takeIf(String::isNotEmpty) }
             return when {
                 details.isNotEmpty() -> details.joinToString(" • ")
                 hostname.isNotBlank() -> hostname
@@ -154,7 +161,7 @@ data class LinuxUpdatePackageUpdate(
     val createdAt: String? = null,
     val updatedAt: String? = null,
     val lastMatchedAt: String? = null,
-    val inactiveSince: String? = null
+    val inactiveSince: String? = null,
 ) {
     val isSecurityFlag: Boolean
         get() = isSecurity == 1
@@ -178,7 +185,7 @@ data class LinuxUpdateHistoryEntry(
     val output: String? = null,
     val error: String? = null,
     val startedAt: String? = null,
-    val completedAt: String? = null
+    val completedAt: String? = null,
 )
 
 @Serializable
@@ -190,7 +197,7 @@ data class LinuxUpdateHistoryStep(
     val error: String? = null,
     val status: String = "",
     val startedAt: String? = null,
-    val completedAt: String? = null
+    val completedAt: String? = null,
 )
 
 private object FlexibleIntSerializer : KSerializer<Int> {
@@ -209,7 +216,10 @@ private object FlexibleIntSerializer : KSerializer<Int> {
             .getOrDefault(0)
     }
 
-    override fun serialize(encoder: Encoder, value: Int) {
+    override fun serialize(
+        encoder: Encoder,
+        value: Int,
+    ) {
         encoder.encodeInt(value)
     }
 }
@@ -229,11 +239,13 @@ private object FlexibleBoolSerializer : KSerializer<Boolean> {
             .recoverCatching {
                 val raw = decoder.decodeString().trim().lowercase(Locale.ROOT)
                 raw == "true" || raw == "1" || raw == "yes"
-            }
-            .getOrDefault(false)
+            }.getOrDefault(false)
     }
 
-    override fun serialize(encoder: Encoder, value: Boolean) {
+    override fun serialize(
+        encoder: Encoder,
+        value: Boolean,
+    ) {
         encoder.encodeBoolean(value)
     }
 }
@@ -252,11 +264,13 @@ private object FlexibleNullableIntSerializer : KSerializer<Int?> {
         return runCatching { decoder.decodeInt() }
             .recoverCatching {
                 decoder.decodeString().toIntOrNull()
-            }
-            .getOrNull()
+            }.getOrNull()
     }
 
-    override fun serialize(encoder: Encoder, value: Int?) {
+    override fun serialize(
+        encoder: Encoder,
+        value: Int?,
+    ) {
         encoder.encodeInt(value ?: 0)
     }
 }

@@ -9,7 +9,6 @@ import retrofit2.http.POST
 import retrofit2.http.Url
 
 interface UnifiApi {
-
     @GET
     suspend fun getJson(
         @Url url: String,
@@ -18,7 +17,7 @@ interface UnifiApi {
         @Header("X-Homelab-Bypass") bypass: String? = null,
         @Header("X-Homelab-Allow-Self-Signed") allowSelfSigned: String? = null,
         @Header("X-API-Key") apiKey: String? = null,
-        @Header("Accept") accept: String = "application/json"
+        @Header("Accept") accept: String = "application/json",
     ): JsonElement
 
     @POST
@@ -30,6 +29,6 @@ interface UnifiApi {
         @Header("X-Homelab-Bypass") bypass: String? = null,
         @Header("X-Homelab-Allow-Self-Signed") allowSelfSigned: String? = null,
         @Header("X-API-Key") apiKey: String? = null,
-        @Header("Accept") accept: String = "application/json"
+        @Header("Accept") accept: String = "application/json",
     ): JsonElement
 }

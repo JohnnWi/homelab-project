@@ -1,5 +1,4 @@
 package com.homelab.app.ui.proxmox
-import com.homelab.app.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -10,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,11 +20,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.homelab.app.R
 import com.homelab.app.data.remote.dto.proxmox.ProxmoxHAGroup
 import com.homelab.app.data.remote.dto.proxmox.ProxmoxHAResource
 import com.homelab.app.data.remote.dto.proxmox.ProxmoxReplicationJob
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
+import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.components.PanelCard
+import com.homelab.app.ui.components.ServicePage
+import com.homelab.app.ui.components.Tag
+import com.homelab.app.ui.proxmox.components.ProxmoxEmptyState
 import com.homelab.app.ui.theme.StatusGray
 import com.homelab.app.ui.theme.StatusGreen
 import com.homelab.app.ui.theme.StatusOrange
@@ -37,33 +42,29 @@ import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.ui.theme.servicePanelColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
-import com.homelab.app.ui.common.ErrorScreen
-import com.homelab.app.ui.common.LoadingScreen
-import com.homelab.app.ui.proxmox.components.ProxmoxEmptyState
-import com.homelab.app.ui.components.PanelCard
-import com.homelab.app.ui.components.ServicePage
-import com.homelab.app.ui.components.Tag
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
-private fun proxmoxCardColor(isDarkTheme: Boolean, accent: Color): Color =
-    servicePanelColor(isDarkTheme, accent)
+private fun proxmoxCardColor(
+    isDarkTheme: Boolean,
+    accent: Color,
+): Color = servicePanelColor(isDarkTheme, accent)
 
 @Composable
-private fun stateColor(state: String?): Color {
-    return when (state?.lowercase()) {
+private fun stateColor(state: String?): Color =
+    when (state?.lowercase()) {
         "started", "online", "active" -> StatusGreen
         "stopped", "offline" -> StatusRed
         "error", "failed" -> StatusRed
         "started_standalone", "fence", "fenced" -> StatusOrange
         else -> StatusGray
     }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProxmoxHAScreen(
     onNavigateBack: () -> Unit,
-    viewModel: ProxmoxViewModel = hiltViewModel()
+    viewModel: ProxmoxViewModel = hiltViewModel(),
 ) {
     val haResourcesState by viewModel.haResourcesState.collectAsStateWithLifecycle()
     val haGroupsState by viewModel.haGroupsState.collectAsStateWithLifecycle()
@@ -112,57 +113,61 @@ fun ProxmoxHAScreen(
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         PullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = { refresh() },
-            modifier = Modifier.padding(padding)
+            modifier = Modifier.padding(padding),
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
-            // Tab Row
-            PrimaryTabRow(
-                selectedTabIndex = selectedTab,
-                containerColor = Color.Transparent,
-                contentColor = serviceColor
-            ) {
-                Tab(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    text = { Text(
-                        stringResource(R.string.proxmox_ha_resources),
-                        style = MaterialTheme.typography.bodySmall
-                    ) },
-                    icon = { Icon(Icons.Default.Computer, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Tab(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    text = { Text(stringResource(R.string.proxmox_ha_groups), style = MaterialTheme.typography.bodySmall) },
-                    icon = { Icon(Icons.Default.Group, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Tab(
-                    selected = selectedTab == 2,
-                    onClick = { selectedTab = 2 },
-                    text = { Text(
-                        stringResource(R.string.proxmox_replication),
-                        style = MaterialTheme.typography.bodySmall
-                    ) },
-                    icon = { Icon(Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+                // Tab Row
+                PrimaryTabRow(
+                    selectedTabIndex = selectedTab,
+                    containerColor = Color.Transparent,
+                    contentColor = serviceColor,
+                ) {
+                    Tab(
+                        selected = selectedTab == 0,
+                        onClick = { selectedTab = 0 },
+                        text = {
+                            Text(
+                                stringResource(R.string.proxmox_ha_resources),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        },
+                        icon = { Icon(Icons.Default.Computer, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Tab(
+                        selected = selectedTab == 1,
+                        onClick = { selectedTab = 1 },
+                        text = { Text(stringResource(R.string.proxmox_ha_groups), style = MaterialTheme.typography.bodySmall) },
+                        icon = { Icon(Icons.Default.Group, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Tab(
+                        selected = selectedTab == 2,
+                        onClick = { selectedTab = 2 },
+                        text = {
+                            Text(
+                                stringResource(R.string.proxmox_replication),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        },
+                        icon = { Icon(Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
 
-            when (selectedTab) {
-                0 -> HAResourcesTab(haResourcesState, serviceColor, isDark, viewModel)
-                1 -> HAGroupsTab(haGroupsState, serviceColor, isDark, viewModel)
-                2 -> ReplicationTab(replicationJobsState, serviceColor, isDark, viewModel, snackbarHostState, scope)
-            }
+                when (selectedTab) {
+                    0 -> HAResourcesTab(haResourcesState, serviceColor, isDark, viewModel)
+                    1 -> HAGroupsTab(haGroupsState, serviceColor, isDark, viewModel)
+                    2 -> ReplicationTab(replicationJobsState, serviceColor, isDark, viewModel, snackbarHostState, scope)
+                }
             }
         }
     }
@@ -173,7 +178,7 @@ private fun HAResourcesTab(
     state: UiState<List<ProxmoxHAResource>>,
     serviceColor: Color,
     isDark: Boolean,
-    viewModel: ProxmoxViewModel
+    viewModel: ProxmoxViewModel,
 ) {
     when (val s = state) {
         is UiState.Idle, is UiState.Loading -> {
@@ -182,7 +187,7 @@ private fun HAResourcesTab(
         is UiState.Error -> {
             ErrorScreen(
                 message = s.message,
-                onRetry = s.retryAction ?: { viewModel.fetchHAResources() }
+                onRetry = s.retryAction ?: { viewModel.fetchHAResources() },
             )
         }
         is UiState.Success -> {
@@ -190,12 +195,12 @@ private fun HAResourcesTab(
             if (resources.isEmpty()) {
                 ProxmoxEmptyState(
                     icon = Icons.Default.Computer,
-                    title = stringResource(R.string.proxmox_no_ha_resources)
+                    title = stringResource(R.string.proxmox_no_ha_resources),
                 )
             } else {
                 LazyColumn(
                     contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(resources, key = { it.sid ?: "unknown" }) { resource ->
                         HAResourceCard(resource, serviceColor, isDark)
@@ -213,7 +218,7 @@ private fun HAResourcesTab(
 private fun HAResourceCard(
     resource: ProxmoxHAResource,
     color: Color,
-    isDark: Boolean
+    isDark: Boolean,
 ) {
     val cardColor = color.copy(alpha = if (isDark) 0.07f else 0.08f)
 
@@ -225,32 +230,42 @@ private fun HAResourceCard(
                 imageVector = if (resource.isVm) Icons.Default.Computer else Icons.Default.Storage,
                 contentDescription = null,
                 tint = color,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(22.dp),
             )
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     text = resource.resourceId ?: resource.sid ?: stringResource(R.string.proxmox_unknown_status),
-                    style = MaterialTheme.typography.labelLarge
+                    style = MaterialTheme.typography.labelLarge,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = if (resource.isVm) "VM" else if (resource.isCt) stringResource(R.string.proxmox_container_label) else (resource.type ?: stringResource(R.string.proxmox_unknown_status)),
+                        text =
+                            if (resource.isVm) {
+                                "VM"
+                            } else if (resource.isCt) {
+                                stringResource(R.string.proxmox_container_label)
+                            } else {
+                                (
+                                    resource.type
+                                        ?: stringResource(R.string.proxmox_unknown_status)
+                                )
+                            },
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall
+                        style = MaterialTheme.typography.bodySmall,
                     )
                     if (!resource.group.isNullOrBlank()) {
                         Spacer(Modifier.width(6.dp))
                         Text(
                             "•",
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall
+                            style = MaterialTheme.typography.bodySmall,
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
                             "${stringResource(R.string.proxmox_group_label)}: ${resource.group}",
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall
+                            style = MaterialTheme.typography.bodySmall,
                         )
                     }
                 }
@@ -261,7 +276,7 @@ private fun HAResourceCard(
                 Text(
                     text = resource.state ?: "unknown",
                     color = resourceStateColor,
-                    style = MaterialTheme.typography.labelSmall
+                    style = MaterialTheme.typography.labelSmall,
                 )
             }
         }
@@ -270,7 +285,7 @@ private fun HAResourceCard(
             HorizontalDivider(Modifier.padding(horizontal = 12.dp), color = StatusGray.copy(alpha = 0.15f))
             Row(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (resource.max_relocate != null) {
                     Chip(text = "Max Relocate: ${resource.max_relocate}", fontSize = 11.sp)
@@ -286,7 +301,7 @@ private fun HAResourceCard(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodySmall,
                 )
             }
         }
@@ -298,7 +313,7 @@ private fun HAGroupsTab(
     state: UiState<List<ProxmoxHAGroup>>,
     serviceColor: Color,
     isDark: Boolean,
-    viewModel: ProxmoxViewModel
+    viewModel: ProxmoxViewModel,
 ) {
     when (val s = state) {
         is UiState.Idle, is UiState.Loading -> {
@@ -307,7 +322,7 @@ private fun HAGroupsTab(
         is UiState.Error -> {
             ErrorScreen(
                 message = s.message,
-                onRetry = s.retryAction ?: { viewModel.fetchHAGroups() }
+                onRetry = s.retryAction ?: { viewModel.fetchHAGroups() },
             )
         }
         is UiState.Success -> {
@@ -315,12 +330,12 @@ private fun HAGroupsTab(
             if (groups.isEmpty()) {
                 ProxmoxEmptyState(
                     icon = Icons.Default.Group,
-                    title = stringResource(R.string.proxmox_no_ha_groups)
+                    title = stringResource(R.string.proxmox_no_ha_groups),
                 )
             } else {
                 LazyColumn(
                     contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(groups, key = { it.group ?: "unknown" }) { group ->
                         HAGroupCard(group, serviceColor, isDark)
@@ -338,7 +353,7 @@ private fun HAGroupsTab(
 private fun HAGroupCard(
     group: ProxmoxHAGroup,
     color: Color,
-    isDark: Boolean
+    isDark: Boolean,
 ) {
     val cardColor = color.copy(alpha = if (isDark) 0.07f else 0.08f)
 
@@ -349,19 +364,19 @@ private fun HAGroupCard(
                     Icons.Default.Group,
                     contentDescription = null,
                     tint = color,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(22.dp),
                 )
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
                         text = group.group ?: stringResource(R.string.proxmox_unknown_status),
-                        style = MaterialTheme.typography.labelLarge
+                        style = MaterialTheme.typography.labelLarge,
                     )
                     if (!group.type.isNullOrBlank()) {
                         Text(
                             "${stringResource(R.string.proxmox_type)}: ${group.type}",
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall
+                            style = MaterialTheme.typography.bodySmall,
                         )
                     }
                 }
@@ -374,7 +389,7 @@ private fun HAGroupCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodySmall,
                 )
             }
 
@@ -385,30 +400,32 @@ private fun HAGroupCard(
                 Text(
                     stringResource(R.string.proxmox_nodes),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelSmall
+                    style = MaterialTheme.typography.labelSmall,
                 )
                 Spacer(Modifier.height(6.dp))
                 group.nodeList.forEach { nodeName ->
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 Icons.Default.Dns,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(14.dp)
+                                modifier = Modifier.size(14.dp),
                             )
                             Spacer(Modifier.width(6.dp))
                             Text(nodeName, style = MaterialTheme.typography.bodySmall)
                         }
                         // Parse priority from nodes string "node:priority"
-                        val priority = group.nodes?.split(",")
-                            ?.firstOrNull { it.startsWith("$nodeName:") }
-                            ?.split(":")
-                            ?.lastOrNull()
+                        val priority =
+                            group.nodes
+                                ?.split(",")
+                                ?.firstOrNull { it.startsWith("$nodeName:") }
+                                ?.split(":")
+                                ?.lastOrNull()
                         if (priority != null) {
                             Chip(text = "${stringResource(R.string.proxmox_priority)}: $priority", fontSize = 11.sp)
                         }
@@ -419,7 +436,7 @@ private fun HAGroupCard(
             // Flags
             Row(
                 modifier = Modifier.padding(top = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (group.restricted == 1) {
                     Chip(text = stringResource(R.string.proxmox_restricted), fontSize = 11.sp)
@@ -439,7 +456,7 @@ private fun ReplicationTab(
     isDark: Boolean,
     viewModel: ProxmoxViewModel,
     snackbarHostState: SnackbarHostState,
-    scope: CoroutineScope
+    scope: CoroutineScope,
 ) {
     when (val s = state) {
         is UiState.Idle, is UiState.Loading -> {
@@ -448,7 +465,7 @@ private fun ReplicationTab(
         is UiState.Error -> {
             ErrorScreen(
                 message = s.message,
-                onRetry = s.retryAction ?: { viewModel.fetchReplicationJobs() }
+                onRetry = s.retryAction ?: { viewModel.fetchReplicationJobs() },
             )
         }
         is UiState.Success -> {
@@ -456,12 +473,12 @@ private fun ReplicationTab(
             if (jobs.isEmpty()) {
                 ProxmoxEmptyState(
                     icon = Icons.Default.Sync,
-                    title = stringResource(R.string.proxmox_no_replication)
+                    title = stringResource(R.string.proxmox_no_replication),
                 )
             } else {
                 LazyColumn(
                     contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(jobs, key = { it.id ?: "unknown" }) { job ->
                         ReplicationJobCard(job, serviceColor, isDark, viewModel, snackbarHostState, scope)
@@ -482,7 +499,7 @@ private fun ReplicationJobCard(
     isDark: Boolean,
     viewModel: ProxmoxViewModel,
     snackbarHostState: SnackbarHostState,
-    scope: CoroutineScope
+    scope: CoroutineScope,
 ) {
     val resources = androidx.compose.ui.platform.LocalContext.current.resources
     val cardColor = color.copy(alpha = if (isDark) 0.07f else 0.08f)
@@ -493,32 +510,32 @@ private fun ReplicationJobCard(
                 Icons.Default.Sync,
                 contentDescription = null,
                 tint = if (job.isEnabled) color else StatusGray,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(22.dp),
             )
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     text = "Job ${job.id ?: stringResource(R.string.proxmox_unknown_status)}",
-                    style = MaterialTheme.typography.labelLarge
+                    style = MaterialTheme.typography.labelLarge,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = "Guest: ${job.guestId ?: "-"}",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall
+                        style = MaterialTheme.typography.bodySmall,
                     )
                     if (!job.source.isNullOrBlank()) {
                         Spacer(Modifier.width(6.dp))
                         Text(
                             "->",
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall
+                            style = MaterialTheme.typography.bodySmall,
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
                             "${stringResource(R.string.proxmox_target)}: ${job.target}",
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall
+                            style = MaterialTheme.typography.bodySmall,
                         )
                     }
                 }
@@ -540,16 +557,16 @@ private fun ReplicationJobCard(
                             scope.launch {
                                 snackbarHostState.showSnackbar(resources.getString(R.string.proxmox_replication_scheduled, jobId))
                             }
-                        }
+                        },
                     )
                 },
-                enabled = job.isEnabled
+                enabled = job.isEnabled,
             ) {
                 Icon(
                     Icons.Default.PlayArrow,
                     contentDescription = stringResource(R.string.proxmox_run_now),
                     tint = if (job.isEnabled) color else StatusGray,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(24.dp),
                 )
             }
         }
@@ -557,6 +574,9 @@ private fun ReplicationJobCard(
 }
 
 @Composable
-private fun Chip(text: String, fontSize: androidx.compose.ui.unit.TextUnit) {
+private fun Chip(
+    text: String,
+    fontSize: androidx.compose.ui.unit.TextUnit,
+) {
     Tag(text)
 }

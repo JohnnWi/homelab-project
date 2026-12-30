@@ -23,6 +23,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.ListAlt
+import androidx.compose.material.icons.automirrored.filled.Rule
 import androidx.compose.material.icons.filled.AutoGraph
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Block
@@ -46,9 +49,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.ListAlt
-import androidx.compose.material.icons.automirrored.filled.Rule
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -87,10 +87,10 @@ import com.homelab.app.ui.theme.ChipShape
 import com.homelab.app.ui.theme.FieldShape
 import com.homelab.app.ui.theme.PanelShape
 import com.homelab.app.ui.theme.Spacing
+import com.homelab.app.ui.theme.StatusBlue
 import com.homelab.app.ui.theme.StatusGreen
 import com.homelab.app.ui.theme.StatusOrange
 import com.homelab.app.ui.theme.StatusRed
-import com.homelab.app.ui.theme.StatusBlue
 import com.homelab.app.ui.theme.TileShape
 import com.homelab.app.ui.theme.color
 import com.homelab.app.ui.theme.containerColor
@@ -110,7 +110,7 @@ fun AdGuardHomeDashboardScreen(
     onNavigateToRewrites: () -> Unit,
     onNavigateToUserRules: () -> Unit,
     onNavigateToBlockedServices: () -> Unit,
-    viewModel: AdGuardHomeViewModel = hiltViewModel()
+    viewModel: AdGuardHomeViewModel = hiltViewModel(),
 ) {
     val status by viewModel.status.collectAsStateWithLifecycle()
     val stats by viewModel.stats.collectAsStateWithLifecycle()
@@ -153,14 +153,15 @@ fun AdGuardHomeDashboardScreen(
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                    actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        titleContentColor = MaterialTheme.colorScheme.onSurface,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
             )
-        }
+        },
     ) { paddingValues ->
         Box(modifier = Modifier.fillMaxSize()) {
             when (val state = uiState) {
@@ -171,7 +172,7 @@ fun AdGuardHomeDashboardScreen(
                     ErrorScreen(
                         message = state.message,
                         onRetry = { state.retryAction?.invoke() ?: viewModel.fetchDashboard() },
-                        modifier = Modifier.padding(paddingValues)
+                        modifier = Modifier.padding(paddingValues),
                     )
                 }
                 is UiState.Offline -> {
@@ -179,18 +180,19 @@ fun AdGuardHomeDashboardScreen(
                         message = "",
                         onRetry = { viewModel.fetchDashboard() },
                         isOffline = true,
-                        modifier = Modifier.padding(paddingValues)
+                        modifier = Modifier.padding(paddingValues),
                     )
                 }
                 is UiState.Success -> {
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(2),
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(paddingValues),
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .padding(paddingValues),
                         contentPadding = PaddingValues(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
                             ServiceInstancePicker(
@@ -199,7 +201,7 @@ fun AdGuardHomeDashboardScreen(
                                 onInstanceSelected = { instance ->
                                     viewModel.setPreferredInstance(instance.id)
                                     onNavigateToInstance(instance.id)
-                                }
+                                },
                             )
                         }
 
@@ -207,7 +209,7 @@ fun AdGuardHomeDashboardScreen(
                             ProtectionCard(
                                 enabled = status?.protectionEnabled == true,
                                 isToggling = isToggling,
-                                onToggle = { duration -> viewModel.toggleProtection(duration) }
+                                onToggle = { duration -> viewModel.toggleProtection(duration) },
                             )
                         }
 
@@ -221,7 +223,7 @@ fun AdGuardHomeDashboardScreen(
                                     iconBg = ServiceType.ADGUARD_HOME.primaryColor,
                                     value = formatNum(stats!!.numDnsQueries),
                                     label = stringResource(R.string.adguard_total_queries),
-                                    onClick = { onNavigateToQueryLog("all") }
+                                    onClick = { onNavigateToQueryLog("all") },
                                 )
                             }
                             item {
@@ -230,18 +232,21 @@ fun AdGuardHomeDashboardScreen(
                                     iconBg = StatusRed,
                                     value = formatNum(stats!!.numBlockedFiltering),
                                     label = stringResource(R.string.adguard_blocked),
-                                    onClick = { onNavigateToQueryLog("blocked") }
+                                    onClick = { onNavigateToQueryLog("blocked") },
                                 )
                             }
                             item {
-                                val pct = if (stats!!.numDnsQueries > 0) {
-                                    (stats!!.numBlockedFiltering.toDouble() / stats!!.numDnsQueries.toDouble()) * 100.0
-                                } else 0.0
+                                val pct =
+                                    if (stats!!.numDnsQueries > 0) {
+                                        (stats!!.numBlockedFiltering.toDouble() / stats!!.numDnsQueries.toDouble()) * 100.0
+                                    } else {
+                                        0.0
+                                    }
                                 StatCard(
                                     icon = Icons.Default.BarChart,
                                     iconBg = StatusOrange,
                                     value = String.format(Locale.getDefault(), "%.1f%%", pct),
-                                    label = stringResource(R.string.adguard_blocked_percent)
+                                    label = stringResource(R.string.adguard_blocked_percent),
                                 )
                             }
                             item {
@@ -250,7 +255,7 @@ fun AdGuardHomeDashboardScreen(
                                     icon = Icons.Default.Info,
                                     iconBg = StatusBlue,
                                     value = String.format(Locale.getDefault(), "%.2f ms", avgMs),
-                                    label = stringResource(R.string.adguard_avg_processing)
+                                    label = stringResource(R.string.adguard_avg_processing),
                                 )
                             }
 
@@ -265,7 +270,7 @@ fun AdGuardHomeDashboardScreen(
                                 onNavigateToQueryLog = { onNavigateToQueryLog("all") },
                                 onNavigateToUserRules = onNavigateToUserRules,
                                 onNavigateToFilters = onNavigateToFilters,
-                                onNavigateToBlockedServices = onNavigateToBlockedServices
+                                onNavigateToBlockedServices = onNavigateToBlockedServices,
                             )
                         }
 
@@ -278,10 +283,11 @@ fun AdGuardHomeDashboardScreen(
                                     PanelRows(
                                         listOf(
                                             stringResource(R.string.adguard_version) to status?.version.orEmpty(),
-                                            stringResource(R.string.adguard_dns_address) to status?.dnsAddresses?.joinToString(", ").orEmpty(),
+                                            stringResource(R.string.adguard_dns_address) to
+                                                status?.dnsAddresses?.joinToString(", ").orEmpty(),
                                             stringResource(R.string.adguard_dns_port) to status?.dnsPort?.toString().orEmpty(),
-                                            stringResource(R.string.adguard_http_port) to status?.httpPort?.toString().orEmpty()
-                                        )
+                                            stringResource(R.string.adguard_http_port) to status?.httpPort?.toString().orEmpty(),
+                                        ),
                                     ) { (label, value) -> KeyValueRow(label, value.ifBlank { "—" }) }
                                 }
                             }
@@ -289,7 +295,11 @@ fun AdGuardHomeDashboardScreen(
 
                         if (topQueried.isNotEmpty()) {
                             item(span = { GridItemSpan(maxLineSpan) }) {
-                                TopListSection(title = stringResource(R.string.adguard_top_queried), items = topQueried, accent = ServiceType.ADGUARD_HOME.primaryColor)
+                                TopListSection(
+                                    title = stringResource(R.string.adguard_top_queried),
+                                    items = topQueried,
+                                    accent = ServiceType.ADGUARD_HOME.primaryColor,
+                                )
                             }
                         }
 
@@ -301,7 +311,11 @@ fun AdGuardHomeDashboardScreen(
 
                         if (topClients.isNotEmpty()) {
                             item(span = { GridItemSpan(maxLineSpan) }) {
-                                TopListSection(title = stringResource(R.string.adguard_top_clients), items = topClients, accent = StatusGreen)
+                                TopListSection(
+                                    title = stringResource(R.string.adguard_top_clients),
+                                    items = topClients,
+                                    accent = StatusGreen,
+                                )
                             }
                         }
                     }
@@ -315,7 +329,7 @@ fun AdGuardHomeDashboardScreen(
 private fun ProtectionCard(
     enabled: Boolean,
     isToggling: Boolean,
-    onToggle: (durationSeconds: Int?) -> Unit
+    onToggle: (durationSeconds: Int?) -> Unit,
 ) {
     val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
     var showDialog by remember { mutableStateOf(false) }
@@ -325,8 +339,11 @@ private fun ProtectionCard(
             onDismissRequest = { showDialog = false },
             title = {
                 Text(
-                    if (enabled) stringResource(R.string.adguard_disable_protection)
-                    else stringResource(R.string.adguard_enable_protection)
+                    if (enabled) {
+                        stringResource(R.string.adguard_disable_protection)
+                    } else {
+                        stringResource(R.string.adguard_enable_protection)
+                    },
                 )
             },
             text = {
@@ -338,7 +355,7 @@ private fun ProtectionCard(
                                     showDialog = false
                                     onToggle(minutes * 60)
                                 },
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Text(stringResource(R.string.adguard_disable_for_minutes, minutes))
                             }
@@ -348,7 +365,7 @@ private fun ProtectionCard(
                                 showDialog = false
                                 onToggle(null)
                             },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text(stringResource(R.string.adguard_disable), color = MaterialTheme.colorScheme.error)
                         }
@@ -359,7 +376,7 @@ private fun ProtectionCard(
                                 showDialog = false
                                 onToggle(null)
                             },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text(stringResource(R.string.adguard_enable))
                         }
@@ -371,43 +388,49 @@ private fun ProtectionCard(
                 TextButton(onClick = { showDialog = false }) {
                     Text(stringResource(R.string.cancel))
                 }
-            }
+            },
         )
     }
 
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val interactionSource =
+        remember {
+            androidx.compose.foundation.interaction
+                .MutableInteractionSource()
+        }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (isPressed) 0.98f else 1f,
-        animationSpec = androidx.compose.animation.core.spring(
-            dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy,
-            stiffness = androidx.compose.animation.core.Spring.StiffnessLow
-        )
+        animationSpec =
+            androidx.compose.animation.core.spring(
+                dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy,
+                stiffness = androidx.compose.animation.core.Spring.StiffnessLow,
+            ),
     )
 
     val color = if (enabled) StatusGreen else StatusRed
 
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .scale(scale)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                enabled = !isToggling,
-                onClick = {
-                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                    if (enabled) showDialog = true else onToggle(null)
-                }
-            ),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .scale(scale)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    enabled = !isToggling,
+                    onClick = {
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                        if (enabled) showDialog = true else onToggle(null)
+                    },
+                ),
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = panelBorder()
+        border = panelBorder(),
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             IconTile(if (enabled) Icons.Default.CheckCircle else Icons.Default.Block, tint = color, size = 56.dp)
 
@@ -415,13 +438,20 @@ private fun ProtectionCard(
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (enabled) stringResource(R.string.adguard_protection_enabled) else stringResource(R.string.adguard_protection_paused),
-                    style = MaterialTheme.typography.titleSmall
+                    text =
+                        if (enabled) {
+                            stringResource(
+                                R.string.adguard_protection_enabled,
+                            )
+                        } else {
+                            stringResource(R.string.adguard_protection_paused)
+                        },
+                    style = MaterialTheme.typography.titleSmall,
                 )
                 Text(
                     text = if (enabled) stringResource(R.string.adguard_tap_to_pause) else stringResource(R.string.adguard_tap_to_resume),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
@@ -433,7 +463,13 @@ private fun ProtectionCard(
 }
 
 @Composable
-private fun StatCard(icon: androidx.compose.ui.graphics.vector.ImageVector, iconBg: Color, value: String, label: String, onClick: (() -> Unit)? = null) {
+private fun StatCard(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    iconBg: Color,
+    value: String,
+    label: String,
+    onClick: (() -> Unit)? = null,
+) {
     MetricTile(label = label, value = value, icon = icon, tint = iconBg, onClick = onClick)
 }
 
@@ -445,7 +481,7 @@ private fun QueryChartSection(stats: AdGuardStats) {
         Surface(
             shape = PanelShape,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = panelBorder()
+            border = panelBorder(),
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 val maxValue = (stats.dnsQueries.maxOrNull() ?: 0).coerceAtLeast(1)
@@ -453,10 +489,18 @@ private fun QueryChartSection(stats: AdGuardStats) {
                     Column(
                         modifier = Modifier.width(44.dp).height(140.dp),
                         verticalArrangement = Arrangement.SpaceBetween,
-                        horizontalAlignment = Alignment.End
+                        horizontalAlignment = Alignment.End,
                     ) {
-                        Text(text = formatNum(maxValue.toLong()), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(text = formatNum((maxValue / 2).toLong()), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            text = formatNum(maxValue.toLong()),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = formatNum((maxValue / 2).toLong()),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                         Text(text = "0", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Spacer(modifier = Modifier.width(8.dp))
@@ -465,7 +509,7 @@ private fun QueryChartSection(stats: AdGuardStats) {
                         blocked = stats.blockedFiltering,
                         allowedColor = StatusGreen,
                         blockedColor = StatusRed,
-                        modifier = Modifier.weight(1f).height(140.dp)
+                        modifier = Modifier.weight(1f).height(140.dp),
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -478,7 +522,10 @@ private fun QueryChartSection(stats: AdGuardStats) {
 }
 
 @Composable
-private fun LegendDot(color: Color, label: String) {
+private fun LegendDot(
+    color: Color,
+    label: String,
+) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(8.dp).background(color, CircleShape))
         Spacer(modifier = Modifier.width(6.dp))
@@ -492,10 +539,14 @@ private fun AdGuardQueryChart(
     blocked: List<Int>,
     allowedColor: Color,
     blockedColor: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     if (total.isEmpty()) {
-        Text(text = stringResource(R.string.adguard_no_data), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            text = stringResource(R.string.adguard_no_data),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         return
     }
     StackedBarChart(total = total, part = blocked, restColor = allowedColor, partColor = blockedColor, modifier = modifier)
@@ -507,7 +558,7 @@ private fun QuickActionsSection(
     onNavigateToQueryLog: () -> Unit,
     onNavigateToUserRules: () -> Unit,
     onNavigateToFilters: () -> Unit,
-    onNavigateToBlockedServices: () -> Unit
+    onNavigateToBlockedServices: () -> Unit,
 ) {
     val accent = ServiceType.ADGUARD_HOME.primaryColor
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
@@ -518,8 +569,12 @@ private fun QuickActionsSection(
                 modifier = Modifier.padding(horizontal = Spacing.l, vertical = Spacing.xs),
                 leading = { IconTile(Icons.Default.Link, tint = accent) },
                 trailing = {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                    Icon(
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                },
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
@@ -538,20 +593,24 @@ private fun RowScope.QuickActionCard(
     title: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     color: Color,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
     ActionTile(icon = icon, label = title, onClick = onClick, modifier = Modifier.weight(1f), tint = color)
 }
 
 @Composable
-private fun TopListSection(title: String, items: List<AdGuardTopItem>, accent: Color) {
+private fun TopListSection(
+    title: String,
+    items: List<AdGuardTopItem>,
+    accent: Color,
+) {
     val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.45f
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         AdGuardSectionHeader(title = title)
         Surface(
             shape = PanelShape,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = panelBorder()
+            border = panelBorder(),
         ) {
             Column {
                 val trimmed = items.take(10)
@@ -561,7 +620,7 @@ private fun TopListSection(title: String, items: List<AdGuardTopItem>, accent: C
                     if (index < trimmed.lastIndex) {
                         androidx.compose.material3.HorizontalDivider(
                             modifier = Modifier.padding(start = 56.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDarkTheme) 0.56f else 0.46f)
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDarkTheme) 0.56f else 0.46f),
                         )
                     }
                 }
@@ -571,21 +630,30 @@ private fun TopListSection(title: String, items: List<AdGuardTopItem>, accent: C
 }
 
 @Composable
-private fun TopItemRow(rank: Int, label: String, value: Long, maxValue: Long, accent: Color) {
-    Column(modifier = Modifier.padding(horizontal = Spacing.l, vertical = Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+private fun TopItemRow(
+    rank: Int,
+    label: String,
+    value: Long,
+    maxValue: Long,
+    accent: Color,
+) {
+    Column(
+        modifier = Modifier.padding(horizontal = Spacing.l, vertical = Spacing.m),
+        verticalArrangement = Arrangement.spacedBy(Spacing.s),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
             Text(
                 text = rank.toString(),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.width(20.dp)
+                modifier = Modifier.width(20.dp),
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
             Text(text = formatNum(value), style = MaterialTheme.typography.labelLarge)
         }
@@ -593,6 +661,4 @@ private fun TopItemRow(rank: Int, label: String, value: Long, maxValue: Long, ac
     }
 }
 
-private fun formatNum(value: Long): String {
-    return NumberFormat.getInstance().format(value)
-}
+private fun formatNum(value: Long): String = NumberFormat.getInstance().format(value)

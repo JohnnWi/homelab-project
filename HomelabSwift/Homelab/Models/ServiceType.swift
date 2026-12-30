@@ -39,7 +39,10 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
     case paperless = "paperless-ngx"
     case linkding
     case audiobookshelf
+    case changedetection
+    case vikunja
     case miniflux
+    case navidrome
     case gotify
     case mealie
     case jellyfin
@@ -180,7 +183,10 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .paperless:          return "Paperless-ngx"
         case .linkding:     return "Linkding"
         case .audiobookshelf:     return "Audiobookshelf"
+        case .changedetection:     return "ChangeDetection"
+        case .vikunja:     return "Vikunja"
         case .miniflux:     return "Miniflux"
+        case .navidrome:     return "Navidrome"
         case .gotify:     return "Gotify"
         case .mealie:     return "Mealie"
         case .jellyfin:           return "Jellyfin"
@@ -229,7 +235,10 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .paperless:          return t.servicePaperlessDesc
         case .linkding:     return t.serviceLinkdingDesc
         case .audiobookshelf:     return t.serviceAudiobookshelfDesc
+        case .changedetection:     return t.serviceChangeDetectionDesc
+        case .vikunja:     return t.serviceVikunjaDesc
         case .miniflux:     return t.serviceMinifluxDesc
+        case .navidrome:     return t.navidromeLibrary
         case .gotify:     return t.serviceGotifyDesc
         case .mealie:     return t.serviceMealieDesc
         case .jellyfin:           return t.serviceJellyfinDesc
@@ -283,7 +292,10 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .paperless:          return "doc.text.fill"
         case .linkding:     return "star"
         case .audiobookshelf:     return "headphones"
+        case .changedetection:     return "eye"
+        case .vikunja:     return "checklist"
         case .miniflux:     return "dot.radiowaves.left.and.right"
+        case .navidrome:     return "music.note.list"
         case .gotify:     return "bell"
         case .mealie:     return "fork.knife"
         case .jellyfin:           return "play.rectangle.fill"
@@ -332,7 +344,10 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .paperless:          return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/paperless-ngx.png"
         case .linkding:     return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/linkding.png"
         case .audiobookshelf:     return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/audiobookshelf.png"
+        case .changedetection:     return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/changedetection.png"
+        case .vikunja:     return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/vikunja.png"
         case .miniflux:     return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/miniflux.png"
+        case .navidrome:     return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/navidrome.png"
         case .gotify:     return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/gotify.png"
         case .mealie:     return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/mealie.png"
         case .jellyfin:           return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/jellyfin.png"
@@ -387,7 +402,10 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .paperless:          slug = "paperless-ngx"
         case .linkding:     slug = "linkding"
         case .audiobookshelf:     slug = "audiobookshelf"
+        case .changedetection:     slug = "changedetection"
+        case .vikunja:     slug = "vikunja"
         case .miniflux:     slug = "miniflux"
+        case .navidrome:     slug = "navidrome"
         case .gotify:     slug = "gotify"
         case .mealie:     slug = "mealie"
         case .jellyfin:           slug = "jellyfin"
@@ -450,7 +468,10 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .paperless:          return "service-paperless-ngx"
         case .linkding:     return "service-linkding"
         case .audiobookshelf:     return "service-audiobookshelf"
+        case .changedetection:     return "service-changedetection"
+        case .vikunja:     return "service-vikunja"
         case .miniflux:     return "service-miniflux"
+        case .navidrome:     return "service-navidrome"
         case .gotify:     return "service-gotify"
         case .mealie:     return "service-mealie"
         case .jellyfin:           return "service-jellyfin"
@@ -500,7 +521,10 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .paperless:          return (0x17541F, 0x7BC47F)
         case .linkding:     return (0x5641A7, 0xB7ABFF)
         case .audiobookshelf:     return (0x874704, 0xFFC078)
+        case .changedetection:     return (0x006B60, 0x94DBCC)
+        case .vikunja:     return (0x1973B8, 0x83CCFF)
         case .miniflux:     return (0x37474F, 0xB0BEC5)
+        case .navidrome:     return (0x167D98, 0x58CFEB)
         case .gotify:     return (0x12649A, 0x8ACBFF)
         case .mealie:     return (0x994600, 0xFFB36B)
         case .jellyfin:           return (0x00789F, 0x00A4DC)

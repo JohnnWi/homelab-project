@@ -2,6 +2,7 @@
 
 package com.homelab.app.ui.healthchecks
 
+import android.content.ClipData
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -11,10 +12,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.ClipEntry
-import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -32,6 +29,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -68,38 +69,42 @@ import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
-import android.content.ClipData
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import kotlinx.coroutines.launch
 
-enum class HealthchecksStatusFilter(val status: String, val labelRes: Int) {
+enum class HealthchecksStatusFilter(
+    val status: String,
+    val labelRes: Int,
+) {
     ALL("all", R.string.healthchecks_all),
     UP("up", R.string.healthchecks_up),
     GRACE("grace", R.string.healthchecks_grace),
     DOWN("down", R.string.healthchecks_down),
     PAUSED("paused", R.string.healthchecks_paused),
-    NEW("new", R.string.healthchecks_new)
+    NEW("new", R.string.healthchecks_new),
 }
 
-private fun healthchecksTone(status: String): StatusTone = when (status.lowercase()) {
-    "up", "success" -> StatusTone.Ok
-    "down", "fail" -> StatusTone.Error
-    "grace" -> StatusTone.Warning
-    "new", "start" -> StatusTone.Info
-    else -> StatusTone.Unknown
-}
+private fun healthchecksTone(status: String): StatusTone =
+    when (status.lowercase()) {
+        "up", "success" -> StatusTone.Ok
+        "down", "fail" -> StatusTone.Error
+        "grace" -> StatusTone.Warning
+        "new", "start" -> StatusTone.Info
+        else -> StatusTone.Unknown
+    }
 
 @Composable
-private fun healthchecksStatusLabel(status: String): String = when (status.lowercase()) {
-    "up" -> stringResource(R.string.healthchecks_up)
-    "grace" -> stringResource(R.string.healthchecks_grace)
-    "down" -> stringResource(R.string.healthchecks_down)
-    "paused" -> stringResource(R.string.healthchecks_paused)
-    "new" -> stringResource(R.string.healthchecks_new)
-    else -> stringResource(R.string.healthchecks_status)
-}
+private fun healthchecksStatusLabel(status: String): String =
+    when (status.lowercase()) {
+        "up" -> stringResource(R.string.healthchecks_up)
+        "grace" -> stringResource(R.string.healthchecks_grace)
+        "down" -> stringResource(R.string.healthchecks_down)
+        "paused" -> stringResource(R.string.healthchecks_paused)
+        "new" -> stringResource(R.string.healthchecks_new)
+        else -> stringResource(R.string.healthchecks_status)
+    }
 
 @Composable
 fun HealthchecksDashboardScreen(
@@ -109,7 +114,7 @@ fun HealthchecksDashboardScreen(
     onNavigateToEditor: (String?) -> Unit,
     onNavigateToBadges: () -> Unit,
     onNavigateToChannels: () -> Unit,
-    viewModel: HealthchecksViewModel = hiltViewModel()
+    viewModel: HealthchecksViewModel = hiltViewModel(),
 ) {
     val checks by viewModel.checks.collectAsStateWithLifecycle()
     val channels by viewModel.channels.collectAsStateWithLifecycle()
@@ -130,7 +135,7 @@ fun HealthchecksDashboardScreen(
                     Text(
                         stringResource(R.string.service_healthchecks),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 navigationIcon = {
@@ -154,7 +159,7 @@ fun HealthchecksDashboardScreen(
                                 showOverflow = false
                                 viewModel.fetchAll()
                             },
-                            leadingIcon = { Icon(Icons.Default.Refresh, contentDescription = null) }
+                            leadingIcon = { Icon(Icons.Default.Refresh, contentDescription = null) },
                         )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.healthchecks_integrations)) },
@@ -162,7 +167,7 @@ fun HealthchecksDashboardScreen(
                                 showOverflow = false
                                 onNavigateToChannels()
                             },
-                            leadingIcon = { Icon(Icons.Default.Tune, contentDescription = null) }
+                            leadingIcon = { Icon(Icons.Default.Tune, contentDescription = null) },
                         )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.healthchecks_badges)) },
@@ -170,22 +175,24 @@ fun HealthchecksDashboardScreen(
                                 showOverflow = false
                                 onNavigateToBadges()
                             },
-                            leadingIcon = { Icon(Icons.Default.Badge, contentDescription = null) }
+                            leadingIcon = { Icon(Icons.Default.Badge, contentDescription = null) },
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                    actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        titleContentColor = MaterialTheme.colorScheme.onSurface,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
             )
-        }
+        },
     ) { paddingValues ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
+            modifier =
+                Modifier
+                    .fillMaxSize(),
         ) {
             when (val state = uiState) {
                 is UiState.Loading, is UiState.Idle -> {
@@ -195,7 +202,7 @@ fun HealthchecksDashboardScreen(
                     ErrorScreen(
                         message = state.message,
                         onRetry = { state.retryAction?.invoke() ?: viewModel.fetchAll() },
-                        modifier = Modifier.padding(paddingValues)
+                        modifier = Modifier.padding(paddingValues),
                     )
                 }
                 is UiState.Offline -> {
@@ -203,16 +210,17 @@ fun HealthchecksDashboardScreen(
                         message = "",
                         onRetry = { viewModel.fetchAll() },
                         isOffline = true,
-                        modifier = Modifier.padding(paddingValues)
+                        modifier = Modifier.padding(paddingValues),
                     )
                 }
                 is UiState.Success -> {
                     LazyColumn(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(paddingValues),
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .padding(paddingValues),
                         contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         if (instances.isNotEmpty()) {
                             item {
@@ -222,7 +230,7 @@ fun HealthchecksDashboardScreen(
                                     onInstanceSelected = { instance ->
                                         viewModel.setPreferredInstance(instance.id)
                                         onNavigateToInstance(instance.id)
-                                    }
+                                    },
                                 )
                             }
                         }
@@ -230,7 +238,7 @@ fun HealthchecksDashboardScreen(
                         item {
                             HealthchecksOverviewCard(
                                 checks = checks,
-                                onSelect = { filter -> onNavigateToChecks(filter) }
+                                onSelect = { filter -> onNavigateToChecks(filter) },
                             )
                         }
 
@@ -238,7 +246,8 @@ fun HealthchecksDashboardScreen(
                             item {
                                 Notice(
                                     StatusTone.Info,
-                                    stringResource(R.string.healthchecks_read_only_title) + "\n" + stringResource(R.string.healthchecks_read_only_message)
+                                    stringResource(R.string.healthchecks_read_only_title) + "\n" +
+                                        stringResource(R.string.healthchecks_read_only_message),
                                 )
                             }
                         }
@@ -257,7 +266,7 @@ fun HealthchecksChecksScreen(
     onNavigateToCheckDetail: (String) -> Unit,
     onNavigateToEditor: (String?) -> Unit,
     initialFilter: HealthchecksStatusFilter = HealthchecksStatusFilter.ALL,
-    viewModel: HealthchecksViewModel = hiltViewModel()
+    viewModel: HealthchecksViewModel = hiltViewModel(),
 ) {
     val checks by viewModel.checks.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -291,9 +300,9 @@ fun HealthchecksChecksScreen(
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
-        }
+        },
     ) { paddingValues ->
         when (val state = uiState) {
             is UiState.Loading, is UiState.Idle -> {
@@ -303,7 +312,7 @@ fun HealthchecksChecksScreen(
                 ErrorScreen(
                     message = state.message,
                     onRetry = { state.retryAction?.invoke() ?: viewModel.fetchAll() },
-                    modifier = Modifier.padding(paddingValues)
+                    modifier = Modifier.padding(paddingValues),
                 )
             }
             is UiState.Offline -> {
@@ -311,22 +320,26 @@ fun HealthchecksChecksScreen(
                     message = "",
                     onRetry = { viewModel.fetchAll() },
                     isOffline = true,
-                    modifier = Modifier.padding(paddingValues)
+                    modifier = Modifier.padding(paddingValues),
                 )
             }
             is UiState.Success -> {
-                val filtered = checks.filter {
-                    val matchesFilter = filter == HealthchecksStatusFilter.ALL || it.status == filter.status
-                    val matchesSearch = searchText.isBlank() || it.name.contains(searchText, ignoreCase = true) || (it.desc?.contains(searchText, ignoreCase = true) == true)
-                    matchesFilter && matchesSearch
-                }
+                val filtered =
+                    checks.filter {
+                        val matchesFilter = filter == HealthchecksStatusFilter.ALL || it.status == filter.status
+                        val matchesSearch =
+                            searchText.isBlank() || it.name.contains(searchText, ignoreCase = true) ||
+                                (it.desc?.contains(searchText, ignoreCase = true) == true)
+                        matchesFilter && matchesSearch
+                    }
 
                 LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(paddingValues),
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(paddingValues),
                     contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     item {
                         OutlinedTextField(
@@ -336,17 +349,18 @@ fun HealthchecksChecksScreen(
                             placeholder = { Text(stringResource(R.string.healthchecks_search)) },
                             modifier = Modifier.fillMaxWidth(),
                             shape = FieldShape,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = serviceColor,
-                                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
-                            )
+                            colors =
+                                OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = serviceColor,
+                                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                                ),
                         )
                     }
 
                     item {
                         FilterBar(
                             selected = filter,
-                            onSelect = { filter = it }
+                            onSelect = { filter = it },
                         )
                     }
 
@@ -372,7 +386,7 @@ fun HealthchecksChecksScreen(
 fun HealthchecksDetailScreen(
     onNavigateBack: () -> Unit,
     onNavigateToEditor: (String) -> Unit,
-    viewModel: HealthchecksDetailViewModel = hiltViewModel()
+    viewModel: HealthchecksDetailViewModel = hiltViewModel(),
 ) {
     val detail by viewModel.detail.collectAsStateWithLifecycle()
     val pings by viewModel.pings.collectAsStateWithLifecycle()
@@ -399,7 +413,7 @@ fun HealthchecksDetailScreen(
                 }
             },
             title = { Text(stringResource(R.string.healthchecks_ping_body)) },
-            text = { Text(pingBody ?: "") }
+            text = { Text(pingBody ?: "") },
         )
     }
 
@@ -412,7 +426,7 @@ fun HealthchecksDetailScreen(
                 }
             },
             title = { Text(stringResource(R.string.error)) },
-            text = { Text(actionError ?: "") }
+            text = { Text(actionError ?: "") },
         )
     }
 
@@ -429,7 +443,7 @@ fun HealthchecksDetailScreen(
                 TextButton(onClick = { showDeleteDialog = false }) { Text(stringResource(R.string.cancel)) }
             },
             title = { Text(stringResource(R.string.healthchecks_delete_confirm_title)) },
-            text = { Text(stringResource(R.string.healthchecks_delete_confirm_message)) }
+            text = { Text(stringResource(R.string.healthchecks_delete_confirm_message)) },
         )
     }
 
@@ -442,7 +456,7 @@ fun HealthchecksDetailScreen(
                 viewModel.updateChannels(selected, custom) {
                     showIntegrationsSheet = false
                 }
-            }
+            },
         )
     }
 
@@ -464,7 +478,7 @@ fun HealthchecksDetailScreen(
                         IconButton(onClick = { viewModel.togglePause() }) {
                             Icon(
                                 if (detail!!.isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
-                                contentDescription = null
+                                contentDescription = null,
                             )
                         }
                         IconButton(onClick = { showDeleteDialog = true }) {
@@ -472,9 +486,9 @@ fun HealthchecksDetailScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
-        }
+        },
     ) { paddingValues ->
         when (val state = uiState) {
             is UiState.Loading, is UiState.Idle -> {
@@ -484,7 +498,7 @@ fun HealthchecksDetailScreen(
                 ErrorScreen(
                     message = state.message,
                     onRetry = { state.retryAction?.invoke() ?: viewModel.fetchDetail() },
-                    modifier = Modifier.padding(paddingValues)
+                    modifier = Modifier.padding(paddingValues),
                 )
             }
             is UiState.Offline -> {
@@ -492,7 +506,7 @@ fun HealthchecksDetailScreen(
                     message = "",
                     onRetry = { viewModel.fetchDetail() },
                     isOffline = true,
-                    modifier = Modifier.padding(paddingValues)
+                    modifier = Modifier.padding(paddingValues),
                 )
             }
             is UiState.Success -> {
@@ -500,11 +514,12 @@ fun HealthchecksDetailScreen(
                 if (check == null) return@ServicePage
 
                 LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(paddingValues),
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(paddingValues),
                     contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     item {
                         CheckOverviewCard(check = check)
@@ -515,16 +530,19 @@ fun HealthchecksDetailScreen(
                             title = stringResource(R.string.healthchecks_integrations),
                             icon = Icons.Default.Tune,
                             color = serviceColor,
-                            action = if (!isReadOnly) {
-                                { TextButton(onClick = { showIntegrationsSheet = true }) { Text(stringResource(R.string.edit)) } }
-                            } else null
+                            action =
+                                if (!isReadOnly) {
+                                    { TextButton(onClick = { showIntegrationsSheet = true }) { Text(stringResource(R.string.edit)) } }
+                                } else {
+                                    null
+                                },
                         )
                     }
 
                     item {
                         IntegrationsCard(
                             channelIds = check.channelsList,
-                            channels = channels
+                            channels = channels,
                         )
                     }
 
@@ -532,14 +550,14 @@ fun HealthchecksDetailScreen(
                         SectionHeader(
                             title = stringResource(R.string.healthchecks_pings),
                             icon = Icons.Default.Bolt,
-                            color = serviceColor
+                            color = serviceColor,
                         )
                     }
 
                     item {
                         PingsCard(
                             pings = pings.take(15),
-                            onPingClick = { if (it.bodyUrl != null) viewModel.loadPingBody(it) }
+                            onPingClick = { if (it.bodyUrl != null) viewModel.loadPingBody(it) },
                         )
                     }
 
@@ -547,7 +565,7 @@ fun HealthchecksDetailScreen(
                         SectionHeader(
                             title = stringResource(R.string.healthchecks_flips),
                             icon = Icons.Default.Timeline,
-                            color = serviceColor
+                            color = serviceColor,
                         )
                     }
 
@@ -563,7 +581,7 @@ fun HealthchecksDetailScreen(
 @Composable
 fun HealthchecksEditorScreen(
     onNavigateBack: () -> Unit,
-    viewModel: HealthchecksEditorViewModel = hiltViewModel()
+    viewModel: HealthchecksEditorViewModel = hiltViewModel(),
 ) {
     val existing by viewModel.existing.collectAsStateWithLifecycle()
     val channels by viewModel.channels.collectAsStateWithLifecycle()
@@ -617,7 +635,14 @@ fun HealthchecksEditorScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = if (viewModel.isEditing) stringResource(R.string.healthchecks_edit_check) else stringResource(R.string.healthchecks_create_check)
+                        text =
+                            if (viewModel.isEditing) {
+                                stringResource(
+                                    R.string.healthchecks_edit_check,
+                                )
+                            } else {
+                                stringResource(R.string.healthchecks_create_check)
+                            },
                     )
                 },
                 navigationIcon = {
@@ -642,29 +667,36 @@ fun HealthchecksEditorScreen(
                                 return@TextButton
                             }
                             formError = null
-                            val scheduleValue = if (checkType == HealthchecksCheckType.CRON) {
-                                schedule.trim().ifBlank { null }
-                            } else null
-                            val timezoneValue = if (checkType == HealthchecksCheckType.CRON) {
-                                timezone.trim().ifBlank { null }
-                            } else null
+                            val scheduleValue =
+                                if (checkType == HealthchecksCheckType.CRON) {
+                                    schedule.trim().ifBlank { null }
+                                } else {
+                                    null
+                                }
+                            val timezoneValue =
+                                if (checkType == HealthchecksCheckType.CRON) {
+                                    timezone.trim().ifBlank { null }
+                                } else {
+                                    null
+                                }
                             val channelsValue = buildChannels(selectedChannels, customChannels)
-                            val payload = HealthchecksCheckPayload(
-                                name = trimmedName,
-                                slug = slug.trim().ifBlank { null },
-                                tags = tags.trim().ifBlank { null },
-                                desc = desc.trim().ifBlank { null },
-                                timeout = if (checkType == HealthchecksCheckType.SIMPLE) timeout.toIntOrNull() else null,
-                                grace = grace.toIntOrNull(),
-                                schedule = scheduleValue,
-                                tz = timezoneValue,
-                                manualResume = manualResume,
-                                methods = if (postOnly) "POST" else null,
-                                channels = channelsValue
-                            )
+                            val payload =
+                                HealthchecksCheckPayload(
+                                    name = trimmedName,
+                                    slug = slug.trim().ifBlank { null },
+                                    tags = tags.trim().ifBlank { null },
+                                    desc = desc.trim().ifBlank { null },
+                                    timeout = if (checkType == HealthchecksCheckType.SIMPLE) timeout.toIntOrNull() else null,
+                                    grace = grace.toIntOrNull(),
+                                    schedule = scheduleValue,
+                                    tz = timezoneValue,
+                                    manualResume = manualResume,
+                                    methods = if (postOnly) "POST" else null,
+                                    channels = channelsValue,
+                                )
                             viewModel.save(payload) { onNavigateBack() }
                         },
-                        enabled = !isSaving && !isReadOnly
+                        enabled = !isSaving && !isReadOnly,
                     ) {
                         if (isSaving) {
                             CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -673,9 +705,9 @@ fun HealthchecksEditorScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
-        }
+        },
     ) { paddingValues ->
         when (uiState) {
             is UiState.Loading, is UiState.Idle -> {
@@ -683,11 +715,12 @@ fun HealthchecksEditorScreen(
             }
             else -> {
                 LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(paddingValues),
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(paddingValues),
                     contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     if (formError != null) {
                         item { ErrorBanner(message = formError!!) }
@@ -703,7 +736,7 @@ fun HealthchecksEditorScreen(
                         item {
                             ErrorBanner(
                                 message = stringResource(R.string.healthchecks_read_only_message),
-                                isWarning = true
+                                isWarning = true,
                             )
                         }
                     }
@@ -711,35 +744,40 @@ fun HealthchecksEditorScreen(
                     item {
                         FormSection(
                             title = stringResource(R.string.healthchecks_basics),
-                            icon = Icons.AutoMirrored.Filled.Article
+                            icon = Icons.AutoMirrored.Filled.Article,
                         ) {
-                            IconTextField(label = stringResource(R.string.healthchecks_field_name), value = name, onValueChange = { name = it }, icon = Icons.Default.TextFields)
+                            IconTextField(label = stringResource(R.string.healthchecks_field_name), value = name, onValueChange = {
+                                name =
+                                    it
+                            }, icon = Icons.Default.TextFields)
                             IconTextField(
                                 label = stringResource(R.string.healthchecks_field_slug),
                                 value = slug,
                                 onValueChange = { slug = it },
                                 icon = Icons.Default.Link,
-                                placeholder = stringResource(R.string.healthchecks_slug_hint)
+                                placeholder = stringResource(R.string.healthchecks_slug_hint),
                             )
                             IconTextField(
                                 label = stringResource(R.string.healthchecks_field_tags),
                                 value = tags,
                                 onValueChange = { tags = it },
                                 icon = Icons.Default.Tag,
-                                placeholder = stringResource(R.string.healthchecks_tags_hint)
+                                placeholder = stringResource(R.string.healthchecks_tags_hint),
                             )
-                            IconTextArea(label = stringResource(R.string.healthchecks_field_desc), value = desc, onValueChange = { desc = it }, icon = Icons.AutoMirrored.Filled.Notes)
+                            IconTextArea(label = stringResource(R.string.healthchecks_field_desc), value = desc, onValueChange = {
+                                desc = it
+                            }, icon = Icons.AutoMirrored.Filled.Notes)
                         }
                     }
 
                     item {
                         FormSection(
                             title = stringResource(R.string.healthchecks_schedule),
-                            icon = Icons.Default.Event
+                            icon = Icons.Default.Event,
                         ) {
                             SegmentedSelector(
                                 selected = checkType,
-                                onSelect = { checkType = it }
+                                onSelect = { checkType = it },
                             )
                             if (checkType == HealthchecksCheckType.SIMPLE) {
                                 IconTextField(
@@ -747,7 +785,7 @@ fun HealthchecksEditorScreen(
                                     value = timeout,
                                     onValueChange = { timeout = it },
                                     icon = Icons.Default.Timer,
-                                    placeholder = stringResource(R.string.healthchecks_timeout_hint)
+                                    placeholder = stringResource(R.string.healthchecks_timeout_hint),
                                 )
                             } else {
                                 IconTextField(
@@ -755,14 +793,14 @@ fun HealthchecksEditorScreen(
                                     value = schedule,
                                     onValueChange = { schedule = it },
                                     icon = Icons.Default.CalendarMonth,
-                                    placeholder = stringResource(R.string.healthchecks_schedule_hint)
+                                    placeholder = stringResource(R.string.healthchecks_schedule_hint),
                                 )
                                 IconTextField(
                                     label = stringResource(R.string.healthchecks_field_timezone),
                                     value = timezone,
                                     onValueChange = { timezone = it },
                                     icon = Icons.Default.Language,
-                                    placeholder = stringResource(R.string.healthchecks_timezone_hint)
+                                    placeholder = stringResource(R.string.healthchecks_timezone_hint),
                                 )
                             }
                             IconTextField(
@@ -770,7 +808,7 @@ fun HealthchecksEditorScreen(
                                 value = grace,
                                 onValueChange = { grace = it },
                                 icon = Icons.Default.HourglassTop,
-                                placeholder = stringResource(R.string.healthchecks_grace_hint)
+                                placeholder = stringResource(R.string.healthchecks_grace_hint),
                             )
                         }
                     }
@@ -778,7 +816,7 @@ fun HealthchecksEditorScreen(
                     item {
                         FormSection(
                             title = stringResource(R.string.healthchecks_integrations),
-                            icon = Icons.Default.Tune
+                            icon = Icons.Default.Tune,
                         ) {
                             if (channels.isEmpty()) {
                                 Text(stringResource(R.string.no_data), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -789,7 +827,7 @@ fun HealthchecksEditorScreen(
                                         checked = selectedChannels.contains(channel.id),
                                         onCheckedChange = { checked ->
                                             selectedChannels = if (checked) selectedChannels + channel.id else selectedChannels - channel.id
-                                        }
+                                        },
                                     )
                                 }
                             }
@@ -798,7 +836,7 @@ fun HealthchecksEditorScreen(
                                 value = customChannels,
                                 onValueChange = { customChannels = it },
                                 icon = Icons.Default.AlternateEmail,
-                                placeholder = stringResource(R.string.healthchecks_channels_hint)
+                                placeholder = stringResource(R.string.healthchecks_channels_hint),
                             )
                         }
                     }
@@ -806,10 +844,30 @@ fun HealthchecksEditorScreen(
                     item {
                         FormSection(
                             title = stringResource(R.string.healthchecks_advanced),
-                            icon = Icons.Default.Tune
+                            icon = Icons.Default.Tune,
                         ) {
-                            SwitchRow(label = stringResource(R.string.healthchecks_manual_resume), checked = manualResume, onCheckedChange = { manualResume = it })
-                            SwitchRow(label = stringResource(R.string.healthchecks_methods_post_only), checked = postOnly, onCheckedChange = { postOnly = it })
+                            SwitchRow(
+                                label =
+                                    stringResource(
+                                        R.string.healthchecks_manual_resume,
+                                    ),
+                                checked = manualResume,
+                                onCheckedChange = {
+                                    manualResume =
+                                        it
+                                },
+                            )
+                            SwitchRow(
+                                label =
+                                    stringResource(
+                                        R.string.healthchecks_methods_post_only,
+                                    ),
+                                checked = postOnly,
+                                onCheckedChange = {
+                                    postOnly =
+                                        it
+                                },
+                            )
                         }
                     }
                 }
@@ -821,7 +879,7 @@ fun HealthchecksEditorScreen(
 @Composable
 fun HealthchecksBadgesScreen(
     onNavigateBack: () -> Unit,
-    viewModel: HealthchecksViewModel = hiltViewModel()
+    viewModel: HealthchecksViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val badges by viewModel.badges.collectAsStateWithLifecycle()
@@ -847,9 +905,9 @@ fun HealthchecksBadgesScreen(
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
-        }
+        },
     ) { paddingValues ->
         when (uiState) {
             is UiState.Loading, is UiState.Idle -> {
@@ -864,7 +922,7 @@ fun HealthchecksBadgesScreen(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(paddingValues),
                     contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     if (badgeEntries.isEmpty()) {
                         item { EmptyState(text = stringResource(R.string.no_data)) }
@@ -876,15 +934,16 @@ fun HealthchecksBadgesScreen(
                                 onCopy = { value ->
                                     clipboardScope.launch {
                                         clipboard.setClipEntry(
-                                            ClipEntry(ClipData.newPlainText(context.getString(R.string.healthchecks_badges), value))
+                                            ClipEntry(ClipData.newPlainText(context.getString(R.string.healthchecks_badges), value)),
                                         )
                                     }
-                                    android.widget.Toast.makeText(
-                                        context,
-                                        context.getString(R.string.copied_to_clipboard),
-                                        android.widget.Toast.LENGTH_SHORT
-                                    ).show()
-                                }
+                                    android.widget.Toast
+                                        .makeText(
+                                            context,
+                                            context.getString(R.string.copied_to_clipboard),
+                                            android.widget.Toast.LENGTH_SHORT,
+                                        ).show()
+                                },
                             )
                         }
                     }
@@ -897,7 +956,7 @@ fun HealthchecksBadgesScreen(
 @Composable
 fun HealthchecksChannelsScreen(
     onNavigateBack: () -> Unit,
-    viewModel: HealthchecksViewModel = hiltViewModel()
+    viewModel: HealthchecksViewModel = hiltViewModel(),
 ) {
     val channels by viewModel.channels.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -920,9 +979,9 @@ fun HealthchecksChannelsScreen(
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
-        }
+        },
     ) { paddingValues ->
         when (uiState) {
             is UiState.Loading, is UiState.Idle -> {
@@ -936,25 +995,30 @@ fun HealthchecksChannelsScreen(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(paddingValues),
                     contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(channels, key = { it.id }) { channel ->
                         Surface(
                             shape = PanelShape,
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            border = panelBorder()
+                            border = panelBorder(),
                         ) {
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(12.dp),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 IconTile(Icons.Default.Notifications, tint = serviceColor, size = 44.dp)
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(channel.name, style = MaterialTheme.typography.titleSmall)
-                                    Text("${channel.kind} • ${channel.id}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(
+                                        "${channel.kind} • ${channel.id}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
                                 }
                             }
                         }
@@ -968,7 +1032,7 @@ fun HealthchecksChannelsScreen(
 @Composable
 private fun HealthchecksOverviewCard(
     checks: List<HealthchecksCheck>,
-    onSelect: (HealthchecksStatusFilter) -> Unit
+    onSelect: (HealthchecksStatusFilter) -> Unit,
 ) {
     val serviceAccent = ServiceType.HEALTHCHECKS.primaryColor
     val total = checks.size
@@ -977,70 +1041,71 @@ private fun HealthchecksOverviewCard(
     val down = checks.count { it.status == "down" }
     val paused = checks.count { it.status == "paused" }
     val newCount = checks.count { it.status == "new" }
-    val tiles = listOf(
-        SummaryTileData(
-            label = stringResource(R.string.healthchecks_checks),
-            value = total.toString(),
-            color = ServiceType.HEALTHCHECKS.primaryColor,
-            icon = Icons.Default.Verified
-        ) { onSelect(HealthchecksStatusFilter.ALL) },
-        SummaryTileData(
-            label = stringResource(R.string.healthchecks_up),
-            value = up.toString(),
-            color = countTint("up", up),
-            icon = Icons.Default.CheckCircle
-        ) { onSelect(HealthchecksStatusFilter.UP) },
-        SummaryTileData(
-            label = stringResource(R.string.healthchecks_grace),
-            value = grace.toString(),
-            color = countTint("grace", grace),
-            icon = Icons.Default.Schedule
-        ) { onSelect(HealthchecksStatusFilter.GRACE) },
-        SummaryTileData(
-            label = stringResource(R.string.healthchecks_down),
-            value = down.toString(),
-            color = countTint("down", down),
-            icon = Icons.Default.Error
-        ) { onSelect(HealthchecksStatusFilter.DOWN) },
-        SummaryTileData(
-            label = stringResource(R.string.healthchecks_paused),
-            value = paused.toString(),
-            color = countTint("paused", paused),
-            icon = Icons.Default.PauseCircle
-        ) { onSelect(HealthchecksStatusFilter.PAUSED) },
-        SummaryTileData(
-            label = stringResource(R.string.healthchecks_new),
-            value = newCount.toString(),
-            color = countTint("new", newCount),
-            icon = Icons.Default.AutoAwesome
-        ) { onSelect(HealthchecksStatusFilter.NEW) }
-    )
+    val tiles =
+        listOf(
+            SummaryTileData(
+                label = stringResource(R.string.healthchecks_checks),
+                value = total.toString(),
+                color = ServiceType.HEALTHCHECKS.primaryColor,
+                icon = Icons.Default.Verified,
+            ) { onSelect(HealthchecksStatusFilter.ALL) },
+            SummaryTileData(
+                label = stringResource(R.string.healthchecks_up),
+                value = up.toString(),
+                color = countTint("up", up),
+                icon = Icons.Default.CheckCircle,
+            ) { onSelect(HealthchecksStatusFilter.UP) },
+            SummaryTileData(
+                label = stringResource(R.string.healthchecks_grace),
+                value = grace.toString(),
+                color = countTint("grace", grace),
+                icon = Icons.Default.Schedule,
+            ) { onSelect(HealthchecksStatusFilter.GRACE) },
+            SummaryTileData(
+                label = stringResource(R.string.healthchecks_down),
+                value = down.toString(),
+                color = countTint("down", down),
+                icon = Icons.Default.Error,
+            ) { onSelect(HealthchecksStatusFilter.DOWN) },
+            SummaryTileData(
+                label = stringResource(R.string.healthchecks_paused),
+                value = paused.toString(),
+                color = countTint("paused", paused),
+                icon = Icons.Default.PauseCircle,
+            ) { onSelect(HealthchecksStatusFilter.PAUSED) },
+            SummaryTileData(
+                label = stringResource(R.string.healthchecks_new),
+                value = newCount.toString(),
+                color = countTint("new", newCount),
+                icon = Icons.Default.AutoAwesome,
+            ) { onSelect(HealthchecksStatusFilter.NEW) },
+        )
 
     Surface(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = panelBorder(),
-        modifier = Modifier.animateContentSize()
+        modifier = Modifier.animateContentSize(),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 ServiceIcon(
                     type = ServiceType.HEALTHCHECKS,
                     size = 52.dp,
-                    cornerRadius = 16.dp
+                    cornerRadius = 16.dp,
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.service_healthchecks),
-                        style = MaterialTheme.typography.titleMedium
+                        style = MaterialTheme.typography.titleMedium,
                     )
                     Text(
                         text = stringResource(R.string.healthchecks_desc),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -1050,7 +1115,7 @@ private fun HealthchecksOverviewCard(
                 tiles.chunked(2).forEach { row ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         row.forEach { tile ->
                             SummaryTile(
@@ -1059,7 +1124,7 @@ private fun HealthchecksOverviewCard(
                                 color = tile.color,
                                 icon = tile.icon,
                                 onClick = tile.onClick,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f),
                             )
                         }
                         if (row.size == 1) {
@@ -1074,8 +1139,10 @@ private fun HealthchecksOverviewCard(
 
 /** A count of zero is not a status: its icon stays neutral. */
 @Composable
-private fun countTint(status: String, count: Int): Color =
-    if (count > 0) healthchecksTone(status).color else MaterialTheme.colorScheme.onSurfaceVariant
+private fun countTint(
+    status: String,
+    count: Int,
+): Color = if (count > 0) healthchecksTone(status).color else MaterialTheme.colorScheme.onSurfaceVariant
 
 @Composable
 private fun SummaryTile(
@@ -1084,20 +1151,21 @@ private fun SummaryTile(
     color: Color,
     icon: ImageVector,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     Surface(
         shape = TileShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
         border = panelBorder(),
-        modifier = modifier
-            .clip(FieldShape)
-            .clickable(onClick = onClick)
+        modifier =
+            modifier
+                .clip(FieldShape)
+                .clickable(onClick = onClick),
     ) {
         Row(
             modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             IconTile(icon, tint = color)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -1107,13 +1175,13 @@ private fun SummaryTile(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    softWrap = false
+                    softWrap = false,
                 )
                 Text(
                     value,
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -1125,59 +1193,74 @@ private data class SummaryTileData(
     val value: String,
     val color: Color,
     val icon: ImageVector,
-    val onClick: () -> Unit
+    val onClick: () -> Unit,
 )
 
 @Composable
 private fun HealthchecksCheckCard(
     check: HealthchecksCheck,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
     BouncyCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(check.name, style = MaterialTheme.typography.titleMedium)
                     if (!check.desc.isNullOrBlank()) {
-                        Text(check.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            check.desc,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
                 StatusMark(healthchecksTone(check.status), healthchecksStatusLabel(check.status))
                 Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             StatGrid(
-                items = listOf(
-                    StatItem(
-                        icon = Icons.Default.Schedule,
-                        label = stringResource(R.string.healthchecks_last_ping),
-                        value = formatDate(check.lastPing),
-                        tint = ServiceType.HEALTHCHECKS.primaryColor
+                items =
+                    listOf(
+                        StatItem(
+                            icon = Icons.Default.Schedule,
+                            label = stringResource(R.string.healthchecks_last_ping),
+                            value = formatDate(check.lastPing),
+                            tint = ServiceType.HEALTHCHECKS.primaryColor,
+                        ),
+                        StatItem(
+                            icon = Icons.Default.Event,
+                            label = stringResource(R.string.healthchecks_next_ping),
+                            value = formatDate(check.nextPing),
+                            tint = ServiceType.HEALTHCHECKS.primaryColor,
+                        ),
+                        StatItem(
+                            icon = Icons.Default.Timer,
+                            label =
+                                if (check.schedule.isNullOrBlank()) {
+                                    stringResource(
+                                        R.string.healthchecks_timeout,
+                                    )
+                                } else {
+                                    stringResource(R.string.healthchecks_schedule)
+                                },
+                            value = scheduleLabel(check),
+                            tint = ServiceType.HEALTHCHECKS.primaryColor,
+                        ),
+                        StatItem(
+                            icon = Icons.Default.HourglassBottom,
+                            label = stringResource(R.string.healthchecks_grace_period),
+                            value = check.grace?.let { "${it}s" } ?: "—",
+                            tint = ServiceType.HEALTHCHECKS.primaryColor,
+                        ),
                     ),
-                    StatItem(
-                        icon = Icons.Default.Event,
-                        label = stringResource(R.string.healthchecks_next_ping),
-                        value = formatDate(check.nextPing),
-                        tint = ServiceType.HEALTHCHECKS.primaryColor
-                    ),
-                    StatItem(
-                        icon = Icons.Default.Timer,
-                        label = if (check.schedule.isNullOrBlank()) stringResource(R.string.healthchecks_timeout) else stringResource(R.string.healthchecks_schedule),
-                        value = scheduleLabel(check),
-                        tint = ServiceType.HEALTHCHECKS.primaryColor
-                    ),
-                    StatItem(
-                        icon = Icons.Default.HourglassBottom,
-                        label = stringResource(R.string.healthchecks_grace_period),
-                        value = check.grace?.let { "${it}s" } ?: "—",
-                        tint = ServiceType.HEALTHCHECKS.primaryColor
-                    )
-                )
             )
         }
     }
@@ -1187,7 +1270,7 @@ private data class StatItem(
     val icon: ImageVector,
     val label: String,
     val value: String,
-    val tint: Color
+    val tint: Color,
 )
 
 @Composable
@@ -1214,10 +1297,13 @@ private fun StatGrid(items: List<StatItem>) {
 }
 
 @Composable
-private fun StatCell(item: StatItem, modifier: Modifier = Modifier) {
+private fun StatCell(
+    item: StatItem,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier = modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(item.icon, contentDescription = null, tint = item.tint, modifier = Modifier.size(14.dp))
@@ -1229,22 +1315,79 @@ private fun StatCell(item: StatItem, modifier: Modifier = Modifier) {
 
 @Composable
 private fun CheckOverviewCard(check: HealthchecksCheck) {
-    val stats = listOf(
-        StatItem(Icons.Default.Schedule, stringResource(R.string.healthchecks_last_ping), formatDate(check.lastPing), ServiceType.HEALTHCHECKS.primaryColor),
-        StatItem(Icons.Default.Event, stringResource(R.string.healthchecks_next_ping), formatDate(check.nextPing), ServiceType.HEALTHCHECKS.primaryColor),
-        StatItem(Icons.Default.Timer, stringResource(R.string.healthchecks_timeout), check.timeout?.let { "${it}s" } ?: "—", ServiceType.HEALTHCHECKS.primaryColor),
-        StatItem(Icons.Default.HourglassBottom, stringResource(R.string.healthchecks_grace_period), check.grace?.let { "${it}s" } ?: "—", ServiceType.HEALTHCHECKS.primaryColor),
-        StatItem(Icons.Default.Language, stringResource(R.string.healthchecks_timezone), check.tz ?: "—", ServiceType.HEALTHCHECKS.primaryColor),
-        StatItem(Icons.AutoMirrored.Filled.CallMade, stringResource(R.string.healthchecks_methods), if (check.methods == "POST") stringResource(R.string.healthchecks_methods_post_only) else stringResource(R.string.healthchecks_methods_all), ServiceType.HEALTHCHECKS.primaryColor),
-        StatItem(Icons.Default.PanTool, stringResource(R.string.healthchecks_manual_resume), if (check.manualResume == true) stringResource(R.string.yes) else stringResource(R.string.no), ServiceType.HEALTHCHECKS.primaryColor),
-        StatItem(Icons.Default.QueryStats, stringResource(R.string.healthchecks_pings), check.nPings?.toString() ?: "—", ServiceType.HEALTHCHECKS.primaryColor)
-    )
+    val stats =
+        listOf(
+            StatItem(
+                Icons.Default.Schedule,
+                stringResource(R.string.healthchecks_last_ping),
+                formatDate(check.lastPing),
+                ServiceType.HEALTHCHECKS.primaryColor,
+            ),
+            StatItem(
+                Icons.Default.Event,
+                stringResource(R.string.healthchecks_next_ping),
+                formatDate(check.nextPing),
+                ServiceType.HEALTHCHECKS.primaryColor,
+            ),
+            StatItem(
+                Icons.Default.Timer,
+                stringResource(R.string.healthchecks_timeout),
+                check.timeout?.let {
+                    "${it}s"
+                } ?: "—",
+                ServiceType.HEALTHCHECKS.primaryColor,
+            ),
+            StatItem(
+                Icons.Default.HourglassBottom,
+                stringResource(R.string.healthchecks_grace_period),
+                check.grace?.let {
+                    "${it}s"
+                } ?: "—",
+                ServiceType.HEALTHCHECKS.primaryColor,
+            ),
+            StatItem(
+                Icons.Default.Language,
+                stringResource(R.string.healthchecks_timezone),
+                check.tz ?: "—",
+                ServiceType.HEALTHCHECKS.primaryColor,
+            ),
+            StatItem(
+                Icons.AutoMirrored.Filled.CallMade,
+                stringResource(R.string.healthchecks_methods),
+                if (check.methods ==
+                    "POST"
+                ) {
+                    stringResource(R.string.healthchecks_methods_post_only)
+                } else {
+                    stringResource(R.string.healthchecks_methods_all)
+                },
+                ServiceType.HEALTHCHECKS.primaryColor,
+            ),
+            StatItem(
+                Icons.Default.PanTool,
+                stringResource(R.string.healthchecks_manual_resume),
+                if (check.manualResume ==
+                    true
+                ) {
+                    stringResource(R.string.yes)
+                } else {
+                    stringResource(R.string.no)
+                },
+                ServiceType.HEALTHCHECKS.primaryColor,
+            ),
+            StatItem(
+                Icons.Default.QueryStats,
+                stringResource(R.string.healthchecks_pings),
+                check.nPings?.toString() ?: "—",
+                ServiceType.HEALTHCHECKS.primaryColor,
+            ),
+        )
 
     Surface(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.animateContentSize(),
-        border = panelBorder()
+        border = panelBorder(),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1266,10 +1409,16 @@ private fun CheckOverviewCard(check: HealthchecksCheck) {
             if (!check.pingUrl.isNullOrBlank()) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Icon(Icons.Default.Link, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(check.pingUrl, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        check.pingUrl,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
 
@@ -1282,13 +1431,13 @@ private fun CheckOverviewCard(check: HealthchecksCheck) {
 @Composable
 private fun IntegrationsCard(
     channelIds: List<String>,
-    channels: List<HealthchecksChannel>
+    channels: List<HealthchecksChannel>,
 ) {
     Surface(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.animateContentSize(),
-        border = panelBorder()
+        border = panelBorder(),
     ) {
         if (channelIds.isEmpty()) {
             Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.Center) {
@@ -1309,20 +1458,30 @@ private fun IntegrationsCard(
 }
 
 @Composable
-private fun IntegrationRowItem(channelId: String, channel: HealthchecksChannel?) {
+private fun IntegrationRowItem(
+    channelId: String,
+    channel: HealthchecksChannel?,
+) {
     val icon = channelIcon(channel?.kind)
     val tint = channelTint(channel?.kind)
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(12.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         IconTile(icon, tint = tint, size = 40.dp)
         Column(modifier = Modifier.weight(1f)) {
             Text(channel?.name ?: channelId, style = MaterialTheme.typography.titleSmall)
-            Text(channel?.let { "${it.kind} • ${it.id}" } ?: channelId, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                channel?.let {
+                    "${it.kind} • ${it.id}"
+                } ?: channelId,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -1330,13 +1489,13 @@ private fun IntegrationRowItem(channelId: String, channel: HealthchecksChannel?)
 @Composable
 private fun PingsCard(
     pings: List<HealthchecksPing>,
-    onPingClick: (HealthchecksPing) -> Unit
+    onPingClick: (HealthchecksPing) -> Unit,
 ) {
     Surface(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.animateContentSize(),
-        border = panelBorder()
+        border = panelBorder(),
     ) {
         if (pings.isEmpty()) {
             Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.Center) {
@@ -1356,21 +1515,31 @@ private fun PingsCard(
 }
 
 @Composable
-private fun PingRowItem(ping: HealthchecksPing, onClick: () -> Unit) {
+private fun PingRowItem(
+    ping: HealthchecksPing,
+    onClick: () -> Unit,
+) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(12.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         IconTile(Icons.Default.Bolt, tint = healthchecksTone(ping.type).color, size = 40.dp)
         Column(modifier = Modifier.weight(1f)) {
             Text(formatDate(ping.date), style = MaterialTheme.typography.titleSmall)
             val meta = listOfNotNull(ping.method, ping.remoteAddr, ping.userAgent).firstOrNull().orEmpty()
             if (meta.isNotBlank()) {
-                Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    meta,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
         if (ping.duration != null) {
@@ -1388,7 +1557,7 @@ private fun FlipsCard(flips: List<HealthchecksFlip>) {
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.animateContentSize(),
-        border = panelBorder()
+        border = panelBorder(),
     ) {
         if (flips.isEmpty()) {
             Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.Center) {
@@ -1410,42 +1579,51 @@ private fun FlipsCard(flips: List<HealthchecksFlip>) {
 @Composable
 private fun FlipRowItem(flip: HealthchecksFlip) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(12.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         IconTile(Icons.Default.Timeline, tint = (if (flip.isUp) StatusTone.Ok else StatusTone.Error).color, size = 40.dp)
         Column(modifier = Modifier.weight(1f)) {
             Text(formatDate(flip.timestamp), style = MaterialTheme.typography.titleSmall)
-            Text(if (flip.isUp) stringResource(R.string.healthchecks_up) else stringResource(R.string.healthchecks_down), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                if (flip.isUp) stringResource(R.string.healthchecks_up) else stringResource(R.string.healthchecks_down),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
 
-private data class BadgeFormatRow(val label: String, val value: String)
+private data class BadgeFormatRow(
+    val label: String,
+    val value: String,
+)
 
 @Composable
 private fun BadgeCard(
     name: String,
     formats: HealthchecksBadgeFormats,
-    onCopy: (String) -> Unit
+    onCopy: (String) -> Unit,
 ) {
-    val rows = listOfNotNull(
-        formats.svg?.let { BadgeFormatRow("SVG", it) },
-        formats.svg3?.let { BadgeFormatRow("SVG3", it) },
-        formats.json?.let { BadgeFormatRow("JSON", it) },
-        formats.json3?.let { BadgeFormatRow("JSON3", it) },
-        formats.shields?.let { BadgeFormatRow("Shields", it) },
-        formats.shields3?.let { BadgeFormatRow("Shields3", it) }
-    )
+    val rows =
+        listOfNotNull(
+            formats.svg?.let { BadgeFormatRow("SVG", it) },
+            formats.svg3?.let { BadgeFormatRow("SVG3", it) },
+            formats.json?.let { BadgeFormatRow("JSON", it) },
+            formats.json3?.let { BadgeFormatRow("JSON3", it) },
+            formats.shields?.let { BadgeFormatRow("Shields", it) },
+            formats.shields3?.let { BadgeFormatRow("Shields3", it) },
+        )
 
     Surface(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.animateContentSize(),
-        border = panelBorder()
+        border = panelBorder(),
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1458,22 +1636,28 @@ private fun BadgeCard(
                 Column {
                     rows.forEachIndexed { index, row ->
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(TileShape)
-                                .clickable { onCopy(row.value) }
-                                .padding(vertical = 6.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(TileShape)
+                                    .clickable { onCopy(row.value) }
+                                    .padding(vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Text(row.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.widthIn(min = 64.dp))
+                            Text(
+                                row.label,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.widthIn(min = 64.dp),
+                            )
                             Text(
                                 row.value,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f),
                             )
                             Icon(Icons.Default.ContentCopy, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -1488,16 +1672,19 @@ private fun BadgeCard(
 }
 
 @Composable
-private fun FilterBar(selected: HealthchecksStatusFilter, onSelect: (HealthchecksStatusFilter) -> Unit) {
+private fun FilterBar(
+    selected: HealthchecksStatusFilter,
+    onSelect: (HealthchecksStatusFilter) -> Unit,
+) {
     Row(
         modifier = Modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         HealthchecksStatusFilter.values().forEach { filter ->
             FilterChip(
                 selected = filter == selected,
                 onClick = { onSelect(filter) },
-                label = { Text(stringResource(filter.labelRes), maxLines = 1) }
+                label = { Text(stringResource(filter.labelRes), maxLines = 1) },
             )
         }
     }
@@ -1508,12 +1695,12 @@ private fun SectionHeader(
     title: String,
     icon: ImageVector,
     color: Color,
-    action: (@Composable () -> Unit)? = null
+    action: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
         Text(title, style = MaterialTheme.typography.titleMedium)
@@ -1530,16 +1717,23 @@ private fun EmptyState(text: String) {
 }
 
 @Composable
-private fun ErrorBanner(message: String, isWarning: Boolean = false) {
+private fun ErrorBanner(
+    message: String,
+    isWarning: Boolean = false,
+) {
     Notice(if (isWarning) StatusTone.Warning else StatusTone.Error, message)
 }
 
 @Composable
-private fun FormSection(title: String, icon: ImageVector, content: @Composable ColumnScope.() -> Unit) {
+private fun FormSection(
+    title: String,
+    icon: ImageVector,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Surface(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = panelBorder()
+        border = panelBorder(),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1559,7 +1753,7 @@ private fun IconTextField(
     icon: ImageVector,
     placeholder: String? = null,
     supportingText: String? = null,
-    singleLine: Boolean = true
+    singleLine: Boolean = true,
 ) {
     OutlinedTextField(
         value = value,
@@ -1571,15 +1765,21 @@ private fun IconTextField(
         singleLine = singleLine,
         modifier = Modifier.fillMaxWidth(),
         shape = FieldShape,
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
-        )
+        colors =
+            OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+            ),
     )
 }
 
 @Composable
-private fun IconTextArea(label: String, value: String, onValueChange: (String) -> Unit, icon: ImageVector) {
+private fun IconTextArea(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    icon: ImageVector,
+) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -1587,18 +1787,23 @@ private fun IconTextArea(label: String, value: String, onValueChange: (String) -
         leadingIcon = { Icon(icon, contentDescription = null) },
         modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp),
         shape = FieldShape,
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
-        )
+        colors =
+            OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+            ),
     )
 }
 
 @Composable
-private fun SwitchRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+private fun SwitchRow(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, modifier = Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = onCheckedChange)
@@ -1606,7 +1811,10 @@ private fun SwitchRow(label: String, checked: Boolean, onCheckedChange: (Boolean
 }
 
 @Composable
-private fun SegmentedSelector(selected: HealthchecksCheckType, onSelect: (HealthchecksCheckType) -> Unit) {
+private fun SegmentedSelector(
+    selected: HealthchecksCheckType,
+    onSelect: (HealthchecksCheckType) -> Unit,
+) {
     val haptic = LocalHapticFeedback.current
     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
         SegmentedButton(
@@ -1615,7 +1823,7 @@ private fun SegmentedSelector(selected: HealthchecksCheckType, onSelect: (Health
                 haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                 onSelect(HealthchecksCheckType.SIMPLE)
             },
-            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
+            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
         ) {
             Text(stringResource(R.string.healthchecks_type_simple))
         }
@@ -1625,7 +1833,7 @@ private fun SegmentedSelector(selected: HealthchecksCheckType, onSelect: (Health
                 haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                 onSelect(HealthchecksCheckType.CRON)
             },
-            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
+            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
         ) {
             Text(stringResource(R.string.healthchecks_type_cron))
         }
@@ -1636,22 +1844,27 @@ private fun SegmentedSelector(selected: HealthchecksCheckType, onSelect: (Health
 private fun IntegrationToggle(
     channel: HealthchecksChannel,
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
 ) {
     val icon = channelIcon(channel.kind)
     val tint = channelTint(channel.kind)
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(FieldShape)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(FieldShape)
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         IconTile(icon, tint = tint)
         Column(modifier = Modifier.weight(1f).padding(start = 10.dp)) {
             Text(channel.name, style = MaterialTheme.typography.titleSmall)
-            Text("${channel.kind} • ${channel.id}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                "${channel.kind} • ${channel.id}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
@@ -1662,7 +1875,7 @@ private fun IntegrationsSheet(
     check: HealthchecksCheck,
     channels: List<HealthchecksChannel>,
     onDismiss: () -> Unit,
-    onSave: (List<String>, String) -> Unit
+    onSave: (List<String>, String) -> Unit,
 ) {
     var selected by remember { mutableStateOf(check.channelsList.toSet()) }
     var custom by remember { mutableStateOf(check.channels.orEmpty()) }
@@ -1676,7 +1889,7 @@ private fun IntegrationsSheet(
                     checked = selected.contains(channel.id),
                     onCheckedChange = { checked ->
                         selected = if (checked) selected + channel.id else selected - channel.id
-                    }
+                    },
                 )
             }
             IconTextField(
@@ -1684,7 +1897,7 @@ private fun IntegrationsSheet(
                 value = custom,
                 onValueChange = { custom = it },
                 icon = Icons.Default.AlternateEmail,
-                placeholder = stringResource(R.string.healthchecks_channels_hint)
+                placeholder = stringResource(R.string.healthchecks_channels_hint),
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
@@ -1696,24 +1909,26 @@ private fun IntegrationsSheet(
 }
 
 @Composable
-private fun channelIcon(kind: String?): ImageVector = when (kind?.lowercase()) {
-    "email" -> Icons.Default.Email
-    "sms" -> Icons.AutoMirrored.Filled.Message
-    "slack" -> Icons.AutoMirrored.Filled.Chat
-    "discord" -> Icons.Default.Forum
-    "webhook" -> Icons.AutoMirrored.Filled.Send
-    else -> Icons.Default.Notifications
-}
+private fun channelIcon(kind: String?): ImageVector =
+    when (kind?.lowercase()) {
+        "email" -> Icons.Default.Email
+        "sms" -> Icons.AutoMirrored.Filled.Message
+        "slack" -> Icons.AutoMirrored.Filled.Chat
+        "discord" -> Icons.Default.Forum
+        "webhook" -> Icons.AutoMirrored.Filled.Send
+        else -> Icons.Default.Notifications
+    }
 
 @Composable
-private fun channelTint(kind: String?): Color = when (kind?.lowercase()) {
-    "email" -> StatusBlue
-    "sms" -> StatusOrange
-    "slack" -> StatusPurple
-    "discord" -> StatusPurple
-    "webhook" -> StatusGreen
-    else -> MaterialTheme.colorScheme.primary
-}
+private fun channelTint(kind: String?): Color =
+    when (kind?.lowercase()) {
+        "email" -> StatusBlue
+        "sms" -> StatusOrange
+        "slack" -> StatusPurple
+        "discord" -> StatusPurple
+        "webhook" -> StatusGreen
+        else -> MaterialTheme.colorScheme.primary
+    }
 
 private fun formatDate(raw: String?): String {
     if (raw.isNullOrBlank()) return "—"
@@ -1725,11 +1940,19 @@ private fun formatDate(raw: String?): String {
     }
 }
 
-private fun scheduleLabel(check: HealthchecksCheck): String {
-    return if (!check.schedule.isNullOrBlank()) check.schedule!! else check.timeout?.let { "${it}s" } ?: "—"
-}
+private fun scheduleLabel(check: HealthchecksCheck): String =
+    if (!check.schedule.isNullOrBlank()) {
+        check.schedule!!
+    } else {
+        check.timeout?.let {
+            "${it}s"
+        } ?: "—"
+    }
 
-private fun buildChannels(selected: Set<String>, custom: String): String? {
+private fun buildChannels(
+    selected: Set<String>,
+    custom: String,
+): String? {
     val tokens = custom.split(",").map { it.trim() }.filter { it.isNotBlank() }
     val combined = (selected + tokens).distinct()
     if (combined.isEmpty()) return null

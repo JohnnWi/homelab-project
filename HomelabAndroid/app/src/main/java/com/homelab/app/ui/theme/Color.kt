@@ -55,23 +55,24 @@ enum class StatusTone { Ok, Warning, Error, Info, Unknown }
 val StatusTone.color: Color
     @Composable
     @ReadOnlyComposable
-    get() = if (isThemeDark()) {
-        when (this) {
-            StatusTone.Ok -> DarkPalette.ok
-            StatusTone.Warning -> DarkPalette.warning
-            StatusTone.Error -> DarkPalette.error
-            StatusTone.Info -> DarkPalette.info
-            StatusTone.Unknown -> DarkPalette.unknown
+    get() =
+        if (isThemeDark()) {
+            when (this) {
+                StatusTone.Ok -> DarkPalette.ok
+                StatusTone.Warning -> DarkPalette.warning
+                StatusTone.Error -> DarkPalette.error
+                StatusTone.Info -> DarkPalette.info
+                StatusTone.Unknown -> DarkPalette.unknown
+            }
+        } else {
+            when (this) {
+                StatusTone.Ok -> LightPalette.ok
+                StatusTone.Warning -> LightPalette.warning
+                StatusTone.Error -> LightPalette.error
+                StatusTone.Info -> LightPalette.info
+                StatusTone.Unknown -> LightPalette.unknown
+            }
         }
-    } else {
-        when (this) {
-            StatusTone.Ok -> LightPalette.ok
-            StatusTone.Warning -> LightPalette.warning
-            StatusTone.Error -> LightPalette.error
-            StatusTone.Info -> LightPalette.info
-            StatusTone.Unknown -> LightPalette.unknown
-        }
-    }
 
 /** Tint behind a badge or an icon of the same tone. */
 val StatusTone.containerColor: Color

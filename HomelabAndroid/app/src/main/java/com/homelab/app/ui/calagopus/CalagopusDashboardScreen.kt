@@ -17,14 +17,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -45,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -63,17 +64,16 @@ import com.homelab.app.ui.theme.FieldShape
 import com.homelab.app.ui.theme.StatusTone
 import com.homelab.app.ui.theme.color
 import com.homelab.app.ui.theme.containerColor
+import com.homelab.app.util.ResourceFormatters
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
-import androidx.compose.ui.platform.LocalContext
-import com.homelab.app.util.ResourceFormatters
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun CalagopusDashboardScreen(
     viewModel: CalagopusViewModel = hiltViewModel(),
     onNavigateBack: () -> Unit,
-    onNavigateToInstance: (String) -> Unit
+    onNavigateToInstance: (String) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
@@ -98,7 +98,7 @@ fun CalagopusDashboardScreen(
                         text = title,
                         style = MaterialTheme.typography.headlineSmall,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 navigationIcon = {
@@ -111,10 +111,10 @@ fun CalagopusDashboardScreen(
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { paddingValues ->
         Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
             if (instances.size > 1) {
@@ -122,7 +122,7 @@ fun CalagopusDashboardScreen(
                     instances = instances,
                     selectedInstanceId = viewModel.instanceId,
                     onInstanceSelected = { onNavigateToInstance(it.id) },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }
 
@@ -133,7 +133,7 @@ fun CalagopusDashboardScreen(
                 is UiState.Error -> {
                     ErrorScreen(
                         message = s.message,
-                        onRetry = s.retryAction ?: { viewModel.refresh() }
+                        onRetry = s.retryAction ?: { viewModel.refresh() },
                     )
                 }
                 is UiState.Success -> {
@@ -143,14 +143,14 @@ fun CalagopusDashboardScreen(
                             Text(
                                 text = stringResource(R.string.calagopus_no_servers),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     } else {
                         PullToRefreshBox(isRefreshing = isRefreshing, onRefresh = { viewModel.refresh() }) {
                             LazyColumn(
                                 contentPadding = PaddingValues(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 items(servers, key = { it.server.uuidShort }) { item ->
                                     CalagopusServerCard(
@@ -158,7 +158,7 @@ fun CalagopusDashboardScreen(
                                         isActionPending = actionServerId == item.server.uuidShort,
                                         onPowerSignal = { signal ->
                                             viewModel.sendPowerSignal(item.server.uuidShort, signal)
-                                        }
+                                        },
                                     )
                                 }
                             }
@@ -176,7 +176,7 @@ fun CalagopusDashboardScreen(
 private fun CalagopusServerCard(
     item: CalagopusServerWithResources,
     isActionPending: Boolean,
-    onPowerSignal: (String) -> Unit
+    onPowerSignal: (String) -> Unit,
 ) {
     val server = item.server
     val res = item.resources
@@ -185,19 +185,21 @@ private fun CalagopusServerCard(
     val isStarting = state == "starting"
     val isStopping = state == "stopping"
 
-    val tone = when {
-        server.isSuspended -> StatusTone.Error
-        isRunning -> StatusTone.Ok
-        isStarting || isStopping -> StatusTone.Info
-        else -> StatusTone.Unknown
-    }
-    val statusLabel = when {
-        server.isSuspended -> stringResource(R.string.calagopus_status_suspended)
-        isRunning -> stringResource(R.string.calagopus_status_running)
-        isStarting -> stringResource(R.string.calagopus_status_starting)
-        isStopping -> stringResource(R.string.calagopus_status_stopping)
-        else -> stringResource(R.string.calagopus_status_offline)
-    }
+    val tone =
+        when {
+            server.isSuspended -> StatusTone.Error
+            isRunning -> StatusTone.Ok
+            isStarting || isStopping -> StatusTone.Info
+            else -> StatusTone.Unknown
+        }
+    val statusLabel =
+        when {
+            server.isSuspended -> stringResource(R.string.calagopus_status_suspended)
+            isRunning -> stringResource(R.string.calagopus_status_running)
+            isStarting -> stringResource(R.string.calagopus_status_starting)
+            isStopping -> stringResource(R.string.calagopus_status_stopping)
+            else -> stringResource(R.string.calagopus_status_offline)
+        }
 
     PanelCard {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -207,7 +209,7 @@ private fun CalagopusServerCard(
                         text = server.name,
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 if (tone == StatusTone.Ok || tone == StatusTone.Unknown) {
@@ -225,28 +227,28 @@ private fun CalagopusServerCard(
                 Spacer(modifier = Modifier.height(12.dp))
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     ResourceChip(
                         icon = Icons.Default.Speed,
                         label = stringResource(R.string.calagopus_cpu),
-                        value = ResourceFormatters.formatPercent(res.cpuAbsolute)
+                        value = ResourceFormatters.formatPercent(res.cpuAbsolute),
                     )
                     ResourceChip(
                         icon = Icons.Default.Memory,
                         label = stringResource(R.string.calagopus_ram),
-                        value = ResourceFormatters.formatBytes(res.memoryBytes.toDouble(), LocalContext.current)
+                        value = ResourceFormatters.formatBytes(res.memoryBytes.toDouble(), LocalContext.current),
                     )
                     ResourceChip(
                         icon = Icons.Default.Storage,
                         label = stringResource(R.string.calagopus_disk),
-                        value = ResourceFormatters.formatBytes(res.diskBytes.toDouble(), LocalContext.current)
+                        value = ResourceFormatters.formatBytes(res.diskBytes.toDouble(), LocalContext.current),
                     )
                     if (res.uptime > 0) {
                         ResourceChip(
                             icon = Icons.Default.Timer,
                             label = stringResource(R.string.calagopus_uptime),
-                            value = formatUptime(res.uptime / 1000L)
+                            value = formatUptime(res.uptime / 1000L),
                         )
                     }
                 }
@@ -260,7 +262,7 @@ private fun CalagopusServerCard(
                             icon = Icons.Default.PlayArrow,
                             label = stringResource(R.string.calagopus_action_start),
                             onClick = { onPowerSignal("start") },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
                         )
                     }
                     if (isRunning || isStarting) {
@@ -268,13 +270,13 @@ private fun CalagopusServerCard(
                             icon = Icons.Default.Refresh,
                             label = stringResource(R.string.calagopus_action_restart),
                             onClick = { onPowerSignal("restart") },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
                         )
                         ActionTile(
                             icon = Icons.Default.Stop,
                             label = stringResource(R.string.calagopus_action_stop),
                             onClick = { onPowerSignal("stop") },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
                         )
                     }
                     if (isRunning) {
@@ -283,7 +285,7 @@ private fun CalagopusServerCard(
                             label = stringResource(R.string.calagopus_action_kill),
                             onClick = { onPowerSignal("kill") },
                             tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
@@ -296,15 +298,16 @@ private fun CalagopusServerCard(
 private fun ResourceChip(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
-    value: String
+    value: String,
 ) {
     AssistChip(
         onClick = {},
         label = { Text("$label: $value", style = MaterialTheme.typography.labelSmall) },
         leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(14.dp)) },
-        colors = AssistChipDefaults.assistChipColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        )
+        colors =
+            AssistChipDefaults.assistChipColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            ),
     )
 }
 

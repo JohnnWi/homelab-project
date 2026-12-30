@@ -1,0 +1,315 @@
+# Auto-promote — promozione automatica beta -> stabile (regola di Andrea)
+#
+# Decisione di Andrea (30/12/2026): «ogni tre beta, raggruppiamo e
+# facciamo stabile — in automatico». Regola:
+#
+#   - si contano le beta PUBBLICATE dall'ultima stabile;
+#   - a 3 scatta la promozione, ma solo se l'ultima beta ha almeno
+#     24 ore di vita (una rete di sicurezza: un difetto scoperto subito
+#     non deve saltare dritto nella stabile) e se il portale rafforzato
+#     (promotion-gate.yml) è tutto verde sulla testa di beta;
+#   - la proposta di unione beta -> main la prepara promote.yml e questo
+#     workflow la unisce da solo, poi avvia stable-release.yml e infine
+#     riscrive le note della stabile come RIASSUNTO del blocco di beta
+#     (le novità delle singole beta, raggruppate: non un elenco di commit);
+#   - il contatore si azzera da solo: dopo la stabile, le beta precedenti
+#     sono tutte più vecchie di lei e non contano più.
+#
+# Come parte: (a) alla fine di ogni pubblicazione beta (beta-release.yml
+# lo avvia via dispatch — gli eventi del GITHUB_TOKEN non fanno partire
+# altri workflow, quindi il dispatch è esplicito, come nel resto del
+# flusso); (b) una volta al giorno da pianificazione, perché la
+# condizione delle 24 ore matura col tempo anche senza nuove beta;
+# (c) a mano da Actions -> Auto-promote.
+#
+# Token: l'unione usa il secret PROMOTE_TOKEN (token fine-grained di
+# Andrea, solo questo repo) perché le regole di protezione di main
+# richiedono i controlli e i run delle PR create dal bot restano in
+# attesa di approvazione: il token del proprietario può unire a portale
+# verde, come nelle unioni manuali dei cicli beta. Senza il secret si
+# ripiega sul GITHUB_TOKEN e l'unione può restare bloccata: in quel caso
+# il run fallisce in modo visibile e la PR resta pronta da unire a mano.
+name: Auto-promote beta to stable
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 8 * * *"
+
+permissions:
+  contents: read
+  actions: write # dispatch di promote, promotion-gate e stable-release
+  pull-requests: write # lettura e unione della PR di promozione
+
+concurrency:
+  group: auto-promote
+  cancel-in-progress: false
+
+env:
+  GH_REPO: ${{ github.repository }} # nessun checkout nel workflow: gh deve risolvere {owner}/{repo} da qui
+  PROMOTE_AFTER_BETAS: "3"
+  MIN_LAST_BETA_AGE_HOURS: "24"
+
+jobs:
+  auto-promote:
+    name: Evaluate and promote
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      GH_TOKEN: ${{ secrets.PROMOTE_TOKEN || github.token }}
+    steps:
+      - name: Evaluate the promotion rule
+        id: eval
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import subprocess
+          import sys
+          from datetime import datetime, timezone
+
+          def gh(*args):
+              out = subprocess.run(["gh"] + list(args), capture_output=True, text=True)
+              if out.returncode != 0:
+                  print(out.stdout)
+                  print(out.stderr, file=sys.stderr)
+                  raise SystemExit(f"gh {' '.join(args)} failed")
+              return out.stdout
+
+          releases = json.loads(gh("api", "repos/{owner}/{repo}/releases?per_page=100"))
+          published = [r for r in releases if not r["draft"] and r["published_at"]]
+          stables = [r for r in published if not r["prerelease"]]
+          betas = [r for r in published if r["prerelease"]]
+          if not stables:
+              print("No stable release found: nothing to promote from.")
+              ready = False
+              count = 0
+              base = ""
+              latest_beta = ""
+          else:
+              last_stable = max(stables, key=lambda r: r["published_at"])
+              since = [b for b in betas if b["published_at"] > last_stable["published_at"]]
+              since.sort(key=lambda r: r["published_at"])
+              count = len(since)
+              latest_beta = since[-1]["tag_name"] if since else ""
+              base = latest_beta[1:].split("-beta.")[0] if latest_beta else ""
+              age_hours = 0.0
+              if since:
+                  pub = datetime.fromisoformat(since[-1]["published_at"].replace("Z", "+00:00"))
+                  age_hours = (datetime.now(timezone.utc) - pub).total_seconds() / 3600.0
+              threshold = int(os.environ["PROMOTE_AFTER_BETAS"])
+              min_age = float(os.environ["MIN_LAST_BETA_AGE_HOURS"])
+              ready = count >= threshold and age_hours >= min_age
+              print(f"Last stable: {last_stable['tag_name']} ({last_stable['published_at']})")
+              print(f"Betas since: {count} (threshold {threshold}); latest: {latest_beta or '-'}; age of latest: {age_hours:.1f}h (minimum {min_age}h)")
+              print(f"Stable base version for this block: {base or '-'}")
+              print(f"Ready to promote: {ready}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write(f"ready={'true' if ready else 'false'}\n")
+              fh.write(f"count={count}\n")
+              fh.write(f"base={base}\n")
+              fh.write(f"latest_beta={latest_beta}\n")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as fh:
+              fh.write("## Auto-promote evaluation\n\n")
+              fh.write(f"- Betas since last stable: **{count}** (threshold {os.environ['PROMOTE_AFTER_BETAS']})\n")
+              fh.write(f"- Latest beta: `{latest_beta or '-'}`\n")
+              fh.write(f"- Ready: **{ready}**\n")
+          PY
+
+      - name: Rule not met — nothing to do
+        if: steps.eval.outputs.ready != 'true'
+        run: echo "Promotion rule not met (count or 24h soak). Exiting cleanly; the next beta publication or the daily check will re-evaluate."
+
+      - name: Prepare the promotion PR (promote.yml)
+        id: promote
+        if: steps.eval.outputs.ready == 'true'
+        run: |
+          EXISTING="$(gh pr list --base main --head beta --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$EXISTING" ]; then
+            echo "Promotion PR already open: #$EXISTING"
+            echo "pr=$EXISTING" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          gh workflow run promote.yml --ref beta
+          echo "promote.yml dispatched; waiting for the PR to appear..."
+          for i in $(seq 1 40); do
+            sleep 30
+            NUM="$(gh pr list --base main --head beta --state open --json number --jq '.[0].number // empty')"
+            if [ -n "$NUM" ]; then
+              echo "Promotion PR: #$NUM"
+              echo "pr=$NUM" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "::error::Promotion PR did not appear in time."
+          exit 1
+
+      - name: Run the promotion gate on beta and wait for it
+        if: steps.eval.outputs.ready == 'true'
+        run: |
+          BEFORE="$(date -u +%s)"
+          gh workflow run promotion-gate.yml --ref beta
+          echo "promotion-gate.yml dispatched; locating its run..."
+          RUN_ID=""
+          for i in $(seq 1 20); do
+            sleep 20
+            RUN_ID="$(gh api "repos/{owner}/{repo}/actions/workflows/promotion-gate.yml/runs?branch=beta&event=workflow_dispatch&per_page=5" \
+              | python3 -c "
+          import json, sys
+          from datetime import datetime, timezone
+          before = $BEFORE - 120
+          for r in json.load(sys.stdin)['workflow_runs']:
+              created = datetime.fromisoformat(r['created_at'].replace('Z', '+00:00')).timestamp()
+              if created >= before:
+                  print(r['id']); break
+          ")"
+            if [ -n "$RUN_ID" ]; then break; fi
+          done
+          if [ -z "$RUN_ID" ]; then
+            echo "::error::Could not locate the promotion gate run."
+            exit 1
+          fi
+          echo "Watching promotion gate run $RUN_ID"
+          gh run watch "$RUN_ID" --exit-status --interval 30
+          echo "Promotion gate: green."
+
+      - name: Merge the promotion PR
+        if: steps.eval.outputs.ready == 'true'
+        env:
+          PR: ${{ steps.promote.outputs.pr }}
+        run: |
+          if gh pr merge "$PR" --merge; then
+            echo "Promotion PR #$PR merged."
+          else
+            echo "Plain merge refused; retrying with admin (owner token, gate already green)."
+            gh pr merge "$PR" --merge --admin
+          fi
+          gh pr view "$PR" --json state --jq '.state'
+
+      - name: Publish the stable release and wait for it
+        if: steps.eval.outputs.ready == 'true'
+        env:
+          VERSION: ${{ steps.eval.outputs.base }}
+        run: |
+          TAG="v$VERSION"
+          BEFORE="$(date -u +%s)"
+          gh workflow run stable-release.yml --ref main -f tag="$TAG"
+          echo "stable-release.yml dispatched for $TAG; locating its run..."
+          RUN_ID=""
+          for i in $(seq 1 20); do
+            sleep 20
+            RUN_ID="$(gh api "repos/{owner}/{repo}/actions/workflows/stable-release.yml/runs?branch=main&event=workflow_dispatch&per_page=5" \
+              | python3 -c "
+          import json, sys
+          from datetime import datetime, timezone
+          before = $BEFORE - 120
+          for r in json.load(sys.stdin)['workflow_runs']:
+              created = datetime.fromisoformat(r['created_at'].replace('Z', '+00:00')).timestamp()
+              if created >= before:
+                  print(r['id']); break
+          ")"
+            if [ -n "$RUN_ID" ]; then break; fi
+          done
+          if [ -z "$RUN_ID" ]; then
+            echo "::error::Could not locate the stable release run."
+            exit 1
+          fi
+          echo "Watching stable release run $RUN_ID"
+          gh run watch "$RUN_ID" --exit-status --interval 60
+          echo "Stable release $TAG published."
+
+      - name: Aggregate the block notes onto the stable release
+        if: steps.eval.outputs.ready == 'true'
+        env:
+          VERSION: ${{ steps.eval.outputs.base }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+          import sys
+
+          version = os.environ["VERSION"]
+          tag = f"v{version}"
+
+          def gh(*args, input_text=None):
+              out = subprocess.run(["gh"] + list(args), capture_output=True, text=True, input=input_text)
+              if out.returncode != 0:
+                  print(out.stdout)
+                  print(out.stderr, file=sys.stderr)
+                  raise SystemExit(f"gh {' '.join(args)} failed")
+              return out.stdout
+
+          releases = json.loads(gh("api", "repos/{owner}/{repo}/releases?per_page=100"))
+          published = [r for r in releases if not r["draft"] and r["published_at"]]
+          stables = sorted(
+              [r for r in published if not r["prerelease"] and r["tag_name"] != tag],
+              key=lambda r: r["published_at"],
+          )
+          prev_stable = stables[-1] if stables else None
+          this_stable = next((r for r in published if r["tag_name"] == tag), None)
+          if this_stable is None:
+              raise SystemExit(f"Release {tag} not found")
+          since = [
+              r for r in published
+              if r["prerelease"]
+              and (prev_stable is None or r["published_at"] > prev_stable["published_at"])
+              and r["published_at"] <= this_stable["published_at"]
+          ]
+          since.sort(key=lambda r: r["published_at"])
+
+          def changes_of(body):
+              if not body:
+                  return []
+              lines = body.splitlines()
+              out = []
+              in_changes = False
+              for line in lines:
+                  if line.startswith("Changes"):
+                      in_changes = True
+                      continue
+                  if in_changes and line.startswith("- "):
+                      out.append(line)
+              return out
+
+          notes = [f"Homelab Dashboard **{tag}** is out.", ""]
+          if prev_stable:
+              notes.append(
+                  f"This stable release gathers **{len(since)} beta releases** published since {prev_stable['tag_name']} "
+                  f"({', '.join(r['tag_name'] for r in since)}), promoted automatically after the full promotion gate passed."
+              )
+          else:
+              notes.append("This stable release gathers the beta releases of its cycle.")
+          notes.append("")
+          for beta in since:
+              notes.append(f"### {beta['tag_name']}")
+              notes.append("")
+              changes = changes_of(beta.get("body"))
+              if changes:
+                  notes.extend(changes)
+              else:
+                  notes.append("- (see the beta release notes)")
+              notes.append("")
+          text = "\n".join(notes).rstrip() + "\n"
+          with open("aggregated-notes.md", "w") as fh:
+              fh.write(text)
+          print(text)
+          gh("release", "edit", tag, "--notes-file", "aggregated-notes.md")
+          print(f"Aggregated notes applied to {tag} from {len(since)} beta releases.")
+          PY
+
+      - name: Summary
+        if: always() && steps.eval.outputs.ready == 'true'
+        env:
+          VERSION: ${{ steps.eval.outputs.base }}
+          COUNT: ${{ steps.eval.outputs.count }}
+        run: |
+          {
+            echo "## Auto-promote: done"
+            echo
+            echo "- Block: $COUNT betas -> stable v$VERSION"
+            echo "- Gate: promotion-gate green on beta before merging"
+            echo "- Release notes: aggregated from the block betas"
+            echo "- Counter: reset (the new stable is now the reference point)"
+          } >> "$GITHUB_STEP_SUMMARY"

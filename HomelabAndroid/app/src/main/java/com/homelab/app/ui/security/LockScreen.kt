@@ -18,7 +18,7 @@ fun LockScreen(
     onUnlock: () -> Unit,
     lockoutSeconds: kotlinx.coroutines.flow.Flow<Int>,
     resetAttempts: suspend () -> Unit,
-    onVerifyPin: suspend (String) -> Boolean
+    onVerifyPin: suspend (String) -> Boolean,
 ) {
     var errorMessage by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -48,7 +48,7 @@ fun LockScreen(
                 subtitle = biometricSubtitle,
                 negativeButtonText = cancelText,
                 onSuccess = biometricSuccess,
-                onError = { /* User cancelled or error, show PIN pad */ }
+                onError = { /* User cancelled or error, show PIN pad */ },
             )
         }
     }
@@ -67,7 +67,7 @@ fun LockScreen(
                     subtitle = biometricSubtitle,
                     negativeButtonText = cancelText,
                     onSuccess = biometricSuccess,
-                    onError = { /* ignored */ }
+                    onError = { /* ignored */ },
                 )
             }
         },
@@ -81,6 +81,6 @@ fun LockScreen(
                     errorMessage = null
                 }
             }
-        }
+        },
     )
 }

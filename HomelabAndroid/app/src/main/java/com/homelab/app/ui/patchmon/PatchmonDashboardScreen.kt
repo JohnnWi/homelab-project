@@ -59,6 +59,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.patchmon.PatchmonHost
+import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.common.StateMessage
 import com.homelab.app.ui.components.IconTile
 import com.homelab.app.ui.components.Meter
 import com.homelab.app.ui.components.ServiceIcon
@@ -77,9 +80,6 @@ import com.homelab.app.ui.theme.color
 import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.primaryColor
-import com.homelab.app.ui.common.ErrorScreen
-import com.homelab.app.ui.common.LoadingScreen
-import com.homelab.app.ui.common.StateMessage
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import java.time.Duration
@@ -91,7 +91,7 @@ fun PatchmonDashboardScreen(
     onNavigateBack: () -> Unit,
     onNavigateToInstance: (String) -> Unit,
     onNavigateToHostDetail: (String) -> Unit,
-    viewModel: PatchmonViewModel = hiltViewModel()
+    viewModel: PatchmonViewModel = hiltViewModel(),
 ) {
     val hostsState by viewModel.hostsState.collectAsStateWithLifecycle()
     val selectedGroup by viewModel.selectedGroup.collectAsStateWithLifecycle()
@@ -111,7 +111,7 @@ fun PatchmonDashboardScreen(
                         text = stringResource(R.string.service_patchmon),
                         style = MaterialTheme.typography.headlineSmall,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 navigationIcon = {
@@ -124,18 +124,20 @@ fun PatchmonDashboardScreen(
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                    actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        titleContentColor = MaterialTheme.colorScheme.onSurface,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
             )
-        }
+        },
     ) { paddingValues ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
+            modifier =
+                Modifier
+                    .fillMaxSize(),
         ) {
             when (val state = hostsState) {
                 is UiState.Loading -> {
@@ -146,7 +148,7 @@ fun PatchmonDashboardScreen(
                     ErrorScreen(
                         message = state.message,
                         modifier = Modifier.padding(paddingValues),
-                        onRetry = { state.retryAction?.invoke() ?: viewModel.fetchHosts(forceLoading = true) }
+                        onRetry = { state.retryAction?.invoke() ?: viewModel.fetchHosts(forceLoading = true) },
                     )
                 }
 
@@ -154,11 +156,12 @@ fun PatchmonDashboardScreen(
                     val hosts = state.data
 
                     LazyColumn(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(paddingValues),
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .padding(paddingValues),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         item {
                             ServiceInstancePicker(
@@ -168,7 +171,7 @@ fun PatchmonDashboardScreen(
                                     viewModel.setPreferredInstance(instance.id)
                                     onNavigateToInstance(instance.id)
                                 },
-                                label = stringResource(R.string.patchmon_instance_label)
+                                label = stringResource(R.string.patchmon_instance_label),
                             )
                         }
 
@@ -177,7 +180,7 @@ fun PatchmonDashboardScreen(
                                 title = stringResource(R.string.patchmon_dashboard_title),
                                 summary = summary,
                                 accent = patchmonColor,
-                                isRefreshing = isRefreshing
+                                isRefreshing = isRefreshing,
                             )
                         }
 
@@ -187,7 +190,7 @@ fun PatchmonDashboardScreen(
                                     groups = groups,
                                     selectedGroup = selectedGroup,
                                     accent = patchmonColor,
-                                    onSelectGroup = viewModel::selectGroup
+                                    onSelectGroup = viewModel::selectGroup,
                                 )
                             }
                         }
@@ -200,7 +203,7 @@ fun PatchmonDashboardScreen(
                                     host = host,
                                     accent = patchmonColor,
                                     index = index,
-                                    onClick = { onNavigateToHostDetail(host.id) }
+                                    onClick = { onNavigateToHostDetail(host.id) },
                                 )
                             }
                         }
@@ -218,7 +221,7 @@ private fun PatchmonOverviewCard(
     title: String,
     summary: PatchmonViewModel.DashboardSummary,
     accent: Color,
-    isRefreshing: Boolean
+    isRefreshing: Boolean,
 ) {
     val offlineHosts = (summary.totalHosts - summary.activeHosts).coerceAtLeast(0)
 
@@ -226,39 +229,39 @@ private fun PatchmonOverviewCard(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = panelBorder(),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 ServiceIcon(
                     type = ServiceType.PATCHMON,
                     size = 50.dp,
                     iconSize = 30.dp,
-                    cornerRadius = 14.dp
+                    cornerRadius = 14.dp,
                 )
 
                 Spacer(modifier = Modifier.width(14.dp))
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = summary.totalHosts.toString(),
                         style = MaterialTheme.typography.headlineLarge,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
 
@@ -266,7 +269,7 @@ private fun PatchmonOverviewCard(
                     CircularProgressIndicator(
                         modifier = Modifier.size(18.dp),
                         strokeWidth = 2.dp,
-                        color = accent
+                        color = accent,
                     )
                 }
             }
@@ -276,15 +279,15 @@ private fun PatchmonOverviewCard(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SummaryLine(
                     text = "${summary.activeHosts} ${stringResource(R.string.patchmon_hosts_active)}",
-                    tone = StatusTone.Ok
+                    tone = StatusTone.Ok,
                 )
                 SummaryLine(
                     text = "$offlineHosts ${stringResource(R.string.home_status_offline)}",
-                    tone = StatusTone.Unknown
+                    tone = StatusTone.Unknown,
                 )
                 SummaryLine(
                     text = "${summary.rebootRequired} ${stringResource(R.string.patchmon_reboot_required)}",
-                    tone = if (summary.rebootRequired > 0) StatusTone.Warning else StatusTone.Unknown
+                    tone = if (summary.rebootRequired > 0) StatusTone.Warning else StatusTone.Unknown,
                 )
             }
         }
@@ -292,11 +295,14 @@ private fun PatchmonOverviewCard(
 }
 
 @Composable
-private fun SummaryLine(text: String, tone: StatusTone) {
+private fun SummaryLine(
+    text: String,
+    tone: StatusTone,
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         StatusDot(tone)
         Text(
@@ -304,7 +310,7 @@ private fun SummaryLine(text: String, tone: StatusTone) {
             style = MaterialTheme.typography.bodyMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
         )
     }
 }
@@ -314,22 +320,21 @@ private fun GroupFilterRow(
     groups: List<String>,
     selectedGroup: String?,
     accent: Color,
-    onSelectGroup: (String?) -> Unit
+    onSelectGroup: (String?) -> Unit,
 ) {
-
     Surface(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = panelBorder(),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 IconTile(Icons.Default.Dns, tint = accent)
                 Text(
@@ -337,7 +342,7 @@ private fun GroupFilterRow(
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
 
@@ -350,9 +355,9 @@ private fun GroupFilterRow(
                             Text(
                                 stringResource(R.string.patchmon_group_all),
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
                             )
-                        }
+                        },
                     )
                 }
                 items(groups, key = { it }) { group ->
@@ -364,9 +369,9 @@ private fun GroupFilterRow(
                                 text = group,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                softWrap = false
+                                softWrap = false,
                             )
-                        }
+                        },
                     )
                 }
             }
@@ -384,48 +389,53 @@ private fun PatchmonHostCard(
     host: PatchmonHost,
     accent: Color,
     index: Int,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed) 0.985f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
-        label = "patchmon_host_scale"
+        animationSpec =
+            spring(
+                dampingRatio = Spring.DampingRatioNoBouncy,
+                stiffness = Spring.StiffnessMediumLow,
+            ),
+        label = "patchmon_host_scale",
     )
     val animDelay = (index.coerceAtMost(8) * 14)
     val isActive = host.status.equals("active", ignoreCase = true)
 
     AnimatedVisibility(
         visible = true,
-        enter = androidx.compose.animation.fadeIn(
-            animationSpec = androidx.compose.animation.core.tween(durationMillis = 240, delayMillis = animDelay)
-        )
+        enter =
+            androidx.compose.animation.fadeIn(
+                animationSpec =
+                    androidx.compose.animation.core
+                        .tween(durationMillis = 240, delayMillis = animDelay),
+            ),
     ) {
         Surface(
             shape = PanelShape,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             border = panelBorder(),
-            modifier = Modifier
-                .fillMaxWidth()
-                .scale(scale)
-                .clip(FieldShape)
-                .clickable(
-                    interactionSource = interactionSource,
-                    indication = null,
-                    onClick = onClick
-                )
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .scale(scale)
+                    .clip(FieldShape)
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        onClick = onClick,
+                    ),
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconTile(Icons.Default.Widgets, tint = accent, size = 48.dp)
 
@@ -433,20 +443,20 @@ private fun PatchmonHostCard(
 
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
                     ) {
                         Text(
                             text = host.friendlyName.ifBlank { host.hostname.ifBlank { host.id } },
                             style = MaterialTheme.typography.titleMedium,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = hostSummary(host),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
 
@@ -455,12 +465,12 @@ private fun PatchmonHostCard(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 8.dp).size(18.dp)
+                        modifier = Modifier.padding(start = 8.dp).size(18.dp),
                     )
                 }
 
                 HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant
+                    color = MaterialTheme.colorScheme.outlineVariant,
                 )
 
                 HostMetricBar(
@@ -469,7 +479,7 @@ private fun PatchmonHostCard(
                     label = stringResource(R.string.patchmon_security_updates),
                     valueText = host.securityUpdatesCount.toString(),
                     progress = (host.securityUpdatesCount.toFloat() / host.totalPackages.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f),
-                    barColor = StatusTone.Error.color
+                    barColor = StatusTone.Error.color,
                 )
 
                 HostMetricBar(
@@ -478,13 +488,13 @@ private fun PatchmonHostCard(
                     label = stringResource(R.string.patchmon_packages_outdated),
                     valueText = host.updatesCount.toString(),
                     progress = (host.updatesCount.toFloat() / host.totalPackages.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f),
-                    barColor = StatusTone.Warning.color
+                    barColor = StatusTone.Warning.color,
                 )
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = "${host.totalPackages} ${stringResource(R.string.patchmon_packages_total)}",
@@ -492,7 +502,7 @@ private fun PatchmonHostCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
                     )
 
                     if (host.needsReboot) {
@@ -502,7 +512,7 @@ private fun PatchmonHostCard(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = stringResource(R.string.patchmon_open_details),
@@ -510,7 +520,7 @@ private fun PatchmonHostCard(
                         color = accent,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
                     )
                     val lastUpdate = formatRelativeTime(host.lastUpdate)
                     if (lastUpdate.isNotBlank()) {
@@ -520,7 +530,7 @@ private fun PatchmonHostCard(
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -536,12 +546,12 @@ private fun HostMetricBar(
     label: String,
     valueText: String,
     progress: Float,
-    barColor: Color
+    barColor: Color,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             IconTile(icon, tint = iconColor, size = 24.dp)
             Spacer(modifier = Modifier.width(8.dp))
@@ -551,11 +561,11 @@ private fun HostMetricBar(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
             Text(
                 text = valueText,
-                style = MaterialTheme.typography.labelLarge
+                style = MaterialTheme.typography.labelLarge,
             )
         }
 
@@ -582,10 +592,11 @@ private fun formatRelativeTime(lastUpdate: String?): String {
     val raw = lastUpdate?.trim().orEmpty()
     if (raw.isEmpty()) return ""
 
-    val deltaSeconds = runCatching {
-        val updated = OffsetDateTime.parse(raw)
-        Duration.between(updated, OffsetDateTime.now()).seconds.coerceAtLeast(0)
-    }.getOrNull()
+    val deltaSeconds =
+        runCatching {
+            val updated = OffsetDateTime.parse(raw)
+            Duration.between(updated, OffsetDateTime.now()).seconds.coerceAtLeast(0)
+        }.getOrNull()
 
     return if (deltaSeconds == null) {
         stringResource(R.string.patchmon_updated_raw, raw)

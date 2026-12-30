@@ -7,17 +7,16 @@ import retrofit2.http.Header
 import retrofit2.http.Query
 
 interface MaltrailApi {
-
     @GET("counts")
     suspend fun getCounts(
         @Header("X-Homelab-Service") service: String = "Maltrail",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): JsonElement
 
     @GET("events")
     suspend fun getEvents(
         @Header("X-Homelab-Service") service: String = "Maltrail",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Query("date") date: String
+        @Query("date") date: String,
     ): ResponseBody
 }

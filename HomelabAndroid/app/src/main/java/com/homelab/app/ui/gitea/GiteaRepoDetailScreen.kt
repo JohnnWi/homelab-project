@@ -1,8 +1,12 @@
 package com.homelab.app.ui.gitea
 
+import android.content.Intent
+import android.graphics.BitmapFactory
+import android.util.Base64
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -27,9 +31,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,6 +44,14 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.gitea.*
+import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.common.StateMessage
+import com.homelab.app.ui.components.IconTile
+import com.homelab.app.ui.components.ServicePage
+import com.homelab.app.ui.components.Tag
+import com.homelab.app.ui.components.panelBorder
+import com.homelab.app.ui.gitea.langColors
 import com.homelab.app.ui.theme.ChipShape
 import com.homelab.app.ui.theme.PanelShape
 import com.homelab.app.ui.theme.StatusGray
@@ -45,32 +59,18 @@ import com.homelab.app.ui.theme.TileShape
 import com.homelab.app.ui.theme.color
 import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.util.ResourceFormatters
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
-import com.homelab.app.ui.common.ErrorScreen
-import com.homelab.app.ui.common.LoadingScreen
-import com.homelab.app.ui.common.StateMessage
-import com.homelab.app.util.ResourceFormatters
+import dev.jeziellago.compose.markdowntext.MarkdownText
 import java.text.SimpleDateFormat
 import java.util.Locale
-import com.homelab.app.ui.gitea.langColors
-import com.homelab.app.ui.components.IconTile
-import com.homelab.app.ui.components.ServicePage
-import com.homelab.app.ui.components.Tag
-import com.homelab.app.ui.components.panelBorder
-import dev.jeziellago.compose.markdowntext.MarkdownText
-import android.content.Intent
-import androidx.compose.ui.platform.LocalContext
-import android.graphics.BitmapFactory
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.foundation.Image
-import android.util.Base64
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GiteaRepoDetailScreen(
     onNavigateBack: () -> Unit,
-    viewModel: GiteaRepoDetailViewModel = hiltViewModel()
+    viewModel: GiteaRepoDetailViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val repo = (uiState as? UiState.Success)?.data
@@ -103,9 +103,19 @@ fun GiteaRepoDetailScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = if (viewingFile != null) viewingFile!!.name else if (currentPath.isNotEmpty()) currentPath else repo?.name ?: stringResource(R.string.loading),
+                        text =
+                            if (viewingFile !=
+                                null
+                            ) {
+                                viewingFile!!.name
+                            } else if (currentPath.isNotEmpty()) {
+                                currentPath
+                            } else {
+                                repo?.name
+                                    ?: stringResource(R.string.loading)
+                            },
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 navigationIcon = {
@@ -128,11 +138,12 @@ fun GiteaRepoDetailScreen(
                     if (viewingFile != null && viewingFile!!.decodedContent != null && !viewingFile!!.isImage) {
                         IconButton(onClick = {
                             haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                            val sendIntent = Intent().apply {
-                                action = Intent.ACTION_SEND
-                                putExtra(Intent.EXTRA_TEXT, viewingFile!!.decodedContent)
-                                type = "text/plain"
-                            }
+                            val sendIntent =
+                                Intent().apply {
+                                    action = Intent.ACTION_SEND
+                                    putExtra(Intent.EXTRA_TEXT, viewingFile!!.decodedContent)
+                                    type = "text/plain"
+                                }
                             val shareIntent = Intent.createChooser(sendIntent, context.getString(R.string.share) + " " + viewingFile!!.name)
                             context.startActivity(shareIntent)
                         }) {
@@ -151,9 +162,9 @@ fun GiteaRepoDetailScreen(
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
-        }
+        },
     ) { paddingValues ->
         Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
             if (viewingFile != null) {
@@ -161,10 +172,11 @@ fun GiteaRepoDetailScreen(
             } else if (currentPath.isNotEmpty()) {
                 FileBrowserContent(
                     viewModel = viewModel,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(16.dp)
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(16.dp),
                 )
             } else {
                 when (val state = uiState) {
@@ -175,7 +187,7 @@ fun GiteaRepoDetailScreen(
                         ErrorScreen(
                             message = state.message,
                             onRetry = { viewModel.fetchRepo() },
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier.fillMaxSize(),
                         )
                     }
                     is UiState.Offline -> {
@@ -183,27 +195,27 @@ fun GiteaRepoDetailScreen(
                             message = "",
                             onRetry = { viewModel.fetchRepo() },
                             isOffline = true,
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier.fillMaxSize(),
                         )
                     }
                     is UiState.Success -> {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
                             item {
                                 RepoHeader(
                                     repo = state.data,
                                     branchesCount = branches.size,
                                     effectiveBranch = effectiveBranch,
-                                    onBranchClick = { showBranchSheet = true }
+                                    onBranchClick = { showBranchSheet = true },
                                 )
                             }
                             item {
                                 TabBar(
                                     activeTab = activeTab,
-                                    onTabSelected = { viewModel.setActiveTab(it) }
+                                    onTabSelected = { viewModel.setActiveTab(it) },
                                 )
                             }
                             item {
@@ -211,10 +223,11 @@ fun GiteaRepoDetailScreen(
                                     GiteaRepoTab.FILES -> FileBrowserContent(viewModel = viewModel)
                                     GiteaRepoTab.COMMITS -> CommitsTabContent(viewModel = viewModel)
                                     GiteaRepoTab.ISSUES -> IssuesTabContent(viewModel = viewModel)
-                                    GiteaRepoTab.BRANCHES -> BranchesTabContent(
-                                        viewModel = viewModel,
-                                        defaultBranch = state.data.default_branch
-                                    )
+                                    GiteaRepoTab.BRANCHES ->
+                                        BranchesTabContent(
+                                            viewModel = viewModel,
+                                            defaultBranch = state.data.default_branch,
+                                        )
                                 }
                             }
                         }
@@ -226,35 +239,48 @@ fun GiteaRepoDetailScreen(
         if (showBranchSheet) {
             ModalBottomSheet(
                 onDismissRequest = { showBranchSheet = false },
-                containerColor = MaterialTheme.colorScheme.surface
+                containerColor = MaterialTheme.colorScheme.surface,
             ) {
                 Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                    Text(stringResource(R.string.gitea_branches), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 16.dp))
+                    Text(
+                        stringResource(R.string.gitea_branches),
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.padding(bottom = 16.dp),
+                    )
                     LazyColumn {
                         items(branches, key = { it.id }) { branch ->
                             val haptic = LocalHapticFeedback.current
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                                        viewModel.setBranch(branch.name)
-                                        showBranchSheet = false
-                                    }
-                                    .padding(vertical = 12.dp, horizontal = 16.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            haptic.performHapticFeedback(
+                                                androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove,
+                                            )
+                                            viewModel.setBranch(branch.name)
+                                            showBranchSheet = false
+                                        }.padding(vertical = 12.dp, horizontal = 16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(
                                     Icons.AutoMirrored.Filled.CallMerge,
                                     contentDescription = stringResource(R.string.gitea_branches),
-                                    tint = if (effectiveBranch == branch.name) ServiceType.GITEA.primaryColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(20.dp)
+                                    tint =
+                                        if (effectiveBranch ==
+                                            branch.name
+                                        ) {
+                                            ServiceType.GITEA.primaryColor
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                    modifier = Modifier.size(20.dp),
                                 )
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Text(
                                     text = branch.name,
                                     style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.onSurface,
                                 )
                                 Spacer(modifier = Modifier.weight(1f))
                                 if (branch.name == repo?.default_branch) {
@@ -270,82 +296,161 @@ fun GiteaRepoDetailScreen(
 }
 
 @Composable
-private fun RepoHeader(repo: GiteaRepo, branchesCount: Int, effectiveBranch: String, onBranchClick: () -> Unit) {
+private fun RepoHeader(
+    repo: GiteaRepo,
+    branchesCount: Int,
+    effectiveBranch: String,
+    onBranchClick: () -> Unit,
+) {
     Surface(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth(),
-        border = panelBorder()
+        border = panelBorder(),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(if (repo.isPrivate) Icons.Default.Lock else Icons.Default.LockOpen, contentDescription = stringResource(if (repo.isPrivate) R.string.gitea_private else R.string.gitea_public), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                Icon(
+                    if (repo.isPrivate) Icons.Default.Lock else Icons.Default.LockOpen,
+                    contentDescription = stringResource(if (repo.isPrivate) R.string.gitea_private else R.string.gitea_public),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
                 Text(repo.full_name, style = MaterialTheme.typography.titleLarge)
             }
             if (!repo.description.isNullOrEmpty()) {
-                Text(repo.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(
+                    repo.description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-            Row(modifier = Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.padding(top = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Icon(Icons.Default.Star, contentDescription = stringResource(R.string.gitea_stars_label), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
-                    Text("${repo.stars_count}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(
+                        Icons.Default.Star,
+                        contentDescription = stringResource(R.string.gitea_stars_label),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        "${repo.stars_count}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Icon(Icons.AutoMirrored.Filled.CallMerge, contentDescription = stringResource(R.string.gitea_branches), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                    Icon(
+                        Icons.AutoMirrored.Filled.CallMerge,
+                        contentDescription = stringResource(R.string.gitea_branches),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp),
+                    )
                     Text("$branchesCount", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Icon(Icons.Default.TripOrigin, contentDescription = stringResource(R.string.gitea_issues), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
-                    Text("${repo.open_issues_count}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(
+                        Icons.Default.TripOrigin,
+                        contentDescription = stringResource(R.string.gitea_issues),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        "${repo.open_issues_count}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 if (!repo.language.isNullOrEmpty()) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(Modifier.size(8.dp).background(langColors[repo.language] ?: MaterialTheme.colorScheme.onSurfaceVariant, CircleShape))
+                        Box(
+                            Modifier
+                                .size(
+                                    8.dp,
+                                ).background(langColors[repo.language] ?: MaterialTheme.colorScheme.onSurfaceVariant, CircleShape),
+                        )
                         Text(repo.language, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
-            Row(modifier = Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.gitea_branch_label), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(
+                modifier = Modifier.padding(top = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(R.string.gitea_branch_label),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 val haptic = LocalHapticFeedback.current
                 Surface(
                     shape = ChipShape,
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     border = panelBorder(),
-                    modifier = Modifier.clickable {
-                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                        onBranchClick()
-                    }
+                    modifier =
+                        Modifier.clickable {
+                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                            onBranchClick()
+                        },
                 ) {
-                    Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.AutoMirrored.Filled.CallMerge, contentDescription = stringResource(R.string.gitea_branches), tint = ServiceType.GITEA.primaryColor, modifier = Modifier.size(14.dp))
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.CallMerge,
+                            contentDescription = stringResource(R.string.gitea_branches),
+                            tint = ServiceType.GITEA.primaryColor,
+                            modifier = Modifier.size(14.dp),
+                        )
                         Text(effectiveBranch, style = MaterialTheme.typography.titleSmall)
-                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = stringResource(R.string.gitea_branches), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
+                        Icon(
+                            Icons.Default.KeyboardArrowDown,
+                            contentDescription = stringResource(R.string.gitea_branches),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp),
+                        )
                     }
                 }
                 Text("•", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(ResourceFormatters.formatBytes(repo.size * 1024.0, LocalContext.current), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    ResourceFormatters.formatBytes(repo.size * 1024.0, LocalContext.current),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
 }
 
 @Composable
-private fun TabBar(activeTab: GiteaRepoTab, onTabSelected: (GiteaRepoTab) -> Unit) {
+private fun TabBar(
+    activeTab: GiteaRepoTab,
+    onTabSelected: (GiteaRepoTab) -> Unit,
+) {
     val haptic = LocalHapticFeedback.current
     SecondaryScrollableTabRow(
         selectedTabIndex = activeTab.ordinal,
         edgePadding = 0.dp,
-        containerColor = Color.Transparent
+        containerColor = Color.Transparent,
     ) {
         GiteaRepoTab.entries.forEachIndexed { index, tab ->
             val isSelected = activeTab.ordinal == index
-            val tabTitle = when (tab) {
-                GiteaRepoTab.FILES -> stringResource(R.string.gitea_tab_files)
-                GiteaRepoTab.COMMITS -> stringResource(R.string.gitea_tab_commits)
-                GiteaRepoTab.ISSUES -> stringResource(R.string.gitea_tab_issues)
-                GiteaRepoTab.BRANCHES -> stringResource(R.string.gitea_tab_branches)
-            }
+            val tabTitle =
+                when (tab) {
+                    GiteaRepoTab.FILES -> stringResource(R.string.gitea_tab_files)
+                    GiteaRepoTab.COMMITS -> stringResource(R.string.gitea_tab_commits)
+                    GiteaRepoTab.ISSUES -> stringResource(R.string.gitea_tab_issues)
+                    GiteaRepoTab.BRANCHES -> stringResource(R.string.gitea_tab_branches)
+                }
             Tab(
                 selected = isSelected,
                 onClick = {
@@ -357,26 +462,34 @@ private fun TabBar(activeTab: GiteaRepoTab, onTabSelected: (GiteaRepoTab) -> Uni
                         tabTitle,
                         color = if (isSelected) ServiceType.GITEA.primaryColor else MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Visible
+                        overflow = TextOverflow.Visible,
                     )
                 },
                 icon = {
-                    val icon = when (tab) {
-                        GiteaRepoTab.FILES -> Icons.Default.Description
-                        GiteaRepoTab.COMMITS -> Icons.AutoMirrored.Filled.CallMerge
-                        GiteaRepoTab.ISSUES -> Icons.Default.TripOrigin
-                        GiteaRepoTab.BRANCHES -> Icons.AutoMirrored.Filled.CallMerge
-                    }
-                    Icon(icon, contentDescription = tabTitle, tint = if (isSelected) ServiceType.GITEA.primaryColor else MaterialTheme.colorScheme.onSurfaceVariant)
+                    val icon =
+                        when (tab) {
+                            GiteaRepoTab.FILES -> Icons.Default.Description
+                            GiteaRepoTab.COMMITS -> Icons.AutoMirrored.Filled.CallMerge
+                            GiteaRepoTab.ISSUES -> Icons.Default.TripOrigin
+                            GiteaRepoTab.BRANCHES -> Icons.AutoMirrored.Filled.CallMerge
+                        }
+                    Icon(
+                        icon,
+                        contentDescription = tabTitle,
+                        tint = if (isSelected) ServiceType.GITEA.primaryColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 },
-                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
 }
 
 @Composable
-private fun FileBrowserContent(viewModel: GiteaRepoDetailViewModel, modifier: Modifier = Modifier) {
+private fun FileBrowserContent(
+    viewModel: GiteaRepoDetailViewModel,
+    modifier: Modifier = Modifier,
+) {
     val files by viewModel.files.collectAsStateWithLifecycle()
     val readme by viewModel.readme.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoadingContent.collectAsStateWithLifecycle()
@@ -397,32 +510,52 @@ private fun FileBrowserContent(viewModel: GiteaRepoDetailViewModel, modifier: Mo
                         val scale by animateFloatAsState(
                             targetValue = if (isPressed) 0.98f else 1f,
                             animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
-                            label = "FileBouncy"
+                            label = "FileBouncy",
                         )
                         val haptic = LocalHapticFeedback.current
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .scale(scale)
-                                .clickable(
-                                    interactionSource = interactionSource,
-                                    indication = null,
-                                    onClick = {
-                                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                                        viewModel.navigateToPath(file.path, file.isFile)
-                                    }
-                                )
-                                .padding(horizontal = 16.dp, vertical = 13.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .scale(scale)
+                                    .clickable(
+                                        interactionSource = interactionSource,
+                                        indication = null,
+                                        onClick = {
+                                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                            viewModel.navigateToPath(file.path, file.isFile)
+                                        },
+                                    ).padding(horizontal = 16.dp, vertical = 13.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            Icon(if (file.isDirectory) Icons.Default.Folder else Icons.AutoMirrored.Filled.InsertDriveFile, contentDescription = file.name, tint = if (file.isDirectory) ServiceType.GITEA.primaryColor else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-                            Text(file.name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            Icon(
+                                if (file.isDirectory) Icons.Default.Folder else Icons.AutoMirrored.Filled.InsertDriveFile,
+                                contentDescription = file.name,
+                                tint = if (file.isDirectory) ServiceType.GITEA.primaryColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Text(
+                                file.name,
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
                             if (file.isDirectory) {
-                                Icon(Icons.Default.ChevronRight, contentDescription = stringResource(R.string.home_open), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(12.dp))
+                                Icon(
+                                    Icons.Default.ChevronRight,
+                                    contentDescription = stringResource(R.string.home_open),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(12.dp),
+                                )
                             } else if (file.size > 0) {
                                 val context = LocalContext.current
-                                Text(ResourceFormatters.formatBytes(file.size.toDouble(), context), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    ResourceFormatters.formatBytes(file.size.toDouble(), context),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
                         }
                         if (index < files.lastIndex) {
@@ -438,18 +571,29 @@ private fun FileBrowserContent(viewModel: GiteaRepoDetailViewModel, modifier: Mo
                     shape = PanelShape,
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     modifier = Modifier.fillMaxWidth(),
-                    border = panelBorder()
+                    border = panelBorder(),
                 ) {
                     Column {
-                        Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = stringResource(R.string.gitea_readme), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.MenuBook,
+                                contentDescription = stringResource(R.string.gitea_readme),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(16.dp),
+                            )
                             Text(stringResource(R.string.gitea_readme), style = MaterialTheme.typography.titleSmall)
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         MarkdownText(
-                            markdown = content.take(25000) + if (content.length > 25000) "\n\n" + stringResource(R.string.gitea_preview_truncated) else "",
+                            markdown =
+                                content.take(25000) +
+                                    if (content.length > 25000) "\n\n" + stringResource(R.string.gitea_preview_truncated) else "",
                             modifier = Modifier.padding(16.dp),
-                            style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface)
+                            style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
                         )
                     }
                 }
@@ -459,7 +603,10 @@ private fun FileBrowserContent(viewModel: GiteaRepoDetailViewModel, modifier: Mo
 }
 
 @Composable
-private fun FileViewerContent(viewModel: GiteaRepoDetailViewModel, file: GiteaFileContent) {
+private fun FileViewerContent(
+    viewModel: GiteaRepoDetailViewModel,
+    file: GiteaFileContent,
+) {
     val isLoading by viewModel.isLoadingContent.collectAsStateWithLifecycle()
     val viewMode by viewModel.viewMode.collectAsStateWithLifecycle()
 
@@ -468,14 +615,62 @@ private fun FileViewerContent(viewModel: GiteaRepoDetailViewModel, file: GiteaFi
             Surface(
                 shape = TileShape,
                 color = MaterialTheme.colorScheme.surfaceContainer,
-                modifier = Modifier.padding(bottom = 16.dp).fillMaxWidth()
+                modifier = Modifier.padding(bottom = 16.dp).fillMaxWidth(),
             ) {
                 Row(modifier = Modifier.padding(4.dp)) {
-                    Surface(shape = ChipShape, color = if (viewMode == GiteaViewMode.PREVIEW) MaterialTheme.colorScheme.surface else Color.Transparent, modifier = Modifier.weight(1f).clickable { viewModel.setViewMode(GiteaViewMode.PREVIEW) }) {
-                        Text(stringResource(R.string.preview), modifier = Modifier.padding(vertical = 8.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = MaterialTheme.typography.labelLarge, color = if (viewMode == GiteaViewMode.PREVIEW) ServiceType.GITEA.primaryColor else MaterialTheme.colorScheme.onSurfaceVariant)
+                    Surface(
+                        shape = ChipShape,
+                        color =
+                            if (viewMode ==
+                                GiteaViewMode.PREVIEW
+                            ) {
+                                MaterialTheme.colorScheme.surface
+                            } else {
+                                Color.Transparent
+                            },
+                        modifier = Modifier.weight(1f).clickable { viewModel.setViewMode(GiteaViewMode.PREVIEW) },
+                    ) {
+                        Text(
+                            stringResource(R.string.preview),
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            style = MaterialTheme.typography.labelLarge,
+                            color =
+                                if (viewMode ==
+                                    GiteaViewMode.PREVIEW
+                                ) {
+                                    ServiceType.GITEA.primaryColor
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                        )
                     }
-                    Surface(shape = ChipShape, color = if (viewMode == GiteaViewMode.CODE) MaterialTheme.colorScheme.surface else Color.Transparent, modifier = Modifier.weight(1f).clickable { viewModel.setViewMode(GiteaViewMode.CODE) }) {
-                        Text(stringResource(R.string.code), modifier = Modifier.padding(vertical = 8.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = MaterialTheme.typography.labelLarge, color = if (viewMode == GiteaViewMode.CODE) ServiceType.GITEA.primaryColor else MaterialTheme.colorScheme.onSurfaceVariant)
+                    Surface(
+                        shape = ChipShape,
+                        color =
+                            if (viewMode ==
+                                GiteaViewMode.CODE
+                            ) {
+                                MaterialTheme.colorScheme.surface
+                            } else {
+                                Color.Transparent
+                            },
+                        modifier = Modifier.weight(1f).clickable { viewModel.setViewMode(GiteaViewMode.CODE) },
+                    ) {
+                        Text(
+                            stringResource(R.string.code),
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            style = MaterialTheme.typography.labelLarge,
+                            color =
+                                if (viewMode ==
+                                    GiteaViewMode.CODE
+                                ) {
+                                    ServiceType.GITEA.primaryColor
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                        )
                     }
                 }
             }
@@ -485,25 +680,44 @@ private fun FileViewerContent(viewModel: GiteaRepoDetailViewModel, file: GiteaFi
             shape = PanelShape,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             modifier = Modifier.fillMaxWidth().weight(1f),
-            border = panelBorder()
+            border = panelBorder(),
         ) {
             if (isLoading) {
                 LoadingScreen()
             } else {
                 Column {
-                    Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Default.Code, contentDescription = stringResource(R.string.code), tint = ServiceType.GITEA.primaryColor, modifier = Modifier.size(14.dp))
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            Icons.Default.Code,
+                            contentDescription = stringResource(R.string.code),
+                            tint = ServiceType.GITEA.primaryColor,
+                            modifier = Modifier.size(14.dp),
+                        )
                         Text(file.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Spacer(modifier = Modifier.weight(1f))
                         if (file.size > 0) {
-                            Text(ResourceFormatters.formatBytes(file.size.toDouble(), LocalContext.current), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                ResourceFormatters.formatBytes(file.size.toDouble(), LocalContext.current),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                     if (file.size > 5_000_000) {
                         Box(modifier = Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
-                            Text(stringResource(R.string.gitea_file_too_large, ResourceFormatters.formatBytes(file.size.toDouble(), LocalContext.current)), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                stringResource(
+                                    R.string.gitea_file_too_large,
+                                    ResourceFormatters.formatBytes(file.size.toDouble(), LocalContext.current),
+                                ),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     } else if (file.isImage && !file.content.isNullOrEmpty()) {
                         val encodedContent = file.content.orEmpty()
@@ -534,14 +748,15 @@ private fun FileViewerContent(viewModel: GiteaRepoDetailViewModel, file: GiteaFi
                             Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
                                 MarkdownText(
                                     markdown = file.decodedContent!!,
-                                    style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface)
+                                    style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
                                 )
                             }
                         } else {
                             val extension = file.name.substringAfterLast('.', "")
                             val lang = if (extension.isNotEmpty() && file.name != extension) extension else "text"
 
-                            val htmlContent = """
+                            val htmlContent =
+                                """
                                 <!DOCTYPE html>
                                 <html>
                                 <head>
@@ -561,18 +776,21 @@ private fun FileViewerContent(viewModel: GiteaRepoDetailViewModel, file: GiteaFi
                                     </style>
                                 </head>
                                 <body>
-                                    <pre><code class="language-$lang">${android.text.TextUtils.htmlEncode(file.decodedContent!!)}</code></pre>
+                                    <pre><code class="language-$lang">${android.text.TextUtils.htmlEncode(
+                                    file.decodedContent!!,
+                                )}</code></pre>
                                 </body>
                                 </html>
-                            """.trimIndent()
+                                """.trimIndent()
 
                             androidx.compose.ui.viewinterop.AndroidView(
                                 factory = { context ->
                                     android.webkit.WebView(context).apply {
-                                        layoutParams = android.view.ViewGroup.LayoutParams(
-                                            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                                            android.view.ViewGroup.LayoutParams.MATCH_PARENT
-                                        )
+                                        layoutParams =
+                                            android.view.ViewGroup.LayoutParams(
+                                                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                                                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                                            )
                                         settings.javaScriptEnabled = true
                                         settings.setSupportZoom(true)
                                         settings.builtInZoomControls = true
@@ -581,7 +799,7 @@ private fun FileViewerContent(viewModel: GiteaRepoDetailViewModel, file: GiteaFi
                                         loadDataWithBaseURL(null, htmlContent, "text/html", "UTF-8", null)
                                     }
                                 },
-                                modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 8.dp)
+                                modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 8.dp),
                             )
                         }
                     } else {
@@ -601,14 +819,20 @@ private fun CommitsTabContent(viewModel: GiteaRepoDetailViewModel) {
     val isLoading by viewModel.isLoadingContent.collectAsStateWithLifecycle()
 
     if (isLoading && commits.isEmpty()) {
-        Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = ServiceType.GITEA.primaryColor) }
+        Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = ServiceType.GITEA.primaryColor)
+        }
     } else if (commits.isEmpty()) {
         StateMessage(icon = Icons.AutoMirrored.Filled.CallMerge, title = stringResource(R.string.gitea_no_commits))
     } else {
         Surface(shape = PanelShape, color = MaterialTheme.colorScheme.surfaceContainerLow, border = panelBorder()) {
             Column(modifier = Modifier.padding(start = 8.dp)) {
                 commits.forEachIndexed { index, commit ->
-                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 16.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 16.dp),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(Modifier.size(8.dp).background(ServiceType.GITEA.primaryColor, CircleShape))
                             if (index < commits.lastIndex) {
@@ -616,12 +840,32 @@ private fun CommitsTabContent(viewModel: GiteaRepoDetailViewModel) {
                             }
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(commit.commit.message.split("\n").firstOrNull() ?: "", style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                commit.commit.message
+                                    .split("\n")
+                                    .firstOrNull() ?: "",
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(commit.commit.author?.name ?: stringResource(R.string.not_available), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(ResourceFormatters.formatDate(commit.commit.author?.date ?: ""), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    commit.commit.author?.name ?: stringResource(R.string.not_available),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    ResourceFormatters.formatDate(commit.commit.author?.date ?: ""),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
-                            Text(commit.sha.take(7), style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                commit.sha.take(7),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontFamily = FontFamily.Monospace,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                 }
@@ -636,36 +880,74 @@ private fun IssuesTabContent(viewModel: GiteaRepoDetailViewModel) {
     val isLoading by viewModel.isLoadingContent.collectAsStateWithLifecycle()
 
     if (isLoading && issues.isEmpty()) {
-        Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = ServiceType.GITEA.primaryColor) }
+        Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = ServiceType.GITEA.primaryColor)
+        }
     } else if (issues.isEmpty()) {
         StateMessage(icon = Icons.Default.TripOrigin, title = stringResource(R.string.gitea_no_issues))
     } else {
         Surface(shape = PanelShape, color = MaterialTheme.colorScheme.surfaceContainerLow, border = panelBorder()) {
             Column {
                 issues.forEachIndexed { index, issue ->
-                    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
                         IconTile(
                             Icons.Default.TripOrigin,
                             tint = if (issue.isOpen) ServiceType.GITEA.primaryColor else MaterialTheme.colorScheme.outline,
                             size = 32.dp,
-                            contentDescription = stringResource(R.string.gitea_issues)
+                            contentDescription = stringResource(R.string.gitea_issues),
                         )
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("#${issue.number} ${issue.title}", style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                "#${issue.number} ${issue.title}",
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(issue.user?.login ?: stringResource(R.string.not_available), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(formatRelativeDate(issue.created_at, LocalContext.current), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    issue.user?.login ?: stringResource(R.string.not_available),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    formatRelativeDate(issue.created_at, LocalContext.current),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                                 if (issue.comments > 0) {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Default.ChatBubbleOutline, contentDescription = stringResource(R.string.gitea_issues), modifier = Modifier.size(10.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        Text("${issue.comments}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Icon(
+                                            Icons.Default.ChatBubbleOutline,
+                                            contentDescription = stringResource(R.string.gitea_issues),
+                                            modifier = Modifier.size(10.dp),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        Text(
+                                            "${issue.comments}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
                                     }
                                 }
                             }
                             if (issue.labels.isNotEmpty()) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     issue.labels.take(3).forEach { label ->
-                                        val color = try { Color(android.graphics.Color.parseColor("#${label.color}")) } catch (e: Exception) { StatusGray }
+                                        val color =
+                                            try {
+                                                Color(android.graphics.Color.parseColor("#${label.color}"))
+                                            } catch (
+                                                e: Exception,
+                                            ) {
+                                                StatusGray
+                                            }
                                         Tag(label.name, color = color)
                                     }
                                 }
@@ -682,35 +964,62 @@ private fun IssuesTabContent(viewModel: GiteaRepoDetailViewModel) {
 }
 
 @Composable
-private fun BranchesTabContent(viewModel: GiteaRepoDetailViewModel, defaultBranch: String?) {
+private fun BranchesTabContent(
+    viewModel: GiteaRepoDetailViewModel,
+    defaultBranch: String?,
+) {
     val branches by viewModel.branches.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoadingContent.collectAsStateWithLifecycle()
 
     if (isLoading && branches.isEmpty()) {
-        Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = ServiceType.GITEA.primaryColor) }
+        Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = ServiceType.GITEA.primaryColor)
+        }
     } else if (branches.isEmpty()) {
         StateMessage(icon = Icons.AutoMirrored.Filled.CallMerge, title = stringResource(R.string.gitea_no_branches))
     } else {
         Surface(shape = PanelShape, color = MaterialTheme.colorScheme.surfaceContainerLow, border = panelBorder()) {
             Column {
                 branches.forEachIndexed { index, branch ->
-                    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
                         IconTile(
                             Icons.AutoMirrored.Filled.CallMerge,
                             tint = ServiceType.GITEA.primaryColor,
-                            contentDescription = stringResource(R.string.gitea_branches)
+                            contentDescription = stringResource(R.string.gitea_branches),
                         )
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(branch.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    branch.name,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                                 if (branch.protected) {
-                                    Icon(Icons.Default.Shield, contentDescription = stringResource(R.string.protected_branch), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
+                                    Icon(
+                                        Icons.Default.Shield,
+                                        contentDescription = stringResource(R.string.protected_branch),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(14.dp),
+                                    )
                                 }
                                 if (branch.name == defaultBranch) {
                                     Tag(stringResource(R.string.default_branch), color = ServiceType.GITEA.primaryColor)
                                 }
                             }
-                            Text(branch.commit.message.split("\n").firstOrNull() ?: "", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                branch.commit.message
+                                    .split("\n")
+                                    .firstOrNull() ?: "",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
                     if (index < branches.lastIndex) {

@@ -29,19 +29,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.beszel.BeszelSystem
-import com.homelab.app.ui.theme.ChipShape
-import com.homelab.app.ui.theme.FieldShape
-import com.homelab.app.ui.theme.PanelShape
-import com.homelab.app.ui.theme.StatusTone
-import com.homelab.app.ui.theme.TileShape
-import com.homelab.app.ui.theme.color
-import com.homelab.app.ui.theme.containerColor
-import com.homelab.app.ui.theme.primaryColor
-import com.homelab.app.ui.theme.StatusBlue
-import com.homelab.app.ui.theme.StatusPurple
-import com.homelab.app.util.ServiceType
-import com.homelab.app.util.ResourceFormatters
-import com.homelab.app.util.UiState
 import com.homelab.app.ui.common.ErrorScreen
 import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.ui.common.StateMessage
@@ -54,6 +41,19 @@ import com.homelab.app.ui.components.StatusMark
 import com.homelab.app.ui.components.capacityColor
 import com.homelab.app.ui.components.loadColor
 import com.homelab.app.ui.components.panelBorder
+import com.homelab.app.ui.theme.ChipShape
+import com.homelab.app.ui.theme.FieldShape
+import com.homelab.app.ui.theme.PanelShape
+import com.homelab.app.ui.theme.StatusBlue
+import com.homelab.app.ui.theme.StatusPurple
+import com.homelab.app.ui.theme.StatusTone
+import com.homelab.app.ui.theme.TileShape
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.containerColor
+import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.util.ResourceFormatters
+import com.homelab.app.util.ServiceType
+import com.homelab.app.util.UiState
 import java.text.NumberFormat
 import java.util.*
 
@@ -63,7 +63,7 @@ fun BeszelDashboardScreen(
     onNavigateBack: () -> Unit,
     onNavigateToInstance: (String) -> Unit,
     onNavigateToSystem: (String) -> Unit,
-    viewModel: BeszelViewModel = hiltViewModel()
+    viewModel: BeszelViewModel = hiltViewModel(),
 ) {
     val systemsState by viewModel.systemsState.collectAsStateWithLifecycle()
     val instances by viewModel.instances.collectAsStateWithLifecycle()
@@ -88,14 +88,15 @@ fun BeszelDashboardScreen(
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                    actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        titleContentColor = MaterialTheme.colorScheme.onSurface,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
             )
-        }
+        },
     ) { paddingValues ->
         Box(modifier = Modifier.fillMaxSize()) {
             when (val state = systemsState) {
@@ -107,9 +108,10 @@ fun BeszelDashboardScreen(
                     ErrorScreen(
                         message = state.message,
                         onRetry = { viewModel.fetchSystems() },
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(paddingValues)
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .padding(paddingValues),
                     )
                 }
 
@@ -118,9 +120,10 @@ fun BeszelDashboardScreen(
                         message = "",
                         onRetry = { viewModel.fetchSystems() },
                         isOffline = true,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(paddingValues)
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .padding(paddingValues),
                     )
                 }
 
@@ -128,12 +131,13 @@ fun BeszelDashboardScreen(
                     val systems = state.data
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(1),
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(paddingValues),
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .padding(paddingValues),
                         contentPadding = PaddingValues(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
                             ServiceInstancePicker(
@@ -142,7 +146,7 @@ fun BeszelDashboardScreen(
                                 onInstanceSelected = { instance ->
                                     viewModel.setPreferredInstance(instance.id)
                                     onNavigateToInstance(instance.id)
-                                }
+                                },
                             )
                         }
 
@@ -176,27 +180,39 @@ private fun OverviewCard(systems: List<BeszelSystem>) {
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = panelBorder(),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
             modifier = Modifier.padding(16.dp).fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             IconTile(Icons.Default.Dns, tint = beszelColor, size = 44.dp)
             Spacer(modifier = Modifier.width(14.dp))
             Column {
-                Text(stringResource(R.string.beszel_monitored_servers), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.beszel_monitored_servers),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Text("${systems.size}", style = MaterialTheme.typography.headlineSmall)
             }
             Spacer(modifier = Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     StatusDot(StatusTone.Ok)
-                    Text("$onlineCount ${stringResource(R.string.home_status_online)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        "$onlineCount ${stringResource(R.string.home_status_online)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     StatusDot(if (offlineCount > 0) StatusTone.Error else StatusTone.Unknown)
-                    Text("$offlineCount ${stringResource(R.string.home_status_offline)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        "$offlineCount ${stringResource(R.string.home_status_offline)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }
@@ -204,7 +220,10 @@ private fun OverviewCard(systems: List<BeszelSystem>) {
 }
 
 @Composable
-private fun SystemCard(system: BeszelSystem, onClick: () -> Unit) {
+private fun SystemCard(
+    system: BeszelSystem,
+    onClick: () -> Unit,
+) {
     val isUp = system.isOnline
     val beszelColor = ServiceType.BESZEL.primaryColor
     val memoryColor = StatusPurple // Purple matching iOS
@@ -214,7 +233,7 @@ private fun SystemCard(system: BeszelSystem, onClick: () -> Unit) {
     val scale by animateFloatAsState(
         targetValue = if (isPressed) 0.98f else 1f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
-        label = "BouncyScale"
+        label = "BouncyScale",
     )
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
 
@@ -222,30 +241,40 @@ private fun SystemCard(system: BeszelSystem, onClick: () -> Unit) {
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = panelBorder(),
-        modifier = Modifier
-            .fillMaxWidth()
-            .scale(scale)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = {
-                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                    onClick()
-                }
-            )
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .scale(scale)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = {
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                        onClick()
+                    },
+                ),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             // Header
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(system.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     StatusMark(
                         if (isUp) StatusTone.Ok else StatusTone.Error,
-                        stringResource(if (isUp) R.string.home_status_online else R.string.home_status_offline)
+                        stringResource(if (isUp) R.string.home_status_online else R.string.home_status_offline),
                     )
-                    Icon(Icons.Default.ChevronRight, contentDescription = stringResource(R.string.beszel_system_details), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                    Icon(
+                        Icons.Default.ChevronRight,
+                        contentDescription = stringResource(R.string.beszel_system_details),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
                 }
             }
 
@@ -253,23 +282,36 @@ private fun SystemCard(system: BeszelSystem, onClick: () -> Unit) {
 
             if (isUp && system.info != null) {
                 val info = system.info
-                val extraDiskPercent = info.efs
-                    ?.values
-                    ?.filterNotNull()
-                    ?.maxOrNull()
-                    ?: 0.0
+                val extraDiskPercent =
+                    info.efs
+                        ?.values
+                        ?.filterNotNull()
+                        ?.maxOrNull()
+                        ?: 0.0
 
                 // Metrics
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    MetricBar(icon = Icons.Default.Memory, iconColor = beszelColor, label = stringResource(R.string.beszel_cpu), value = info.cpuValue, barColor = beszelColor)
-                    MetricBar(icon = Icons.Default.SdCard, iconColor = memoryColor, label = stringResource(R.string.beszel_ram), value = info.mpValue, barColor = memoryColor)
+                    MetricBar(
+                        icon = Icons.Default.Memory,
+                        iconColor = beszelColor,
+                        label = stringResource(R.string.beszel_cpu),
+                        value = info.cpuValue,
+                        barColor = beszelColor,
+                    )
+                    MetricBar(
+                        icon = Icons.Default.SdCard,
+                        iconColor = memoryColor,
+                        label = stringResource(R.string.beszel_ram),
+                        value = info.mpValue,
+                        barColor = memoryColor,
+                    )
                     DualDiskMetricBar(
                         icon = Icons.Default.Storage,
                         iconColor = StatusBlue,
                         label = stringResource(R.string.beszel_disk),
                         rootPercent = info.dpValue,
                         extraPercent = extraDiskPercent,
-                        barColor = StatusBlue
+                        barColor = StatusBlue,
                     )
                 }
 
@@ -283,7 +325,13 @@ private fun SystemCard(system: BeszelSystem, onClick: () -> Unit) {
 }
 
 @Composable
-private fun MetricBar(icon: androidx.compose.ui.graphics.vector.ImageVector, iconColor: Color, label: String, value: Double, barColor: Color) {
+private fun MetricBar(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    iconColor: Color,
+    label: String,
+    value: Double,
+    barColor: Color,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, contentDescription = label, modifier = Modifier.size(16.dp), tint = iconColor)
@@ -293,7 +341,7 @@ private fun MetricBar(icon: androidx.compose.ui.graphics.vector.ImageVector, ico
             Text(
                 ResourceFormatters.formatPercent(value),
                 style = MaterialTheme.typography.labelMedium,
-                color = loadColor((value / 100.0).toFloat(), MaterialTheme.colorScheme.onSurface)
+                color = loadColor((value / 100.0).toFloat(), MaterialTheme.colorScheme.onSurface),
             )
         }
 
@@ -308,7 +356,7 @@ private fun DualDiskMetricBar(
     label: String,
     rootPercent: Double,
     extraPercent: Double,
-    barColor: Color
+    barColor: Color,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -320,7 +368,7 @@ private fun DualDiskMetricBar(
             Text(
                 ResourceFormatters.formatPercent(rootPercent),
                 style = MaterialTheme.typography.labelMedium,
-                color = capacityColor((rootPercent / 100.0).toFloat(), MaterialTheme.colorScheme.onSurface)
+                color = capacityColor((rootPercent / 100.0).toFloat(), MaterialTheme.colorScheme.onSurface),
             )
         }
 
@@ -333,7 +381,7 @@ private fun DualDiskMetricBar(
                 Text(
                     ResourceFormatters.formatPercent(extraPercent),
                     style = MaterialTheme.typography.labelMedium,
-                    color = capacityColor((extraPercent / 100.0).toFloat(), MaterialTheme.colorScheme.onSurface)
+                    color = capacityColor((extraPercent / 100.0).toFloat(), MaterialTheme.colorScheme.onSurface),
                 )
             }
             SingleBar(percent = extraPercent, barColor = capacityColor((extraPercent / 100.0).toFloat(), barColor))
@@ -342,7 +390,10 @@ private fun DualDiskMetricBar(
 }
 
 @Composable
-private fun SingleBar(percent: Double, barColor: Color) {
+private fun SingleBar(
+    percent: Double,
+    barColor: Color,
+) {
     val pct = (percent / 100.0).coerceIn(0.0, 1.0).toFloat()
     val animatedPct by animateFloatAsState(targetValue = pct, animationSpec = spring(dampingRatio = 0.8f))
 
@@ -350,9 +401,17 @@ private fun SingleBar(percent: Double, barColor: Color) {
 }
 
 @Composable
-private fun InfoChip(icon: androidx.compose.ui.graphics.vector.ImageVector, iconColor: Color, text: String) {
+private fun InfoChip(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    iconColor: Color,
+    text: String,
+) {
     Surface(shape = ChipShape, color = MaterialTheme.colorScheme.surfaceContainer) {
-        Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             Icon(icon, contentDescription = text, modifier = Modifier.size(10.dp), tint = iconColor)
             Text(text, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -360,7 +419,11 @@ private fun InfoChip(icon: androidx.compose.ui.graphics.vector.ImageVector, icon
 }
 
 @Composable
-private fun NetworkLabel(icon: androidx.compose.ui.graphics.vector.ImageVector, color: Color, text: String) {
+private fun NetworkLabel(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    color: Color,
+    text: String,
+) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Icon(icon, contentDescription = text, modifier = Modifier.size(12.dp), tint = color)
         Text(text, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

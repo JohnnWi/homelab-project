@@ -16,13 +16,13 @@ import retrofit2.http.Query
 interface CraftyApi {
     @GET("api/v2/servers")
     suspend fun getServers(
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): CraftyResponse<List<CraftyServer>>
 
     @GET("api/v2/servers/{serverId}/stats")
     suspend fun getServerStats(
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Path("serverId") serverId: String
+        @Path("serverId") serverId: String,
     ): CraftyResponse<CraftyServerStats>
 
     @GET("api/v2/servers/{serverId}/logs")
@@ -30,14 +30,14 @@ interface CraftyApi {
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("serverId") serverId: String,
         @Query("file") file: Boolean = false,
-        @Query("raw") raw: Boolean = false
+        @Query("raw") raw: Boolean = false,
     ): CraftyResponse<List<String>>
 
     @POST("api/v2/servers/{serverId}/action/{action}")
     suspend fun sendAction(
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("serverId") serverId: String,
-        @Path("action") action: String
+        @Path("action") action: String,
     ): CraftyActionResponse
 
     @Headers("Content-Type: text/plain")
@@ -45,6 +45,6 @@ interface CraftyApi {
     suspend fun sendCommand(
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("serverId") serverId: String,
-        @Body command: RequestBody
+        @Body command: RequestBody,
     ): CraftyActionResponse
 }

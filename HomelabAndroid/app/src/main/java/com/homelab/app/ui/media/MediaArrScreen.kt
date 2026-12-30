@@ -3,11 +3,9 @@ package com.homelab.app.ui.media
 import android.content.ClipData
 import android.content.Intent
 import android.widget.Toast
-import androidx.compose.foundation.background
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,15 +26,16 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
@@ -55,7 +54,6 @@ import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -71,6 +69,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -85,11 +84,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ClipEntry
@@ -98,12 +97,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.core.net.toUri
+import coil3.compose.AsyncImage
+import coil3.compose.SubcomposeAsyncImage
 import com.homelab.app.R
 import com.homelab.app.data.repository.MediaArrAction
 import com.homelab.app.data.repository.MediaArrActionResult
@@ -116,6 +117,8 @@ import com.homelab.app.data.repository.MediaArrSearchResultItem
 import com.homelab.app.data.repository.MediaArrSnapshot
 import com.homelab.app.data.repository.QbittorrentTorrentItem
 import com.homelab.app.domain.model.ServiceInstance
+import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.common.StateMessage
 import com.homelab.app.ui.components.HomelabPanel
 import com.homelab.app.ui.components.KeyValueRow
 import com.homelab.app.ui.components.Meter
@@ -141,16 +144,13 @@ import com.homelab.app.ui.theme.color
 import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.ui.theme.trackColor
-import com.homelab.app.ui.common.LoadingScreen
-import com.homelab.app.ui.common.StateMessage
 import com.homelab.app.util.ServiceType
-import coil3.compose.AsyncImage
-import coil3.compose.SubcomposeAsyncImage
-import java.util.Locale
-import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.util.Locale
+import kotlin.math.roundToInt
+import androidx.compose.foundation.lazy.grid.items as gridItems
 
 private const val MEDIA_TAILSCALE_ICON_URL = "https://cdn.jsdelivr.net/gh/selfhst/icons/png/tailscale.png"
 private const val QBITTORRENT_REFRESH_INTERVAL_MS = 30_000L
@@ -159,7 +159,7 @@ private const val QBITTORRENT_REFRESH_INTERVAL_MS = 30_000L
 fun MediaArrScreen(
     onNavigateToLogin: (ServiceType, String?) -> Unit,
     onNavigateToService: (ServiceType, String) -> Unit,
-    viewModel: MediaArrViewModel = hiltViewModel()
+    viewModel: MediaArrViewModel = hiltViewModel(),
 ) {
     val instancesByType by viewModel.instancesByType.collectAsStateWithLifecycle()
     val reachability by viewModel.reachability.collectAsStateWithLifecycle()
@@ -180,58 +180,61 @@ fun MediaArrScreen(
     val unconfiguredTypes = mediaOrder.filter { instancesByType[it].orEmpty().isEmpty() }
     val firstUnconfiguredType = unconfiguredTypes.firstOrNull()
     val connectedMediaCount = configuredTypes.sumOf { instancesByType[it].orEmpty().size }
-    val hasUnreachable = configuredTypes
-        .flatMap { instancesByType[it].orEmpty() }
-        .any { reachability[it.id] == false }
+    val hasUnreachable =
+        configuredTypes
+            .flatMap { instancesByType[it].orEmpty() }
+            .any { reachability[it.id] == false }
 
     val context = LocalContext.current
 
     // Build grid entries: each service type becomes either a disconnected card or one card per instance
-    val gridEntries = mediaOrder.flatMap { type ->
-        val instances = instancesByType[type].orEmpty()
-        if (instances.isEmpty()) {
-            listOf(MediaGridEntry.Disconnected(type))
-        } else {
-            instances.map { MediaGridEntry.Connected(type, it) }
+    val gridEntries =
+        mediaOrder.flatMap { type ->
+            val instances = instancesByType[type].orEmpty()
+            if (instances.isEmpty()) {
+                listOf(MediaGridEntry.Disconnected(type))
+            } else {
+                instances.map { MediaGridEntry.Connected(type, it) }
+            }
         }
-    }
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { paddingValues ->
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(horizontal = 16.dp),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+                    .padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(bottom = 24.dp, top = 16.dp)
+            contentPadding = PaddingValues(bottom = 24.dp, top = 16.dp),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = stringResource(R.string.nav_media),
-                        style = MaterialTheme.typography.headlineLarge
+                        style = MaterialTheme.typography.headlineLarge,
                     )
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         StatusDot(StatusTone.Ok)
                         Text(
                             text = "$connectedMediaCount",
-                            style = MaterialTheme.typography.titleMedium
+                            style = MaterialTheme.typography.titleMedium,
                         )
 
                         IconButton(onClick = { showReorderDialog = true }) {
                             Icon(
                                 imageVector = Icons.Default.SwapVert,
-                                contentDescription = stringResource(R.string.home_reorder_services)
+                                contentDescription = stringResource(R.string.home_reorder_services),
                             )
                         }
                     }
@@ -243,25 +246,25 @@ fun MediaArrScreen(
                     PanelCard {
                         Column(
                             modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
                                     imageVector = Icons.Default.AutoAwesome,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
+                                    tint = MaterialTheme.colorScheme.primary,
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = stringResource(R.string.media_tutorial_title),
-                                    style = MaterialTheme.typography.titleMedium
+                                    style = MaterialTheme.typography.titleMedium,
                                 )
                             }
 
                             Text(
                                 text = stringResource(R.string.media_tutorial_body),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
 
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -272,7 +275,7 @@ fun MediaArrScreen(
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 FilledTonalButton(
                                     onClick = {
@@ -280,23 +283,23 @@ fun MediaArrScreen(
                                     },
                                     modifier = Modifier.weight(1f),
                                     enabled = firstUnconfiguredType != null,
-                                    shape = FieldShape
+                                    shape = FieldShape,
                                 ) {
                                     Text(
                                         text = stringResource(R.string.media_tutorial_action_configure),
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                                 OutlinedButton(
                                     onClick = { viewModel.dismissTutorial() },
                                     modifier = Modifier.weight(1f),
-                                    shape = FieldShape
+                                    shape = FieldShape,
                                 ) {
                                     Text(
                                         text = stringResource(R.string.media_tutorial_action_dismiss),
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
@@ -311,26 +314,31 @@ fun MediaArrScreen(
                         shape = PanelShape,
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         border = panelBorder(),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                val intent = Intent(Intent.ACTION_VIEW, "tailscale://app".toUri())
-                                val fallback = Intent(Intent.ACTION_VIEW, "https://play.google.com/store/apps/details?id=com.tailscale.ipn".toUri())
-                                try {
-                                    context.startActivity(intent)
-                                } catch (_: Exception) {
-                                    context.startActivity(fallback)
-                                }
-                            }
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    val intent = Intent(Intent.ACTION_VIEW, "tailscale://app".toUri())
+                                    val fallback =
+                                        Intent(
+                                            Intent.ACTION_VIEW,
+                                            "https://play.google.com/store/apps/details?id=com.tailscale.ipn".toUri(),
+                                        )
+                                    try {
+                                        context.startActivity(intent)
+                                    } catch (_: Exception) {
+                                        context.startActivity(fallback)
+                                    }
+                                },
                     ) {
                         Row(
                             modifier = Modifier.padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Surface(
                                 shape = TileShape,
                                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                modifier = Modifier.size(40.dp)
+                                modifier = Modifier.size(40.dp),
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     SubcomposeAsyncImage(
@@ -342,7 +350,7 @@ fun MediaArrScreen(
                                             CircularProgressIndicator(
                                                 modifier = Modifier.size(14.dp),
                                                 strokeWidth = 1.8.dp,
-                                                color = MaterialTheme.colorScheme.primary
+                                                color = MaterialTheme.colorScheme.primary,
                                             )
                                         },
                                         error = {
@@ -350,25 +358,44 @@ fun MediaArrScreen(
                                                 imageVector = if (tailscaleConnected) Icons.Default.CheckCircle else Icons.Default.Warning,
                                                 contentDescription = null,
                                                 tint = if (tailscaleConnected) StatusTone.Ok.color else StatusTone.Warning.color,
-                                                modifier = Modifier.size(18.dp)
+                                                modifier = Modifier.size(18.dp),
                                             )
-                                        }
+                                        },
                                     )
                                 }
                             }
                             Spacer(modifier = Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = if (tailscaleConnected) stringResource(R.string.tailscale_connected) else stringResource(R.string.media_tailscale_needed_title),
-                                    style = MaterialTheme.typography.titleSmall
+                                    text =
+                                        if (tailscaleConnected) {
+                                            stringResource(
+                                                R.string.tailscale_connected,
+                                            )
+                                        } else {
+                                            stringResource(R.string.media_tailscale_needed_title)
+                                        },
+                                    style = MaterialTheme.typography.titleSmall,
                                 )
                                 Text(
-                                    text = if (tailscaleConnected) stringResource(R.string.media_tailscale_connected_desc) else stringResource(R.string.media_tailscale_needed_desc),
+                                    text =
+                                        if (tailscaleConnected) {
+                                            stringResource(
+                                                R.string.media_tailscale_connected_desc,
+                                            )
+                                        } else {
+                                            stringResource(R.string.media_tailscale_needed_desc)
+                                        },
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            Icon(imageVector = Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp),
+                            )
                         }
                     }
                 }
@@ -379,14 +406,14 @@ fun MediaArrScreen(
                     StateMessage(
                         icon = Icons.Default.PlayArrow,
                         title = stringResource(R.string.media_empty_title),
-                        message = stringResource(R.string.media_empty_body)
+                        message = stringResource(R.string.media_empty_body),
                     ) {
                         FilledTonalButton(
                             onClick = {
                                 firstUnconfiguredType?.let { type -> onNavigateToLogin(type, null) }
                             },
                             enabled = firstUnconfiguredType != null,
-                            shape = FieldShape
+                            shape = FieldShape,
                         ) {
                             Text(stringResource(R.string.settings_add_instance))
                         }
@@ -401,14 +428,13 @@ fun MediaArrScreen(
                             type = entry.type,
                             label = mediaServiceDisplayName(entry.type),
                             isConnected = false,
-
                             instanceId = null,
                             reachable = null,
                             pinging = false,
                             previewState = null,
                             onRequestPreview = null,
                             onRefresh = null,
-                            onClick = { onNavigateToLogin(entry.type, null) }
+                            onClick = { onNavigateToLogin(entry.type, null) },
                         )
                     }
                     is MediaGridEntry.Connected -> {
@@ -416,14 +442,13 @@ fun MediaArrScreen(
                             type = entry.type,
                             label = entry.instance.label,
                             isConnected = true,
-
                             instanceId = entry.instance.id,
                             reachable = reachability[entry.instance.id],
                             pinging = pinging[entry.instance.id] == true,
                             previewState = cardPreviewState[entry.instance.id],
                             onRequestPreview = { viewModel.requestCardPreview(entry.instance.id) },
                             onRefresh = { viewModel.refreshInstance(entry.instance.id) },
-                            onClick = { onNavigateToService(entry.type, entry.instance.id) }
+                            onClick = { onNavigateToService(entry.type, entry.instance.id) },
                         )
                     }
                 }
@@ -433,19 +458,31 @@ fun MediaArrScreen(
 
     if (showReorderDialog) {
         MediaServiceOrderDialog(
-            serviceOrder = viewModel.serviceOrder.collectAsStateWithLifecycle().value.filter { it.isArrStack },
+            serviceOrder =
+                viewModel.serviceOrder
+                    .collectAsStateWithLifecycle()
+                    .value
+                    .filter { it.isArrStack },
             hiddenServices = hiddenServices,
             onMoveUp = { type -> viewModel.moveMediaService(type, -1) },
             onMoveDown = { type -> viewModel.moveMediaService(type, 1) },
             onToggleVisibility = { type -> viewModel.toggleServiceVisibility(type) },
-            onDismiss = { showReorderDialog = false }
+            onDismiss = { showReorderDialog = false },
         )
     }
 }
 
-private sealed class MediaGridEntry(val key: String) {
-    class Disconnected(val type: ServiceType) : MediaGridEntry("disconnected-${type.name}")
-    class Connected(val type: ServiceType, val instance: ServiceInstance) : MediaGridEntry("connected-${instance.id}")
+private sealed class MediaGridEntry(
+    val key: String,
+) {
+    class Disconnected(
+        val type: ServiceType,
+    ) : MediaGridEntry("disconnected-${type.name}")
+
+    class Connected(
+        val type: ServiceType,
+        val instance: ServiceInstance,
+    ) : MediaGridEntry("connected-${instance.id}")
 }
 
 @Composable
@@ -455,32 +492,33 @@ private fun MediaServiceOrderDialog(
     onMoveUp: (ServiceType) -> Unit,
     onMoveDown: (ServiceType) -> Unit,
     onToggleVisibility: (ServiceType) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.home_reorder_services)) },
         text = {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 420.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 420.dp)
+                        .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 serviceOrder.forEachIndexed { index, type ->
                     val isHidden = hiddenServices.contains(type.name)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(
                             modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             Text(
                                 text = mediaServiceDisplayName(type),
-                                style = MaterialTheme.typography.titleMedium
+                                style = MaterialTheme.typography.titleMedium,
                             )
                             if (isHidden) {
                                 Text(
@@ -488,34 +526,35 @@ private fun MediaServiceOrderDialog(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
                         IconButton(onClick = { onToggleVisibility(type) }) {
                             Icon(
                                 imageVector = if (isHidden) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                contentDescription = stringResource(
-                                    if (isHidden) R.string.settings_show_service_generic else R.string.settings_hide_service_generic
-                                )
+                                contentDescription =
+                                    stringResource(
+                                        if (isHidden) R.string.settings_show_service_generic else R.string.settings_hide_service_generic,
+                                    ),
                             )
                         }
                         IconButton(
                             onClick = { onMoveUp(type) },
-                            enabled = index > 0
+                            enabled = index > 0,
                         ) {
                             Icon(
                                 imageVector = Icons.Default.KeyboardArrowUp,
-                                contentDescription = stringResource(R.string.settings_move_up)
+                                contentDescription = stringResource(R.string.settings_move_up),
                             )
                         }
                         IconButton(
                             onClick = { onMoveDown(type) },
-                            enabled = index < serviceOrder.lastIndex
+                            enabled = index < serviceOrder.lastIndex,
                         ) {
                             Icon(
                                 imageVector = Icons.Default.KeyboardArrowDown,
-                                contentDescription = stringResource(R.string.settings_move_down)
+                                contentDescription = stringResource(R.string.settings_move_down),
                             )
                         }
                     }
@@ -526,7 +565,7 @@ private fun MediaServiceOrderDialog(
             TextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.close))
             }
-        }
+        },
     )
 }
 
@@ -535,14 +574,13 @@ private fun MediaServiceGridCard(
     type: ServiceType,
     label: String,
     isConnected: Boolean,
-
     instanceId: String?,
     reachable: Boolean?,
     pinging: Boolean,
     previewState: MediaArrCardPreviewUiState?,
     onRequestPreview: (() -> Unit)?,
     onRefresh: (() -> Unit)?,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
     LaunchedEffect(instanceId, reachable) {
         if (instanceId != null && isConnected && reachable == true) {
@@ -554,32 +592,33 @@ private fun MediaServiceGridCard(
         onClick = onClick,
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = panelBorder()
+        border = panelBorder(),
     ) {
         Box {
             Column(
-                modifier = Modifier
-                    .padding(12.dp)
-                    .heightIn(min = 120.dp, max = 220.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                modifier =
+                    Modifier
+                        .padding(12.dp)
+                        .heightIn(min = 120.dp, max = 220.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.Top,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     ServiceIcon(type = type, size = 40.dp, iconSize = 24.dp, cornerRadius = 12.dp)
 
                     Column(
                         horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         if (isConnected && reachable == false && onRefresh != null) {
                             IconButton(onClick = onRefresh, modifier = Modifier.size(28.dp)) {
                                 Icon(
                                     imageVector = Icons.Default.Refresh,
                                     contentDescription = stringResource(R.string.refresh),
-                                    tint = type.primaryColor
+                                    tint = type.primaryColor,
                                 )
                             }
                         } else {
@@ -587,7 +626,7 @@ private fun MediaServiceGridCard(
                                 imageVector = Icons.Default.ChevronRight,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(16.dp),
                             )
                         }
                     }
@@ -597,24 +636,25 @@ private fun MediaServiceGridCard(
                     text = label,
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
 
                 MediaCardStatusChip(
                     isConnected = isConnected,
                     pinging = pinging,
-                    reachable = reachable
+                    reachable = reachable,
                 )
 
                 if (isConnected) {
                     when {
                         previewState?.isLoading == true && previewState.preview == null -> {
                             LinearProgressIndicator(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(3.dp),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(3.dp),
                                 color = type.primaryColor,
-                                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                             )
                         }
 
@@ -626,7 +666,7 @@ private fun MediaServiceGridCard(
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
 
@@ -635,7 +675,7 @@ private fun MediaServiceGridCard(
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
                                             horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
+                                            verticalAlignment = Alignment.CenterVertically,
                                         ) {
                                             Text(
                                                 text = localizedMetricLabel(metric.label),
@@ -643,19 +683,20 @@ private fun MediaServiceGridCard(
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier.weight(1f)
+                                                modifier = Modifier.weight(1f),
                                             )
                                             Spacer(modifier = Modifier.width(6.dp))
                                             Text(
-                                                text = localizedMetricValue(
-                                                    MediaArrMetric(
-                                                        label = metric.label,
-                                                        value = metric.value
-                                                    )
-                                                ),
+                                                text =
+                                                    localizedMetricValue(
+                                                        MediaArrMetric(
+                                                            label = metric.label,
+                                                            value = metric.value,
+                                                        ),
+                                                    ),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
+                                                overflow = TextOverflow.Ellipsis,
                                             )
                                         }
                                     }
@@ -663,13 +704,15 @@ private fun MediaServiceGridCard(
 
                                 preview.metrics.getOrNull(2)?.let { extraMetric ->
                                     Text(
-                                        text = "${localizedMetricLabel(extraMetric.label)} · " + localizedMetricValue(
-                                            MediaArrMetric(label = extraMetric.label, value = extraMetric.value)
-                                        ),
+                                        text =
+                                            "${localizedMetricLabel(extraMetric.label)} · " +
+                                                localizedMetricValue(
+                                                    MediaArrMetric(label = extraMetric.label, value = extraMetric.value),
+                                                ),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
@@ -679,23 +722,23 @@ private fun MediaServiceGridCard(
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
                                     text = stringResource(R.string.no_data),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 if (onRefresh != null) {
                                     IconButton(
                                         onClick = onRefresh,
-                                        modifier = Modifier.size(22.dp)
+                                        modifier = Modifier.size(22.dp),
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Refresh,
                                             contentDescription = stringResource(R.string.refresh),
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(14.dp)
+                                            modifier = Modifier.size(14.dp),
                                         )
                                     }
                                 }
@@ -714,14 +757,15 @@ private fun MediaServiceGridCard(
 private fun MediaCardStatusChip(
     isConnected: Boolean,
     pinging: Boolean,
-    reachable: Boolean?
+    reachable: Boolean?,
 ) {
     when {
-        !isConnected -> Text(
-            text = stringResource(R.string.login_connect),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        !isConnected ->
+            Text(
+                text = stringResource(R.string.login_connect),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         reachable == true -> StatusMark(StatusTone.Ok, stringResource(R.string.home_status_online))
         !pinging && reachable == false -> StatusBadge(StatusTone.Error, stringResource(R.string.home_status_offline))
         else -> StatusMark(StatusTone.Unknown, stringResource(R.string.home_verifying))
@@ -738,91 +782,91 @@ private fun MediaContentSearchPanel(
     isSearching: Boolean,
     canClear: Boolean,
     onSearch: () -> Unit,
-    onClear: () -> Unit
+    onClear: () -> Unit,
 ) {
     val accent = serviceType.primaryColor
     MediaSection {
-            OutlinedTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                modifier = Modifier.fillMaxWidth(),
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            modifier = Modifier.fillMaxWidth(),
+            shape = FieldShape,
+            singleLine = true,
+            placeholder = {
+                Text(
+                    stringResource(R.string.media_content_search_placeholder, serviceLabel),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = null,
+                )
+            },
+            trailingIcon = {
+                if (query.isNotBlank()) {
+                    IconButton(onClick = { onQueryChange("") }) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = stringResource(R.string.media_content_search_clear),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            },
+        )
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Button(
+                onClick = onSearch,
+                enabled = actionsEnabled && !isSearching && query.trim().length >= 2,
                 shape = FieldShape,
-                singleLine = true,
-                placeholder = {
-                    Text(
-                        stringResource(R.string.media_content_search_placeholder, serviceLabel),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                modifier = Modifier.weight(1f),
+            ) {
+                if (isSearching) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
                     )
-                },
-                leadingIcon = {
+                } else {
                     Icon(
                         imageVector = Icons.Default.Search,
-                        contentDescription = null
-                    )
-                },
-                trailingIcon = {
-                    if (query.isNotBlank()) {
-                        IconButton(onClick = { onQueryChange("") }) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = stringResource(R.string.media_content_search_clear),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                },
-            )
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Button(
-                    onClick = onSearch,
-                    enabled = actionsEnabled && !isSearching && query.trim().length >= 2,
-                    shape = FieldShape,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    if (isSearching) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.media_content_search_button),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                FilledTonalButton(
-                    onClick = onClear,
-                    enabled = actionsEnabled && !isSearching && canClear,
-                    shape = FieldShape,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.media_content_search_clear),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        modifier = Modifier.size(18.dp),
                     )
                 }
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = stringResource(R.string.media_content_search_button),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
+
+            FilledTonalButton(
+                onClick = onClear,
+                enabled = actionsEnabled && !isSearching && canClear,
+                shape = FieldShape,
+                modifier = Modifier.weight(1f),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = stringResource(R.string.media_content_search_clear),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
     }
 }
 
@@ -831,7 +875,7 @@ private fun MediaContentSearchPanel(
 fun MediaServiceDashboardScreen(
     serviceType: ServiceType,
     onNavigateBack: () -> Unit,
-    viewModel: MediaServiceDashboardViewModel = hiltViewModel()
+    viewModel: MediaServiceDashboardViewModel = hiltViewModel(),
 ) {
     val snapshot by viewModel.snapshot.collectAsStateWithLifecycle()
     val instance by viewModel.instance.collectAsStateWithLifecycle()
@@ -875,18 +919,18 @@ fun MediaServiceDashboardScreen(
                 title = {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         ServiceIcon(
                             type = serviceType,
                             size = 26.dp,
                             iconSize = 16.dp,
-                            cornerRadius = 8.dp
+                            cornerRadius = 8.dp,
                         )
                         Text(
                             text = mediaServiceDisplayName(serviceType),
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 },
@@ -900,10 +944,10 @@ fun MediaServiceDashboardScreen(
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
         },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { paddingValues ->
         if (isLoading && snapshot == null) {
             LoadingScreen(Modifier.padding(paddingValues))
@@ -916,11 +960,11 @@ fun MediaServiceDashboardScreen(
                 title = error.orEmpty(),
                 tint = StatusTone.Error.color,
                 iconContainer = StatusTone.Error.containerColor,
-                modifier = Modifier.padding(paddingValues)
+                modifier = Modifier.padding(paddingValues),
             ) {
                 FilledTonalButton(onClick = { viewModel.load() }, shape = FieldShape) {
-                        Text(stringResource(R.string.retry))
-                    }
+                    Text(stringResource(R.string.retry))
+                }
             }
             return@ServicePage
         }
@@ -929,16 +973,17 @@ fun MediaServiceDashboardScreen(
         if (current == null) return@ServicePage
 
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues),
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 if (isLoading) {
                     LinearProgressIndicator(
                         modifier = Modifier.fillMaxWidth(),
                         color = serviceType.primaryColor,
-                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                     )
                 }
 
@@ -947,46 +992,48 @@ fun MediaServiceDashboardScreen(
                     androidx.compose.runtime.key(active.id) {
                         BazarrDashboard(active, current, error, isLoading, viewModel)
                     }
-                } else MediaServiceDashboardBody(
-                    snapshot = current,
-                    instance = instance,
-                    error = error,
-                    onAction = {
-                        if (!isLoading) viewModel.runAction(it)
-                    },
-                    onQbTorrentAction = { hash, name, action ->
-                        if (!isLoading) {
-                            viewModel.runQbTorrentAction(hash = hash, name = name, action = action)
-                        }
-                    },
-                    onJellyseerrRequestAction = { requestId, title, approve ->
-                        if (!isLoading) {
-                            viewModel.runJellyseerrRequestAction(requestId = requestId, title = title, approve = approve)
-                        }
-                    },
-                    onFlaresolverrDestroySession = { sessionId ->
-                        if (!isLoading) {
-                            viewModel.destroyFlaresolverrSession(sessionId)
-                        }
-                    },
-                    onRetry = { if (!isLoading) viewModel.load() },
-                    actionsEnabled = !isLoading,
-                    searchResults = searchResults,
-                    isSearching = isSearching,
-                    searchError = searchError,
-                    lastSearchQuery = lastSearchQuery,
-                    pendingRequestConfiguration = pendingRequestConfiguration,
-                    onSearch = { query -> viewModel.search(query) },
-                    onClearSearch = { viewModel.clearSearch() },
-                    onRequestSearchResult = { result ->
-                        if (!isLoading) viewModel.requestSearchResult(result)
-                    },
-                    onConfirmRequestConfiguration = { selection ->
-                        if (!isLoading) viewModel.confirmRequestConfiguration(selection)
-                    },
-                    onDismissRequestConfiguration = { viewModel.dismissPendingRequestConfiguration() },
-                    modifier = Modifier.weight(1f)
-                )
+                } else {
+                    MediaServiceDashboardBody(
+                        snapshot = current,
+                        instance = instance,
+                        error = error,
+                        onAction = {
+                            if (!isLoading) viewModel.runAction(it)
+                        },
+                        onQbTorrentAction = { hash, name, action ->
+                            if (!isLoading) {
+                                viewModel.runQbTorrentAction(hash = hash, name = name, action = action)
+                            }
+                        },
+                        onJellyseerrRequestAction = { requestId, title, approve ->
+                            if (!isLoading) {
+                                viewModel.runJellyseerrRequestAction(requestId = requestId, title = title, approve = approve)
+                            }
+                        },
+                        onFlaresolverrDestroySession = { sessionId ->
+                            if (!isLoading) {
+                                viewModel.destroyFlaresolverrSession(sessionId)
+                            }
+                        },
+                        onRetry = { if (!isLoading) viewModel.load() },
+                        actionsEnabled = !isLoading,
+                        searchResults = searchResults,
+                        isSearching = isSearching,
+                        searchError = searchError,
+                        lastSearchQuery = lastSearchQuery,
+                        pendingRequestConfiguration = pendingRequestConfiguration,
+                        onSearch = { query -> viewModel.search(query) },
+                        onClearSearch = { viewModel.clearSearch() },
+                        onRequestSearchResult = { result ->
+                            if (!isLoading) viewModel.requestSearchResult(result)
+                        },
+                        onConfirmRequestConfiguration = { selection ->
+                            if (!isLoading) viewModel.confirmRequestConfiguration(selection)
+                        },
+                        onDismissRequestConfiguration = { viewModel.dismissPendingRequestConfiguration() },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
     }
@@ -1013,7 +1060,7 @@ private fun MediaServiceDashboardBody(
     onRequestSearchResult: (MediaArrSearchResultItem) -> Unit,
     onConfirmRequestConfiguration: (MediaArrRequestSelection) -> Unit,
     onDismissRequestConfiguration: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
@@ -1028,13 +1075,16 @@ private fun MediaServiceDashboardBody(
             confirmButton = {
                 TextButton(enabled = actionsEnabled, onClick = {
                     pendingDecline = null
-                    if (id == null) onAction(MediaArrAction.JELLYSEERR_DECLINE_PENDING)
-                    else onJellyseerrRequestAction(id, title, false)
+                    if (id == null) {
+                        onAction(MediaArrAction.JELLYSEERR_DECLINE_PENDING)
+                    } else {
+                        onJellyseerrRequestAction(id, title, false)
+                    }
                 }) { Text(label, color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
                 TextButton(onClick = { pendingDecline = null }) { Text(stringResource(R.string.cancel)) }
-            }
+            },
         )
     }
     val listPreviewCount = 4
@@ -1047,21 +1097,25 @@ private fun MediaServiceDashboardBody(
     var recentHistoryExpanded by rememberSaveable("${snapshot.serviceLabel}-history-expanded") { mutableStateOf(false) }
     var highlightsExpanded by rememberSaveable("${snapshot.serviceLabel}-highlights-expanded") { mutableStateOf(false) }
     var warningsExpanded by rememberSaveable("${snapshot.serviceLabel}-warnings-expanded") { mutableStateOf(false) }
-    val selectedFilter = remember(qbFilter) {
-        runCatching { QbTorrentFilter.valueOf(qbFilter) }.getOrElse { QbTorrentFilter.ALL }
-    }
-    val filteredQbItems = remember(snapshot.qbittorrentItems, selectedFilter, searchQuery) {
-        qbFilterAndSort(snapshot.qbittorrentItems, selectedFilter, searchQuery)
-    }
-    val supportsContentSearch = remember(snapshot.serviceType) {
-        snapshot.serviceType in setOf(
-            ServiceType.RADARR,
-            ServiceType.SONARR,
-            ServiceType.LIDARR,
-            ServiceType.JELLYSEERR,
-            ServiceType.PROWLARR
-        )
-    }
+    val selectedFilter =
+        remember(qbFilter) {
+            runCatching { QbTorrentFilter.valueOf(qbFilter) }.getOrElse { QbTorrentFilter.ALL }
+        }
+    val filteredQbItems =
+        remember(snapshot.qbittorrentItems, selectedFilter, searchQuery) {
+            qbFilterAndSort(snapshot.qbittorrentItems, selectedFilter, searchQuery)
+        }
+    val supportsContentSearch =
+        remember(snapshot.serviceType) {
+            snapshot.serviceType in
+                setOf(
+                    ServiceType.RADARR,
+                    ServiceType.SONARR,
+                    ServiceType.LIDARR,
+                    ServiceType.JELLYSEERR,
+                    ServiceType.PROWLARR,
+                )
+        }
     var selectedSearchResult by remember(snapshot.serviceLabel) {
         mutableStateOf<MediaArrSearchResultItem?>(null)
     }
@@ -1072,18 +1126,20 @@ private fun MediaServiceDashboardBody(
     }
 
     val isArrService = snapshot.serviceType in setOf(ServiceType.RADARR, ServiceType.SONARR, ServiceType.LIDARR)
-    val isGenericMediaService = snapshot.serviceType in setOf(
-        ServiceType.JELLYSEERR,
-        ServiceType.PROWLARR,
-        ServiceType.BAZARR,
-        ServiceType.GLUETUN,
-        ServiceType.FLARESOLVERR
-    )
+    val isGenericMediaService =
+        snapshot.serviceType in
+            setOf(
+                ServiceType.JELLYSEERR,
+                ServiceType.PROWLARR,
+                ServiceType.BAZARR,
+                ServiceType.GLUETUN,
+                ServiceType.FLARESOLVERR,
+            )
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (snapshot.serviceType != ServiceType.QBITTORRENT) {
             item {
@@ -1108,7 +1164,7 @@ private fun MediaServiceDashboardBody(
             item {
                 QbittorrentFilterBar(
                     selectedFilter = selectedFilter,
-                    onSelect = { qbFilter = it.name }
+                    onSelect = { qbFilter = it.name },
                 )
             }
 
@@ -1124,9 +1180,9 @@ private fun MediaServiceDashboardBody(
                         Icon(
                             imageVector = Icons.Default.Search,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                    }
+                    },
                 )
             }
 
@@ -1134,30 +1190,30 @@ private fun MediaServiceDashboardBody(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = stringResource(R.string.media_qb_torrents_title),
-                        style = MaterialTheme.typography.titleMedium
+                        style = MaterialTheme.typography.titleMedium,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         QbActionIconButton(
                             icon = Icons.Default.Refresh,
                             label = actionLabel(MediaArrAction.QBITTORRENT_FORCE_RECHECK),
                             onClick = { onAction(MediaArrAction.QBITTORRENT_FORCE_RECHECK) },
-                            enabled = actionsEnabled
+                            enabled = actionsEnabled,
                         )
                         QbActionIconButton(
                             icon = Icons.Default.PlayArrow,
                             label = actionLabel(MediaArrAction.QBITTORRENT_RESUME_ALL),
                             onClick = { onAction(MediaArrAction.QBITTORRENT_RESUME_ALL) },
-                            enabled = actionsEnabled
+                            enabled = actionsEnabled,
                         )
                         QbActionIconButton(
                             icon = Icons.Default.Pause,
                             label = actionLabel(MediaArrAction.QBITTORRENT_PAUSE_ALL),
                             onClick = { onAction(MediaArrAction.QBITTORRENT_PAUSE_ALL) },
-                            enabled = actionsEnabled
+                            enabled = actionsEnabled,
                         )
                     }
                 }
@@ -1174,7 +1230,7 @@ private fun MediaServiceDashboardBody(
                         actionsEnabled = actionsEnabled,
                         onAction = { action ->
                             onQbTorrentAction(torrent.hash, torrent.name, action)
-                        }
+                        },
                     )
                 }
             }
@@ -1185,9 +1241,12 @@ private fun MediaServiceDashboardBody(
                         snapshot = snapshot,
                         enabled = actionsEnabled,
                         onAction = { action ->
-                            if (action == MediaArrAction.JELLYSEERR_DECLINE_PENDING) pendingDecline = null to null
-                            else onAction(action)
-                        }
+                            if (action == MediaArrAction.JELLYSEERR_DECLINE_PENDING) {
+                                pendingDecline = null to null
+                            } else {
+                                onAction(action)
+                            }
+                        },
                     )
                 }
             } else if (snapshot.serviceType == ServiceType.PROWLARR) {
@@ -1196,7 +1255,7 @@ private fun MediaServiceDashboardBody(
                         snapshot = snapshot,
                         accent = snapshot.serviceType.primaryColor,
                         enabled = actionsEnabled,
-                        onAction = onAction
+                        onAction = onAction,
                     )
                 }
             } else if (snapshot.serviceType == ServiceType.BAZARR) {
@@ -1209,7 +1268,7 @@ private fun MediaServiceDashboardBody(
                         snapshot = snapshot,
                         accent = snapshot.serviceType.primaryColor,
                         enabled = actionsEnabled,
-                        onAction = onAction
+                        onAction = onAction,
                     )
                 }
             } else if (snapshot.serviceType == ServiceType.FLARESOLVERR) {
@@ -1219,29 +1278,30 @@ private fun MediaServiceDashboardBody(
                         accent = snapshot.serviceType.primaryColor,
                         enabled = actionsEnabled,
                         onAction = onAction,
-                        onFlaresolverrDestroySession = onFlaresolverrDestroySession
+                        onFlaresolverrDestroySession = onFlaresolverrDestroySession,
                     )
                 }
             } else if (!isArrService && snapshot.metrics.isNotEmpty()) {
                 item {
                     MediaMetricGrid(
-                        metrics = snapshot.metrics
+                        metrics = snapshot.metrics,
                     )
                 }
             }
 
-            if (snapshot.actions.isNotEmpty() && snapshot.serviceType !in setOf(
+            if (snapshot.actions.isNotEmpty() && snapshot.serviceType !in
+                setOf(
                     ServiceType.JELLYSEERR,
                     ServiceType.PROWLARR,
                     ServiceType.GLUETUN,
-                    ServiceType.FLARESOLVERR
+                    ServiceType.FLARESOLVERR,
                 )
             ) {
                 item {
                     MediaActionGrid(
                         actions = snapshot.actions,
                         enabled = actionsEnabled,
-                        onAction = onAction
+                        onAction = onAction,
                     )
                 }
             }
@@ -1260,18 +1320,19 @@ private fun MediaServiceDashboardBody(
                         onClear = {
                             contentSearchQuery = ""
                             onClearSearch()
-                        }
+                        },
                     )
                 }
 
                 if (isSearching) {
                     item {
                         LinearProgressIndicator(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(3.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(3.dp),
                             color = snapshot.serviceType.primaryColor,
-                            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                         )
                     }
                 }
@@ -1282,14 +1343,17 @@ private fun MediaServiceDashboardBody(
                     }
                 } else if (lastSearchQuery.isNotBlank() && !isSearching && searchResults.isEmpty()) {
                     item {
-                        StateMessage(icon = Icons.Default.Search, title = stringResource(R.string.media_content_search_no_results, lastSearchQuery))
+                        StateMessage(
+                            icon = Icons.Default.Search,
+                            title = stringResource(R.string.media_content_search_no_results, lastSearchQuery),
+                        )
                     }
                 }
 
                 items(searchResults, key = { "${it.id}-${it.title}" }) { result ->
                     MediaContentSearchResultRow(
                         result = result,
-                        onClick = { selectedSearchResult = result }
+                        onClick = { selectedSearchResult = result },
                     )
                 }
             }
@@ -1310,14 +1374,21 @@ private fun MediaServiceDashboardBody(
                         MediaExpandButton(
                             expanded = downloadsExpanded,
                             remaining = remainingDownloads,
-                            onToggle = { downloadsExpanded = !downloadsExpanded }
+                            onToggle = { downloadsExpanded = !downloadsExpanded },
                         )
                     }
                 }
             }
 
             if (snapshot.serviceType == ServiceType.JELLYSEERR && snapshot.jellyseerrRequests.isNotEmpty()) {
-                val visibleRequests = if (jellyseerrRequestsExpanded) snapshot.jellyseerrRequests else snapshot.jellyseerrRequests.take(listPreviewCount)
+                val visibleRequests =
+                    if (jellyseerrRequestsExpanded) {
+                        snapshot.jellyseerrRequests
+                    } else {
+                        snapshot.jellyseerrRequests.take(
+                            listPreviewCount,
+                        )
+                    }
                 val remainingRequests = (snapshot.jellyseerrRequests.size - visibleRequests.size).coerceAtLeast(0)
                 item {
                     SectionHeader(stringResource(R.string.media_jellyseerr_requests_title))
@@ -1332,7 +1403,7 @@ private fun MediaServiceDashboardBody(
                         isPending = request.isPending,
                         actionsEnabled = actionsEnabled,
                         onApprove = { onJellyseerrRequestAction(request.id, request.title, true) },
-                        onDecline = { pendingDecline = request.id to request.title }
+                        onDecline = { pendingDecline = request.id to request.title },
                     )
                 }
 
@@ -1341,7 +1412,7 @@ private fun MediaServiceDashboardBody(
                         MediaExpandButton(
                             expanded = jellyseerrRequestsExpanded,
                             remaining = remainingRequests,
-                            onToggle = { jellyseerrRequestsExpanded = !jellyseerrRequestsExpanded }
+                            onToggle = { jellyseerrRequestsExpanded = !jellyseerrRequestsExpanded },
                         )
                     }
                 }
@@ -1357,7 +1428,7 @@ private fun MediaServiceDashboardBody(
                 items(visibleLibraryItems, key = { item -> item.id }) { item ->
                     MediaContentSearchResultRow(
                         result = item,
-                        onClick = { selectedSearchResult = item }
+                        onClick = { selectedSearchResult = item },
                     )
                 }
 
@@ -1366,14 +1437,21 @@ private fun MediaServiceDashboardBody(
                         MediaExpandButton(
                             expanded = libraryExpanded,
                             remaining = remainingLibraryItems,
-                            onToggle = { libraryExpanded = !libraryExpanded }
+                            onToggle = { libraryExpanded = !libraryExpanded },
                         )
                     }
                 }
             }
 
             if (snapshot.recentHistoryItems.isNotEmpty() && isArrService) {
-                val visibleHistory = if (recentHistoryExpanded) snapshot.recentHistoryItems else snapshot.recentHistoryItems.take(listPreviewCount)
+                val visibleHistory =
+                    if (recentHistoryExpanded) {
+                        snapshot.recentHistoryItems
+                    } else {
+                        snapshot.recentHistoryItems.take(
+                            listPreviewCount,
+                        )
+                    }
                 val remainingHistory = (snapshot.recentHistoryItems.size - visibleHistory.size).coerceAtLeast(0)
                 item {
                     SectionHeader(stringResource(R.string.media_recent_history_title))
@@ -1388,7 +1466,7 @@ private fun MediaServiceDashboardBody(
                         MediaExpandButton(
                             expanded = recentHistoryExpanded,
                             remaining = remainingHistory,
-                            onToggle = { recentHistoryExpanded = !recentHistoryExpanded }
+                            onToggle = { recentHistoryExpanded = !recentHistoryExpanded },
                         )
                     }
                 }
@@ -1406,12 +1484,12 @@ private fun MediaServiceDashboardBody(
                         shape = PanelShape,
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         modifier = Modifier.fillMaxWidth(),
-                        border = panelBorder()
+                        border = panelBorder(),
                     ) {
                         Text(
                             text = localizedHighlight(value),
                             modifier = Modifier.padding(12.dp),
-                            style = MaterialTheme.typography.bodySmall
+                            style = MaterialTheme.typography.bodySmall,
                         )
                     }
                 }
@@ -1421,7 +1499,7 @@ private fun MediaServiceDashboardBody(
                         MediaExpandButton(
                             expanded = highlightsExpanded,
                             remaining = remainingHighlights,
-                            onToggle = { highlightsExpanded = !highlightsExpanded }
+                            onToggle = { highlightsExpanded = !highlightsExpanded },
                         )
                     }
                 }
@@ -1435,7 +1513,7 @@ private fun MediaServiceDashboardBody(
                         when {
                             snapshot.serviceType == ServiceType.PROWLARR -> localizedMetricLabel("Issues")
                             else -> stringResource(R.string.media_warnings_title)
-                        }
+                        },
                     )
                 }
 
@@ -1448,7 +1526,7 @@ private fun MediaServiceDashboardBody(
                         MediaExpandButton(
                             expanded = warningsExpanded,
                             remaining = remainingWarnings,
-                            onToggle = { warningsExpanded = !warningsExpanded }
+                            onToggle = { warningsExpanded = !warningsExpanded },
                         )
                     }
                 }
@@ -1462,16 +1540,17 @@ private fun MediaServiceDashboardBody(
                         onCopy = { label, value ->
                             clipboardScope.launch {
                                 clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(label, value)))
-                                Toast.makeText(
-                                    context,
-                                    context.getString(R.string.copied_to_clipboard),
-                                    Toast.LENGTH_SHORT
-                                ).show()
+                                Toast
+                                    .makeText(
+                                        context,
+                                        context.getString(R.string.copied_to_clipboard),
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
                             }
                         },
                         onOpen = { url ->
                             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
-                        }
+                        },
                     )
                 }
             }
@@ -1495,7 +1574,7 @@ private fun MediaServiceDashboardBody(
             onRequest = {
                 selectedSearchResult = null
                 onRequestSearchResult(result)
-            }
+            },
         )
     }
 
@@ -1504,47 +1583,50 @@ private fun MediaServiceDashboardBody(
             title = pending.configuration.title,
             configuration = pending.configuration,
             onDismiss = onDismissRequestConfiguration,
-            onConfirm = onConfirmRequestConfiguration
+            onConfirm = onConfirmRequestConfiguration,
         )
     }
 }
 
 @Composable
 private fun MediaDashboardHeaderCard(snapshot: MediaArrSnapshot) {
-    val isCompact = snapshot.serviceType in setOf(
-        ServiceType.RADARR,
-        ServiceType.SONARR,
-        ServiceType.LIDARR,
-        ServiceType.QBITTORRENT
-    )
+    val isCompact =
+        snapshot.serviceType in
+            setOf(
+                ServiceType.RADARR,
+                ServiceType.SONARR,
+                ServiceType.LIDARR,
+                ServiceType.QBITTORRENT,
+            )
 
     MediaSection(contentPadding = PaddingValues(0.dp)) {
         if (isCompact) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 ServiceIcon(
                     type = snapshot.serviceType,
                     size = 34.dp,
                     iconSize = 20.dp,
-                    cornerRadius = 11.dp
+                    cornerRadius = 11.dp,
                 )
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
                         text = snapshot.serviceLabel,
-                        style = MaterialTheme.typography.titleMedium
+                        style = MaterialTheme.typography.titleMedium,
                     )
                     Text(
                         text = snapshot.version ?: stringResource(R.string.no_data),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 snapshot.status?.takeIf { it.isNotBlank() }?.let { status ->
@@ -1553,28 +1635,29 @@ private fun MediaDashboardHeaderCard(snapshot: MediaArrSnapshot) {
             }
         } else {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 ServiceIcon(
                     type = snapshot.serviceType,
                     size = 44.dp,
                     iconSize = 26.dp,
-                    cornerRadius = 12.dp
+                    cornerRadius = 12.dp,
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = snapshot.serviceLabel,
-                        style = MaterialTheme.typography.titleMedium
+                        style = MaterialTheme.typography.titleMedium,
                     )
                     mediaServiceSubtitle(snapshot.serviceType)?.let { subtitle ->
                         Text(
                             text = subtitle,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -1597,7 +1680,7 @@ private fun MediaServiceDetailsCard(details: List<MediaArrMetric>) {
 private fun MediaMetricBadge(
     label: String,
     value: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     MetricTile(label = localizedMetricLabel(label), value = value, modifier = modifier)
 }
@@ -1607,14 +1690,14 @@ private fun MediaActionButton(
     label: String,
     enabled: Boolean,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
         shape = FieldShape,
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-        modifier = modifier
+        modifier = modifier,
     ) {
         Text(text = label, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
@@ -1624,79 +1707,79 @@ private fun MediaActionButton(
 private fun JellyseerrOverviewCard(
     snapshot: MediaArrSnapshot,
     enabled: Boolean,
-    onAction: (MediaArrAction) -> Unit
+    onAction: (MediaArrAction) -> Unit,
 ) {
     val accent = snapshot.serviceType.primaryColor
     MediaSection {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = localizedMetricLabel("Requests"),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            snapshot.version?.let { version ->
+                Tag("v$version")
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            MediaMetricBadge("Requests", snapshot.metric("Requests")?.value ?: "0", Modifier.weight(1f))
+            MediaMetricBadge("Pending", snapshot.metric("Pending")?.value ?: "0", Modifier.weight(1f))
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            MediaMetricBadge("Approved", snapshot.metric("Approved")?.value ?: "0", Modifier.weight(1f))
+            MediaMetricBadge("Available", snapshot.metric("Available")?.value ?: "0", Modifier.weight(1f))
+        }
+
+        val approvePending = snapshot.actions.contains(MediaArrAction.JELLYSEERR_APPROVE_PENDING)
+        val declinePending = snapshot.actions.contains(MediaArrAction.JELLYSEERR_DECLINE_PENDING)
+        if (approvePending || declinePending) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(
-                    text = localizedMetricLabel("Requests"),
-                    style = MaterialTheme.typography.titleMedium
-                )
-                snapshot.version?.let { version ->
-                    Tag("v$version")
+                if (approvePending) {
+                    MediaActionButton(
+                        label = actionLabel(MediaArrAction.JELLYSEERR_APPROVE_PENDING),
+                        enabled = enabled,
+                        modifier = Modifier.weight(1f),
+                    ) { onAction(MediaArrAction.JELLYSEERR_APPROVE_PENDING) }
+                }
+                if (declinePending) {
+                    MediaActionButton(
+                        label = actionLabel(MediaArrAction.JELLYSEERR_DECLINE_PENDING),
+                        enabled = enabled,
+                        modifier = Modifier.weight(1f),
+                    ) { onAction(MediaArrAction.JELLYSEERR_DECLINE_PENDING) }
                 }
             }
+        }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                MediaMetricBadge("Requests", snapshot.metric("Requests")?.value ?: "0", Modifier.weight(1f))
-                MediaMetricBadge("Pending", snapshot.metric("Pending")?.value ?: "0", Modifier.weight(1f))
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                MediaMetricBadge("Approved", snapshot.metric("Approved")?.value ?: "0", Modifier.weight(1f))
-                MediaMetricBadge("Available", snapshot.metric("Available")?.value ?: "0", Modifier.weight(1f))
-            }
-
-            val approvePending = snapshot.actions.contains(MediaArrAction.JELLYSEERR_APPROVE_PENDING)
-            val declinePending = snapshot.actions.contains(MediaArrAction.JELLYSEERR_DECLINE_PENDING)
-            if (approvePending || declinePending) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    if (approvePending) {
-                        MediaActionButton(
-                            label = actionLabel(MediaArrAction.JELLYSEERR_APPROVE_PENDING),
-                            enabled = enabled,
-                            modifier = Modifier.weight(1f)
-                        ) { onAction(MediaArrAction.JELLYSEERR_APPROVE_PENDING) }
-                    }
-                    if (declinePending) {
-                        MediaActionButton(
-                            label = actionLabel(MediaArrAction.JELLYSEERR_DECLINE_PENDING),
-                            enabled = enabled,
-                            modifier = Modifier.weight(1f)
-                        ) { onAction(MediaArrAction.JELLYSEERR_DECLINE_PENDING) }
-                    }
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                MediaActionButton(
-                    label = actionCompactLabel(MediaArrAction.JELLYSEERR_RUN_RECENT_SCAN),
-                    enabled = enabled,
-                    modifier = Modifier.weight(1f)
-                ) { onAction(MediaArrAction.JELLYSEERR_RUN_RECENT_SCAN) }
-                MediaActionButton(
-                    label = actionCompactLabel(MediaArrAction.JELLYSEERR_RUN_FULL_SCAN),
-                    enabled = enabled,
-                    modifier = Modifier.weight(1f)
-                ) { onAction(MediaArrAction.JELLYSEERR_RUN_FULL_SCAN) }
-            }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            MediaActionButton(
+                label = actionCompactLabel(MediaArrAction.JELLYSEERR_RUN_RECENT_SCAN),
+                enabled = enabled,
+                modifier = Modifier.weight(1f),
+            ) { onAction(MediaArrAction.JELLYSEERR_RUN_RECENT_SCAN) }
+            MediaActionButton(
+                label = actionCompactLabel(MediaArrAction.JELLYSEERR_RUN_FULL_SCAN),
+                enabled = enabled,
+                modifier = Modifier.weight(1f),
+            ) { onAction(MediaArrAction.JELLYSEERR_RUN_FULL_SCAN) }
+        }
     }
 }
 
@@ -1705,53 +1788,57 @@ private fun ProwlarrOverviewCard(
     snapshot: MediaArrSnapshot,
     accent: Color,
     enabled: Boolean,
-    onAction: (MediaArrAction) -> Unit
+    onAction: (MediaArrAction) -> Unit,
 ) {
     MediaSection {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = localizedMetricLabel("Indexers"),
-                    style = MaterialTheme.typography.titleMedium
-                )
-                snapshot.version?.let { version ->
-                    Tag("v$version")
-                }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = localizedMetricLabel("Indexers"),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            snapshot.version?.let { version ->
+                Tag("v$version")
             }
+        }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                MediaMetricBadge("Indexers", snapshot.metric("Indexers")?.value ?: "0", Modifier.weight(1f))
-                MediaMetricBadge("Apps", snapshot.metric("Applications")?.value ?: snapshot.metric("Apps")?.value ?: "0", Modifier.weight(1f))
-                MediaMetricBadge("Issues", snapshot.metric("Health")?.value ?: snapshot.metric("Issues")?.value ?: "0", Modifier.weight(1f))
-            }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            MediaMetricBadge("Indexers", snapshot.metric("Indexers")?.value ?: "0", Modifier.weight(1f))
+            MediaMetricBadge(
+                "Apps",
+                snapshot.metric("Applications")?.value ?: snapshot.metric("Apps")?.value ?: "0",
+                Modifier.weight(1f),
+            )
+            MediaMetricBadge("Issues", snapshot.metric("Health")?.value ?: snapshot.metric("Issues")?.value ?: "0", Modifier.weight(1f))
+        }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                MediaActionButton(
-                    label = actionCompactLabel(MediaArrAction.PROWLARR_TEST_INDEXERS),
-                    enabled = enabled,
-                    modifier = Modifier.weight(1f)
-                ) { onAction(MediaArrAction.PROWLARR_TEST_INDEXERS) }
-                MediaActionButton(
-                    label = actionCompactLabel(MediaArrAction.PROWLARR_SYNC_APPS),
-                    enabled = enabled,
-                    modifier = Modifier.weight(1f)
-                ) { onAction(MediaArrAction.PROWLARR_SYNC_APPS) }
-            }
-
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             MediaActionButton(
-                label = actionCompactLabel(MediaArrAction.PROWLARR_HEALTH_CHECK),
+                label = actionCompactLabel(MediaArrAction.PROWLARR_TEST_INDEXERS),
                 enabled = enabled,
-                modifier = Modifier.fillMaxWidth()
-            ) { onAction(MediaArrAction.PROWLARR_HEALTH_CHECK) }
+                modifier = Modifier.weight(1f),
+            ) { onAction(MediaArrAction.PROWLARR_TEST_INDEXERS) }
+            MediaActionButton(
+                label = actionCompactLabel(MediaArrAction.PROWLARR_SYNC_APPS),
+                enabled = enabled,
+                modifier = Modifier.weight(1f),
+            ) { onAction(MediaArrAction.PROWLARR_SYNC_APPS) }
+        }
+
+        MediaActionButton(
+            label = actionCompactLabel(MediaArrAction.PROWLARR_HEALTH_CHECK),
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth(),
+        ) { onAction(MediaArrAction.PROWLARR_HEALTH_CHECK) }
     }
 }
 
@@ -1759,60 +1846,60 @@ private fun ProwlarrOverviewCard(
 private fun BazarrOverviewCard(snapshot: MediaArrSnapshot) {
     val accent = snapshot.serviceType.primaryColor
     MediaSection {
-            Text(
-                text = stringResource(R.string.media_subtitles_title),
-                style = MaterialTheme.typography.titleMedium
-            )
+        Text(
+            text = stringResource(R.string.media_subtitles_title),
+            style = MaterialTheme.typography.titleMedium,
+        )
 
-            val metrics = snapshot.metrics.filter { it.label in setOf("Movies", "Providers", "Wanted", "Missing", "Health", "Tasks") }
-            metrics.chunked(2).forEach { row ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    row.forEach { metric ->
-                        MediaMetricBadge(
-                            label = metric.label,
-                            value = localizedMetricValue(metric),
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    if (row.size == 1) {
-                        Spacer(modifier = Modifier.weight(1f))
-                    }
-                }
-            }
-
-            if (snapshot.highlights.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = stringResource(R.string.media_service_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+        val metrics = snapshot.metrics.filter { it.label in setOf("Movies", "Providers", "Wanted", "Missing", "Health", "Tasks") }
+        metrics.chunked(2).forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                row.forEach { metric ->
+                    MediaMetricBadge(
+                        label = metric.label,
+                        value = localizedMetricValue(metric),
+                        modifier = Modifier.weight(1f),
                     )
-                    snapshot.highlights.take(3).forEach { task ->
-                        Text(
-                            text = task,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                }
+                if (row.size == 1) {
+                    Spacer(modifier = Modifier.weight(1f))
                 }
             }
+        }
 
-            if (snapshot.warnings.isNotEmpty()) {
-                snapshot.warnings.take(3).forEach { warning ->
-                    Notice(StatusTone.Warning, warning)
-                }
-            }
-
-            if (snapshot.metrics.isEmpty() && snapshot.highlights.isEmpty() && snapshot.warnings.isEmpty()) {
+        if (snapshot.highlights.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = stringResource(R.string.no_data),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = stringResource(R.string.media_service_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                snapshot.highlights.take(3).forEach { task ->
+                    Text(
+                        text = task,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
+        }
+
+        if (snapshot.warnings.isNotEmpty()) {
+            snapshot.warnings.take(3).forEach { warning ->
+                Notice(StatusTone.Warning, warning)
+            }
+        }
+
+        if (snapshot.metrics.isEmpty() && snapshot.highlights.isEmpty() && snapshot.warnings.isEmpty()) {
+            Text(
+                text = stringResource(R.string.no_data),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -1821,26 +1908,26 @@ private fun GluetunOverviewCard(
     snapshot: MediaArrSnapshot,
     accent: Color,
     enabled: Boolean,
-    onAction: (MediaArrAction) -> Unit
+    onAction: (MediaArrAction) -> Unit,
 ) {
     MediaSection {
-            Text(
-                text = stringResource(R.string.media_vpn_title),
-                style = MaterialTheme.typography.titleMedium
-            )
+        Text(
+            text = stringResource(R.string.media_vpn_title),
+            style = MaterialTheme.typography.titleMedium,
+        )
 
-            val ordered = listOf("Status", "Public IP", "Country", "Server", "Provider", "Forwarded Port")
-            ordered.forEach { label ->
-                snapshot.metrics.firstOrNull { it.label.equals(label, ignoreCase = true) }?.let { metric ->
-                    KeyValueRow(localizedMetricLabel(metric.label), localizedMetricValue(metric))
-                }
+        val ordered = listOf("Status", "Public IP", "Country", "Server", "Provider", "Forwarded Port")
+        ordered.forEach { label ->
+            snapshot.metrics.firstOrNull { it.label.equals(label, ignoreCase = true) }?.let { metric ->
+                KeyValueRow(localizedMetricLabel(metric.label), localizedMetricValue(metric))
             }
+        }
 
-            MediaActionButton(
-                label = actionLabel(MediaArrAction.GLUETUN_RESTART_VPN),
-                enabled = enabled,
-                modifier = Modifier.fillMaxWidth()
-            ) { onAction(MediaArrAction.GLUETUN_RESTART_VPN) }
+        MediaActionButton(
+            label = actionLabel(MediaArrAction.GLUETUN_RESTART_VPN),
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth(),
+        ) { onAction(MediaArrAction.GLUETUN_RESTART_VPN) }
     }
 }
 
@@ -1850,84 +1937,85 @@ private fun FlaresolverrOverviewCard(
     accent: Color,
     enabled: Boolean,
     onAction: (MediaArrAction) -> Unit,
-    onFlaresolverrDestroySession: (String) -> Unit
+    onFlaresolverrDestroySession: (String) -> Unit,
 ) {
     var sessionsExpanded by rememberSaveable(snapshot.serviceLabel) { mutableStateOf(false) }
     MediaSection {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.media_service_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            OutlinedButton(
+                onClick = { onAction(MediaArrAction.FLARESOLVERR_CREATE_SESSION) },
+                enabled = enabled,
+                shape = FieldShape,
             ) {
-                Text(
-                    text = stringResource(R.string.media_service_title),
-                    style = MaterialTheme.typography.titleMedium
-                )
-                OutlinedButton(
-                    onClick = { onAction(MediaArrAction.FLARESOLVERR_CREATE_SESSION) },
-                    enabled = enabled,
-                    shape = FieldShape
+                Text(stringResource(R.string.media_action_flaresolverr_create), maxLines = 1)
+            }
+        }
+
+        snapshot.metrics.forEach { metric ->
+            KeyValueRow(localizedMetricLabel(metric.label), localizedMetricValue(metric))
+        }
+
+        if (snapshot.flaresolverrSessions.isNotEmpty()) {
+            val visibleSessions = if (sessionsExpanded) snapshot.flaresolverrSessions else snapshot.flaresolverrSessions.take(3)
+            Text(
+                text = stringResource(R.string.media_session_ids_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            visibleSessions.forEach { sessionId ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text(stringResource(R.string.media_action_flaresolverr_create), maxLines = 1)
-                }
-            }
-
-            snapshot.metrics.forEach { metric ->
-                KeyValueRow(localizedMetricLabel(metric.label), localizedMetricValue(metric))
-            }
-
-            if (snapshot.flaresolverrSessions.isNotEmpty()) {
-                val visibleSessions = if (sessionsExpanded) snapshot.flaresolverrSessions else snapshot.flaresolverrSessions.take(3)
-                Text(
-                    text = stringResource(R.string.media_session_ids_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                visibleSessions.forEach { sessionId ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    Text(
+                        text = sessionId,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    OutlinedButton(
+                        onClick = { onFlaresolverrDestroySession(sessionId) },
+                        enabled = enabled,
+                        shape = FieldShape,
                     ) {
-                        Text(
-                            text = sessionId,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(1f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        OutlinedButton(
-                            onClick = { onFlaresolverrDestroySession(sessionId) },
-                            enabled = enabled,
-                            shape = FieldShape
-                        ) {
-                            Text(stringResource(R.string.delete), maxLines = 1)
-                        }
+                        Text(stringResource(R.string.delete), maxLines = 1)
                     }
                 }
-                if (snapshot.flaresolverrSessions.size > 3) {
-                    MediaExpandButton(
-                        expanded = sessionsExpanded,
-                        remaining = snapshot.flaresolverrSessions.size - visibleSessions.size,
-                        onToggle = { sessionsExpanded = !sessionsExpanded }
-                    )
-                }
             }
+            if (snapshot.flaresolverrSessions.size > 3) {
+                MediaExpandButton(
+                    expanded = sessionsExpanded,
+                    remaining = snapshot.flaresolverrSessions.size - visibleSessions.size,
+                    onToggle = { sessionsExpanded = !sessionsExpanded },
+                )
+            }
+        }
     }
 }
 
 @Composable
 private fun MediaSection(
     contentPadding: PaddingValues = PaddingValues(16.dp),
-    content: @Composable ColumnScope.() -> Unit
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     PanelCard(modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(contentPadding),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(contentPadding),
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            content = content
+            content = content,
         )
     }
 }
@@ -1937,25 +2025,25 @@ private fun MediaServiceFooterCard(
     instance: ServiceInstance?,
     onRefresh: () -> Unit,
     onCopy: (String, String) -> Unit,
-    onOpen: (String) -> Unit
+    onOpen: (String) -> Unit,
 ) {
     Surface(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth(),
-        border = panelBorder()
+        border = panelBorder(),
     ) {
         if (instance == null) {
             Text(
                 text = stringResource(R.string.service_instances_empty),
                 modifier = Modifier.padding(16.dp),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {
             Column(
                 modifier = Modifier.padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 MediaFooterInfoRow(stringResource(R.string.media_url_label), instance.url)
                 instance.fallbackUrl?.takeIf { it.isNotBlank() }?.let {
@@ -1967,19 +2055,19 @@ private fun MediaServiceFooterCard(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Button(
                         onClick = { onOpen(instance.url) },
                         modifier = Modifier.weight(1f),
-                        shape = FieldShape
+                        shape = FieldShape,
                     ) {
                         Text(stringResource(R.string.media_open_service), maxLines = 1)
                     }
                     OutlinedButton(
                         onClick = { onCopy(instance.label, instance.url) },
                         modifier = Modifier.weight(1f),
-                        shape = FieldShape
+                        shape = FieldShape,
                     ) {
                         Text(stringResource(R.string.copy), maxLines = 1)
                     }
@@ -1987,13 +2075,13 @@ private fun MediaServiceFooterCard(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     instance.fallbackUrl?.takeIf { it.isNotBlank() }?.let {
                         OutlinedButton(
                             onClick = { onOpen(it) },
                             modifier = Modifier.weight(1f),
-                            shape = FieldShape
+                            shape = FieldShape,
                         ) {
                             Text(stringResource(R.string.media_open_fallback), maxLines = 1)
                         }
@@ -2001,7 +2089,7 @@ private fun MediaServiceFooterCard(
                     OutlinedButton(
                         onClick = onRefresh,
                         modifier = Modifier.weight(1f),
-                        shape = FieldShape
+                        shape = FieldShape,
                     ) {
                         Text(stringResource(R.string.refresh), maxLines = 1)
                     }
@@ -2012,7 +2100,10 @@ private fun MediaServiceFooterCard(
 }
 
 @Composable
-private fun MediaFooterInfoRow(title: String, value: String) {
+private fun MediaFooterInfoRow(
+    title: String,
+    value: String,
+) {
     KeyValueRow(title, value)
 }
 
@@ -2020,30 +2111,31 @@ private fun MediaFooterInfoRow(title: String, value: String) {
 private fun MediaExpandButton(
     expanded: Boolean,
     remaining: Int,
-    onToggle: () -> Unit
+    onToggle: () -> Unit,
 ) {
     TextButton(
         onClick = onToggle,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = if (expanded) {
-                    stringResource(R.string.media_show_less)
-                } else {
-                    stringResource(R.string.media_show_more_count, remaining)
-                },
+                text =
+                    if (expanded) {
+                        stringResource(R.string.media_show_less)
+                    } else {
+                        stringResource(R.string.media_show_more_count, remaining)
+                    },
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.primary,
             )
             Icon(
                 imageVector = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(18.dp),
             )
         }
     }
@@ -2052,43 +2144,44 @@ private fun MediaExpandButton(
 @Composable
 private fun MediaDownloadRow(
     item: MediaArrDownloadItem,
-    accent: Color
+    accent: Color,
 ) {
     Surface(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth(),
-        border = panelBorder()
+        border = panelBorder(),
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Icon(
                     imageVector = Icons.Default.Download,
                     contentDescription = null,
                     tint = accent,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(18.dp),
                 )
                 Text(
                     text = item.title,
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.weight(1f),
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
                 item.trailingLabel?.takeIf { it.isNotBlank() }?.let {
                     Text(
                         text = it,
                         style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1
+                        maxLines = 1,
                     )
                 }
             }
@@ -2100,7 +2193,7 @@ private fun MediaDownloadRow(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 item.progressLabel?.let {
                     Text(
@@ -2108,7 +2201,7 @@ private fun MediaDownloadRow(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 item.supporting?.takeIf { it.isNotBlank() }?.let {
@@ -2117,7 +2210,7 @@ private fun MediaDownloadRow(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -2131,19 +2224,20 @@ private fun MediaHistoryRow(item: MediaArrHistoryItem) {
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth(),
-        border = panelBorder()
+        border = panelBorder(),
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
                 text = item.title,
                 style = MaterialTheme.typography.titleSmall,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
             item.subtitle?.takeIf { it.isNotBlank() }?.let {
                 Text(
@@ -2151,7 +2245,7 @@ private fun MediaHistoryRow(item: MediaArrHistoryItem) {
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             item.supporting?.takeIf { it.isNotBlank() }?.let {
@@ -2160,7 +2254,7 @@ private fun MediaHistoryRow(item: MediaArrHistoryItem) {
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -2187,7 +2281,7 @@ private fun MediaMetricGrid(metrics: List<MediaArrMetric>) {
                     MetricTile(
                         label = if (supporting == null) label else "$label · $supporting",
                         value = localizedMetricValue(metric),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
                     )
                 }
                 if (row.size == 1) {
@@ -2202,19 +2296,19 @@ private fun MediaMetricGrid(metrics: List<MediaArrMetric>) {
 private fun MediaActionGrid(
     actions: List<MediaArrAction>,
     enabled: Boolean,
-    onAction: (MediaArrAction) -> Unit
+    onAction: (MediaArrAction) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         actions.chunked(2).forEach { row ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 row.forEach { action ->
                     MediaActionButton(
                         label = actionCompactLabel(action),
                         enabled = enabled,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
                     ) { onAction(action) }
                 }
                 if (row.size == 1) {
@@ -2235,7 +2329,7 @@ private fun QbittorrentOverviewSection(snapshot: MediaArrSnapshot) {
     val accent = ServiceType.QBITTORRENT.primaryColor
     HomelabPanel(
         title = stringResource(R.string.media_connection_label),
-        trailing = { Tag(snapshot.status?.replaceFirstChar { it.uppercase() } ?: stringResource(R.string.no_data)) }
+        trailing = { Tag(snapshot.status?.replaceFirstChar { it.uppercase() } ?: stringResource(R.string.no_data)) },
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MetricTile(localizedMetricLabel("Download"), download, Modifier.weight(1f), Icons.Default.ArrowDownward, accent)
@@ -2251,14 +2345,14 @@ private fun QbittorrentOverviewSection(snapshot: MediaArrSnapshot) {
 @Composable
 private fun QbittorrentFilterBar(
     selectedFilter: QbTorrentFilter,
-    onSelect: (QbTorrentFilter) -> Unit
+    onSelect: (QbTorrentFilter) -> Unit,
 ) {
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(QbTorrentFilter.values()) { filter ->
             FilterChip(
                 selected = selectedFilter == filter,
                 onClick = { onSelect(filter) },
-                label = { Text(qbFilterLabel(filter)) }
+                label = { Text(qbFilterLabel(filter)) },
             )
         }
     }
@@ -2269,35 +2363,34 @@ private fun QbActionIconButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
     onClick: () -> Unit,
-    enabled: Boolean
+    enabled: Boolean,
 ) {
     IconButton(onClick = onClick, enabled = enabled) {
         Icon(imageVector = icon, contentDescription = label)
     }
 }
 
-private fun MediaArrSnapshot.metric(label: String): MediaArrMetric? {
-    return metrics.firstOrNull { it.label.equals(label, ignoreCase = true) }
-}
+private fun MediaArrSnapshot.metric(label: String): MediaArrMetric? = metrics.firstOrNull { it.label.equals(label, ignoreCase = true) }
 
 @Composable
 private fun MediaContentSearchResultRow(
     result: MediaArrSearchResultItem,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
     Surface(
         onClick = onClick,
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth(),
-        border = panelBorder()
+        border = panelBorder(),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.Top
+            verticalAlignment = Alignment.Top,
         ) {
             MediaSearchArtwork(
                 posterUrl = result.posterUrl,
@@ -2305,12 +2398,12 @@ private fun MediaContentSearchResultRow(
                 title = result.title,
                 width = 56.dp,
                 height = 84.dp,
-                corner = 10.dp
+                corner = 10.dp,
             )
 
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(verticalAlignment = Alignment.Top) {
                     Text(
@@ -2318,7 +2411,7 @@ private fun MediaContentSearchResultRow(
                         style = MaterialTheme.typography.titleSmall,
                         modifier = Modifier.weight(1f),
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                     result.status?.takeIf { it.isNotBlank() }?.let { status ->
                         Spacer(modifier = Modifier.width(8.dp))
@@ -2332,7 +2425,7 @@ private fun MediaContentSearchResultRow(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
 
@@ -2342,7 +2435,7 @@ private fun MediaContentSearchResultRow(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
 
@@ -2352,7 +2445,7 @@ private fun MediaContentSearchResultRow(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -2367,17 +2460,18 @@ private fun MediaSearchArtwork(
     title: String,
     width: androidx.compose.ui.unit.Dp,
     height: androidx.compose.ui.unit.Dp,
-    corner: androidx.compose.ui.unit.Dp
+    corner: androidx.compose.ui.unit.Dp,
 ) {
     val shape = RoundedCornerShape(corner)
-    val candidates = remember(posterUrl, posterFallbackUrls) {
-        buildList {
-            if (!posterUrl.isNullOrBlank()) add(posterUrl)
-            posterFallbackUrls.forEach { candidate ->
-                if (candidate.isNotBlank() && !contains(candidate)) add(candidate)
+    val candidates =
+        remember(posterUrl, posterFallbackUrls) {
+            buildList {
+                if (!posterUrl.isNullOrBlank()) add(posterUrl)
+                posterFallbackUrls.forEach { candidate ->
+                    if (candidate.isNotBlank() && !contains(candidate)) add(candidate)
+                }
             }
         }
-    }
     var activeIndex by remember(candidates) { mutableStateOf(0) }
     val activePoster = candidates.getOrNull(activeIndex)
     if (!activePoster.isNullOrBlank()) {
@@ -2390,25 +2484,27 @@ private fun MediaSearchArtwork(
                     activeIndex += 1
                 }
             },
-            modifier = Modifier
-                .width(width)
-                .height(height)
-                .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh, shape)
+            modifier =
+                Modifier
+                    .width(width)
+                    .height(height)
+                    .clip(shape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, shape),
         )
     } else {
         Surface(
             shape = shape,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            modifier = Modifier
-                .width(width)
-                .height(height)
+            modifier =
+                Modifier
+                    .width(width)
+                    .height(height),
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = Icons.Default.Search,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -2419,7 +2515,7 @@ private fun MediaSearchArtwork(
 private fun MediaContentSearchResultDialog(
     result: MediaArrSearchResultItem,
     onDismiss: () -> Unit,
-    onRequest: () -> Unit
+    onRequest: () -> Unit,
 ) {
     val context = LocalContext.current
     val canRequest = result.requestTarget != null
@@ -2431,14 +2527,14 @@ private fun MediaContentSearchResultDialog(
             Text(
                 text = result.title,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.Top
+                    verticalAlignment = Alignment.Top,
                 ) {
                     MediaSearchArtwork(
                         posterUrl = result.posterUrl,
@@ -2446,25 +2542,25 @@ private fun MediaContentSearchResultDialog(
                         title = result.title,
                         width = 74.dp,
                         height = 108.dp,
-                        corner = 10.dp
+                        corner = 10.dp,
                     )
 
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         result.subtitle?.takeIf { it.isNotBlank() }?.let {
                             Text(
                                 text = it,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         result.supporting?.takeIf { it.isNotBlank() }?.let {
                             Text(
                                 text = it,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         result.status?.takeIf { it.isNotBlank() }?.let {
@@ -2478,22 +2574,22 @@ private fun MediaContentSearchResultDialog(
                         shape = TileShape,
                         color = MaterialTheme.colorScheme.surfaceContainer,
                         modifier = Modifier.fillMaxWidth(),
-                        border = panelBorder()
+                        border = panelBorder(),
                     ) {
                         Column(
                             modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             result.details.take(6).forEach { detail ->
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalAlignment = Alignment.Top
+                                    verticalAlignment = Alignment.Top,
                                 ) {
                                     Text(
                                         text = localizedMetricLabel(detail.label),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.widthIn(min = 78.dp, max = 92.dp)
+                                        modifier = Modifier.widthIn(min = 78.dp, max = 92.dp),
                                     )
                                     Text(
                                         text = detail.value,
@@ -2501,7 +2597,7 @@ private fun MediaContentSearchResultDialog(
                                         color = MaterialTheme.colorScheme.onSurface,
                                         modifier = Modifier.weight(1f),
                                         maxLines = 3,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
@@ -2517,7 +2613,7 @@ private fun MediaContentSearchResultDialog(
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = FieldShape
+                        shape = FieldShape,
                     ) {
                         Text(stringResource(R.string.media_content_open_details))
                     }
@@ -2535,7 +2631,7 @@ private fun MediaContentSearchResultDialog(
             TextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.close))
             }
-        }
+        },
     )
 }
 
@@ -2544,17 +2640,18 @@ private fun MediaRequestConfigurationDialog(
     title: String,
     configuration: com.homelab.app.data.repository.MediaArrRequestConfiguration,
     onDismiss: () -> Unit,
-    onConfirm: (MediaArrRequestSelection) -> Unit
+    onConfirm: (MediaArrRequestSelection) -> Unit,
 ) {
     var selectedQuality by remember(configuration) { mutableStateOf(configuration.qualityProfiles.singleOrNull()) }
     var selectedRoot by remember(configuration) { mutableStateOf(configuration.rootFolders.singleOrNull()) }
     var selectedLanguage by remember(configuration) { mutableStateOf(configuration.languageProfiles.singleOrNull()) }
     var selectedMetadata by remember(configuration) { mutableStateOf(configuration.metadataProfiles.singleOrNull()) }
 
-    val canConfirm = (configuration.qualityProfiles.isEmpty() || selectedQuality != null) &&
-        (configuration.rootFolders.isEmpty() || selectedRoot != null) &&
-        (configuration.languageProfiles.isEmpty() || selectedLanguage != null) &&
-        (configuration.metadataProfiles.isEmpty() || selectedMetadata != null)
+    val canConfirm =
+        (configuration.qualityProfiles.isEmpty() || selectedQuality != null) &&
+            (configuration.rootFolders.isEmpty() || selectedRoot != null) &&
+            (configuration.languageProfiles.isEmpty() || selectedLanguage != null) &&
+            (configuration.metadataProfiles.isEmpty() || selectedMetadata != null)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -2562,19 +2659,19 @@ private fun MediaRequestConfigurationDialog(
             Text(
                 text = stringResource(R.string.media_request_configuration_title, title),
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
         },
         text = {
             LazyColumn(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item {
                     Text(
                         text = stringResource(R.string.media_request_configuration_message),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 if (configuration.qualityProfiles.isNotEmpty()) {
@@ -2583,7 +2680,7 @@ private fun MediaRequestConfigurationDialog(
                             label = stringResource(R.string.media_request_quality_profile),
                             options = configuration.qualityProfiles,
                             selected = selectedQuality,
-                            onSelected = { selectedQuality = it }
+                            onSelected = { selectedQuality = it },
                         )
                     }
                 }
@@ -2593,7 +2690,7 @@ private fun MediaRequestConfigurationDialog(
                             label = stringResource(R.string.media_request_root_folder),
                             options = configuration.rootFolders,
                             selected = selectedRoot,
-                            onSelected = { selectedRoot = it }
+                            onSelected = { selectedRoot = it },
                         )
                     }
                 }
@@ -2603,7 +2700,7 @@ private fun MediaRequestConfigurationDialog(
                             label = stringResource(R.string.media_request_language_profile),
                             options = configuration.languageProfiles,
                             selected = selectedLanguage,
-                            onSelected = { selectedLanguage = it }
+                            onSelected = { selectedLanguage = it },
                         )
                     }
                 }
@@ -2613,7 +2710,7 @@ private fun MediaRequestConfigurationDialog(
                             label = stringResource(R.string.media_request_metadata_profile),
                             options = configuration.metadataProfiles,
                             selected = selectedMetadata,
-                            onSelected = { selectedMetadata = it }
+                            onSelected = { selectedMetadata = it },
                         )
                     }
                 }
@@ -2627,12 +2724,12 @@ private fun MediaRequestConfigurationDialog(
                             qualityProfile = selectedQuality,
                             rootFolder = selectedRoot,
                             languageProfile = selectedLanguage,
-                            metadataProfile = selectedMetadata
-                        )
+                            metadataProfile = selectedMetadata,
+                        ),
                     )
                 },
                 enabled = canConfirm,
-                shape = FieldShape
+                shape = FieldShape,
             ) {
                 Text(stringResource(R.string.media_content_request_button))
             }
@@ -2641,7 +2738,7 @@ private fun MediaRequestConfigurationDialog(
             TextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.cancel))
             }
-        }
+        },
     )
 }
 
@@ -2650,43 +2747,46 @@ private fun MediaRequestOptionSelector(
     label: String,
     options: List<MediaArrRequestOption>,
     selected: MediaArrRequestOption?,
-    onSelected: (MediaArrRequestOption) -> Unit
+    onSelected: (MediaArrRequestOption) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge
+            style = MaterialTheme.typography.labelLarge,
         )
         options.forEach { option ->
             val isSelected = selected?.key == option.key
             Surface(
                 shape = TileShape,
                 color = MaterialTheme.colorScheme.surfaceContainer,
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onSelected(option) }
+                border =
+                    BorderStroke(
+                        width = 1.dp,
+                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                    ),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { onSelected(option) },
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
                         text = option.label,
                         style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
                     )
                     if (isSelected) {
                         Icon(
                             imageVector = Icons.Default.CheckCircle,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
+                            tint = MaterialTheme.colorScheme.primary,
                         )
                     }
                 }
@@ -2704,25 +2804,26 @@ private fun JellyseerrRequestRow(
     isPending: Boolean,
     actionsEnabled: Boolean,
     onApprove: () -> Unit,
-    onDecline: () -> Unit
+    onDecline: () -> Unit,
 ) {
     Surface(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth(),
-        border = panelBorder()
+        border = panelBorder(),
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatusBadge(jellyseerrTone(status), status)
@@ -2732,7 +2833,7 @@ private fun JellyseerrRequestRow(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -2741,7 +2842,7 @@ private fun JellyseerrRequestRow(
                 Text(
                     text = compactIsoDate(it),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
@@ -2751,7 +2852,7 @@ private fun JellyseerrRequestRow(
                         onClick = onApprove,
                         modifier = Modifier.weight(1f),
                         enabled = actionsEnabled,
-                        shape = FieldShape
+                        shape = FieldShape,
                     ) {
                         Text(stringResource(R.string.confirm), maxLines = 1)
                     }
@@ -2759,7 +2860,7 @@ private fun JellyseerrRequestRow(
                         onClick = onDecline,
                         modifier = Modifier.weight(1f),
                         enabled = actionsEnabled,
-                        shape = FieldShape
+                        shape = FieldShape,
                     ) {
                         Text(stringResource(R.string.delete), maxLines = 1)
                     }
@@ -2792,13 +2893,13 @@ private enum class QbTorrentFilter {
     ALL,
     ACTIVE,
     DONE,
-    PAUSED
+    PAUSED,
 }
 
 private fun qbFilterAndSort(
     items: List<QbittorrentTorrentItem>,
     filter: QbTorrentFilter,
-    query: String
+    query: String,
 ): List<QbittorrentTorrentItem> {
     val normalizedQuery = query.trim().lowercase(Locale.ROOT)
     return items
@@ -2807,50 +2908,48 @@ private fun qbFilterAndSort(
             when (filter) {
                 QbTorrentFilter.ALL -> true
                 QbTorrentFilter.ACTIVE -> item.isDownloading || item.isUploading || item.isChecking
-                QbTorrentFilter.DONE -> item.isUploading || item.state.equals("pausedUP", ignoreCase = true) ||
-                    (item.progress >= 1.0 && !item.isError && !item.isChecking)
+                QbTorrentFilter.DONE ->
+                    item.isUploading || item.state.equals("pausedUP", ignoreCase = true) ||
+                        (item.progress >= 1.0 && !item.isError && !item.isChecking)
                 QbTorrentFilter.PAUSED -> item.isPaused
             }
-        }
-        .filter { item ->
+        }.filter { item ->
             normalizedQuery.isBlank() ||
                 item.name.lowercase(Locale.ROOT).contains(normalizedQuery) ||
                 item.hash.lowercase(Locale.ROOT).contains(normalizedQuery)
-        }
-        .sortedWith(
+        }.sortedWith(
             compareBy<QbittorrentTorrentItem> { it.stateRank }
                 .thenByDescending { it.progress }
-                .thenBy { it.name.lowercase(Locale.ROOT) }
-        )
-        .toList()
+                .thenBy { it.name.lowercase(Locale.ROOT) },
+        ).toList()
 }
 
 @Composable
-private fun qbFilterLabel(filter: QbTorrentFilter): String {
-    return when (filter) {
+private fun qbFilterLabel(filter: QbTorrentFilter): String =
+    when (filter) {
         QbTorrentFilter.ALL -> stringResource(R.string.media_qb_filter_all)
         QbTorrentFilter.ACTIVE -> stringResource(R.string.media_qb_filter_active)
         QbTorrentFilter.DONE -> stringResource(R.string.media_qb_filter_done)
         QbTorrentFilter.PAUSED -> stringResource(R.string.media_qb_filter_paused)
     }
-}
 
 @Composable
 private fun QbTorrentRow(
     torrent: QbittorrentTorrentItem,
     actionsEnabled: Boolean,
-    onAction: (MediaArrAction) -> Unit
+    onAction: (MediaArrAction) -> Unit,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     var pendingDelete by remember(torrent.hash) { mutableStateOf<MediaArrAction?>(null) }
     pendingDelete?.let { action ->
-        val label = stringResource(
-            if (action == MediaArrAction.QBITTORRENT_DELETE_TORRENT_WITH_DATA) {
-                R.string.media_action_qb_delete_torrent_with_data
-            } else {
-                R.string.media_action_qb_delete_torrent
-            }
-        )
+        val label =
+            stringResource(
+                if (action == MediaArrAction.QBITTORRENT_DELETE_TORRENT_WITH_DATA) {
+                    R.string.media_action_qb_delete_torrent_with_data
+                } else {
+                    R.string.media_action_qb_delete_torrent
+                },
+            )
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
             title = { Text(label) },
@@ -2863,28 +2962,30 @@ private fun QbTorrentRow(
             },
             dismissButton = {
                 TextButton(onClick = { pendingDelete = null }) { Text(stringResource(R.string.cancel)) }
-            }
+            },
         )
     }
 
-    val tone = when {
-        torrent.isError -> StatusTone.Error
-        torrent.isPaused -> StatusTone.Unknown
-        torrent.isChecking -> StatusTone.Info
-        else -> StatusTone.Ok
-    }
+    val tone =
+        when {
+            torrent.isError -> StatusTone.Error
+            torrent.isPaused -> StatusTone.Unknown
+            torrent.isChecking -> StatusTone.Info
+            else -> StatusTone.Ok
+        }
 
     Surface(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth(),
-        border = panelBorder()
+        border = panelBorder(),
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -2892,7 +2993,7 @@ private fun QbTorrentRow(
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.weight(1f),
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Box {
                     IconButton(onClick = { menuExpanded = true }, enabled = actionsEnabled) {
@@ -2900,7 +3001,7 @@ private fun QbTorrentRow(
                     }
                     DropdownMenu(
                         expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false }
+                        onDismissRequest = { menuExpanded = false },
                     ) {
                         DropdownMenuItem(
                             text = {
@@ -2909,14 +3010,14 @@ private fun QbTorrentRow(
                                         stringResource(R.string.media_action_qb_resume_torrent)
                                     } else {
                                         stringResource(R.string.media_action_qb_pause_torrent)
-                                    }
+                                    },
                                 )
                             },
                             enabled = actionsEnabled,
                             leadingIcon = {
                                 Icon(
                                     imageVector = if (torrent.isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
-                                    contentDescription = null
+                                    contentDescription = null,
                                 )
                             },
                             onClick = {
@@ -2926,9 +3027,9 @@ private fun QbTorrentRow(
                                         MediaArrAction.QBITTORRENT_RESUME_TORRENT
                                     } else {
                                         MediaArrAction.QBITTORRENT_PAUSE_TORRENT
-                                    }
+                                    },
                                 )
-                            }
+                            },
                         )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.media_action_qb_recheck_torrent)) },
@@ -2936,7 +3037,7 @@ private fun QbTorrentRow(
                             onClick = {
                                 menuExpanded = false
                                 onAction(MediaArrAction.QBITTORRENT_RECHECK_TORRENT)
-                            }
+                            },
                         )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.media_action_qb_reannounce_torrent)) },
@@ -2944,7 +3045,7 @@ private fun QbTorrentRow(
                             onClick = {
                                 menuExpanded = false
                                 onAction(MediaArrAction.QBITTORRENT_REANNOUNCE_TORRENT)
-                            }
+                            },
                         )
                         HorizontalDivider()
                         DropdownMenuItem(
@@ -2954,7 +3055,7 @@ private fun QbTorrentRow(
                             onClick = {
                                 menuExpanded = false
                                 pendingDelete = MediaArrAction.QBITTORRENT_DELETE_TORRENT
-                            }
+                            },
                         )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.media_action_qb_delete_torrent_with_data)) },
@@ -2963,7 +3064,7 @@ private fun QbTorrentRow(
                             onClick = {
                                 menuExpanded = false
                                 pendingDelete = MediaArrAction.QBITTORRENT_DELETE_TORRENT_WITH_DATA
-                            }
+                            },
                         )
                     }
                 }
@@ -2972,7 +3073,7 @@ private fun QbTorrentRow(
             if (tone == StatusTone.Ok) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     StatusDot(tone)
                     Text(qbStateLabel(torrent.state), style = MaterialTheme.typography.labelMedium)
@@ -2983,75 +3084,80 @@ private fun QbTorrentRow(
 
             Meter(
                 fraction = torrent.progress.coerceIn(0.0, 1.0).toFloat(),
-                fill = when {
-                    torrent.isError -> StatusTone.Error.color
-                    torrent.isPaused -> MaterialTheme.colorScheme.outline
-                    else -> ServiceType.QBITTORRENT.primaryColor
-                }
+                fill =
+                    when {
+                        torrent.isError -> StatusTone.Error.color
+                        torrent.isPaused -> MaterialTheme.colorScheme.outline
+                        else -> ServiceType.QBITTORRENT.primaryColor
+                    },
             )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
                     text = "${bytesLabel(torrent.downloadedBytes.toDouble())} / ${bytesLabel(torrent.totalSizeBytes.toDouble())}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
                     text = "${(torrent.progress.coerceIn(0.0, 1.0) * 100.0).roundToInt()}%",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = stringResource(
-                        R.string.media_qb_speed_pair,
-                        speedLabel(torrent.downloadSpeedBytes),
-                        speedLabel(torrent.uploadSpeedBytes)
-                    ),
+                    text =
+                        stringResource(
+                            R.string.media_qb_speed_pair,
+                            speedLabel(torrent.downloadSpeedBytes),
+                            speedLabel(torrent.uploadSpeedBytes),
+                        ),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                val etaText = if (torrent.etaSeconds > 0) {
-                    formatEta(torrent.etaSeconds)
-                } else {
-                    stringResource(R.string.no_data)
-                }
+                val etaText =
+                    if (torrent.etaSeconds > 0) {
+                        formatEta(torrent.etaSeconds)
+                    } else {
+                        stringResource(R.string.no_data)
+                    }
                 Text(
                     text = stringResource(R.string.media_qb_eta_value, etaText),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                val ratioText = torrent.ratio?.let { String.format(Locale.getDefault(), "%.2f", it) }
-                    ?: stringResource(R.string.no_data)
+                val ratioText =
+                    torrent.ratio?.let { String.format(Locale.getDefault(), "%.2f", it) }
+                        ?: stringResource(R.string.no_data)
                 Text(
                     text = stringResource(R.string.media_qb_ratio_value, ratioText),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
 
-                val peersText = if (torrent.seeds != null && torrent.leechers != null) {
-                    "${torrent.seeds}/${torrent.leechers}"
-                } else {
-                    stringResource(R.string.no_data)
-                }
+                val peersText =
+                    if (torrent.seeds != null && torrent.leechers != null) {
+                        "${torrent.seeds}/${torrent.leechers}"
+                    } else {
+                        stringResource(R.string.no_data)
+                    }
                 Text(
                     text = stringResource(R.string.media_qb_peers_value, peersText),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
@@ -3067,7 +3173,7 @@ private fun QbTorrentRow(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.align(Alignment.CenterVertically)
+                            modifier = Modifier.align(Alignment.CenterVertically),
                         )
                     }
                 }
@@ -3077,14 +3183,15 @@ private fun QbTorrentRow(
 }
 
 private val QbittorrentTorrentItem.stateRank: Int
-    get() = when {
-        isError -> 0
-        isDownloading -> 1
-        isUploading -> 2
-        isChecking -> 3
-        isPaused -> 4
-        else -> 5
-    }
+    get() =
+        when {
+            isError -> 0
+            isDownloading -> 1
+            isUploading -> 2
+            isChecking -> 3
+            isPaused -> 4
+            else -> 5
+        }
 
 private val QbittorrentTorrentItem.isChecking: Boolean
     get() = state.contains("checking", ignoreCase = true) || state.equals("allocating", ignoreCase = true)
@@ -3134,8 +3241,8 @@ private fun qbStateLabel(state: String): String {
 }
 
 @Composable
-private fun localizedSearchStatus(status: String): String {
-    return when (status.lowercase(Locale.ROOT)) {
+private fun localizedSearchStatus(status: String): String =
+    when (status.lowercase(Locale.ROOT)) {
         "in library" -> stringResource(R.string.media_search_status_in_library)
         "monitored" -> stringResource(R.string.media_search_status_monitored)
         "unmonitored" -> stringResource(R.string.media_search_status_unmonitored)
@@ -3146,7 +3253,6 @@ private fun localizedSearchStatus(status: String): String {
         "processing" -> stringResource(R.string.media_search_status_processing)
         else -> status
     }
-}
 
 private fun speedLabel(bytesPerSecond: Long): String {
     if (bytesPerSecond <= 0) return "0 B/s"
@@ -3183,8 +3289,8 @@ private fun formatEta(seconds: Long): String {
 }
 
 @Composable
-private fun mediaServiceDisplayName(type: ServiceType): String {
-    return when (type) {
+private fun mediaServiceDisplayName(type: ServiceType): String =
+    when (type) {
         ServiceType.RADARR -> stringResource(R.string.service_radarr)
         ServiceType.SONARR -> stringResource(R.string.service_sonarr)
         ServiceType.LIDARR -> stringResource(R.string.service_lidarr)
@@ -3196,11 +3302,10 @@ private fun mediaServiceDisplayName(type: ServiceType): String {
         ServiceType.FLARESOLVERR -> stringResource(R.string.service_flaresolverr)
         else -> type.displayName
     }
-}
 
 @Composable
-private fun mediaServiceSubtitle(type: ServiceType): String? {
-    return when (type) {
+private fun mediaServiceSubtitle(type: ServiceType): String? =
+    when (type) {
         ServiceType.JELLYSEERR -> stringResource(R.string.media_service_desc_jellyseerr)
         ServiceType.PROWLARR -> stringResource(R.string.media_service_desc_prowlarr)
         ServiceType.BAZARR -> stringResource(R.string.media_service_desc_bazarr)
@@ -3208,11 +3313,10 @@ private fun mediaServiceSubtitle(type: ServiceType): String? {
         ServiceType.FLARESOLVERR -> stringResource(R.string.media_service_desc_flaresolverr)
         else -> null
     }
-}
 
 @Composable
-private fun actionLabel(action: MediaArrAction): String {
-    return when (action) {
+private fun actionLabel(action: MediaArrAction): String =
+    when (action) {
         MediaArrAction.QBITTORRENT_PAUSE_ALL -> stringResource(R.string.media_action_qb_pause_all)
         MediaArrAction.QBITTORRENT_RESUME_ALL -> stringResource(R.string.media_action_qb_resume_all)
         MediaArrAction.QBITTORRENT_TOGGLE_ALT_SPEED -> stringResource(R.string.media_action_qb_toggle_alt_speed)
@@ -3259,37 +3363,41 @@ private fun actionLabel(action: MediaArrAction): String {
         MediaArrAction.LIDARR_ADD_CONTENT -> stringResource(R.string.media_action_lidarr_add_content)
         MediaArrAction.JELLYSEERR_REQUEST_CONTENT -> stringResource(R.string.media_action_jellyseerr_request_content)
     }
-}
 
 @Composable
-private fun actionCompactLabel(action: MediaArrAction): String {
-    return when (action) {
+private fun actionCompactLabel(action: MediaArrAction): String =
+    when (action) {
         MediaArrAction.RADARR_SEARCH_MISSING,
         MediaArrAction.SONARR_SEARCH_MISSING,
-        MediaArrAction.LIDARR_SEARCH_MISSING -> stringResource(R.string.media_action_short_search_missing)
+        MediaArrAction.LIDARR_SEARCH_MISSING,
+        -> stringResource(R.string.media_action_short_search_missing)
         MediaArrAction.RADARR_RSS_SYNC,
         MediaArrAction.SONARR_RSS_SYNC,
-        MediaArrAction.LIDARR_RSS_SYNC -> stringResource(R.string.media_action_short_rss_sync)
+        MediaArrAction.LIDARR_RSS_SYNC,
+        -> stringResource(R.string.media_action_short_rss_sync)
         MediaArrAction.RADARR_REFRESH_INDEX,
         MediaArrAction.SONARR_REFRESH_INDEX,
-        MediaArrAction.LIDARR_REFRESH_INDEX -> stringResource(R.string.media_action_short_refresh_index)
+        MediaArrAction.LIDARR_REFRESH_INDEX,
+        -> stringResource(R.string.media_action_short_refresh_index)
         MediaArrAction.RADARR_RESCAN,
         MediaArrAction.SONARR_RESCAN,
-        MediaArrAction.LIDARR_RESCAN -> stringResource(R.string.media_action_short_rescan)
+        MediaArrAction.LIDARR_RESCAN,
+        -> stringResource(R.string.media_action_short_rescan)
         MediaArrAction.RADARR_DOWNLOADED_SCAN,
         MediaArrAction.SONARR_DOWNLOADED_SCAN,
-        MediaArrAction.LIDARR_DOWNLOADED_SCAN -> stringResource(R.string.media_action_short_downloaded_scan)
+        MediaArrAction.LIDARR_DOWNLOADED_SCAN,
+        -> stringResource(R.string.media_action_short_downloaded_scan)
         MediaArrAction.RADARR_HEALTH_CHECK,
         MediaArrAction.SONARR_HEALTH_CHECK,
         MediaArrAction.LIDARR_HEALTH_CHECK,
-        MediaArrAction.PROWLARR_HEALTH_CHECK -> stringResource(R.string.media_action_short_health_check)
+        MediaArrAction.PROWLARR_HEALTH_CHECK,
+        -> stringResource(R.string.media_action_short_health_check)
         MediaArrAction.PROWLARR_TEST_INDEXERS -> stringResource(R.string.media_action_short_test_indexers)
         MediaArrAction.PROWLARR_SYNC_APPS -> stringResource(R.string.media_action_short_sync_apps)
         MediaArrAction.JELLYSEERR_RUN_RECENT_SCAN -> stringResource(R.string.media_action_short_recent_scan)
         MediaArrAction.JELLYSEERR_RUN_FULL_SCAN -> stringResource(R.string.media_action_short_full_scan)
         else -> actionLabel(action)
     }
-}
 
 @Composable
 private fun actionResultLabel(result: MediaArrActionResult): String {
@@ -3303,8 +3411,8 @@ private fun actionResultLabel(result: MediaArrActionResult): String {
 }
 
 @Composable
-internal fun localizedMetricLabel(label: String): String {
-    return when (label) {
+internal fun localizedMetricLabel(label: String): String =
+    when (label) {
         "Torrents" -> stringResource(R.string.media_metric_torrents)
         "Downloading" -> stringResource(R.string.media_metric_downloading)
         "Seeding" -> stringResource(R.string.media_metric_seeding)
@@ -3354,7 +3462,6 @@ internal fun localizedMetricLabel(label: String): String {
         "User Agent" -> stringResource(R.string.media_user_agent_label)
         else -> label
     }
-}
 
 @Composable
 internal fun localizedMetricValue(metric: MediaArrMetric): String {
@@ -3373,26 +3480,25 @@ internal fun localizedMetricValue(metric: MediaArrMetric): String {
 }
 
 @Composable
-private fun localizedLibraryTitle(title: String?): String {
-    return when (title) {
+private fun localizedLibraryTitle(title: String?): String =
+    when (title) {
         "Latest Additions" -> stringResource(R.string.media_library_latest_additions)
         "Latest Albums" -> stringResource(R.string.media_library_latest_albums)
         null -> stringResource(R.string.media_library_latest_additions)
         else -> title
     }
-}
 
 @Composable
-private fun localizedHighlight(value: String): String {
-    return when {
+private fun localizedHighlight(value: String): String =
+    when {
         value.startsWith("Connection: ") -> stringResource(R.string.media_highlight_connection, value.removePrefix("Connection: "))
         value.startsWith("DHT nodes: ") -> stringResource(R.string.media_highlight_dht_nodes, value.removePrefix("DHT nodes: "))
-        value.startsWith("All-time download: ") -> stringResource(
-            R.string.media_highlight_all_time_download,
-            value.removePrefix("All-time download: ")
-        )
+        value.startsWith("All-time download: ") ->
+            stringResource(
+                R.string.media_highlight_all_time_download,
+                value.removePrefix("All-time download: "),
+            )
         value.startsWith("Server: ") -> stringResource(R.string.media_highlight_server, value.removePrefix("Server: "))
         value.startsWith("Country: ") -> stringResource(R.string.media_highlight_country, value.removePrefix("Country: "))
         else -> value
     }
-}

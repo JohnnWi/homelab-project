@@ -27,6 +27,33 @@
       ],
       "versions": [
         {
+          "version": "1.7.2-beta.3",
+          "buildVersion": "56",
+          "date": "2026-12-30",
+          "localizedDescription": "Beta build of Homelab Dashboard — **v1.7.2-beta.3**.\n\nAutomatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source.\n\nChanges since v1.7.2-beta.2:\n\n- chore(beta): v1.7.2-beta.3 (build 56)\n- fix(beta-release): il dispatch della regola di promozione non deve far fallire la pubblicazione finche auto-promote non e sul ramo di default [skip beta]\n- fix(ci): i job che chiamano workflow riutilizzabili concedono id-token: write (richiesto dagli upload Codecov OIDC, senza il run fallisce in avvio) [skip beta]\n- feat(impostazioni): il collegamento Telegram punta a t.me/andreacipcip\n",
+          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.2-beta.3/Homelab.ipa",
+          "size": 31956866,
+          "minOSVersion": "26.0"
+        },
+        {
+          "version": "1.7.2-beta.2",
+          "buildVersion": "55",
+          "date": "2026-12-30",
+          "localizedDescription": "Beta build of Homelab Dashboard — **v1.7.2-beta.2**.\n\nAutomatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source.\n\nChanges since v1.7.2-beta.1:\n\n- chore(beta): v1.7.2-beta.2 (build 55)\n- feat(ci): Codecov informativo - flag ios (export xccov + upload)\n",
+          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.2-beta.2/Homelab.ipa",
+          "size": 31956857,
+          "minOSVersion": "26.0"
+        },
+        {
+          "version": "1.7.1-beta.12",
+          "buildVersion": "52",
+          "date": "2026-12-30",
+          "localizedDescription": "Beta build of Homelab Dashboard — **v1.7.1-beta.12**.\n\nAutomatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source.\n\nChanges since v1.7.1-beta.11:\n\n- chore(beta): v1.7.1-beta.12 (build 52)\n- docs(readme): sezione Screenshots ridotta alle due schermate Home (scuro Android, chiaro iPhone)\n",
+          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.1-beta.12/Homelab.ipa",
+          "size": 31956859,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.7.1-beta.10",
           "buildVersion": "50",
           "date": "2026-12-30",
@@ -91,6 +118,36 @@
     }
   ],
   "news": [
+    {
+      "title": "[Beta] v1.7.2-beta.3 — Beta build of Homelab Dashboard — **v1.7.2-beta.3**.",
+      "identifier": "beta-release-1.7.2-beta.3",
+      "caption": "Beta build of Homelab Dashboard — **v1.7.2-beta.3**. Automatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source. Changes since v1.7.2-beta.2:",
+      "date": "2026-12-30",
+      "tintColor": "#E8912D",
+      "notify": false,
+      "url": "https://github.com/JohnnWi/homelab-project/releases/tag/v1.7.2-beta.3",
+      "appID": "homelab.foreverhomelab"
+    },
+    {
+      "title": "[Beta] v1.7.2-beta.2 — Beta build of Homelab Dashboard — **v1.7.2-beta.2**.",
+      "identifier": "beta-release-1.7.2-beta.2",
+      "caption": "Beta build of Homelab Dashboard — **v1.7.2-beta.2**. Automatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source. Changes since v1.7.2-beta.1:",
+      "date": "2026-12-30",
+      "tintColor": "#E8912D",
+      "notify": false,
+      "url": "https://github.com/JohnnWi/homelab-project/releases/tag/v1.7.2-beta.2",
+      "appID": "homelab.foreverhomelab"
+    },
+    {
+      "title": "[Beta] v1.7.1-beta.12 — Beta build of Homelab Dashboard — **v1.7.1-beta.12**.",
+      "identifier": "beta-release-1.7.1-beta.12",
+      "caption": "Beta build of Homelab Dashboard — **v1.7.1-beta.12**. Automatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source. Changes since v1.7.1-beta.11:",
+      "date": "2026-12-30",
+      "tintColor": "#E8912D",
+      "notify": false,
+      "url": "https://github.com/JohnnWi/homelab-project/releases/tag/v1.7.1-beta.12",
+      "appID": "homelab.foreverhomelab"
+    },
     {
       "title": "[Beta] v1.7.1-beta.10 — Beta build of Homelab Dashboard — **v1.7.1-beta.10**.",
       "identifier": "beta-release-1.7.1-beta.10",

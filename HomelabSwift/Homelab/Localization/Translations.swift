@@ -1446,6 +1446,53 @@ struct Translations {
     let audiobookshelfEmpty: String
     let audiobookshelfLimit: String
     let audiobookshelfSummary: String
+    let serviceNavidrome: String
+    let loginHintNavidrome: String
+    let navidromeInstance: String
+    let navidromeServer: String
+    let navidromeLibrary: String
+    let navidromeArtists: String
+    let navidromeAlbums: String
+    let navidromeSongs: String
+    let navidromeRecent: String
+    let navidromeEmpty: String
+    let navidromePlaying: String
+    let navidromeIdle: String
+    let navidromeAgo: String
+    let navidromeMissing: String
+    let navidromeSummary: String
+    let serviceChangeDetectionDesc: String
+    let loginHintChangeDetection: String
+    let changedetectionSummary: String
+    let changedetectionInstance: String
+    let changedetectionVersion: String
+    let changedetectionSites: String
+    let changedetectionQueue: String
+    let changedetectionChecked: String
+    let changedetectionChanged: String
+    let changedetectionError: String
+    let changedetectionPaused: String
+    let changedetectionRecheck: String
+    let changedetectionPause: String
+    let changedetectionResume: String
+    let changedetectionEmpty: String
+    let changedetectionQueued: String
+    let changedetectionUpdated: String
+    let serviceVikunjaDesc: String
+    let loginHintVikunja: String
+    let vikunjaToken: String
+    let vikunjaInstance: String
+    let vikunjaVersion: String
+    let vikunjaProjects: String
+    let vikunjaOpen: String
+    let vikunjaEmpty: String
+    let vikunjaPriority: String
+    let vikunjaDone: String
+    let vikunjaAdd: String
+    let vikunjaProject: String
+    let vikunjaTitle: String
+    let vikunjaForbidden: String
+    let vikunjaSummary: String
     let serviceMinifluxDesc: String
     let loginHintMiniflux: String
     let minifluxFeeds: String

@@ -12,10 +12,15 @@ class AudiobookshelfRepositoryTest {
     @Test
     fun `authorization and library metadata use nested fields`() {
         assertEquals("fixture", parseShelfUsername(json("""{"user":{"username":"fixture"},"serverSettings":{}}""")))
-        val libraries = parseShelfLibraries(json("""{"libraries":[
+        val libraries =
+            parseShelfLibraries(
+                json(
+                    """{"libraries":[
             {"id":"a","name":"A","mediaType":"book"},
             {"id":"b","name":"B","mediaType":"podcast"}
-        ]}"""))
+        ]}""",
+                ),
+            )
         assertEquals(listOf(ShelfLibrary("a", "A", "book"), ShelfLibrary("b", "B", "podcast")), libraries)
         assertNull(shelfTotal(libraries))
         assertEquals(6L, shelfTotal(libraries.map { it.copy(count = 3L) }))
@@ -24,9 +29,12 @@ class AudiobookshelfRepositoryTest {
 
     @Test
     fun `totals and recent results parse independently`() {
-        val page = json("""{"total":42,"results":[
+        val page =
+            json(
+                """{"total":42,"results":[
             {"addedAt":1234567890123,"media":{"metadata":{"title":"First"},"duration":null}}
-        ]}""")
+        ]}""",
+            )
         assertEquals(42L, parseShelfCount(page))
         assertEquals(listOf(ShelfItem("First", "A", 1234567890123L)), parseShelfItems(page, "A"))
         assertNull(parseShelfCount(json("""{"total":null}""")))
@@ -41,9 +49,16 @@ class AudiobookshelfRepositoryTest {
 
     @Test
     fun `zero progress counts as unfinished and missing flags are rejected`() {
-        assertEquals(2, parseShelfProgress(json("""{"mediaProgress":[
+        assertEquals(
+            2,
+            parseShelfProgress(
+                json(
+                    """{"mediaProgress":[
             {"progress":0,"isFinished":false},{"progress":0.5,"isFinished":false},{"progress":1,"isFinished":true}
-        ]}""")))
+        ]}""",
+                ),
+            ),
+        )
         assertTrue(runCatching { parseShelfProgress(json("""{"mediaProgress":[{}]}""")) }.isFailure)
     }
 }

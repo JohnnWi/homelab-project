@@ -18,7 +18,7 @@ import com.homelab.app.ui.theme.FieldShape
 fun NpmCertificateForm(
     isLoading: Boolean,
     onDismiss: () -> Unit,
-    onSave: (NpmCertificateRequest) -> Unit
+    onSave: (NpmCertificateRequest) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -30,19 +30,20 @@ fun NpmCertificateForm(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 32.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 32.dp)
+                    .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
                 text = stringResource(R.string.npm_add_certificate),
-                style = MaterialTheme.typography.headlineSmall
+                style = MaterialTheme.typography.headlineSmall,
             )
 
             OutlinedTextField(
@@ -51,7 +52,7 @@ fun NpmCertificateForm(
                 label = { Text(stringResource(R.string.npm_nice_name)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = FieldShape
+                shape = FieldShape,
             )
 
             DomainNamesInput(domains = domainNames, onDomainsChanged = { domainNames = it })
@@ -62,7 +63,7 @@ fun NpmCertificateForm(
                 label = { Text(stringResource(R.string.npm_letsencrypt_email)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = FieldShape
+                shape = FieldShape,
             )
 
             HorizontalDivider()
@@ -72,12 +73,12 @@ fun NpmCertificateForm(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
             ) {
                 Text(
                     stringResource(R.string.npm_letsencrypt_agree),
                     style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
                 )
                 Checkbox(checked = agreeTos, onCheckedChange = { agreeTos = it })
             }
@@ -88,18 +89,19 @@ fun NpmCertificateForm(
                         NpmCertificateRequest(
                             niceName = niceName,
                             domainNames = domainNames,
-                            meta = NpmCertificateRequestMeta(
-                                letsencryptAgree = agreeTos,
-                                letsencryptEmail = email,
-                                dnsChallenge = dnsChallenge
-                            )
-                        )
+                            meta =
+                                NpmCertificateRequestMeta(
+                                    letsencryptAgree = agreeTos,
+                                    letsencryptEmail = email,
+                                    dnsChallenge = dnsChallenge,
+                                ),
+                        ),
                     )
                 },
                 enabled = domainNames.isNotEmpty() && email.isNotBlank() && agreeTos && !isLoading,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 shape = FieldShape,
-                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)

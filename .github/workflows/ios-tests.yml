@@ -5,6 +5,7 @@ name: ios-tests
 
 on:
   workflow_dispatch:
+  workflow_call:
   pull_request:
     paths:
       - 'HomelabSwift/**'
@@ -13,6 +14,9 @@ jobs:
   ios-test:
     runs-on: macos-26
     timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write # OIDC per upload Codecov senza token (solo informativo)
     steps:
       - uses: actions/checkout@v5
 
@@ -35,15 +39,29 @@ jobs:
         working-directory: HomelabSwift
         run: xcodegen generate
 
+
+      - name: SwiftLint (strict, committed baseline - only new violations fail)
+        working-directory: HomelabSwift
+        run: |
+          which swiftlint || brew install swiftlint
+          swiftlint lint --strict --baseline swiftlint-baseline.json --reporter github-actions-logging
+
       - name: Run unit and UI tests
         working-directory: HomelabSwift
         run: |
+          # Destinazione per UDID: il nome del simulatore cambia tra le
+          # immagini dei runner (iPhone 16 su alcune, 17 su altre) e la
+          # destinazione per nome fallisce quando il modello non c'e'.
+          SIM_UDID=$(xcrun simctl list devices available | grep -m1 -E "iPhone [0-9]" | sed -E "s/.*\(([0-9A-Fa-f-]+)\).*/\1/")
+          echo "Simulatore scelto: $SIM_UDID"
+          test -n "$SIM_UDID"
           xcodebuild test \
             -project Homelab.xcodeproj \
             -scheme Homelab \
             -configuration Debug \
-            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -destination "platform=iOS Simulator,id=$SIM_UDID" \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -enableCodeCoverage YES \
             -resultBundlePath "$RUNNER_TEMP/Homelab.xcresult" \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY="-"
           # Firma ad-hoc (identita "-"): serve perche l app usa i gruppi
@@ -53,9 +71,56 @@ jobs:
           # blocco (isPinSet e fail-closed): i test UI non possono
           # superare l onboarding. Nel simulatore la firma ad-hoc basta.
 
+      # Copertura Codecov - SOLO informativa: export e upload non
+      # devono mai far fallire il job (continue-on-error sullo export,
+      # fail_ci_if_error: false sull'upload).
+      - name: Export coverage report (informational)
+        if: always()
+        continue-on-error: true
+        run: |
+          xcrun xccov view --report --json "$RUNNER_TEMP/Homelab.xcresult" > "$GITHUB_WORKSPACE/coverage-ios.json"
+          ls -la "$GITHUB_WORKSPACE/coverage-ios.json"
+
+      - name: Upload iOS coverage to Codecov (informational)
+        if: always()
+        uses: codecov/codecov-action@v5
+        with:
+          use_oidc: true
+          fail_ci_if_error: false
+          disable_search: true
+          flags: ios
+          files: coverage-ios.json
+
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: Homelab-test-results
           path: ${{ runner.temp }}/Homelab.xcresult
+
+      - name: Export coverage report (informational only, never blocks)
+        if: always()
+        working-directory: HomelabSwift
+        run: |
+          xcrun xccov view --report --json "$RUNNER_TEMP/Homelab.xcresult" > "$RUNNER_TEMP/ios-coverage.json" || echo "xccov export failed (informational only)"
+          python3 -c "
+          import json, os
+          path = os.path.join(os.environ['RUNNER_TEMP'], 'ios-coverage.json')
+          try:
+              data = json.load(open(path))
+              covered = data.get('coveredLines', 0)
+              total = data.get('executableLines', 0)
+              pct = (100.0 * covered / total) if total else 0.0
+              print('iOS line coverage (all targets): %d/%d = %.1f%% - informational only.' % (covered, total, pct))
+          except Exception as exc:
+              print('Coverage summary unavailable: %s' % exc)
+          "
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-coverage-report
+          path: ${{ runner.temp }}/ios-coverage.json
+          if-no-files-found: ignore
+          retention-days: 14

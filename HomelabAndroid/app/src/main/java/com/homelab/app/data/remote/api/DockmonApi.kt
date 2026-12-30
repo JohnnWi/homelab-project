@@ -9,18 +9,17 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface DockmonApi {
-
     @GET("api/hosts")
     suspend fun getHosts(
         @Header("X-Homelab-Service") service: String = "DockMon",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): JsonElement
 
     @GET("api/containers")
     suspend fun getContainers(
         @Header("X-Homelab-Service") service: String = "DockMon",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Query("host_id") hostId: String? = null
+        @Query("host_id") hostId: String? = null,
     ): JsonElement
 
     @GET("api/hosts/{hostId}/containers/{id}/logs")
@@ -29,7 +28,7 @@ interface DockmonApi {
         @Path("id") containerId: String,
         @Header("X-Homelab-Service") service: String = "DockMon",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Query("tail") tail: Int = 200
+        @Query("tail") tail: Int = 200,
     ): JsonElement
 
     @POST("api/hosts/{hostId}/containers/{id}/restart")
@@ -38,7 +37,7 @@ interface DockmonApi {
         @Path("id") containerId: String,
         @Header("Accept") accept: String = "application/json",
         @Header("X-Homelab-Service") service: String = "DockMon",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): Response<JsonElement>
 
     @POST("api/hosts/{hostId}/containers/{id}/execute-update")
@@ -47,6 +46,6 @@ interface DockmonApi {
         @Path("id") containerId: String,
         @Header("Accept") accept: String = "application/json",
         @Header("X-Homelab-Service") service: String = "DockMon",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): Response<JsonElement>
 }

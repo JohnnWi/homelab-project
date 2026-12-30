@@ -2,38 +2,38 @@ package com.homelab.app.ui.bookmarks
 
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.*
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.BookmarkBorder
-import androidx.compose.material.icons.filled.CreateNewFolder
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.CreateNewFolder
+import androidx.compose.material.icons.filled.DragIndicator
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SwapVert
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.DragIndicator
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -65,9 +65,7 @@ import com.homelab.app.ui.theme.containerColor
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
-fun BookmarksScreen(
-    viewModel: BookmarksViewModel = hiltViewModel()
-) {
+fun BookmarksScreen(viewModel: BookmarksViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
 
@@ -87,19 +85,20 @@ fun BookmarksScreen(
         topBar = {
             TopAppBar(
                 title = { },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent
-                ),
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                    ),
                 actions = {
                     FilledTonalIconButton(onClick = { isGridView = !isGridView }) {
                         Icon(
                             if (isGridView) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
-                            contentDescription = stringResource(R.string.bookmark_toggle_view)
+                            contentDescription = stringResource(R.string.bookmark_toggle_view),
                         )
                     }
                     FilledTonalIconButton(
                         onClick = { showReorderDialog = true },
-                        enabled = uiState.categories.isNotEmpty()
+                        enabled = uiState.categories.isNotEmpty(),
                     ) {
                         Icon(Icons.Default.SwapVert, contentDescription = stringResource(R.string.bookmark_reorder))
                     }
@@ -115,44 +114,56 @@ fun BookmarksScreen(
                             preselectedCategoryId = null
                             showBookmarkForm = true
                         },
-                        enabled = uiState.categories.isNotEmpty()
+                        enabled = uiState.categories.isNotEmpty(),
                     ) {
                         Icon(Icons.Default.BookmarkAdd, contentDescription = stringResource(R.string.bookmark_add))
                     }
-                }
+                },
             )
-        }
+        },
     ) { padding ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding),
         ) {
             // Search bar
             Text(
                 text = stringResource(R.string.nav_bookmarks),
                 style = MaterialTheme.typography.headlineLarge,
                 color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
 
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
                 placeholder = { Text(stringResource(R.string.bookmark_search)) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = stringResource(R.string.bookmark_search), modifier = Modifier.size(20.dp)) },
+                leadingIcon = {
+                    Icon(
+                        Icons.Default.Search,
+                        contentDescription = stringResource(R.string.bookmark_search),
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.action_clear), modifier = Modifier.size(20.dp))
+                            Icon(
+                                Icons.Default.Clear,
+                                contentDescription = stringResource(R.string.action_clear),
+                                modifier = Modifier.size(20.dp),
+                            )
                         }
                     }
                 },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
                 shape = FieldShape,
-                singleLine = true
+                singleLine = true,
             )
 
             if (uiState.isLoading) {
@@ -161,45 +172,52 @@ fun BookmarksScreen(
                 // Empty state
                 StateMessage(
                     icon = Icons.Default.BookmarkBorder,
-                    title = stringResource(R.string.category_empty)
+                    title = stringResource(R.string.category_empty),
                 ) {
                     Button(
-                            onClick = {
+                        onClick = {
                             categoryToEdit = null
                             showCategoryForm = true
                         },
-                            modifier = Modifier.heightIn(min = 48.dp),
-                            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
-                            shape = FieldShape
-                        ) {
-                            Text(stringResource(R.string.category_add))
-                        }
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                        shape = FieldShape,
+                    ) {
+                        Text(stringResource(R.string.category_add))
+                    }
                 }
             } else {
                 LazyVerticalGrid(
                     columns = if (isGridView) GridCells.Fixed(2) else GridCells.Fixed(1),
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 16.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 16.dp),
                     contentPadding = PaddingValues(vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     uiState.categories.forEach { category ->
-                        val categoryColor = category.color?.let { hex ->
-                            try {
-                                Color(android.graphics.Color.parseColor(hex))
-                            } catch (e: Exception) { null }
-                        }
+                        val categoryColor =
+                            category.color?.let { hex ->
+                                try {
+                                    Color(android.graphics.Color.parseColor(hex))
+                                } catch (e: Exception) {
+                                    null
+                                }
+                            }
 
-                        val categoryBookmarks = uiState.bookmarks.filter { bookmark ->
-                            bookmark.categoryId == category.id &&
-                            (searchQuery.isBlank() ||
-                             bookmark.title.contains(searchQuery, ignoreCase = true) ||
-                             bookmark.description.contains(searchQuery, ignoreCase = true) ||
-                             bookmark.tags.any { it.contains(searchQuery, ignoreCase = true) } ||
-                             bookmark.url.contains(searchQuery, ignoreCase = true))
-                        }
+                        val categoryBookmarks =
+                            uiState.bookmarks.filter { bookmark ->
+                                bookmark.categoryId == category.id &&
+                                    (
+                                        searchQuery.isBlank() ||
+                                            bookmark.title.contains(searchQuery, ignoreCase = true) ||
+                                            bookmark.description.contains(searchQuery, ignoreCase = true) ||
+                                            bookmark.tags.any { it.contains(searchQuery, ignoreCase = true) } ||
+                                            bookmark.url.contains(searchQuery, ignoreCase = true)
+                                    )
+                            }
 
                         if (categoryBookmarks.isNotEmpty() || searchQuery.isBlank()) {
                             // Header
@@ -210,11 +228,12 @@ fun BookmarksScreen(
                                     categoryColor = categoryColor,
                                     isCollapsed = collapsedCategoryIds.contains(category.id),
                                     onToggle = {
-                                        collapsedCategoryIds = if (collapsedCategoryIds.contains(category.id)) {
-                                            collapsedCategoryIds - category.id
-                                        } else {
-                                            collapsedCategoryIds + category.id
-                                        }
+                                        collapsedCategoryIds =
+                                            if (collapsedCategoryIds.contains(category.id)) {
+                                                collapsedCategoryIds - category.id
+                                            } else {
+                                                collapsedCategoryIds + category.id
+                                            }
                                     },
                                     onEdit = {
                                         categoryToEdit = category
@@ -224,7 +243,7 @@ fun BookmarksScreen(
                                         bookmarkToEdit = null
                                         preselectedCategoryId = category.id
                                         showBookmarkForm = true
-                                    }
+                                    },
                                 )
                             }
 
@@ -234,31 +253,36 @@ fun BookmarksScreen(
                                     items(
                                         items = categoryBookmarks,
                                         key = { it.id },
-                                        span = { GridItemSpan(1) }
+                                        span = { GridItemSpan(1) },
                                     ) { bookmark ->
                                         AnimatedVisibility(
                                             visible = !isCollapsed,
-                                            enter = expandVertically(
-                                                animationSpec = tween(durationMillis = 260),
-                                                expandFrom = Alignment.Top
-                                            ) + fadeIn(animationSpec = tween(durationMillis = 180)),
-                                            exit = shrinkVertically(
-                                                animationSpec = tween(durationMillis = 220),
-                                                shrinkTowards = Alignment.Top
-                                            ) + fadeOut(animationSpec = tween(durationMillis = 150))
+                                            enter =
+                                                expandVertically(
+                                                    animationSpec = tween(durationMillis = 260),
+                                                    expandFrom = Alignment.Top,
+                                                ) + fadeIn(animationSpec = tween(durationMillis = 180)),
+                                            exit =
+                                                shrinkVertically(
+                                                    animationSpec = tween(durationMillis = 220),
+                                                    shrinkTowards = Alignment.Top,
+                                                ) + fadeOut(animationSpec = tween(durationMillis = 150)),
                                         ) {
                                             BookmarkGridCard(
                                                 bookmark = bookmark,
                                                 accentColor = categoryColor ?: MaterialTheme.colorScheme.primary,
                                                 onClick = {
                                                     try {
-                                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(normalizeWebUrl(bookmark.url))))
-                                                    } catch (_: Exception) {}
+                                                        context.startActivity(
+                                                            Intent(Intent.ACTION_VIEW, Uri.parse(normalizeWebUrl(bookmark.url))),
+                                                        )
+                                                    } catch (_: Exception) {
+                                                    }
                                                 },
                                                 onEdit = {
                                                     bookmarkToEdit = bookmark
                                                     showBookmarkForm = true
-                                                }
+                                                },
                                             )
                                         }
                                     }
@@ -266,37 +290,42 @@ fun BookmarksScreen(
                                     itemsIndexed(
                                         items = categoryBookmarks,
                                         key = { _, item -> item.id },
-                                        span = { _, _ -> GridItemSpan(maxLineSpan) }
+                                        span = { _, _ -> GridItemSpan(maxLineSpan) },
                                     ) { index, bookmark ->
                                         AnimatedVisibility(
                                             visible = !isCollapsed,
-                                            enter = expandVertically(
-                                                animationSpec = tween(durationMillis = 260),
-                                                expandFrom = Alignment.Top
-                                            ) + fadeIn(animationSpec = tween(durationMillis = 180)),
-                                            exit = shrinkVertically(
-                                                animationSpec = tween(durationMillis = 220),
-                                                shrinkTowards = Alignment.Top
-                                            ) + fadeOut(animationSpec = tween(durationMillis = 150))
+                                            enter =
+                                                expandVertically(
+                                                    animationSpec = tween(durationMillis = 260),
+                                                    expandFrom = Alignment.Top,
+                                                ) + fadeIn(animationSpec = tween(durationMillis = 180)),
+                                            exit =
+                                                shrinkVertically(
+                                                    animationSpec = tween(durationMillis = 220),
+                                                    shrinkTowards = Alignment.Top,
+                                                ) + fadeOut(animationSpec = tween(durationMillis = 150)),
                                         ) {
                                             BookmarkListCard(
                                                 bookmark = bookmark,
                                                 accentColor = categoryColor ?: MaterialTheme.colorScheme.primary,
                                                 onClick = {
                                                     try {
-                                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(normalizeWebUrl(bookmark.url))))
-                                                    } catch (_: Exception) {}
+                                                        context.startActivity(
+                                                            Intent(Intent.ACTION_VIEW, Uri.parse(normalizeWebUrl(bookmark.url))),
+                                                        )
+                                                    } catch (_: Exception) {
+                                                    }
                                                 },
                                                 onEdit = {
                                                     bookmarkToEdit = bookmark
                                                     showBookmarkForm = true
-                                                }
+                                                },
                                             )
 
                                             if (index < categoryBookmarks.lastIndex) {
                                                 HorizontalDivider(
                                                     modifier = Modifier.padding(start = 46.dp, end = 8.dp),
-                                                    color = MaterialTheme.colorScheme.outlineVariant
+                                                    color = MaterialTheme.colorScheme.outlineVariant,
                                                 )
                                             }
                                         }
@@ -324,7 +353,7 @@ fun BookmarksScreen(
             },
             onDelete = { categoryId ->
                 viewModel.deleteCategory(categoryId)
-            }
+            },
         )
     }
 
@@ -344,7 +373,7 @@ fun BookmarksScreen(
             },
             onDelete = { bookmarkId ->
                 viewModel.deleteBookmark(bookmarkId)
-            }
+            },
         )
     }
 
@@ -358,7 +387,7 @@ fun BookmarksScreen(
             },
             onMoveBookmark = { categoryId, from, to ->
                 viewModel.reorderBookmarks(categoryId, from, to)
-            }
+            },
         )
     }
 }
@@ -371,29 +400,32 @@ fun CategoryHeader(
     isCollapsed: Boolean,
     onToggle: () -> Unit,
     onEdit: () -> Unit,
-    onAddBookmark: () -> Unit
+    onAddBookmark: () -> Unit,
 ) {
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 6.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(vertical = 6.dp),
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = panelBorder()
+        border = panelBorder(),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, top = 8.dp, end = 4.dp, bottom = 8.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 12.dp, top = 8.dp, end = 4.dp, bottom = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable(onClick = onToggle)
-                    .padding(end = 8.dp)
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .clickable(onClick = onToggle)
+                        .padding(end = 8.dp),
             ) {
                 val categoryIcon = categoryIconForId(category.icon)
                 if (categoryIcon != null) {
@@ -401,7 +433,7 @@ fun CategoryHeader(
                         categoryIcon,
                         tint = categoryColor ?: MaterialTheme.colorScheme.primary,
                         size = 36.dp,
-                        contentDescription = category.name
+                        contentDescription = category.name,
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                 }
@@ -412,23 +444,24 @@ fun CategoryHeader(
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = "$bookmarkCount",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
 
                 Spacer(modifier = Modifier.width(8.dp))
                 Icon(
                     imageVector = if (isCollapsed) Icons.Default.ArrowDownward else Icons.Default.ArrowUpward,
-                    contentDescription = stringResource(
-                        if (isCollapsed) R.string.bookmark_expand_category else R.string.bookmark_collapse_category
-                    ),
+                    contentDescription =
+                        stringResource(
+                            if (isCollapsed) R.string.bookmark_expand_category else R.string.bookmark_collapse_category,
+                        ),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(16.dp),
                 )
             }
 
@@ -437,7 +470,11 @@ fun CategoryHeader(
                     Icon(Icons.Default.Add, contentDescription = stringResource(R.string.bookmark_add), modifier = Modifier.size(20.dp))
                 }
                 IconButton(onClick = onEdit, modifier = Modifier.size(40.dp)) {
-                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.category_edit), modifier = Modifier.size(20.dp))
+                    Icon(
+                        Icons.Default.MoreVert,
+                        contentDescription = stringResource(R.string.category_edit),
+                        modifier = Modifier.size(20.dp),
+                    )
                 }
             }
         }
@@ -445,7 +482,11 @@ fun CategoryHeader(
 }
 
 @Composable
-private fun BookmarkIcon(bookmark: Bookmark, accentColor: Color, size: Int = 28) {
+private fun BookmarkIcon(
+    bookmark: Bookmark,
+    accentColor: Color,
+    size: Int = 28,
+) {
     when (bookmark.iconType) {
         IconType.FAVICON -> {
             val candidates = buildFaviconCandidates(bookmark.url)
@@ -458,7 +499,7 @@ private fun BookmarkIcon(bookmark: Bookmark, accentColor: Color, size: Int = 28)
                         Icons.Default.Language,
                         contentDescription = stringResource(R.string.bookmark_icon),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(size.dp)
+                        modifier = Modifier.size(size.dp),
                     )
                 },
                 fallback = {
@@ -466,9 +507,9 @@ private fun BookmarkIcon(bookmark: Bookmark, accentColor: Color, size: Int = 28)
                         Icons.Default.Language,
                         contentDescription = stringResource(R.string.bookmark_icon),
                         tint = accentColor,
-                        modifier = Modifier.size(size.dp)
+                        modifier = Modifier.size(size.dp),
                     )
-                }
+                },
             )
         }
         IconType.SELFHST -> {
@@ -482,7 +523,7 @@ private fun BookmarkIcon(bookmark: Bookmark, accentColor: Color, size: Int = 28)
                         Icons.Default.Language,
                         contentDescription = stringResource(R.string.bookmark_icon),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(size.dp)
+                        modifier = Modifier.size(size.dp),
                     )
                 },
                 fallback = {
@@ -490,9 +531,9 @@ private fun BookmarkIcon(bookmark: Bookmark, accentColor: Color, size: Int = 28)
                         Icons.Default.BookmarkBorder,
                         contentDescription = stringResource(R.string.bookmark_icon),
                         tint = accentColor,
-                        modifier = Modifier.size(size.dp)
+                        modifier = Modifier.size(size.dp),
                     )
-                }
+                },
             )
         }
         IconType.SYSTEM_SYMBOL -> {
@@ -506,7 +547,7 @@ private fun BookmarkIcon(bookmark: Bookmark, accentColor: Color, size: Int = 28)
                         Icons.Default.Language,
                         contentDescription = stringResource(R.string.bookmark_icon),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(size.dp)
+                        modifier = Modifier.size(size.dp),
                     )
                 },
                 fallback = {
@@ -514,9 +555,9 @@ private fun BookmarkIcon(bookmark: Bookmark, accentColor: Color, size: Int = 28)
                         Icons.Default.BookmarkBorder,
                         contentDescription = stringResource(R.string.bookmark_icon),
                         tint = accentColor,
-                        modifier = Modifier.size(size.dp)
+                        modifier = Modifier.size(size.dp),
                     )
-                }
+                },
             )
         }
     }
@@ -527,15 +568,16 @@ fun BookmarkListCard(
     bookmark: Bookmark,
     accentColor: Color,
     onClick: () -> Unit,
-    onEdit: () -> Unit
+    onEdit: () -> Unit,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(TileShape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(TileShape)
+                .clickable(onClick = onClick)
+                .padding(horizontal = 4.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         BookmarkIcon(bookmark = bookmark, accentColor = accentColor)
 
@@ -547,7 +589,7 @@ fun BookmarkListCard(
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
             if (bookmark.description.isNotBlank()) {
                 Text(
@@ -555,7 +597,7 @@ fun BookmarkListCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             val host = extractHost(bookmark.url) ?: ""
@@ -565,14 +607,14 @@ fun BookmarkListCard(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
 
             if (bookmark.tags.isNotEmpty()) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.padding(top = 4.dp)
+                    modifier = Modifier.padding(top = 4.dp),
                 ) {
                     bookmark.tags.take(3).forEach { tag ->
                         Tag(tag)
@@ -582,7 +624,7 @@ fun BookmarkListCard(
                             text = "+${bookmark.tags.size - 3}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = 2.dp)
+                            modifier = Modifier.padding(start = 2.dp),
                         )
                     }
                 }
@@ -594,7 +636,7 @@ fun BookmarkListCard(
                 Icons.Default.MoreVert,
                 contentDescription = stringResource(R.string.edit),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(18.dp),
             )
         }
     }
@@ -605,59 +647,59 @@ fun BookmarkGridCard(
     bookmark: Bookmark,
     accentColor: Color,
     onClick: () -> Unit,
-    onEdit: () -> Unit
+    onEdit: () -> Unit,
 ) {
     PanelCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
         Column(modifier = Modifier.padding(12.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Top
-        ) {
-            BookmarkIcon(bookmark = bookmark, accentColor = accentColor, size = 22)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top,
+            ) {
+                BookmarkIcon(bookmark = bookmark, accentColor = accentColor, size = 22)
 
-            IconButton(onClick = onEdit, modifier = Modifier.size(32.dp)) {
-                Icon(
-                    Icons.Default.MoreVert,
-                    contentDescription = stringResource(R.string.edit),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp)
+                IconButton(onClick = onEdit, modifier = Modifier.size(32.dp)) {
+                    Icon(
+                        Icons.Default.MoreVert,
+                        contentDescription = stringResource(R.string.edit),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Text(
+                text = bookmark.title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+
+            Spacer(modifier = Modifier.height(2.dp))
+
+            val host = extractHost(bookmark.url) ?: ""
+            if (host.isNotEmpty()) {
+                Text(
+                    text = host,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-        }
 
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Text(
-            text = bookmark.title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-
-        Spacer(modifier = Modifier.height(2.dp))
-
-        val host = extractHost(bookmark.url) ?: ""
-        if (host.isNotEmpty()) {
-            Text(
-                text = host,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-
-        if (bookmark.tags.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                bookmark.tags.take(2).forEach { tag ->
-                    Tag(tag)
+            if (bookmark.tags.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    bookmark.tags.take(2).forEach { tag ->
+                        Tag(tag)
+                    }
                 }
             }
         }
-    }
     }
 }
 
@@ -667,7 +709,7 @@ private fun BookmarksReorderDialog(
     bookmarks: List<Bookmark>,
     onDismiss: () -> Unit,
     onMoveCategory: (from: Int, to: Int) -> Unit,
-    onMoveBookmark: (categoryId: String, from: Int, to: Int) -> Unit
+    onMoveBookmark: (categoryId: String, from: Int, to: Int) -> Unit,
 ) {
     val orderedCategories = remember(categories) { categories.sortedBy { it.sortOrder } }
 
@@ -676,60 +718,75 @@ private fun BookmarksReorderDialog(
         title = { Text(stringResource(R.string.bookmark_reorder)) },
         text = {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 360.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 360.dp)
+                        .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 orderedCategories.forEachIndexed { categoryIndex, category ->
-                    val categoryBookmarks = bookmarks
-                        .filter { it.categoryId == category.id }
-                        .sortedBy { it.sortOrder }
-                    val categoryColor = category.color?.let { hex ->
-                        try { Color(android.graphics.Color.parseColor(hex)) } catch (_: Exception) { null }
-                    } ?: MaterialTheme.colorScheme.primary
+                    val categoryBookmarks =
+                        bookmarks
+                            .filter { it.categoryId == category.id }
+                            .sortedBy { it.sortOrder }
+                    val categoryColor =
+                        category.color?.let { hex ->
+                            try {
+                                Color(android.graphics.Color.parseColor(hex))
+                            } catch (_: Exception) {
+                                null
+                            }
+                        } ?: MaterialTheme.colorScheme.primary
 
                     Surface(
                         shape = TileShape,
                         color = MaterialTheme.colorScheme.surfaceContainer,
                         border = panelBorder(),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(
                             modifier = Modifier.padding(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Row(
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(
                                     imageVector = categoryIconForId(category.icon) ?: Icons.Default.CreateNewFolder,
                                     contentDescription = stringResource(R.string.category_icon),
                                     tint = categoryColor,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(16.dp),
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = category.name,
                                     style = MaterialTheme.typography.titleSmall,
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.weight(1f),
                                 )
                                 Tag(stringResource(R.string.bookmark_reorder_category_label))
                                 Spacer(modifier = Modifier.width(6.dp))
                                 IconButton(
                                     onClick = { onMoveCategory(categoryIndex, categoryIndex - 1) },
                                     enabled = categoryIndex > 0,
-                                    modifier = Modifier.size(28.dp)
+                                    modifier = Modifier.size(28.dp),
                                 ) {
-                                    Icon(Icons.Default.ArrowUpward, contentDescription = stringResource(R.string.settings_move_up), modifier = Modifier.size(16.dp))
+                                    Icon(
+                                        Icons.Default.ArrowUpward,
+                                        contentDescription = stringResource(R.string.settings_move_up),
+                                        modifier = Modifier.size(16.dp),
+                                    )
                                 }
                                 IconButton(
                                     onClick = { onMoveCategory(categoryIndex, categoryIndex + 1) },
                                     enabled = categoryIndex < orderedCategories.lastIndex,
-                                    modifier = Modifier.size(28.dp)
+                                    modifier = Modifier.size(28.dp),
                                 ) {
-                                    Icon(Icons.Default.ArrowDownward, contentDescription = stringResource(R.string.settings_move_down), modifier = Modifier.size(16.dp))
+                                    Icon(
+                                        Icons.Default.ArrowDownward,
+                                        contentDescription = stringResource(R.string.settings_move_down),
+                                        modifier = Modifier.size(16.dp),
+                                    )
                                 }
                             }
 
@@ -740,21 +797,23 @@ private fun BookmarksReorderDialog(
                                     Surface(
                                         shape = TileShape,
                                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(start = 18.dp)
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .padding(start = 18.dp),
                                     ) {
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                                            modifier =
+                                                Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 8.dp, vertical = 4.dp),
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.DragIndicator,
                                                 contentDescription = stringResource(R.string.bookmark_drag_handle),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(14.dp)
+                                                modifier = Modifier.size(14.dp),
                                             )
                                             Spacer(modifier = Modifier.width(6.dp))
                                             Text(
@@ -762,23 +821,31 @@ private fun BookmarksReorderDialog(
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier.weight(1f)
+                                                modifier = Modifier.weight(1f),
                                             )
                                             Tag(stringResource(R.string.bookmark_reorder_bookmark_label))
                                             Spacer(modifier = Modifier.width(4.dp))
                                             IconButton(
                                                 onClick = { onMoveBookmark(category.id, bookmarkIndex, bookmarkIndex - 1) },
                                                 enabled = bookmarkIndex > 0,
-                                                modifier = Modifier.size(28.dp)
+                                                modifier = Modifier.size(28.dp),
                                             ) {
-                                                Icon(Icons.Default.ArrowUpward, contentDescription = stringResource(R.string.settings_move_up), modifier = Modifier.size(16.dp))
+                                                Icon(
+                                                    Icons.Default.ArrowUpward,
+                                                    contentDescription = stringResource(R.string.settings_move_up),
+                                                    modifier = Modifier.size(16.dp),
+                                                )
                                             }
                                             IconButton(
                                                 onClick = { onMoveBookmark(category.id, bookmarkIndex, bookmarkIndex + 1) },
                                                 enabled = bookmarkIndex < categoryBookmarks.lastIndex,
-                                                modifier = Modifier.size(28.dp)
+                                                modifier = Modifier.size(28.dp),
                                             ) {
-                                                Icon(Icons.Default.ArrowDownward, contentDescription = stringResource(R.string.settings_move_down), modifier = Modifier.size(16.dp))
+                                                Icon(
+                                                    Icons.Default.ArrowDownward,
+                                                    contentDescription = stringResource(R.string.settings_move_down),
+                                                    modifier = Modifier.size(16.dp),
+                                                )
                                             }
                                         }
                                     }
@@ -793,6 +860,6 @@ private fun BookmarksReorderDialog(
             TextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.close))
             }
-        }
+        },
     )
 }

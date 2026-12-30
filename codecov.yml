@@ -1,0 +1,31 @@
+# Codecov - SOLO informativo (decisione Andrea, 30/12/2026).
+# Codecov misura e mostra la copertura dei test; NON blocca nulla:
+# gli stati patch/project sono informational e gli upload in CI usano
+# fail_ci_if_error: false. Un guasto di Codecov non deve mai poter
+# fermare build, beta o promozioni.
+codecov:
+  require_ci_to_pass: false
+  notify:
+    wait_for_ci: false
+
+coverage:
+  precision: 2
+  round: down
+  range: "70...100"
+  status:
+    project:
+      default:
+        target: auto
+        informational: true
+    patch:
+      default:
+        target: auto
+        informational: true
+
+flags:
+  android:
+    paths:
+      - HomelabAndroid/
+  ios:
+    paths:
+      - HomelabSwift/

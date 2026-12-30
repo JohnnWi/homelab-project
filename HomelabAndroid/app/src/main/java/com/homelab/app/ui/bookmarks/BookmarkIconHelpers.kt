@@ -9,18 +9,61 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import coil3.compose.SubcomposeAsyncImage
 
-internal val selfhstServices: List<String> = listOf(
-    "adguard", "adguard-home", "airsonic", "audiobookshelf", "authentik", "beszel",
-    "calibre-web", "changedetection", "code-server", "dashy", "ddns-updater",
-    "deluge", "dozzle", "duplicati", "filebrowser", "freshrss", "glances",
-    "gitea", "grafana", "guacamole", "heimdall", "homeassistant", "immich",
-    "jellyfin", "jellyseerr", "kavita", "lidarr", "linkding", "mealie",
-    "navidrome", "nextcloud", "ntfy", "paperless-ngx", "pihole", "portainer",
-    "prowlarr", "qbittorrent", "radarr", "readarr", "scrutiny", "searxng",
-    "sonarr", "speedtest-tracker", "syncthing", "tautulli", "traefik",
-    "uptime-kuma", "vaultwarden", "vikunja", "watchtower", "wireguard",
-    "wordpress"
-)
+internal val selfhstServices: List<String> =
+    listOf(
+        "adguard",
+        "adguard-home",
+        "airsonic",
+        "audiobookshelf",
+        "authentik",
+        "beszel",
+        "calibre-web",
+        "changedetection",
+        "code-server",
+        "dashy",
+        "ddns-updater",
+        "deluge",
+        "dozzle",
+        "duplicati",
+        "filebrowser",
+        "freshrss",
+        "glances",
+        "gitea",
+        "grafana",
+        "guacamole",
+        "heimdall",
+        "homeassistant",
+        "immich",
+        "jellyfin",
+        "jellyseerr",
+        "kavita",
+        "lidarr",
+        "linkding",
+        "mealie",
+        "navidrome",
+        "nextcloud",
+        "ntfy",
+        "paperless-ngx",
+        "pihole",
+        "portainer",
+        "prowlarr",
+        "qbittorrent",
+        "radarr",
+        "readarr",
+        "scrutiny",
+        "searxng",
+        "sonarr",
+        "speedtest-tracker",
+        "syncthing",
+        "tautulli",
+        "traefik",
+        "uptime-kuma",
+        "vaultwarden",
+        "vikunja",
+        "watchtower",
+        "wireguard",
+        "wordpress",
+    )
 
 internal fun normalizeWebUrl(raw: String): String {
     val trimmed = raw.trim()
@@ -45,13 +88,18 @@ internal fun buildFaviconCandidates(rawUrl: String): List<String> {
     val normalized = normalizeWebUrl(rawUrl)
     val host = extractHost(normalized) ?: return emptyList()
     val encodedUrl = Uri.encode(normalized)
-    val scheme = try { Uri.parse(normalized).scheme ?: "https" } catch (_: Exception) { "https" }
+    val scheme =
+        try {
+            Uri.parse(normalized).scheme ?: "https"
+        } catch (_: Exception) {
+            "https"
+        }
 
     return listOf(
         "https://www.google.com/s2/favicons?sz=128&domain_url=$encodedUrl",
         "https://icons.duckduckgo.com/ip3/$host.ico",
         "$scheme://$host/favicon.ico",
-        "$scheme://$host/apple-touch-icon.png"
+        "$scheme://$host/apple-touch-icon.png",
     )
 }
 
@@ -92,16 +140,17 @@ internal fun extractSelfhstService(raw: String): String {
     val trimmed = raw.trim().lowercase()
     if (trimmed.isBlank()) return ""
 
-    val candidate = try {
-        val parsed = Uri.parse(trimmed)
-        if ((parsed.host ?: "").contains("selfh.st")) {
-            parsed.lastPathSegment ?: ""
-        } else {
+    val candidate =
+        try {
+            val parsed = Uri.parse(trimmed)
+            if ((parsed.host ?: "").contains("selfh.st")) {
+                parsed.lastPathSegment ?: ""
+            } else {
+                trimmed
+            }
+        } catch (_: Exception) {
             trimmed
         }
-    } catch (_: Exception) {
-        trimmed
-    }
 
     val base = candidate.substringAfterLast("/")
 
@@ -119,7 +168,7 @@ internal fun FallbackRemoteIcon(
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
     loading: @Composable () -> Unit,
-    fallback: @Composable () -> Unit
+    fallback: @Composable () -> Unit,
 ) {
     var index by remember(urls) { mutableIntStateOf(0) }
     val current = urls.getOrNull(index)
@@ -141,6 +190,6 @@ internal fun FallbackRemoteIcon(
             } else {
                 fallback()
             }
-        }
+        },
     )
 }

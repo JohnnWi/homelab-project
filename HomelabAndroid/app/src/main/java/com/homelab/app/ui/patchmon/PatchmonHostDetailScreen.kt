@@ -2,12 +2,12 @@ package com.homelab.app.ui.patchmon
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Notes
@@ -95,14 +96,13 @@ import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
-import androidx.compose.foundation.shape.CircleShape
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalAnimationApi::class)
 @Composable
 fun PatchmonHostDetailScreen(
     onNavigateBack: () -> Unit,
     onNavigateToInstance: (String) -> Unit,
-    viewModel: PatchmonHostDetailViewModel = hiltViewModel()
+    viewModel: PatchmonHostDetailViewModel = hiltViewModel(),
 ) {
     val instances by viewModel.instances.collectAsStateWithLifecycle()
     val selectedTab by viewModel.selectedTab.collectAsStateWithLifecycle()
@@ -124,22 +124,28 @@ fun PatchmonHostDetailScreen(
     val accent = ServiceType.PATCHMON.primaryColor
     var showDeleteDialog by remember { mutableStateOf(false) }
 
-    val hostName = (infoState as? UiState.Success)?.data?.friendlyName?.ifBlank {
-        (infoState as? UiState.Success)?.data?.hostname.orEmpty()
-    }.orEmpty().ifBlank { stringResource(R.string.patchmon_host_detail_title) }
+    val hostName =
+        (infoState as? UiState.Success)
+            ?.data
+            ?.friendlyName
+            ?.ifBlank {
+                (infoState as? UiState.Success)?.data?.hostname.orEmpty()
+            }.orEmpty()
+            .ifBlank { stringResource(R.string.patchmon_host_detail_title) }
 
-    val tabs = remember(selectedTab, dockerEnabled) {
-        buildList {
-            add(PatchmonHostDetailViewModel.DetailTab.OVERVIEW)
-            add(PatchmonHostDetailViewModel.DetailTab.SYSTEM)
-            add(PatchmonHostDetailViewModel.DetailTab.NETWORK)
-            add(PatchmonHostDetailViewModel.DetailTab.PACKAGES)
-            add(PatchmonHostDetailViewModel.DetailTab.REPORTS)
-            add(PatchmonHostDetailViewModel.DetailTab.AGENT)
-            if (dockerEnabled) add(PatchmonHostDetailViewModel.DetailTab.DOCKER)
-            add(PatchmonHostDetailViewModel.DetailTab.NOTES)
+    val tabs =
+        remember(selectedTab, dockerEnabled) {
+            buildList {
+                add(PatchmonHostDetailViewModel.DetailTab.OVERVIEW)
+                add(PatchmonHostDetailViewModel.DetailTab.SYSTEM)
+                add(PatchmonHostDetailViewModel.DetailTab.NETWORK)
+                add(PatchmonHostDetailViewModel.DetailTab.PACKAGES)
+                add(PatchmonHostDetailViewModel.DetailTab.REPORTS)
+                add(PatchmonHostDetailViewModel.DetailTab.AGENT)
+                if (dockerEnabled) add(PatchmonHostDetailViewModel.DetailTab.DOCKER)
+                add(PatchmonHostDetailViewModel.DetailTab.NOTES)
+            }
         }
-    }
     val tabListState = rememberLazyListState()
 
     LaunchedEffect(dockerEnabled, selectedTab) {
@@ -166,7 +172,7 @@ fun PatchmonHostDetailScreen(
                         text = hostName,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.titleLarge
+                        style = MaterialTheme.typography.titleLarge,
                     )
                 },
                 navigationIcon = {
@@ -182,43 +188,47 @@ fun PatchmonHostDetailScreen(
                         Icon(
                             imageVector = Icons.Default.DeleteForever,
                             contentDescription = stringResource(R.string.patchmon_delete_host),
-                            tint = MaterialTheme.colorScheme.error
+                            tint = MaterialTheme.colorScheme.error,
                         )
                     }
                 },
-                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                    actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                colors =
+                    androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        titleContentColor = MaterialTheme.colorScheme.onSurface,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
             )
-        }
+        },
     ) { paddingValues ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
+            modifier =
+                Modifier
+                    .fillMaxSize(),
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues),
             ) {
                 ServiceInstancePicker(
                     instances = instances,
                     selectedInstanceId = viewModel.instanceId,
                     onInstanceSelected = { instance -> onNavigateToInstance(instance.id) },
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    label = stringResource(R.string.patchmon_instance_label)
+                    label = stringResource(R.string.patchmon_instance_label),
                 )
 
                 if (!deleteError.isNullOrBlank()) {
                     InlineErrorCard(
                         message = deleteError.orEmpty(),
-                        modifier = Modifier
-                            .padding(horizontal = 16.dp)
-                            .padding(bottom = 8.dp),
-                        onClose = viewModel::clearDeleteError
+                        modifier =
+                            Modifier
+                                .padding(horizontal = 16.dp)
+                                .padding(bottom = 8.dp),
+                        onClose = viewModel::clearDeleteError,
                     )
                 }
 
@@ -226,13 +236,13 @@ fun PatchmonHostDetailScreen(
                     infoState = infoState,
                     statsState = statsState,
                     accent = accent,
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                    modifier = Modifier.padding(horizontal = 16.dp),
                 )
 
                 LazyRow(
                     state = tabListState,
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(tabs, key = { it.name }) { tab ->
                         FilterChip(
@@ -241,7 +251,7 @@ fun PatchmonHostDetailScreen(
                             label = { Text(tab.title(), maxLines = 1) },
                             leadingIcon = {
                                 Icon(imageVector = tab.icon(), contentDescription = null, modifier = Modifier.size(16.dp))
-                            }
+                            },
                         )
                     }
                 }
@@ -253,42 +263,48 @@ fun PatchmonHostDetailScreen(
                     transitionSpec = {
                         val forward = targetState.ordinal >= initialState.ordinal
                         if (forward) {
-                            (slideInHorizontally(
-                                animationSpec = tween(240),
-                                initialOffsetX = { it / 6 }
-                            ) + fadeIn(animationSpec = tween(180))).togetherWith(
+                            (
+                                slideInHorizontally(
+                                    animationSpec = tween(240),
+                                    initialOffsetX = { it / 6 },
+                                ) + fadeIn(animationSpec = tween(180))
+                            ).togetherWith(
                                 slideOutHorizontally(
                                     animationSpec = tween(220),
-                                    targetOffsetX = { -(it / 8) }
-                                ) + fadeOut(animationSpec = tween(140))
+                                    targetOffsetX = { -(it / 8) },
+                                ) + fadeOut(animationSpec = tween(140)),
                             )
                         } else {
-                            (slideInHorizontally(
-                                animationSpec = tween(240),
-                                initialOffsetX = { -(it / 6) }
-                            ) + fadeIn(animationSpec = tween(180))).togetherWith(
+                            (
+                                slideInHorizontally(
+                                    animationSpec = tween(240),
+                                    initialOffsetX = { -(it / 6) },
+                                ) + fadeIn(animationSpec = tween(180))
+                            ).togetherWith(
                                 slideOutHorizontally(
                                     animationSpec = tween(220),
-                                    targetOffsetX = { it / 8 }
-                                ) + fadeOut(animationSpec = tween(140))
+                                    targetOffsetX = { it / 8 },
+                                ) + fadeOut(animationSpec = tween(140)),
                             )
                         }
-                    }
+                    },
                 ) { tab ->
                     when (tab) {
-                        PatchmonHostDetailViewModel.DetailTab.OVERVIEW -> OverviewTab(
-                            infoState = infoState,
-                            statsState = statsState,
-                            notesState = notesState,
-                            integrationsState = integrationsState
-                        )
+                        PatchmonHostDetailViewModel.DetailTab.OVERVIEW ->
+                            OverviewTab(
+                                infoState = infoState,
+                                statsState = statsState,
+                                notesState = notesState,
+                                integrationsState = integrationsState,
+                            )
                         PatchmonHostDetailViewModel.DetailTab.SYSTEM -> SystemTab(systemState)
                         PatchmonHostDetailViewModel.DetailTab.NETWORK -> NetworkTab(networkState)
-                        PatchmonHostDetailViewModel.DetailTab.PACKAGES -> PackagesTab(
-                            packagesState = packagesState,
-                            updatesOnly = updatesOnly,
-                            onToggleUpdatesOnly = viewModel::toggleUpdatesOnly
-                        )
+                        PatchmonHostDetailViewModel.DetailTab.PACKAGES ->
+                            PackagesTab(
+                                packagesState = packagesState,
+                                updatesOnly = updatesOnly,
+                                onToggleUpdatesOnly = viewModel::toggleUpdatesOnly,
+                            )
                         PatchmonHostDetailViewModel.DetailTab.REPORTS -> ReportsTab(reportsState)
                         PatchmonHostDetailViewModel.DetailTab.AGENT -> AgentTab(agentQueueState)
                         PatchmonHostDetailViewModel.DetailTab.DOCKER -> DockerTab(integrationsState)
@@ -310,7 +326,7 @@ fun PatchmonHostDetailScreen(
                         showDeleteDialog = false
                         viewModel.deleteHost()
                     },
-                    enabled = !isDeleting
+                    enabled = !isDeleting,
                 ) {
                     if (isDeleting) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -323,7 +339,7 @@ fun PatchmonHostDetailScreen(
                 TextButton(onClick = { showDeleteDialog = false }) {
                     Text(stringResource(R.string.cancel))
                 }
-            }
+            },
         )
     }
 }
@@ -333,7 +349,7 @@ private fun PatchmonDetailHeroCard(
     infoState: UiState<PatchmonHostInfo>,
     statsState: UiState<PatchmonHostStats>,
     accent: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val info = (infoState as? UiState.Success)?.data
     val stats = (statsState as? UiState.Success)?.data
@@ -342,40 +358,43 @@ private fun PatchmonDetailHeroCard(
         modifier = modifier.fillMaxWidth(),
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = panelBorder()
+        border = panelBorder(),
     ) {
         Column(
-            modifier = Modifier
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier =
+                Modifier
+                    .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 ServiceIcon(
                     type = ServiceType.PATCHMON,
                     size = 42.dp,
                     iconSize = 27.dp,
-                    cornerRadius = 12.dp
+                    cornerRadius = 12.dp,
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = info?.friendlyName?.ifBlank { info.hostname }
-                            ?: stringResource(R.string.patchmon_host_detail_title),
+                        text =
+                            info?.friendlyName?.ifBlank { info.hostname }
+                                ?: stringResource(R.string.patchmon_host_detail_title),
                         style = MaterialTheme.typography.titleLarge,
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = listOf(info?.hostname, info?.ip)
-                            .filterNotNull()
-                            .filter { it.isNotBlank() }
-                            .joinToString(" • "),
+                        text =
+                            listOf(info?.hostname, info?.ip)
+                                .filterNotNull()
+                                .filter { it.isNotBlank() }
+                                .joinToString(" • "),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -383,36 +402,36 @@ private fun PatchmonDetailHeroCard(
             if (stats != null) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     HeroMiniStat(
                         value = stats.securityUpdates.toString(),
                         label = stringResource(R.string.patchmon_security_updates),
                         color = (if (stats.securityUpdates > 0) StatusTone.Error else StatusTone.Ok).color,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
                     )
                     HeroMiniStat(
                         value = stats.outdatedPackages.toString(),
                         label = stringResource(R.string.patchmon_packages_outdated),
                         color = (if (stats.outdatedPackages > 0) StatusTone.Warning else StatusTone.Ok).color,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
                     )
                     HeroMiniStat(
                         value = stats.totalInstalledPackages.toString(),
                         label = stringResource(R.string.patchmon_packages_total),
                         color = accent,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
                     )
                 }
             } else if (statsState is UiState.Loading || statsState is UiState.Idle) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center
+                    horizontalArrangement = Arrangement.Center,
                 ) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(18.dp),
                         strokeWidth = 2.dp,
-                        color = accent
+                        color = accent,
                     )
                 }
             }
@@ -425,7 +444,7 @@ private fun HeroMiniStat(
     value: String,
     label: String,
     color: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -437,7 +456,7 @@ private fun HeroMiniStat(
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 3,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -446,7 +465,7 @@ private fun HeroMiniStat(
 private fun InlineErrorCard(
     message: String,
     modifier: Modifier = Modifier,
-    onClose: () -> Unit
+    onClose: () -> Unit,
 ) {
     Notice(StatusTone.Error, message, modifier) {
         TextButton(onClick = onClose) { Text(stringResource(R.string.close)) }
@@ -458,24 +477,28 @@ private fun OverviewTab(
     infoState: UiState<PatchmonHostInfo>,
     statsState: UiState<PatchmonHostStats>,
     notesState: UiState<PatchmonNotesResponse>,
-    integrationsState: UiState<PatchmonIntegrationsResponse>
+    integrationsState: UiState<PatchmonIntegrationsResponse>,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
             StateCard(infoState) { info ->
                 MetricGridCard(
-                    rows = listOf(
-                        Pair(stringResource(R.string.patchmon_detail_hostname), info.hostname),
-                        Pair(stringResource(R.string.patchmon_detail_id), info.id),
-                        Pair(stringResource(R.string.patchmon_architecture), listOf(info.osType, info.osVersion).filter { it.isNotBlank() }.joinToString(" ")),
-                        Pair(stringResource(R.string.patchmon_detail_network), info.ip),
-                        Pair(stringResource(R.string.patchmon_machine_id), info.machineId.orEmpty()),
-                        Pair(stringResource(R.string.patchmon_agent_version), info.agentVersion.orEmpty())
-                    )
+                    rows =
+                        listOf(
+                            Pair(stringResource(R.string.patchmon_detail_hostname), info.hostname),
+                            Pair(stringResource(R.string.patchmon_detail_id), info.id),
+                            Pair(
+                                stringResource(R.string.patchmon_architecture),
+                                listOf(info.osType, info.osVersion).filter { it.isNotBlank() }.joinToString(" "),
+                            ),
+                            Pair(stringResource(R.string.patchmon_detail_network), info.ip),
+                            Pair(stringResource(R.string.patchmon_machine_id), info.machineId.orEmpty()),
+                            Pair(stringResource(R.string.patchmon_agent_version), info.agentVersion.orEmpty()),
+                        ),
                 )
             }
         }
@@ -490,7 +513,7 @@ private fun OverviewTab(
                     thirdLabel = stringResource(R.string.patchmon_security_updates),
                     thirdValue = stats.securityUpdates.toString(),
                     fourthLabel = stringResource(R.string.patchmon_repositories),
-                    fourthValue = stats.totalRepos.toString()
+                    fourthValue = stats.totalRepos.toString(),
                 )
             }
         }
@@ -502,29 +525,30 @@ private fun OverviewTab(
                     shape = PanelShape,
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     border = panelBorder(),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Icon(Icons.Default.Hub, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Text(
                                 text = stringResource(R.string.patchmon_docker_integration),
                                 style = MaterialTheme.typography.titleMedium,
                                 maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                         Text(
-                            text = if (docker?.enabled == true) {
-                                stringResource(R.string.patchmon_docker_enabled)
-                            } else {
-                                stringResource(R.string.patchmon_docker_disabled)
-                            },
+                            text =
+                                if (docker?.enabled == true) {
+                                    stringResource(R.string.patchmon_docker_enabled)
+                                } else {
+                                    stringResource(R.string.patchmon_docker_disabled)
+                                },
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -538,25 +562,25 @@ private fun OverviewTab(
                     shape = PanelShape,
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     border = panelBorder(),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Icon(Icons.AutoMirrored.Filled.Notes, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Text(
                                 text = stringResource(R.string.patchmon_notes_title),
                                 style = MaterialTheme.typography.titleMedium,
                                 maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                         Text(
                             text = text.ifBlank { stringResource(R.string.patchmon_notes_empty) },
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -570,50 +594,51 @@ private fun SystemTab(state: UiState<PatchmonHostSystem>) {
     StateScrollable(state) { system ->
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             MetricGridCard(
-                rows = listOf(
-                    Pair(stringResource(R.string.patchmon_architecture), system.architecture.orEmpty()),
-                    Pair(stringResource(R.string.patchmon_kernel_running), system.kernelVersion.orEmpty()),
-                    Pair(stringResource(R.string.patchmon_kernel_installed), system.installedKernelVersion.orEmpty()),
-                    Pair(stringResource(R.string.patchmon_uptime), system.systemUptime.orEmpty()),
-                    Pair(stringResource(R.string.patchmon_cpu_model), system.cpuModel.orEmpty()),
-                    Pair(stringResource(R.string.patchmon_cpu_cores), system.cpuCores?.toString().orEmpty()),
-                    Pair(stringResource(R.string.patchmon_ram_installed), system.ramInstalled.orEmpty()),
-                    Pair(stringResource(R.string.patchmon_swap_size), system.swapSize.orEmpty()),
-                    Pair(
-                        stringResource(R.string.patchmon_reboot_required),
-                        if (system.needsReboot) (system.rebootReason ?: stringResource(R.string.yes)) else stringResource(R.string.no)
-                    )
-                )
+                rows =
+                    listOf(
+                        Pair(stringResource(R.string.patchmon_architecture), system.architecture.orEmpty()),
+                        Pair(stringResource(R.string.patchmon_kernel_running), system.kernelVersion.orEmpty()),
+                        Pair(stringResource(R.string.patchmon_kernel_installed), system.installedKernelVersion.orEmpty()),
+                        Pair(stringResource(R.string.patchmon_uptime), system.systemUptime.orEmpty()),
+                        Pair(stringResource(R.string.patchmon_cpu_model), system.cpuModel.orEmpty()),
+                        Pair(stringResource(R.string.patchmon_cpu_cores), system.cpuCores?.toString().orEmpty()),
+                        Pair(stringResource(R.string.patchmon_ram_installed), system.ramInstalled.orEmpty()),
+                        Pair(stringResource(R.string.patchmon_swap_size), system.swapSize.orEmpty()),
+                        Pair(
+                            stringResource(R.string.patchmon_reboot_required),
+                            if (system.needsReboot) (system.rebootReason ?: stringResource(R.string.yes)) else stringResource(R.string.no),
+                        ),
+                    ),
             )
 
             if (system.diskDetails.isNotEmpty()) {
                 SectionHeader(
                     icon = Icons.Default.Memory,
-                    title = stringResource(R.string.patchmon_disk_usage)
+                    title = stringResource(R.string.patchmon_disk_usage),
                 )
                 system.diskDetails.forEach { disk ->
                     Surface(
                         shape = PanelShape,
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         border = panelBorder(),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(
                             modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             Text(
                                 text = disk.filesystem,
                                 style = MaterialTheme.typography.titleMedium,
                                 maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
                             )
                             Text(
                                 text = "${disk.used} / ${disk.size} (${disk.usePercent})",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
                             )
                             if (disk.mountedOn.isNotBlank()) {
                                 Text(
@@ -621,7 +646,7 @@ private fun SystemTab(state: UiState<PatchmonHostSystem>) {
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
@@ -637,48 +662,49 @@ private fun NetworkTab(state: UiState<PatchmonHostNetwork>) {
     StateScrollable(state) { network ->
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             MetricGridCard(
-                rows = listOf(
-                    Pair(stringResource(R.string.patchmon_ip_address), network.ip),
-                    Pair(stringResource(R.string.patchmon_gateway), network.gatewayIp.orEmpty()),
-                    Pair(stringResource(R.string.patchmon_dns_servers), network.dnsServers.joinToString(", "))
-                )
+                rows =
+                    listOf(
+                        Pair(stringResource(R.string.patchmon_ip_address), network.ip),
+                        Pair(stringResource(R.string.patchmon_gateway), network.gatewayIp.orEmpty()),
+                        Pair(stringResource(R.string.patchmon_dns_servers), network.dnsServers.joinToString(", ")),
+                    ),
             )
 
             if (network.networkInterfaces.isNotEmpty()) {
                 SectionHeader(
                     icon = Icons.Default.NetworkCheck,
-                    title = stringResource(R.string.patchmon_network_interfaces)
+                    title = stringResource(R.string.patchmon_network_interfaces),
                 )
                 network.networkInterfaces.forEach { iface ->
                     Surface(
                         shape = PanelShape,
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         border = panelBorder(),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(
                             modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             Text(
                                 text = iface.name,
                                 style = MaterialTheme.typography.titleMedium,
                                 maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
                             )
                             Text(
                                 text = iface.ip.ifBlank { "—" },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
                             )
                             Text(
                                 text = iface.mac.ifBlank { "—" },
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -692,25 +718,26 @@ private fun NetworkTab(state: UiState<PatchmonHostNetwork>) {
 private fun PackagesTab(
     packagesState: UiState<PatchmonPackagesResponse>,
     updatesOnly: Boolean,
-    onToggleUpdatesOnly: () -> Unit
+    onToggleUpdatesOnly: () -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
             Surface(
                 shape = PanelShape,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 border = panelBorder(),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     FilterChip(
                         modifier = Modifier.weight(1f),
@@ -722,9 +749,9 @@ private fun PackagesTab(
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                                 textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
                             )
-                        }
+                        },
                     )
                     FilterChip(
                         modifier = Modifier.weight(1f),
@@ -736,9 +763,9 @@ private fun PackagesTab(
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                                 textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
                             )
-                        }
+                        },
                     )
                 }
             }
@@ -755,11 +782,11 @@ private fun PackagesTab(
                                 shape = PanelShape,
                                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                                 border = panelBorder(),
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Column(
                                     modifier = Modifier.padding(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(
@@ -767,7 +794,7 @@ private fun PackagesTab(
                                             style = MaterialTheme.typography.titleMedium,
                                             modifier = Modifier.weight(1f),
                                             maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
                                         )
                                         if (pkg.isSecurityUpdate) {
                                             StatusBadge(StatusTone.Error, stringResource(R.string.patchmon_security_chip))
@@ -778,7 +805,7 @@ private fun PackagesTab(
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                     if (!pkg.description.isNullOrBlank()) {
                                         Text(
@@ -786,7 +813,7 @@ private fun PackagesTab(
                                             style = MaterialTheme.typography.labelMedium,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             maxLines = 4,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
                                         )
                                     }
                                 }
@@ -811,40 +838,40 @@ private fun ReportsTab(state: UiState<PatchmonReportsResponse>) {
                         shape = PanelShape,
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         border = panelBorder(),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(
                             modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ViewList,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
+                                    tint = MaterialTheme.colorScheme.primary,
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = report.date ?: report.id,
                                     style = MaterialTheme.typography.titleSmall,
                                     maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                             Text(
                                 text = "${pluralStringResource(
                                     R.plurals.patchmon_report_updates_count,
                                     report.outdatedPackages,
-                                    report.outdatedPackages
+                                    report.outdatedPackages,
                                 )} • ${pluralStringResource(
                                     R.plurals.patchmon_report_security_count,
                                     report.securityUpdates,
-                                    report.securityUpdates
+                                    report.securityUpdates,
                                 )}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 3,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
                             )
                             if (!report.errorMessage.isNullOrBlank()) {
                                 Notice(StatusTone.Error, report.errorMessage)
@@ -869,7 +896,7 @@ private fun AgentTab(state: UiState<PatchmonAgentQueueResponse>) {
                 thirdLabel = stringResource(R.string.patchmon_queue_delayed),
                 thirdValue = queue.queueStatus.delayed.toString(),
                 fourthLabel = stringResource(R.string.patchmon_queue_failed),
-                fourthValue = queue.queueStatus.failed.toString()
+                fourthValue = queue.queueStatus.failed.toString(),
             )
 
             if (queue.jobHistory.isEmpty()) {
@@ -880,11 +907,11 @@ private fun AgentTab(state: UiState<PatchmonAgentQueueResponse>) {
                         shape = PanelShape,
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         border = panelBorder(),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(
                             modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.TaskAlt, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -893,7 +920,7 @@ private fun AgentTab(state: UiState<PatchmonAgentQueueResponse>) {
                                     text = job.jobName,
                                     style = MaterialTheme.typography.titleSmall,
                                     maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                             Text(
@@ -901,7 +928,7 @@ private fun AgentTab(state: UiState<PatchmonAgentQueueResponse>) {
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 3,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
                             )
                             if (!job.errorMessage.isNullOrBlank()) {
                                 Notice(StatusTone.Error, job.errorMessage)
@@ -931,7 +958,7 @@ private fun DockerTab(state: UiState<PatchmonIntegrationsResponse>) {
                 thirdLabel = stringResource(R.string.patchmon_docker_networks),
                 thirdValue = (docker.networksCount ?: 0).toString(),
                 fourthLabel = stringResource(R.string.patchmon_tab_docker),
-                fourthValue = stringResource(R.string.patchmon_docker_enabled)
+                fourthValue = stringResource(R.string.patchmon_docker_enabled),
             )
         }
     }
@@ -943,7 +970,7 @@ private fun NotesTab(state: UiState<PatchmonNotesResponse>) {
         val text = notes.notes?.trim().orEmpty()
         EmptySectionCard(
             text = if (text.isBlank()) stringResource(R.string.patchmon_notes_empty) else text,
-            alignStart = true
+            alignStart = true,
         )
     }
 }
@@ -951,18 +978,18 @@ private fun NotesTab(state: UiState<PatchmonNotesResponse>) {
 @Composable
 private fun SectionHeader(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    title: String
+    title: String,
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -976,13 +1003,13 @@ private fun StatsMatrix(
     thirdLabel: String,
     thirdValue: String,
     fourthLabel: String,
-    fourthValue: String
+    fourthValue: String,
 ) {
     Surface(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = panelBorder(),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -1001,7 +1028,7 @@ private fun StatsMatrix(
 private fun MiniStatTile(
     label: String,
     value: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) = MetricTile(label = label, value = value.ifBlank { "—" }, modifier = modifier)
 
 @Composable
@@ -1010,34 +1037,35 @@ private fun MetricGridCard(rows: List<Pair<String, String>>) {
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = panelBorder(),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
             rows.forEachIndexed { index, row ->
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 7.dp),
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 7.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     Text(
                         text = row.first,
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = row.second.ifBlank { "—" },
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 5,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 if (index < rows.lastIndex) {
                     HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant
+                        color = MaterialTheme.colorScheme.outlineVariant,
                     )
                 }
             }
@@ -1048,22 +1076,23 @@ private fun MetricGridCard(rows: List<Pair<String, String>>) {
 @Composable
 private fun EmptySectionCard(
     text: String,
-    alignStart: Boolean = false
+    alignStart: Boolean = false,
 ) {
     Surface(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = panelBorder(),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            textAlign = if (alignStart) TextAlign.Start else TextAlign.Center
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp),
+            textAlign = if (alignStart) TextAlign.Start else TextAlign.Center,
         )
     }
 }
@@ -1071,13 +1100,13 @@ private fun EmptySectionCard(
 @Composable
 private fun <T> StateScrollable(
     state: UiState<T>,
-    content: @Composable (T) -> Unit
+    content: @Composable (T) -> Unit,
 ) {
     StateCard(state) { value ->
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
                 content(value)
@@ -1089,15 +1118,16 @@ private fun <T> StateScrollable(
 @Composable
 private fun <T> StateCard(
     state: UiState<T>,
-    content: @Composable (T) -> Unit
+    content: @Composable (T) -> Unit,
 ) {
     when (state) {
         is UiState.Loading, UiState.Idle -> {
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(24.dp),
-                contentAlignment = Alignment.Center
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(24.dp),
+                contentAlignment = Alignment.Center,
             ) {
                 CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
             }
@@ -1117,8 +1147,8 @@ private fun <T> StateCard(
 }
 
 @Composable
-private fun PatchmonHostDetailViewModel.DetailTab.title(): String {
-    return when (this) {
+private fun PatchmonHostDetailViewModel.DetailTab.title(): String =
+    when (this) {
         PatchmonHostDetailViewModel.DetailTab.OVERVIEW -> stringResource(R.string.patchmon_tab_overview)
         PatchmonHostDetailViewModel.DetailTab.SYSTEM -> stringResource(R.string.patchmon_tab_system)
         PatchmonHostDetailViewModel.DetailTab.NETWORK -> stringResource(R.string.patchmon_tab_network)
@@ -1128,10 +1158,9 @@ private fun PatchmonHostDetailViewModel.DetailTab.title(): String {
         PatchmonHostDetailViewModel.DetailTab.DOCKER -> stringResource(R.string.patchmon_tab_docker)
         PatchmonHostDetailViewModel.DetailTab.NOTES -> stringResource(R.string.patchmon_tab_notes)
     }
-}
 
-private fun PatchmonHostDetailViewModel.DetailTab.icon(): ImageVector {
-    return when (this) {
+private fun PatchmonHostDetailViewModel.DetailTab.icon(): ImageVector =
+    when (this) {
         PatchmonHostDetailViewModel.DetailTab.OVERVIEW -> Icons.AutoMirrored.Filled.ViewList
         PatchmonHostDetailViewModel.DetailTab.SYSTEM -> Icons.Default.Memory
         PatchmonHostDetailViewModel.DetailTab.NETWORK -> Icons.Default.NetworkCheck
@@ -1141,4 +1170,3 @@ private fun PatchmonHostDetailViewModel.DetailTab.icon(): ImageVector {
         PatchmonHostDetailViewModel.DetailTab.DOCKER -> Icons.Default.Hub
         PatchmonHostDetailViewModel.DetailTab.NOTES -> Icons.AutoMirrored.Filled.Notes
     }
-}
