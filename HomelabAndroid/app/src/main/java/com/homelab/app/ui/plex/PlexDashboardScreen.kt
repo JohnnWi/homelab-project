@@ -24,8 +24,8 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocalMovies
 import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Storage
@@ -54,8 +54,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.plex.PlexDashboardData
-import com.homelab.app.data.remote.dto.plex.PlexLibrary
 import com.homelab.app.data.remote.dto.plex.PlexHistoryItem
+import com.homelab.app.data.remote.dto.plex.PlexLibrary
 import com.homelab.app.data.remote.dto.plex.PlexRecentItem
 import com.homelab.app.data.remote.dto.plex.PlexSession
 import com.homelab.app.ui.common.ErrorScreen
@@ -88,7 +88,7 @@ import com.homelab.app.util.UiState
 fun PlexDashboardScreen(
     onNavigateBack: () -> Unit,
     onNavigateToInstance: (String) -> Unit,
-    viewModel: PlexViewModel = hiltViewModel()
+    viewModel: PlexViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val instances by viewModel.instances.collectAsStateWithLifecycle()
@@ -104,7 +104,7 @@ fun PlexDashboardScreen(
                     Text(
                         text = stringResource(R.string.service_plex),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 navigationIcon = {
@@ -117,17 +117,18 @@ fun PlexDashboardScreen(
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
-                    actionIconContentColor = MaterialTheme.colorScheme.onBackground
-                )
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                        actionIconContentColor = MaterialTheme.colorScheme.onBackground,
+                    ),
             )
-        }
+        },
     ) { paddingValues ->
         Box(
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
         ) {
             when (val state = uiState) {
                 is UiState.Loading, UiState.Idle -> {
@@ -138,7 +139,7 @@ fun PlexDashboardScreen(
                     ErrorScreen(
                         message = state.message,
                         onRetry = { state.retryAction?.invoke() ?: viewModel.fetchDashboard(forceLoading = true) },
-                        modifier = Modifier.padding(paddingValues)
+                        modifier = Modifier.padding(paddingValues),
                     )
                 }
 
@@ -147,18 +148,19 @@ fun PlexDashboardScreen(
                         message = "",
                         onRetry = { viewModel.fetchDashboard(forceLoading = true) },
                         isOffline = true,
-                        modifier = Modifier.padding(paddingValues)
+                        modifier = Modifier.padding(paddingValues),
                     )
                 }
 
                 is UiState.Success -> {
                     val data = state.data
                     LazyColumn(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(paddingValues),
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .padding(paddingValues),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         if (instances.isNotEmpty()) {
                             item {
@@ -169,7 +171,7 @@ fun PlexDashboardScreen(
                                         viewModel.setPreferredInstance(instance.id)
                                         onNavigateToInstance(instance.id)
                                     },
-                                    label = stringResource(R.string.service_instance_label)
+                                    label = stringResource(R.string.service_instance_label),
                                 )
                             }
                         }
@@ -178,7 +180,7 @@ fun PlexDashboardScreen(
                             PlexHeroCard(
                                 data = data,
                                 isRefreshing = isRefreshing,
-                                accent = accent
+                                accent = accent,
                             )
                         }
 
@@ -190,7 +192,7 @@ fun PlexDashboardScreen(
                             item {
                                 LibrariesSection(
                                     libraries = data.libraries,
-                                    accent = accent
+                                    accent = accent,
                                 )
                             }
                         }
@@ -199,7 +201,7 @@ fun PlexDashboardScreen(
                             item {
                                 ActiveSessionsSection(
                                     sessions = data.activeSessions,
-                                    accent = accent
+                                    accent = accent,
                                 )
                             }
                         }
@@ -226,26 +228,27 @@ fun PlexDashboardScreen(
 private fun PlexHeroCard(
     data: PlexDashboardData,
     isRefreshing: Boolean,
-    accent: Color
+    accent: Color,
 ) {
     Surface(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = panelBorder(),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = Modifier
-                .animateContentSize()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            modifier =
+                Modifier
+                    .animateContentSize()
+                    .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ServiceIcon(
                     type = ServiceType.PLEX,
                     size = 52.dp,
                     iconSize = 34.dp,
-                    cornerRadius = 14.dp
+                    cornerRadius = 14.dp,
                 )
 
                 Spacer(modifier = Modifier.width(12.dp))
@@ -255,14 +258,14 @@ private fun PlexHeroCard(
                         text = stringResource(R.string.service_plex),
                         style = MaterialTheme.typography.titleLarge,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = stringResource(R.string.plex_overview_subtitle),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
 
@@ -273,43 +276,43 @@ private fun PlexHeroCard(
 
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = TileShape
+                shape = TileShape,
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(
                             imageVector = Icons.Default.Storage,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(14.dp)
+                            modifier = Modifier.size(14.dp),
                         )
                         Text(
                             text = data.serverInfo.name,
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
                             text = data.serverInfo.platform,
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
                             text = "·",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
                             text = "v" + data.serverInfo.version,
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -333,14 +336,14 @@ private fun StatsGrid(data: PlexDashboardData) {
                 value = formatter.format(data.stats.totalMovies),
                 icon = Icons.Default.LocalMovies,
                 tint = colorForLibType("movie"),
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
             MetricTile(
                 label = stringResource(R.string.plex_shows),
                 value = formatter.format(data.stats.totalShows),
                 icon = Icons.Default.Tv,
                 tint = colorForLibType("show"),
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -349,14 +352,14 @@ private fun StatsGrid(data: PlexDashboardData) {
                 value = formatter.format(data.stats.totalEpisodes),
                 icon = Icons.Default.Tv,
                 tint = colorForLibType("episode"),
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
             MetricTile(
                 label = stringResource(R.string.plex_music),
                 value = formatter.format(data.stats.totalMusic),
                 icon = Icons.Default.MusicNote,
                 tint = colorForLibType("track"),
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
         }
     }
@@ -364,17 +367,18 @@ private fun StatsGrid(data: PlexDashboardData) {
 
 /** Media types are categories: the colour groups them and never carries a status. */
 @Composable
-private fun colorForLibType(type: String): Color = when (type) {
-    "movie" -> ServiceType.PLEX.primaryColor
-    "show", "episode" -> StatusBlue
-    "artist", "album", "track" -> StatusPurple
-    else -> MaterialTheme.colorScheme.onSurfaceVariant
-}
+private fun colorForLibType(type: String): Color =
+    when (type) {
+        "movie" -> ServiceType.PLEX.primaryColor
+        "show", "episode" -> StatusBlue
+        "artist", "album", "track" -> StatusPurple
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
 
 @Composable
 private fun LibrariesSection(
     libraries: List<PlexLibrary>,
-    accent: Color
+    accent: Color,
 ) {
     val total = (libraries.sumOf { it.itemCount }).coerceAtLeast(1)
 
@@ -382,15 +386,20 @@ private fun LibrariesSection(
         modifier = Modifier.fillMaxWidth(),
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = panelBorder()
+        border = panelBorder(),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Storage, contentDescription = null, tint = ServiceType.PLEX.primaryColor, modifier = Modifier.size(20.dp))
+                Icon(
+                    Icons.Default.Storage,
+                    contentDescription = null,
+                    tint = ServiceType.PLEX.primaryColor,
+                    modifier = Modifier.size(20.dp),
+                )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.plex_libraries),
-                    style = MaterialTheme.typography.titleMedium
+                    style = MaterialTheme.typography.titleMedium,
                 )
                 Spacer(modifier = Modifier.weight(1f))
                 Tag("${libraries.size}")
@@ -401,32 +410,41 @@ private fun LibrariesSection(
                 val tint = colorForLibType(lib.type)
                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        val icon = when (lib.type) {
-                            "movie" -> Icons.Default.LocalMovies
-                            "show", "episode" -> Icons.Default.Tv
-                            "artist", "album", "track" -> Icons.Default.MusicNote
-                            else -> Icons.Default.Storage
-                        }
-                        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
+                        val icon =
+                            when (lib.type) {
+                                "movie" -> Icons.Default.LocalMovies
+                                "show", "episode" -> Icons.Default.Tv
+                                "artist", "album", "track" -> Icons.Default.MusicNote
+                                else -> Icons.Default.Storage
+                            }
+                        Icon(
+                            icon,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp),
+                        )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = lib.title,
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
                         )
                         Spacer(modifier = Modifier.weight(1f))
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
-                                text = java.text.NumberFormat.getInstance().format(lib.itemCount),
-                                style = MaterialTheme.typography.labelMedium
+                                text =
+                                    java.text.NumberFormat
+                                        .getInstance()
+                                        .format(lib.itemCount),
+                                style = MaterialTheme.typography.labelMedium,
                             )
                             if (lib.type == "show" && lib.episodeCount > 0) {
                                 Text(
                                     text = "${java.text.NumberFormat.getInstance().format(lib.episodeCount)} ep.",
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = MaterialTheme.typography.bodySmall
+                                    style = MaterialTheme.typography.bodySmall,
                                 )
                             }
                         }
@@ -442,21 +460,26 @@ private fun LibrariesSection(
 @Composable
 private fun ActiveSessionsSection(
     sessions: List<PlexSession>,
-    accent: Color
+    accent: Color,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = panelBorder()
+        border = panelBorder(),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.PlayArrow, contentDescription = null, tint = ServiceType.PLEX.primaryColor, modifier = Modifier.size(20.dp))
+                Icon(
+                    Icons.Default.PlayArrow,
+                    contentDescription = null,
+                    tint = ServiceType.PLEX.primaryColor,
+                    modifier = Modifier.size(20.dp),
+                )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.plex_active_sessions),
-                    style = MaterialTheme.typography.titleMedium
+                    style = MaterialTheme.typography.titleMedium,
                 )
                 Spacer(modifier = Modifier.weight(1f))
                 Tag("${sessions.size}")
@@ -468,14 +491,14 @@ private fun ActiveSessionsSection(
                 Surface(
                     shape = TileShape,
                     color = MaterialTheme.colorScheme.surfaceContainer,
-                    border = panelBorder()
+                    border = panelBorder(),
                 ) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconTile(
                                 if (isPlaying) Icons.Default.PlayArrow else Icons.Default.Pause,
                                 tint = if (isPlaying) accent else MaterialTheme.colorScheme.onSurfaceVariant,
-                                size = 32.dp
+                                size = 32.dp,
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
@@ -483,7 +506,7 @@ private fun ActiveSessionsSection(
                                     text = session.displayTitle,
                                     style = MaterialTheme.typography.labelMedium,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                                 if (session.displaySubtitle.isNotEmpty()) {
                                     Text(
@@ -491,7 +514,7 @@ private fun ActiveSessionsSection(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
-                                        style = MaterialTheme.typography.bodySmall
+                                        style = MaterialTheme.typography.bodySmall,
                                     )
                                 }
                             }
@@ -500,13 +523,13 @@ private fun ActiveSessionsSection(
                                 Text(
                                     text = session.username,
                                     style = MaterialTheme.typography.labelSmall,
-                                    maxLines = 1
+                                    maxLines = 1,
                                 )
                                 Text(
                                     text = session.playerPlatform.replaceFirstChar { it.uppercase() },
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
-                                    style = MaterialTheme.typography.bodySmall
+                                    style = MaterialTheme.typography.bodySmall,
                                 )
                             }
                         }
@@ -539,13 +562,13 @@ private fun PlexListCard(
     title: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     count: Int,
-    content: @Composable () -> Unit
+    content: @Composable () -> Unit,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = panelBorder()
+        border = panelBorder(),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -553,10 +576,10 @@ private fun PlexListCard(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium
+                    style = MaterialTheme.typography.titleMedium,
                 )
                 Spacer(modifier = Modifier.weight(1f))
-                Tag("${count}")
+                Tag("$count")
             }
             content()
         }
@@ -568,7 +591,7 @@ private fun WatchHistorySection(items: List<PlexHistoryItem>) {
     PlexListCard(
         title = stringResource(R.string.plex_watch_history),
         icon = Icons.Default.History,
-        count = items.size
+        count = items.size,
     ) {
         items.take(10).forEach { item ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -578,7 +601,7 @@ private fun WatchHistorySection(items: List<PlexHistoryItem>) {
                         text = item.displayTitle,
                         style = MaterialTheme.typography.titleSmall,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                     if (item.displayTitle != item.title) {
                         Text(
@@ -586,16 +609,19 @@ private fun WatchHistorySection(items: List<PlexHistoryItem>) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.bodySmall
+                            style = MaterialTheme.typography.bodySmall,
                         )
                     }
                 }
                 if (item.viewedAt > 0) {
                     Text(
-                        text = android.text.format.DateUtils.getRelativeTimeSpanString(item.viewedAt).toString(),
+                        text =
+                            android.text.format.DateUtils
+                                .getRelativeTimeSpanString(item.viewedAt)
+                                .toString(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        style = MaterialTheme.typography.bodySmall
+                        style = MaterialTheme.typography.bodySmall,
                     )
                 }
             }
@@ -608,16 +634,17 @@ private fun RecentlyAddedSection(items: List<PlexRecentItem>) {
     PlexListCard(
         title = stringResource(R.string.plex_recently_added),
         icon = Icons.Default.Storage,
-        count = items.size
+        count = items.size,
     ) {
         items.filter { it.displayTitle.isNotBlank() }.take(10).forEach { item ->
             val tint = colorForLibType(item.type)
-            val icon = when (item.type) {
-                "movie" -> Icons.Default.LocalMovies
-                "show", "episode" -> Icons.Default.Tv
-                "artist", "album", "track" -> Icons.Default.MusicNote
-                else -> Icons.Default.Storage
-            }
+            val icon =
+                when (item.type) {
+                    "movie" -> Icons.Default.LocalMovies
+                    "show", "episode" -> Icons.Default.Tv
+                    "artist", "album", "track" -> Icons.Default.MusicNote
+                    else -> Icons.Default.Storage
+                }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 IconTile(icon, tint = tint, size = 26.dp)
                 Column(modifier = Modifier.weight(1f)) {
@@ -625,23 +652,28 @@ private fun RecentlyAddedSection(items: List<PlexRecentItem>) {
                         text = item.displayTitle,
                         style = MaterialTheme.typography.titleSmall,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                     if (item.year != null) {
                         Text(
                             text = "${item.year}",
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall
+                            style = MaterialTheme.typography.bodySmall,
                         )
                     }
                 }
-                val dateStr = if (item.addedAt > 0) {
-                    android.text.format.DateUtils.getRelativeTimeSpanString(item.addedAt).toString()
-                } else ""
+                val dateStr =
+                    if (item.addedAt > 0) {
+                        android.text.format.DateUtils
+                            .getRelativeTimeSpanString(item.addedAt)
+                            .toString()
+                    } else {
+                        ""
+                    }
                 Text(
                     text = dateStr,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodySmall,
                 )
             }
         }

@@ -9,23 +9,24 @@ import kotlinx.serialization.json.Json
 import org.junit.Test
 
 class BackupModelsTest {
-
     private val json = Json { ignoreUnknownKeys = true }
 
     @Test
     fun `settings survive envelope round trip and stay optional`() {
-        val envelope = BackupEnvelope(
-            version = BackupEnvelope.CURRENT_VERSION,
-            exportedAt = "2026-01-01T00:00:00.000Z",
-            appVersion = "1.0.0",
-            services = emptyList(),
-            settings = BackupSettings(
-                theme = "dark",
-                language = "it",
-                hiddenServices = listOf("PLEX"),
-                serviceOrder = listOf("GITEA", "PIHOLE")
+        val envelope =
+            BackupEnvelope(
+                version = BackupEnvelope.CURRENT_VERSION,
+                exportedAt = "2026-01-01T00:00:00.000Z",
+                appVersion = "1.0.0",
+                services = emptyList(),
+                settings =
+                    BackupSettings(
+                        theme = "dark",
+                        language = "it",
+                        hiddenServices = listOf("PLEX"),
+                        serviceOrder = listOf("GITEA", "PIHOLE"),
+                    ),
             )
-        )
         assertEquals(envelope, json.decodeFromString<BackupEnvelope>(json.encodeToString(envelope)))
 
         val legacy = """{"version":1,"exportedAt":"","appVersion":"1.0.0","services":[]}"""
@@ -49,7 +50,7 @@ class BackupModelsTest {
             "crafty_controller" to ServiceType.CRAFTY_CONTROLLER,
             "unifi_network" to ServiceType.UNIFI_NETWORK,
             "home-assistant" to ServiceType.HOME_ASSISTANT,
-            "paperless-ngx" to ServiceType.PAPERLESS
+            "paperless-ngx" to ServiceType.PAPERLESS,
         ).forEach { (key, type) ->
             assertEquals(type, BackupServiceTypeMapper.settingsServiceType(key))
         }
@@ -58,15 +59,16 @@ class BackupModelsTest {
 
     @Test
     fun `unraid credentials and connection settings survive backup`() {
-        val entry = BackupServiceEntry(
-            type = "unraid",
-            label = "Unraid",
-            url = "https://primary.invalid/prefix",
-            apiKey = "test-key",
-            fallbackUrl = "https://fallback.invalid/prefix",
-            allowSelfSigned = true,
-            isPreferred = true
-        )
+        val entry =
+            BackupServiceEntry(
+                type = "unraid",
+                label = "Unraid",
+                url = "https://primary.invalid/prefix",
+                apiKey = "test-key",
+                fallbackUrl = "https://fallback.invalid/prefix",
+                allowSelfSigned = true,
+                isPreferred = true,
+            )
         val instance = requireNotNull(entry.toServiceInstance())
         assertEquals(ServiceType.UNRAID, instance.type)
         assertEquals(ServiceType.UNRAID, ServiceType.fromStoredName("UNRAID"))
@@ -80,15 +82,16 @@ class BackupModelsTest {
 
     @Test
     fun `home assistant credentials and connection settings survive backup`() {
-        val entry = BackupServiceEntry(
-            type = "homeassistant",
-            label = "Home Assistant",
-            url = "https://primary.invalid/prefix",
-            apiKey = "test-token",
-            fallbackUrl = "https://fallback.invalid/prefix",
-            allowSelfSigned = true,
-            isPreferred = true
-        )
+        val entry =
+            BackupServiceEntry(
+                type = "homeassistant",
+                label = "Home Assistant",
+                url = "https://primary.invalid/prefix",
+                apiKey = "test-token",
+                fallbackUrl = "https://fallback.invalid/prefix",
+                allowSelfSigned = true,
+                isPreferred = true,
+            )
         val instance = requireNotNull(entry.toServiceInstance())
         assertEquals(ServiceType.HOME_ASSISTANT, instance.type)
         assertEquals(ServiceType.HOME_ASSISTANT, ServiceType.fromStoredName("HOME_ASSISTANT"))
@@ -102,15 +105,16 @@ class BackupModelsTest {
 
     @Test
     fun `immich credentials and connection settings survive backup`() {
-        val entry = BackupServiceEntry(
-            type = "immich",
-            label = "Immich",
-            url = "https://primary.invalid/prefix",
-            apiKey = "test-key",
-            fallbackUrl = "https://fallback.invalid/prefix",
-            allowSelfSigned = true,
-            isPreferred = true
-        )
+        val entry =
+            BackupServiceEntry(
+                type = "immich",
+                label = "Immich",
+                url = "https://primary.invalid/prefix",
+                apiKey = "test-key",
+                fallbackUrl = "https://fallback.invalid/prefix",
+                allowSelfSigned = true,
+                isPreferred = true,
+            )
         val instance = requireNotNull(entry.toServiceInstance())
         assertEquals(ServiceType.IMMICH, instance.type)
         assertEquals(ServiceType.IMMICH, ServiceType.fromStoredName("IMMICH"))
@@ -124,16 +128,17 @@ class BackupModelsTest {
 
     @Test
     fun `navidrome credentials and connection settings survive backup`() {
-        val entry = BackupServiceEntry(
-            type = "navidrome",
-            label = "Navidrome",
-            url = "https://primary.invalid/prefix",
-            username = "listener",
-            password = "test-password",
-            fallbackUrl = "https://fallback.invalid/prefix",
-            allowSelfSigned = true,
-            isPreferred = true
-        )
+        val entry =
+            BackupServiceEntry(
+                type = "navidrome",
+                label = "Navidrome",
+                url = "https://primary.invalid/prefix",
+                username = "listener",
+                password = "test-password",
+                fallbackUrl = "https://fallback.invalid/prefix",
+                allowSelfSigned = true,
+                isPreferred = true,
+            )
         val instance = requireNotNull(entry.toServiceInstance())
         assertEquals(ServiceType.NAVIDROME, instance.type)
         listOf("NAVIDROME", "navidrome").forEach {
@@ -150,15 +155,16 @@ class BackupModelsTest {
 
     @Test
     fun `miniflux credentials and connection settings survive backup`() {
-        val entry = BackupServiceEntry(
-            type = "miniflux",
-            label = "Miniflux",
-            url = "https://primary.invalid/prefix",
-            apiKey = "test-token",
-            fallbackUrl = "https://fallback.invalid/prefix",
-            allowSelfSigned = true,
-            isPreferred = true
-        )
+        val entry =
+            BackupServiceEntry(
+                type = "miniflux",
+                label = "Miniflux",
+                url = "https://primary.invalid/prefix",
+                apiKey = "test-token",
+                fallbackUrl = "https://fallback.invalid/prefix",
+                allowSelfSigned = true,
+                isPreferred = true,
+            )
         val instance = requireNotNull(entry.toServiceInstance())
         assertEquals(ServiceType.MINIFLUX, instance.type)
         listOf("MINIFLUX", "miniflux").forEach {
@@ -174,15 +180,16 @@ class BackupModelsTest {
 
     @Test
     fun `vikunja credentials and connection settings survive backup`() {
-        val entry = BackupServiceEntry(
-            type = "vikunja",
-            label = "Vikunja",
-            url = "https://primary.invalid/prefix",
-            apiKey = "test-token",
-            fallbackUrl = "https://fallback.invalid/prefix",
-            allowSelfSigned = true,
-            isPreferred = true
-        )
+        val entry =
+            BackupServiceEntry(
+                type = "vikunja",
+                label = "Vikunja",
+                url = "https://primary.invalid/prefix",
+                apiKey = "test-token",
+                fallbackUrl = "https://fallback.invalid/prefix",
+                allowSelfSigned = true,
+                isPreferred = true,
+            )
         val instance = requireNotNull(entry.toServiceInstance())
         assertEquals(ServiceType.VIKUNJA, instance.type)
         listOf("VIKUNJA", "vikunja").forEach {
@@ -198,15 +205,16 @@ class BackupModelsTest {
 
     @Test
     fun `linkding credentials and connection settings survive backup`() {
-        val entry = BackupServiceEntry(
-            type = "linkding",
-            label = "Linkding",
-            url = "https://primary.invalid/prefix",
-            apiKey = "test-token",
-            fallbackUrl = "https://fallback.invalid/prefix",
-            allowSelfSigned = true,
-            isPreferred = true
-        )
+        val entry =
+            BackupServiceEntry(
+                type = "linkding",
+                label = "Linkding",
+                url = "https://primary.invalid/prefix",
+                apiKey = "test-token",
+                fallbackUrl = "https://fallback.invalid/prefix",
+                allowSelfSigned = true,
+                isPreferred = true,
+            )
         val instance = requireNotNull(entry.toServiceInstance())
         assertEquals(ServiceType.LINKDING, instance.type)
         listOf("LINKDING", "linkding").forEach {
@@ -222,15 +230,16 @@ class BackupModelsTest {
 
     @Test
     fun `gotify credentials and connection settings survive backup`() {
-        val entry = BackupServiceEntry(
-            type = "gotify",
-            label = "Gotify",
-            url = "https://primary.invalid/prefix",
-            apiKey = "test-token",
-            fallbackUrl = "https://fallback.invalid/prefix",
-            allowSelfSigned = true,
-            isPreferred = true
-        )
+        val entry =
+            BackupServiceEntry(
+                type = "gotify",
+                label = "Gotify",
+                url = "https://primary.invalid/prefix",
+                apiKey = "test-token",
+                fallbackUrl = "https://fallback.invalid/prefix",
+                allowSelfSigned = true,
+                isPreferred = true,
+            )
         val instance = requireNotNull(entry.toServiceInstance())
         assertEquals(ServiceType.GOTIFY, instance.type)
         listOf("GOTIFY", "gotify").forEach {
@@ -246,15 +255,16 @@ class BackupModelsTest {
 
     @Test
     fun `mealie credentials and connection settings survive backup`() {
-        val entry = BackupServiceEntry(
-            type = "mealie",
-            label = "Mealie",
-            url = "https://primary.invalid/prefix",
-            apiKey = "test-token",
-            fallbackUrl = "https://fallback.invalid/prefix",
-            allowSelfSigned = true,
-            isPreferred = true
-        )
+        val entry =
+            BackupServiceEntry(
+                type = "mealie",
+                label = "Mealie",
+                url = "https://primary.invalid/prefix",
+                apiKey = "test-token",
+                fallbackUrl = "https://fallback.invalid/prefix",
+                allowSelfSigned = true,
+                isPreferred = true,
+            )
         val instance = requireNotNull(entry.toServiceInstance())
         assertEquals(ServiceType.MEALIE, instance.type)
         listOf("MEALIE", "mealie").forEach {
@@ -270,15 +280,16 @@ class BackupModelsTest {
 
     @Test
     fun `audiobookshelf credentials and connection settings survive backup`() {
-        val entry = BackupServiceEntry(
-            type = "audiobookshelf",
-            label = "Audiobookshelf",
-            url = "https://primary.invalid/prefix",
-            apiKey = "test-token",
-            fallbackUrl = "https://fallback.invalid/prefix",
-            allowSelfSigned = true,
-            isPreferred = true
-        )
+        val entry =
+            BackupServiceEntry(
+                type = "audiobookshelf",
+                label = "Audiobookshelf",
+                url = "https://primary.invalid/prefix",
+                apiKey = "test-token",
+                fallbackUrl = "https://fallback.invalid/prefix",
+                allowSelfSigned = true,
+                isPreferred = true,
+            )
         val instance = requireNotNull(entry.toServiceInstance())
         assertEquals(ServiceType.AUDIOBOOKSHELF, instance.type)
         listOf("AUDIOBOOKSHELF", "audiobookshelf").forEach {
@@ -294,15 +305,16 @@ class BackupModelsTest {
 
     @Test
     fun `paperless credentials and connection settings survive backup`() {
-        val entry = BackupServiceEntry(
-            type = "paperless",
-            label = "Paperless-ngx",
-            url = "https://primary.invalid/prefix",
-            apiKey = "test-token",
-            fallbackUrl = "https://fallback.invalid/prefix",
-            allowSelfSigned = true,
-            isPreferred = true
-        )
+        val entry =
+            BackupServiceEntry(
+                type = "paperless",
+                label = "Paperless-ngx",
+                url = "https://primary.invalid/prefix",
+                apiKey = "test-token",
+                fallbackUrl = "https://fallback.invalid/prefix",
+                allowSelfSigned = true,
+                isPreferred = true,
+            )
         val instance = requireNotNull(entry.toServiceInstance())
         assertEquals(ServiceType.PAPERLESS, instance.type)
         listOf("PAPERLESS", "PAPERLESS_NGX", "PAPERLESSNGX", "paperless-ngx").forEach {
@@ -318,15 +330,16 @@ class BackupModelsTest {
 
     @Test
     fun `jellyfin credentials and connection settings survive backup`() {
-        val entry = BackupServiceEntry(
-            type = "jellyfin",
-            label = "Jellyfin",
-            url = "https://primary.invalid/prefix",
-            apiKey = "test-key",
-            fallbackUrl = "https://fallback.invalid/prefix",
-            allowSelfSigned = true,
-            isPreferred = true
-        )
+        val entry =
+            BackupServiceEntry(
+                type = "jellyfin",
+                label = "Jellyfin",
+                url = "https://primary.invalid/prefix",
+                apiKey = "test-key",
+                fallbackUrl = "https://fallback.invalid/prefix",
+                allowSelfSigned = true,
+                isPreferred = true,
+            )
         val instance = requireNotNull(entry.toServiceInstance())
         assertEquals(ServiceType.JELLYFIN, instance.type)
         assertEquals(ServiceType.JELLYFIN, ServiceType.fromStoredName("JELLYFIN"))
@@ -350,16 +363,17 @@ class BackupModelsTest {
 
     @Test
     fun `backup entry for qbittorrent is converted back to service instance`() {
-        val entry = BackupServiceEntry(
-            type = "qbittorrent",
-            label = "qB Home",
-            url = "https://qb.local",
-            username = "admin",
-            password = "secret",
-            fallbackUrl = "https://qb.example.com",
-            allowSelfSigned = true,
-            isPreferred = true
-        )
+        val entry =
+            BackupServiceEntry(
+                type = "qbittorrent",
+                label = "qB Home",
+                url = "https://qb.local",
+                username = "admin",
+                password = "secret",
+                fallbackUrl = "https://qb.example.com",
+                allowSelfSigned = true,
+                isPreferred = true,
+            )
 
         val instance = entry.toServiceInstance()
 
@@ -374,13 +388,14 @@ class BackupModelsTest {
 
     @Test
     fun `unknown backup key is ignored`() {
-        val entry = BackupServiceEntry(
-            type = "readarr",
-            label = "Readarr",
-            url = "https://readarr.local",
-            allowSelfSigned = false,
-            isPreferred = false
-        )
+        val entry =
+            BackupServiceEntry(
+                type = "readarr",
+                label = "Readarr",
+                url = "https://readarr.local",
+                allowSelfSigned = false,
+                isPreferred = false,
+            )
 
         assertNull(entry.toServiceInstance())
     }
@@ -404,15 +419,16 @@ class BackupModelsTest {
         assertEquals("pangolin", BackupServiceTypeMapper.backupKey(ServiceType.PANGOLIN))
         assertEquals(ServiceType.PANGOLIN, BackupServiceTypeMapper.serviceType("pangolin"))
 
-        val entry = BackupServiceEntry(
-            type = "pangolin",
-            label = "Pangolin Edge",
-            url = "https://pangolin.local",
-            apiKey = "pangolin-key",
-            fallbackUrl = "https://pangolin.example.com",
-            allowSelfSigned = false,
-            isPreferred = true
-        )
+        val entry =
+            BackupServiceEntry(
+                type = "pangolin",
+                label = "Pangolin Edge",
+                url = "https://pangolin.local",
+                apiKey = "pangolin-key",
+                fallbackUrl = "https://pangolin.example.com",
+                allowSelfSigned = false,
+                isPreferred = true,
+            )
 
         val instance = entry.toServiceInstance()
         assertNotNull(instance)

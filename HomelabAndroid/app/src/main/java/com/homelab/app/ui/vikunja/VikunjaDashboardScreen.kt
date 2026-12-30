@@ -1,30 +1,48 @@
 package com.homelab.app.ui.vikunja
 
-import androidx.compose.runtime.remember
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -32,23 +50,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.data.repository.VikunjaDashboardSnapshot
 import com.homelab.app.data.repository.VikunjaProject
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.TextButton
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.ui.semantics.Role
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.saveable.rememberSaveable
 import com.homelab.app.ui.common.ErrorScreen
 import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.ui.components.HomelabPanel
@@ -62,14 +63,13 @@ import com.homelab.app.ui.theme.servicePageBrush
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import java.text.DateFormat
-import androidx.compose.ui.graphics.Color
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VikunjaDashboardScreen(
     onNavigateBack: () -> Unit,
     onNavigateToInstance: (String) -> Unit,
-    viewModel: VikunjaViewModel = hiltViewModel()
+    viewModel: VikunjaViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val instances by viewModel.instances.collectAsStateWithLifecycle()
@@ -83,7 +83,7 @@ fun VikunjaDashboardScreen(
                     Text(
                         text = stringResource(R.string.service_vikunja),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 navigationIcon = {
@@ -100,41 +100,45 @@ fun VikunjaDashboardScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
         },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.colorScheme.background,
     ) { paddingValues ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(servicePageBrush(isThemeDark(), accent))
-                .padding(paddingValues)
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .background(servicePageBrush(isThemeDark(), accent))
+                    .padding(paddingValues),
         ) {
             when (val state = uiState) {
                 UiState.Loading, UiState.Idle -> {
                     LoadingScreen()
                 }
-                is UiState.Error -> ErrorScreen(
-                    message = state.message,
-                    onRetry = state.retryAction ?: { viewModel.fetchDashboard(forceLoading = true) }
-                )
-                UiState.Offline -> ErrorScreen(
-                    message = stringResource(R.string.error_network),
-                    onRetry = { viewModel.fetchDashboard(forceLoading = true) },
-                    isOffline = true
-                )
-                is UiState.Success -> VikunjaContent(
-                    data = state.data,
-                    busy = isRefreshing,
-                    viewModel = viewModel,
-                    instances = instances,
-                    selectedInstanceId = viewModel.instanceId,
-                    onInstanceSelected = {
-                        viewModel.setPreferredInstance(it.id)
-                        onNavigateToInstance(it.id)
-                    }
-                )
+                is UiState.Error ->
+                    ErrorScreen(
+                        message = state.message,
+                        onRetry = state.retryAction ?: { viewModel.fetchDashboard(forceLoading = true) },
+                    )
+                UiState.Offline ->
+                    ErrorScreen(
+                        message = stringResource(R.string.error_network),
+                        onRetry = { viewModel.fetchDashboard(forceLoading = true) },
+                        isOffline = true,
+                    )
+                is UiState.Success ->
+                    VikunjaContent(
+                        data = state.data,
+                        busy = isRefreshing,
+                        viewModel = viewModel,
+                        instances = instances,
+                        selectedInstanceId = viewModel.instanceId,
+                        onInstanceSelected = {
+                            viewModel.setPreferredInstance(it.id)
+                            onNavigateToInstance(it.id)
+                        },
+                    )
             }
         }
     }
@@ -147,7 +151,7 @@ private fun VikunjaContent(
     viewModel: VikunjaViewModel,
     instances: List<com.homelab.app.domain.model.ServiceInstance>,
     selectedInstanceId: String,
-    onInstanceSelected: (com.homelab.app.domain.model.ServiceInstance) -> Unit
+    onInstanceSelected: (com.homelab.app.domain.model.ServiceInstance) -> Unit,
 ) {
     val formatter = remember { DateFormat.getDateTimeInstance() }
     val accent = ServiceType.VIKUNJA.primaryColor
@@ -163,14 +167,14 @@ private fun VikunjaContent(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(Spacing.l),
-        verticalArrangement = Arrangement.spacedBy(Spacing.m)
+        verticalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
         item {
             ServiceInstancePicker(
                 instances = instances,
                 selectedInstanceId = selectedInstanceId,
                 onInstanceSelected = onInstanceSelected,
-                label = stringResource(R.string.vikunja_instance)
+                label = stringResource(R.string.vikunja_instance),
             )
         }
         item {
@@ -197,12 +201,16 @@ private fun VikunjaContent(
                     val task = record.task
                     HomelabPanel(accent = accent) {
                         Row(
-                            Modifier.fillMaxWidth().toggleable(
-                                value = task.done, enabled = !busy, role = Role.Checkbox,
-                                onValueChange = { viewModel.setDone(record, it) }
-                            ).heightIn(min = 48.dp),
+                            Modifier
+                                .fillMaxWidth()
+                                .toggleable(
+                                    value = task.done,
+                                    enabled = !busy,
+                                    role = Role.Checkbox,
+                                    onValueChange = { viewModel.setDone(record, it) },
+                                ).heightIn(min = 48.dp),
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(Spacing.m)
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.m),
                         ) {
                             Checkbox(checked = task.done, onCheckedChange = null, enabled = !busy)
                             Column {
@@ -223,7 +231,7 @@ private fun AddTaskDialog(
     projects: List<VikunjaProject>,
     busy: Boolean,
     onDismiss: () -> Unit,
-    onAdd: (Long, String) -> Unit
+    onAdd: (Long, String) -> Unit,
 ) {
     var selected by rememberSaveable { mutableStateOf(projects.first().id) }
     val project = projects.firstOrNull { it.id == selected } ?: projects.first()
@@ -247,8 +255,10 @@ private fun AddTaskDialog(
                     }
                 }
                 OutlinedTextField(
-                    value = title, onValueChange = { title = it }, singleLine = true,
-                    label = { Text(stringResource(R.string.vikunja_title)) }
+                    value = title,
+                    onValueChange = { title = it },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.vikunja_title)) },
                 )
             }
         },
@@ -257,6 +267,6 @@ private fun AddTaskDialog(
                 Text(stringResource(R.string.vikunja_add))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

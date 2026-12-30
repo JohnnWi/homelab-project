@@ -10,22 +10,21 @@ import retrofit2.http.POST
 import retrofit2.http.Path
 
 interface CalagopusApi {
-
     @GET("api/client/servers")
     suspend fun getServers(
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): CalagopusServerListResponse
 
     @GET("api/client/servers/{uuidShort}/resources")
     suspend fun getServerResources(
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Path("uuidShort") uuidShort: String
+        @Path("uuidShort") uuidShort: String,
     ): CalagopusResourcesResponse
 
     @POST("api/client/servers/{uuidShort}/power")
     suspend fun sendPowerSignal(
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("uuidShort") uuidShort: String,
-        @Body body: CalagopusPowerRequest
+        @Body body: CalagopusPowerRequest,
     )
 }

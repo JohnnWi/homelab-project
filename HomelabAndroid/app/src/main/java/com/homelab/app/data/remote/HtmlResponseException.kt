@@ -6,5 +6,5 @@ class HtmlResponseException(
     val url: String,
     val statusCode: Int,
     val contentType: String?,
-    val snippet: String?
+    val snippet: String?,
 ) : IOException("HTML response detected from $url (status $statusCode)")

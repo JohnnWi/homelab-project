@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -37,22 +38,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.ui.common.ErrorScreen
 import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.components.IconTile
+import com.homelab.app.ui.components.ServicePage
 import com.homelab.app.ui.theme.FieldShape
 import com.homelab.app.ui.theme.Spacing
 import com.homelab.app.ui.theme.StatusRed
 import com.homelab.app.ui.theme.TileShape
 import com.homelab.app.ui.theme.containerColor
-import com.homelab.app.ui.components.IconTile
-import com.homelab.app.ui.components.ServicePage
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
-import androidx.compose.ui.graphics.Color
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdGuardHomeBlockedServicesScreen(
     onNavigateBack: () -> Unit,
-    viewModel: AdGuardHomeViewModel = hiltViewModel()
+    viewModel: AdGuardHomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.blockedServicesState.collectAsStateWithLifecycle()
 
@@ -70,9 +70,9 @@ fun AdGuardHomeBlockedServicesScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
-        }
+        },
     ) { paddingValues ->
         when (val ui = state) {
             is UiState.Loading, is UiState.Idle -> {
@@ -82,23 +82,30 @@ fun AdGuardHomeBlockedServicesScreen(
                 ErrorScreen(message = ui.message, onRetry = { ui.retryAction?.invoke() }, modifier = Modifier.padding(paddingValues))
             }
             is UiState.Offline -> {
-                ErrorScreen(message = "", onRetry = { viewModel.fetchBlockedServices() }, isOffline = true, modifier = Modifier.padding(paddingValues))
+                ErrorScreen(
+                    message = "",
+                    onRetry = { viewModel.fetchBlockedServices() },
+                    isOffline = true,
+                    modifier = Modifier.padding(paddingValues),
+                )
             }
             is UiState.Success -> {
                 val data = ui.data
                 val grouped = data.services.groupBy { it.groupId ?: "other" }
                 LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(paddingValues)
-                        .padding(horizontal = 16.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(paddingValues)
+                            .padding(horizontal = 16.dp),
                     contentPadding = PaddingValues(top = Spacing.l, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     grouped.keys.sorted().forEach { groupId ->
                         item {
-                            val groupName = data.groups[groupId]
-                                ?: if (groupId == "other") stringResource(R.string.adguard_group_other) else groupId
+                            val groupName =
+                                data.groups[groupId]
+                                    ?: if (groupId == "other") stringResource(R.string.adguard_group_other) else groupId
                             AdGuardSectionHeader(title = groupName)
                         }
                         items(grouped[groupId].orEmpty(), key = { it.id }) { service ->
@@ -109,7 +116,7 @@ fun AdGuardHomeBlockedServicesScreen(
                                     val updated = data.blockedIds.toMutableSet()
                                     if (enabled) updated.add(service.id) else updated.remove(service.id)
                                     viewModel.updateBlockedServices(updated)
-                                }
+                                },
                             )
                         }
                     }
@@ -120,17 +127,28 @@ fun AdGuardHomeBlockedServicesScreen(
 }
 
 @Composable
-private fun BlockedServiceRow(name: String, enabled: Boolean, onToggle: (Boolean) -> Unit) {
+private fun BlockedServiceRow(
+    name: String,
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit,
+) {
     AdGuardGlassCard(shape = FieldShape) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             IconTile(Icons.Default.Block, tint = StatusRed)
             Spacer(modifier = Modifier.width(12.dp))
-            Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(
+                name,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
             Switch(checked = enabled, onCheckedChange = onToggle)
         }
     }

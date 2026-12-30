@@ -1,20 +1,20 @@
 package com.homelab.app.ui.settings
 
+import androidx.compose.animation.*
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.animation.*
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -26,25 +26,26 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.homelab.app.BuildConfig
 import com.homelab.app.R
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.homelab.app.domain.model.ServiceInstance
 import com.homelab.app.ui.components.PanelRow
 import com.homelab.app.ui.components.SectionHeader
 import com.homelab.app.ui.components.ServiceIcon
@@ -58,7 +59,6 @@ import com.homelab.app.ui.theme.color
 import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.isThemeDark
 import com.homelab.app.ui.theme.selfhstIcon
-import com.homelab.app.domain.model.ServiceInstance
 import com.homelab.app.util.AppIconOption
 import com.homelab.app.util.ServiceType
 import kotlinx.coroutines.delay
@@ -71,7 +71,7 @@ fun SettingsScreen(
     onNavigateToDebugLogs: () -> Unit = {},
     onNavigateToConfiguredServices: () -> Unit = {},
     onNavigateToBackup: () -> Unit = {},
-    viewModel: SettingsViewModel = hiltViewModel()
+    viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val languageMode by viewModel.languageMode.collectAsStateWithLifecycle()
@@ -81,38 +81,40 @@ fun SettingsScreen(
     val serviceOrder by viewModel.serviceOrder.collectAsStateWithLifecycle()
     val isPinSet by viewModel.isPinSet.collectAsStateWithLifecycle()
 
-
     val appIcon by viewModel.appIcon.collectAsStateWithLifecycle()
     val appIconApplying by viewModel.appIconApplying.collectAsStateWithLifecycle()
     val updateBannerState by viewModel.updateBannerState.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
-    val homeConfiguredCount = remember(serviceOrder, instancesByType) {
-        serviceOrder.count { it.isHomeService && instancesByType[it].orEmpty().isNotEmpty() }
-    }
+    val homeConfiguredCount =
+        remember(serviceOrder, instancesByType) {
+            serviceOrder.count { it.isHomeService && instancesByType[it].orEmpty().isNotEmpty() }
+        }
     val homeTotalCount = remember(serviceOrder) { serviceOrder.count { it.isHomeService } }
-    val arrConfiguredCount = remember(serviceOrder, instancesByType) {
-        serviceOrder.count { it.isArrStack && instancesByType[it].orEmpty().isNotEmpty() }
-    }
+    val arrConfiguredCount =
+        remember(serviceOrder, instancesByType) {
+            serviceOrder.count { it.isArrStack && instancesByType[it].orEmpty().isNotEmpty() }
+        }
     val arrTotalCount = remember(serviceOrder) { serviceOrder.count { it.isArrStack } }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.colorScheme.background,
     ) { paddingValues ->
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .consumeWindowInsets(paddingValues)
-                .imePadding(),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+                    .consumeWindowInsets(paddingValues)
+                    .imePadding(),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(Spacing.l)
+            verticalArrangement = Arrangement.spacedBy(Spacing.l),
         ) {
             item {
                 Text(
                     text = stringResource(R.string.settings_title),
                     style = MaterialTheme.typography.headlineLarge,
                     color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.padding(bottom = 8.dp)
+                    modifier = Modifier.padding(bottom = 8.dp),
                 )
             }
 
@@ -121,55 +123,56 @@ fun SettingsScreen(
                     Surface(
                         shape = PanelShape,
                         color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.SystemUpdate,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
+                                    tint = MaterialTheme.colorScheme.primary,
                                 )
                                 Text(
                                     text = stringResource(R.string.settings_update_banner_title),
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                                 )
                             }
 
                             Text(
-                                text = stringResource(
-                                    R.string.settings_update_banner_body,
-                                    update.latestVersion,
-                                    update.currentVersion
-                                ),
+                                text =
+                                    stringResource(
+                                        R.string.settings_update_banner_body,
+                                        update.latestVersion,
+                                        update.currentVersion,
+                                    ),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
                             )
 
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 FilledTonalButton(
-                                    onClick = { uriHandler.openUri(update.updateUrl) }
+                                    onClick = { uriHandler.openUri(update.updateUrl) },
                                 ) {
                                     Text(
                                         text = stringResource(R.string.settings_update_action),
-                                        maxLines = 1
+                                        maxLines = 1,
                                     )
                                 }
                                 OutlinedButton(
-                                    onClick = { viewModel.dismissUpdateBanner() }
+                                    onClick = { viewModel.dismissUpdateBanner() },
                                 ) {
                                     Text(
                                         text = stringResource(R.string.settings_update_dismiss),
-                                        maxLines = 1
+                                        maxLines = 1,
                                     )
                                 }
                             }
@@ -182,39 +185,42 @@ fun SettingsScreen(
 
             // --- CONFIGURED SERVICES ---
             item {
-                SectionHeader(title = stringResource(R.string.settings_configured_services_title), modifier = Modifier.padding(bottom = Spacing.s))
+                SectionHeader(
+                    title = stringResource(R.string.settings_configured_services_title),
+                    modifier = Modifier.padding(bottom = Spacing.s),
+                )
 
                 Surface(
                     onClick = onNavigateToConfiguredServices,
                     shape = PanelShape,
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     border = panelBorder(),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
                         modifier = Modifier.padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Icon(
                             imageVector = Icons.Default.Dns,
                             contentDescription = stringResource(R.string.settings_configured_services_title),
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(24.dp),
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = stringResource(R.string.settings_configured_services_title),
-                                style = MaterialTheme.typography.titleSmall
+                                style = MaterialTheme.typography.titleSmall,
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Surface(
                                     shape = ChipShape,
-                                    color = MaterialTheme.colorScheme.primaryContainer
+                                    color = MaterialTheme.colorScheme.primaryContainer,
                                 ) {
                                     Text(
                                         text = "${stringResource(R.string.settings_group_home_title)} $homeConfiguredCount/$homeTotalCount",
@@ -222,12 +228,12 @@ fun SettingsScreen(
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                                 Surface(
                                     shape = ChipShape,
-                                    color = MaterialTheme.colorScheme.tertiaryContainer
+                                    color = MaterialTheme.colorScheme.tertiaryContainer,
                                 ) {
                                     Text(
                                         text = "ARR $arrConfiguredCount/$arrTotalCount",
@@ -235,7 +241,7 @@ fun SettingsScreen(
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onTertiaryContainer,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
@@ -245,13 +251,13 @@ fun SettingsScreen(
                                 imageVector = Icons.Default.Lock,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(16.dp),
                             )
                         }
                         Icon(
                             imageVector = Icons.Default.ChevronRight,
                             contentDescription = stringResource(R.string.settings_configured_services_title),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -261,31 +267,28 @@ fun SettingsScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SectionHeader(title = stringResource(R.string.settings_theme_label))
-                    
+
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                         SegmentedButton(
                             selected = themeMode == com.homelab.app.data.repository.ThemeMode.LIGHT,
                             onClick = { viewModel.setThemeMode(com.homelab.app.data.repository.ThemeMode.LIGHT) },
-                            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 3)
+                            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 3),
                         ) { Text(stringResource(R.string.settings_theme_light)) }
-                        
+
                         SegmentedButton(
                             selected = themeMode == com.homelab.app.data.repository.ThemeMode.DARK,
                             onClick = { viewModel.setThemeMode(com.homelab.app.data.repository.ThemeMode.DARK) },
-                            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 3)
+                            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 3),
                         ) { Text(stringResource(R.string.settings_theme_dark)) }
-                        
+
                         SegmentedButton(
                             selected = themeMode == com.homelab.app.data.repository.ThemeMode.SYSTEM,
                             onClick = { viewModel.setThemeMode(com.homelab.app.data.repository.ThemeMode.SYSTEM) },
-                            shape = SegmentedButtonDefaults.itemShape(index = 2, count = 3)
+                            shape = SegmentedButtonDefaults.itemShape(index = 2, count = 3),
                         ) { Text(stringResource(R.string.settings_theme_auto)) }
                     }
                 }
             }
-
-
-
 
             item {
                 val iconRows = remember { AppIconOption.entries.chunked(3) }
@@ -296,22 +299,22 @@ fun SettingsScreen(
                         shape = PanelShape,
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         border = panelBorder(),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(
                             modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             if (appIconApplying) {
                                 LinearProgressIndicator(
-                                    modifier = Modifier.fillMaxWidth()
+                                    modifier = Modifier.fillMaxWidth(),
                                 )
                             }
 
                             iconRows.forEach { row ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
                                     row.forEach { option ->
                                         AppIconOptionCard(
@@ -319,7 +322,7 @@ fun SettingsScreen(
                                             isSelected = appIcon == option,
                                             enabled = !appIconApplying,
                                             onClick = { viewModel.setAppIcon(option) },
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier.weight(1f),
                                         )
                                     }
                                     repeat(3 - row.size) {
@@ -336,10 +339,10 @@ fun SettingsScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SectionHeader(title = stringResource(R.string.settings_language_label))
-                    
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly
+                        horizontalArrangement = Arrangement.SpaceEvenly,
                     ) {
                         com.homelab.app.data.repository.LanguageMode.entries.forEach { lang ->
                             val isSelected = languageMode == lang
@@ -348,12 +351,12 @@ fun SettingsScreen(
                                 color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
                                 border = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else panelBorder(),
                                 modifier = Modifier.size(56.dp).semantics { selected = isSelected },
-                                onClick = { viewModel.setLanguageMode(lang) }
+                                onClick = { viewModel.setLanguageMode(lang) },
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Text(
                                         text = lang.flag,
-                                        style = MaterialTheme.typography.headlineMedium
+                                        style = MaterialTheme.typography.headlineMedium,
                                     )
                                 }
                             }
@@ -366,7 +369,11 @@ fun SettingsScreen(
             item {
                 val biometricEnabled by viewModel.biometricEnabled.collectAsState()
                 val context = LocalContext.current
-                val canUseBiometric = remember { com.homelab.app.util.BiometricHelper.canAuthenticate(context) }
+                val canUseBiometric =
+                    remember {
+                        com.homelab.app.util.BiometricHelper
+                            .canAuthenticate(context)
+                    }
                 var showDisableDialog by remember { mutableStateOf(false) }
                 var showChangePinSheet by remember { mutableStateOf(false) }
                 var showBiometricPrompt by remember { mutableStateOf(false) }
@@ -377,96 +384,103 @@ fun SettingsScreen(
                     Surface(
                         shape = PanelShape,
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = panelBorder()
+                        border = panelBorder(),
                     ) {
                         Column {
                             if (isPinSet) {
                                 // Biometric toggle
                                 if (canUseBiometric) {
                                     Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(16.dp),
-                                        verticalAlignment = Alignment.CenterVertically
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .padding(16.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Fingerprint,
                                             contentDescription = stringResource(R.string.security_enable_biometric),
                                             tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(24.dp)
+                                            modifier = Modifier.size(24.dp),
                                         )
                                         Spacer(modifier = Modifier.width(12.dp))
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
                                                 text = stringResource(R.string.security_enable_biometric),
-                                                style = MaterialTheme.typography.titleSmall
+                                                style = MaterialTheme.typography.titleSmall,
                                             )
                                             Text(
                                                 text = stringResource(R.string.security_biometric_desc),
                                                 style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
                                         }
                                         Switch(
                                             checked = biometricEnabled,
-                                            onCheckedChange = { viewModel.setBiometricEnabled(it) }
+                                            onCheckedChange = { viewModel.setBiometricEnabled(it) },
                                         )
                                     }
-                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = Spacing.l))
+                                    HorizontalDivider(
+                                        color = MaterialTheme.colorScheme.outlineVariant,
+                                        modifier = Modifier.padding(horizontal = Spacing.l),
+                                    )
                                 }
 
                                 // Change PIN
                                 Surface(
                                     modifier = Modifier.fillMaxWidth(),
                                     onClick = { showChangePinSheet = true },
-                                    color = Color.Transparent
+                                    color = Color.Transparent,
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(16.dp),
-                                        verticalAlignment = Alignment.CenterVertically
+                                        verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Key,
                                             contentDescription = stringResource(R.string.security_change_pin),
                                             tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(24.dp)
+                                            modifier = Modifier.size(24.dp),
                                         )
                                         Spacer(modifier = Modifier.width(12.dp))
                                         Text(
                                             text = stringResource(R.string.security_change_pin),
                                             style = MaterialTheme.typography.titleSmall,
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier.weight(1f),
                                         )
                                         Icon(
                                             imageVector = Icons.Default.ChevronRight,
                                             contentDescription = stringResource(R.string.security_change_pin),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }
                                 }
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = Spacing.l))
+                                HorizontalDivider(
+                                    color = MaterialTheme.colorScheme.outlineVariant,
+                                    modifier = Modifier.padding(horizontal = Spacing.l),
+                                )
 
                                 // Disable security
                                 Surface(
                                     modifier = Modifier.fillMaxWidth(),
                                     onClick = { showDisableDialog = true },
-                                    color = Color.Transparent
+                                    color = Color.Transparent,
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(16.dp),
-                                        verticalAlignment = Alignment.CenterVertically
+                                        verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.LockOpen,
                                             contentDescription = stringResource(R.string.security_disable),
                                             tint = MaterialTheme.colorScheme.error,
-                                            modifier = Modifier.size(24.dp)
+                                            modifier = Modifier.size(24.dp),
                                         )
                                         Spacer(modifier = Modifier.width(12.dp))
                                         Text(
                                             text = stringResource(R.string.security_disable),
                                             style = MaterialTheme.typography.titleSmall,
-                                            color = MaterialTheme.colorScheme.error
+                                            color = MaterialTheme.colorScheme.error,
                                         )
                                     }
                                 }
@@ -474,34 +488,34 @@ fun SettingsScreen(
                                 Surface(
                                     modifier = Modifier.fillMaxWidth(),
                                     onClick = { showChangePinSheet = true },
-                                    color = Color.Transparent
+                                    color = Color.Transparent,
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(16.dp),
-                                        verticalAlignment = Alignment.CenterVertically
+                                        verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Lock,
                                             contentDescription = stringResource(R.string.security_setup_pin),
                                             tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(24.dp)
+                                            modifier = Modifier.size(24.dp),
                                         )
                                         Spacer(modifier = Modifier.width(12.dp))
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
                                                 text = stringResource(R.string.security_setup_pin),
-                                                style = MaterialTheme.typography.titleSmall
+                                                style = MaterialTheme.typography.titleSmall,
                                             )
                                             Text(
                                                 text = stringResource(R.string.security_setup_pin_desc),
                                                 style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
                                         }
                                         Icon(
                                             imageVector = Icons.Default.ChevronRight,
                                             contentDescription = stringResource(R.string.security_setup_pin),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }
                                 }
@@ -523,7 +537,7 @@ fun SettingsScreen(
                             }) {
                                 Text(
                                     stringResource(R.string.security_disable),
-                                    color = MaterialTheme.colorScheme.error
+                                    color = MaterialTheme.colorScheme.error,
                                 )
                             }
                         },
@@ -531,7 +545,7 @@ fun SettingsScreen(
                             TextButton(onClick = { showDisableDialog = false }) {
                                 Text(stringResource(R.string.cancel))
                             }
-                        }
+                        },
                     )
                 }
 
@@ -540,7 +554,12 @@ fun SettingsScreen(
                     AlertDialog(
                         onDismissRequest = {
                             showBiometricPrompt = false
-                            android.widget.Toast.makeText(context, context.getString(R.string.security_pin_saved), android.widget.Toast.LENGTH_SHORT).show()
+                            android.widget.Toast
+                                .makeText(
+                                    context,
+                                    context.getString(R.string.security_pin_saved),
+                                    android.widget.Toast.LENGTH_SHORT,
+                                ).show()
                         },
                         title = { Text(stringResource(R.string.security_biometric_prompt_title)) },
                         text = { Text(stringResource(R.string.security_biometric_prompt_desc)) },
@@ -548,7 +567,12 @@ fun SettingsScreen(
                             TextButton(onClick = {
                                 viewModel.setBiometricEnabled(true)
                                 showBiometricPrompt = false
-                                android.widget.Toast.makeText(context, context.getString(R.string.security_pin_saved), android.widget.Toast.LENGTH_SHORT).show()
+                                android.widget.Toast
+                                    .makeText(
+                                        context,
+                                        context.getString(R.string.security_pin_saved),
+                                        android.widget.Toast.LENGTH_SHORT,
+                                    ).show()
                             }) {
                                 Text(stringResource(R.string.security_biometric_prompt_enable))
                             }
@@ -556,11 +580,16 @@ fun SettingsScreen(
                         dismissButton = {
                             TextButton(onClick = {
                                 showBiometricPrompt = false
-                                android.widget.Toast.makeText(context, context.getString(R.string.security_pin_saved), android.widget.Toast.LENGTH_SHORT).show()
+                                android.widget.Toast
+                                    .makeText(
+                                        context,
+                                        context.getString(R.string.security_pin_saved),
+                                        android.widget.Toast.LENGTH_SHORT,
+                                    ).show()
                             }) {
                                 Text(stringResource(R.string.security_skip))
                             }
-                        }
+                        },
                     )
                 }
 
@@ -568,10 +597,11 @@ fun SettingsScreen(
                 if (showChangePinSheet) {
                     androidx.compose.ui.window.Dialog(
                         onDismissRequest = { showChangePinSheet = false },
-                        properties = androidx.compose.ui.window.DialogProperties(
-                            usePlatformDefaultWidth = false,
-                            decorFitsSystemWindows = false
-                        )
+                        properties =
+                            androidx.compose.ui.window.DialogProperties(
+                                usePlatformDefaultWidth = false,
+                                decorFitsSystemWindows = false,
+                            ),
                     ) {
                         // Capture initial step once — do NOT use isPinSet as remember key or
                         // savePin() triggers recompose (isPinSet flips true), remember re-runs
@@ -581,16 +611,17 @@ fun SettingsScreen(
                         var pinError by remember { mutableStateOf<String?>(null) }
                         val scope = rememberCoroutineScope()
                         val remaining by viewModel.lockoutSeconds.collectAsState(initial = 0)
-                        
+
                         Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                             androidx.compose.animation.AnimatedContent(
                                 targetState = changePinStep,
                                 transitionSpec = {
-                                    androidx.compose.animation.slideInHorizontally { it } togetherWith androidx.compose.animation.slideOutHorizontally { -it }
+                                    androidx.compose.animation.slideInHorizontally { it } togetherWith
+                                        androidx.compose.animation.slideOutHorizontally { -it }
                                 },
-                                label = "change_pin_step"
+                                label = "change_pin_step",
                             ) { step ->
-                                when(step) {
+                                when (step) {
                                     0 -> {
                                         com.homelab.app.ui.security.PinEntryScreen(
                                             title = stringResource(R.string.security_current_pin),
@@ -608,17 +639,23 @@ fun SettingsScreen(
                                                         pinError = null
                                                     }
                                                 }
-                                            }
+                                            },
                                         )
                                     }
                                     1 -> {
                                         com.homelab.app.ui.security.PinEntryScreen(
-                                            title = stringResource(if (isPinSet) R.string.security_new_pin else R.string.security_setup_pin),
-                                            subtitle = stringResource(if (isPinSet) R.string.security_new_pin_desc else R.string.security_setup_pin_desc),
+                                            title =
+                                                stringResource(
+                                                    if (isPinSet) R.string.security_new_pin else R.string.security_setup_pin,
+                                                ),
+                                            subtitle =
+                                                stringResource(
+                                                    if (isPinSet) R.string.security_new_pin_desc else R.string.security_setup_pin_desc,
+                                                ),
                                             onPinComplete = { pin ->
                                                 newPinInput = pin
                                                 changePinStep = 2
-                                            }
+                                            },
                                         )
                                     }
                                     2 -> {
@@ -633,11 +670,12 @@ fun SettingsScreen(
                                                     if (canUseBiometric && !biometricEnabled) {
                                                         showBiometricPrompt = true
                                                     } else {
-                                                        android.widget.Toast.makeText(
-                                                            context,
-                                                            context.getString(R.string.security_pin_saved),
-                                                            android.widget.Toast.LENGTH_SHORT
-                                                        ).show()
+                                                        android.widget.Toast
+                                                            .makeText(
+                                                                context,
+                                                                context.getString(R.string.security_pin_saved),
+                                                                android.widget.Toast.LENGTH_SHORT,
+                                                            ).show()
                                                     }
                                                 } else {
                                                     pinError = context.getString(R.string.security_pin_mismatch)
@@ -648,18 +686,19 @@ fun SettingsScreen(
                                                         changePinStep = 1
                                                     }
                                                 }
-                                            }
+                                            },
                                         )
                                     }
                                 }
                             }
-                            
+
                             // Close button
                             IconButton(
                                 onClick = { showChangePinSheet = false },
-                                modifier = Modifier
-                                    .align(Alignment.TopStart)
-                                    .padding(top = 48.dp, start = 8.dp)
+                                modifier =
+                                    Modifier
+                                        .align(Alignment.TopStart)
+                                        .padding(top = 48.dp, start = 8.dp),
                             ) {
                                 Icon(Icons.Default.Close, contentDescription = stringResource(R.string.close))
                             }
@@ -676,7 +715,7 @@ fun SettingsScreen(
                     icon = Icons.Default.Sync,
                     title = stringResource(R.string.backupTitle),
                     detail = stringResource(R.string.backupInfoDesc),
-                    onClick = onNavigateToBackup
+                    onClick = onNavigateToBackup,
                 )
             }
 
@@ -686,25 +725,25 @@ fun SettingsScreen(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     ContactChip(
                         label = stringResource(R.string.settings_contact_telegram),
                         iconUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons/png/telegram.png",
                         onClick = { uriHandler.openUri("https://t.me/finalyxre") },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
                     )
                     ContactChip(
                         label = stringResource(R.string.settings_contact_reddit),
                         iconUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons/png/reddit.png",
                         onClick = { uriHandler.openUri("https://www.reddit.com/user/finalyxre/") },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
                     )
                     ContactChip(
                         label = stringResource(R.string.settings_contact_repository),
                         iconUrl = selfhstIcon("github", isThemeDark()),
                         onClick = { uriHandler.openUri("https://github.com/JohnnWi/homelab-project") },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
@@ -717,7 +756,7 @@ fun SettingsScreen(
                     icon = Icons.Default.BugReport,
                     title = stringResource(R.string.debug_logs_title),
                     detail = stringResource(R.string.settings_debug_logs_desc),
-                    onClick = onNavigateToDebugLogs
+                    onClick = onNavigateToDebugLogs,
                 )
             }
 
@@ -728,42 +767,45 @@ fun SettingsScreen(
                     shape = PanelShape,
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     border = panelBorder(),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Icon(
                             imageVector = Icons.Default.Info,
                             contentDescription = stringResource(R.string.settings_version_label),
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(20.dp),
                         )
                         Text(
                             text = appVersion,
                             style = MaterialTheme.typography.bodyLarge,
-                            maxLines = 1
+                            maxLines = 1,
                         )
                     }
                 }
             }
-
-
         }
     }
 }
 
 /** A setting that opens another screen. */
 @Composable
-private fun SettingsLink(icon: ImageVector, title: String, detail: String, onClick: () -> Unit) {
+private fun SettingsLink(
+    icon: ImageVector,
+    title: String,
+    detail: String,
+    onClick: () -> Unit,
+) {
     Surface(
         onClick = onClick,
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = panelBorder(),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
     ) {
         PanelRow(
             title = title,
@@ -774,7 +816,7 @@ private fun SettingsLink(icon: ImageVector, title: String, detail: String, onCli
             },
             trailing = {
                 Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            },
         )
     }
 }
@@ -785,7 +827,7 @@ private fun AppIconOptionCard(
     isSelected: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val accessibilityLabel = stringResource(option.labelRes)
     val cardBorder = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else panelBorder()
@@ -797,28 +839,31 @@ private fun AppIconOptionCard(
         shape = FieldShape,
         border = cardBorder,
         color = cardColor,
-        modifier = modifier
-            .aspectRatio(1f)
-            .semantics(mergeDescendants = true) {
-                contentDescription = accessibilityLabel
-                selected = isSelected
-            }
+        modifier =
+            modifier
+                .aspectRatio(1f)
+                .semantics(mergeDescendants = true) {
+                    contentDescription = accessibilityLabel
+                    selected = isSelected
+                },
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(6.dp),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
+                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
             ) {
                 Image(
                     painter = painterResource(option.previewDrawableRes),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(72.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                    modifier =
+                        Modifier
+                            .size(72.dp)
+                            .clip(RoundedCornerShape(16.dp)),
                 )
             }
 
@@ -826,17 +871,18 @@ private fun AppIconOptionCard(
                 Surface(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(10.dp)
-                        .size(18.dp)
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(10.dp)
+                            .size(18.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Default.Check,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(11.dp)
+                            modifier = Modifier.size(11.dp),
                         )
                     }
                 }
@@ -850,27 +896,28 @@ private fun ContactChip(
     label: String,
     iconUrl: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     Surface(
         onClick = onClick,
         shape = TileShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = panelBorder(),
-        modifier = modifier.height(48.dp)
+        modifier = modifier.height(48.dp),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
+            horizontalArrangement = Arrangement.Center,
         ) {
             AsyncImage(
                 model = iconUrl,
                 contentDescription = label,
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(18.dp),
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
@@ -879,7 +926,7 @@ private fun ContactChip(
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                softWrap = false
+                softWrap = false,
             )
         }
     }

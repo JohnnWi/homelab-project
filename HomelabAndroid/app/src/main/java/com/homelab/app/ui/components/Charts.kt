@@ -20,7 +20,7 @@ fun StackedBarChart(
     part: List<Int>,
     restColor: Color,
     partColor: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val baseline = MaterialTheme.colorScheme.outlineVariant
     val maxValue = maxOf(total.maxOrNull() ?: 0, 1)

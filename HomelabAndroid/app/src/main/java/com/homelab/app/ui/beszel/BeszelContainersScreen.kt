@@ -1,6 +1,6 @@
 package com.homelab.app.ui.beszel
 
-import com.homelab.app.util.ResourceFormatters
+import android.content.ClipData
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -14,6 +14,7 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,7 +31,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -39,10 +39,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Memory
-import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.NetworkCheck
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Card
@@ -60,9 +60,9 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -70,10 +70,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -113,33 +113,33 @@ import com.homelab.app.data.remote.dto.beszel.BeszelRecordStats
 import com.homelab.app.data.remote.dto.beszel.BeszelSystemRecord
 import com.homelab.app.ui.common.ErrorScreen
 import com.homelab.app.ui.common.LoadingScreen
-import com.homelab.app.ui.theme.ChipShape
-import com.homelab.app.ui.theme.FieldShape
-import com.homelab.app.ui.theme.StatusGreen
-import com.homelab.app.ui.theme.StatusOrange
-import com.homelab.app.ui.theme.StatusRed
-import com.homelab.app.ui.theme.StatusPurple
-import com.homelab.app.ui.theme.StatusTone
-import com.homelab.app.ui.theme.TileShape
-import com.homelab.app.ui.theme.color
-import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.ui.components.IconTile
 import com.homelab.app.ui.components.Notice
 import com.homelab.app.ui.components.PanelCard
 import com.homelab.app.ui.components.ServicePage
 import com.homelab.app.ui.components.StatusMark
+import com.homelab.app.ui.theme.ChipShape
+import com.homelab.app.ui.theme.FieldShape
+import com.homelab.app.ui.theme.StatusGreen
+import com.homelab.app.ui.theme.StatusOrange
+import com.homelab.app.ui.theme.StatusPurple
+import com.homelab.app.ui.theme.StatusRed
+import com.homelab.app.ui.theme.StatusTone
+import com.homelab.app.ui.theme.TileShape
+import com.homelab.app.ui.theme.color
+import com.homelab.app.ui.theme.primaryColor
+import com.homelab.app.util.ResourceFormatters
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
-import android.content.ClipData
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.time.OffsetDateTime
 import java.time.format.DateTimeParseException
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 // MARK: - Data types
@@ -148,21 +148,27 @@ private data class StackedPoint(
     val date: Date,
     val name: String,
     val yStart: Double,
-    val yEnd: Double
+    val yEnd: Double,
 )
 
 private enum class StackedChartType { CPU, MEMORY, NETWORK }
 
 private enum class ContainerHealthFilter {
-    ALL, HEALTHY, UNHEALTHY, STARTING, NONE;
+    ALL,
+    HEALTHY,
+    UNHEALTHY,
+    STARTING,
+    NONE,
+    ;
 
-    fun matches(record: BeszelContainerRecord): Boolean = when (this) {
-        ALL -> true
-        HEALTHY -> record.healthEnum == BeszelContainerHealth.HEALTHY
-        UNHEALTHY -> record.healthEnum == BeszelContainerHealth.UNHEALTHY
-        STARTING -> record.healthEnum == BeszelContainerHealth.STARTING
-        NONE -> record.healthEnum == BeszelContainerHealth.NONE
-    }
+    fun matches(record: BeszelContainerRecord): Boolean =
+        when (this) {
+            ALL -> true
+            HEALTHY -> record.healthEnum == BeszelContainerHealth.HEALTHY
+            UNHEALTHY -> record.healthEnum == BeszelContainerHealth.UNHEALTHY
+            STARTING -> record.healthEnum == BeszelContainerHealth.STARTING
+            NONE -> record.healthEnum == BeszelContainerHealth.NONE
+        }
 }
 
 // MARK: - Screen
@@ -172,7 +178,7 @@ private enum class ContainerHealthFilter {
 fun BeszelContainersScreen(
     systemId: String,
     onNavigateBack: () -> Unit,
-    viewModel: BeszelViewModel = hiltViewModel()
+    viewModel: BeszelViewModel = hiltViewModel(),
 ) {
     val containerState by viewModel.containerRecordsState.collectAsStateWithLifecycle()
     val containerStats by viewModel.containerStats.collectAsStateWithLifecycle()
@@ -193,19 +199,22 @@ fun BeszelContainersScreen(
 
     // Build stacked chart data
     val cpuPoints by produceState(initialValue = emptyList<StackedPoint>(), containerStats, records) {
-        value = withContext(Dispatchers.Default) {
-            buildStackedPoints(containerStats, records) { it.cpuValue }
-        }
+        value =
+            withContext(Dispatchers.Default) {
+                buildStackedPoints(containerStats, records) { it.cpuValue }
+            }
     }
     val memoryPoints by produceState(initialValue = emptyList<StackedPoint>(), containerStats, records) {
-        value = withContext(Dispatchers.Default) {
-            buildStackedPoints(containerStats, records) { it.memoryValue }
-        }
+        value =
+            withContext(Dispatchers.Default) {
+                buildStackedPoints(containerStats, records) { it.memoryValue }
+            }
     }
     val networkPoints by produceState(initialValue = emptyList<StackedPoint>(), containerStats, records) {
-        value = withContext(Dispatchers.Default) {
-            buildStackedPoints(containerStats, records) { it.netSent + it.netReceived }
-        }
+        value =
+            withContext(Dispatchers.Default) {
+                buildStackedPoints(containerStats, records) { it.netSent + it.netReceived }
+            }
     }
     val hasNetworkData = remember(networkPoints) { networkPoints.any { it.yEnd > 0 } }
 
@@ -226,7 +235,7 @@ fun BeszelContainersScreen(
                         }
                         DropdownMenu(
                             expanded = showFilterMenu,
-                            onDismissRequest = { showFilterMenu = false }
+                            onDismissRequest = { showFilterMenu = false },
                         ) {
                             // Health filter options
                             ContainerHealthFilter.entries.forEach { filter ->
@@ -235,14 +244,21 @@ fun BeszelContainersScreen(
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Text(
                                                 text = healthFilterLabel(filter),
-                                                color = if (healthFilter == filter) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                                color =
+                                                    if (healthFilter ==
+                                                        filter
+                                                    ) {
+                                                        MaterialTheme.colorScheme.primary
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onSurface
+                                                    },
                                             )
                                         }
                                     },
                                     onClick = {
                                         healthFilter = filter
                                         showFilterMenu = false
-                                    }
+                                    },
                                 )
                             }
                             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
@@ -252,51 +268,51 @@ fun BeszelContainersScreen(
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Checkbox(
                                             checked = chartsVisibility.cpu,
-                                            onCheckedChange = null
+                                            onCheckedChange = null,
                                         )
                                         Text(stringResource(R.string.beszel_cpu))
                                     }
                                 },
                                 onClick = {
                                     viewModel.updateContainerChartsVisibility { current -> current.copy(cpu = !current.cpu) }
-                                }
+                                },
                             )
                             DropdownMenuItem(
                                 text = {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Checkbox(
                                             checked = chartsVisibility.memory,
-                                            onCheckedChange = null
+                                            onCheckedChange = null,
                                         )
                                         Text(stringResource(R.string.beszel_memory))
                                     }
                                 },
                                 onClick = {
                                     viewModel.updateContainerChartsVisibility { current -> current.copy(memory = !current.memory) }
-                                }
+                                },
                             )
                             DropdownMenuItem(
                                 text = {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Checkbox(
                                             checked = chartsVisibility.network,
-                                            onCheckedChange = null
+                                            onCheckedChange = null,
                                         )
                                         Text(stringResource(R.string.beszel_network))
                                     }
                                 },
                                 onClick = {
                                     viewModel.updateContainerChartsVisibility { current -> current.copy(network = !current.network) }
-                                }
+                                },
                             )
                         }
                     }
                     IconButton(onClick = { viewModel.fetchContainers(systemId) }) {
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
-                }
+                },
             )
-        }
+        },
     ) { paddingValues ->
         when (val state = containerState) {
             is UiState.Idle, is UiState.Loading -> {
@@ -306,7 +322,7 @@ fun BeszelContainersScreen(
                 ErrorScreen(
                     message = state.message,
                     onRetry = { state.retryAction?.invoke() ?: viewModel.fetchContainers(systemId) },
-                    modifier = Modifier.padding(paddingValues)
+                    modifier = Modifier.padding(paddingValues),
                 )
             }
             is UiState.Offline -> {
@@ -314,7 +330,7 @@ fun BeszelContainersScreen(
                     message = "",
                     onRetry = { viewModel.fetchContainers(systemId) },
                     isOffline = true,
-                    modifier = Modifier.padding(paddingValues)
+                    modifier = Modifier.padding(paddingValues),
                 )
             }
             is UiState.Success -> {
@@ -322,9 +338,10 @@ fun BeszelContainersScreen(
                 val filteredContainers by remember(containers, searchText, healthFilter) {
                     derivedStateOf {
                         containers.filter { record ->
-                            val matchesSearch = searchText.isEmpty() ||
-                                record.name.contains(searchText, ignoreCase = true) ||
-                                (record.image?.contains(searchText, ignoreCase = true) == true)
+                            val matchesSearch =
+                                searchText.isEmpty() ||
+                                    record.name.contains(searchText, ignoreCase = true) ||
+                                    (record.image?.contains(searchText, ignoreCase = true) == true)
                             matchesSearch && healthFilter.matches(record)
                         }
                     }
@@ -333,7 +350,7 @@ fun BeszelContainersScreen(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(paddingValues),
                     contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     // Search bar
                     item {
@@ -344,12 +361,13 @@ fun BeszelContainersScreen(
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
                             shape = FieldShape,
-                            colors = TextFieldDefaults.colors(
-                                focusedIndicatorColor = Color.Transparent,
-                                unfocusedIndicatorColor = Color.Transparent,
-                                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                            )
+                            colors =
+                                TextFieldDefaults.colors(
+                                    focusedIndicatorColor = Color.Transparent,
+                                    unfocusedIndicatorColor = Color.Transparent,
+                                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                ),
                         )
                     }
 
@@ -367,7 +385,7 @@ fun BeszelContainersScreen(
                                         formatY = { ResourceFormatters.formatPercent(it) },
                                         onClick = { selectedChartType = StackedChartType.CPU },
                                         showPercentAxis = true,
-                                        yAxisFormatter = { v -> ResourceFormatters.formatPercent(v) }
+                                        yAxisFormatter = { v -> ResourceFormatters.formatPercent(v) },
                                     )
                                 }
                                 else -> {
@@ -388,7 +406,7 @@ fun BeszelContainersScreen(
                                         points = memoryPoints,
                                         formatY = { formatMB(it) },
                                         onClick = { selectedChartType = StackedChartType.MEMORY },
-                                        axisFormatter = { v -> formatMB(v) }
+                                        axisFormatter = { v -> formatMB(v) },
                                     )
                                 }
                                 else -> {
@@ -409,7 +427,7 @@ fun BeszelContainersScreen(
                                         points = networkPoints,
                                         formatY = { formatNetRateBytesPerSec(it) },
                                         onClick = { selectedChartType = StackedChartType.NETWORK },
-                                        axisFormatter = { v -> formatNetRateBytesPerSec(v) }
+                                        axisFormatter = { v -> formatNetRateBytesPerSec(v) },
                                     )
                                 }
                                 else -> {
@@ -426,7 +444,7 @@ fun BeszelContainersScreen(
                                 stringResource(R.string.beszel_no_containers),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 8.dp)
+                                modifier = Modifier.padding(horizontal = 8.dp),
                             )
                         }
                     } else {
@@ -436,12 +454,12 @@ fun BeszelContainersScreen(
                                     filteredContainers.forEachIndexed { index, container ->
                                         ContainerRow(
                                             container = container,
-                                            onClick = { selectedContainer = container }
+                                            onClick = { selectedContainer = container },
                                         )
                                         if (index < filteredContainers.size - 1) {
                                             HorizontalDivider(
                                                 modifier = Modifier.padding(start = 56.dp),
-                                                color = MaterialTheme.colorScheme.outlineVariant
+                                                color = MaterialTheme.colorScheme.outlineVariant,
                                             )
                                         }
                                     }
@@ -456,26 +474,29 @@ fun BeszelContainersScreen(
 
     // Chart detail bottom sheet
     selectedChartType?.let { chartType ->
-        val points = when (chartType) {
-            StackedChartType.CPU -> cpuPoints
-            StackedChartType.MEMORY -> memoryPoints
-            StackedChartType.NETWORK -> networkPoints
-        }
-        val title = when (chartType) {
-            StackedChartType.CPU -> stringResource(R.string.beszel_docker_cpu_usage)
-            StackedChartType.MEMORY -> stringResource(R.string.beszel_docker_memory_usage)
-            StackedChartType.NETWORK -> stringResource(R.string.beszel_docker_network_io)
-        }
-        val formatter: (Double) -> String = when (chartType) {
-            StackedChartType.CPU -> { v -> ResourceFormatters.formatPercent(v) }
-            StackedChartType.MEMORY -> { v -> formatMB(v) }
-            StackedChartType.NETWORK -> { v -> formatNetRateBytesPerSec(v) }
-        }
+        val points =
+            when (chartType) {
+                StackedChartType.CPU -> cpuPoints
+                StackedChartType.MEMORY -> memoryPoints
+                StackedChartType.NETWORK -> networkPoints
+            }
+        val title =
+            when (chartType) {
+                StackedChartType.CPU -> stringResource(R.string.beszel_docker_cpu_usage)
+                StackedChartType.MEMORY -> stringResource(R.string.beszel_docker_memory_usage)
+                StackedChartType.NETWORK -> stringResource(R.string.beszel_docker_network_io)
+            }
+        val formatter: (Double) -> String =
+            when (chartType) {
+                StackedChartType.CPU -> { v -> ResourceFormatters.formatPercent(v) }
+                StackedChartType.MEMORY -> { v -> formatMB(v) }
+                StackedChartType.NETWORK -> { v -> formatNetRateBytesPerSec(v) }
+            }
         StackedChartDetailSheet(
             title = title,
             points = points,
             formatValue = formatter,
-            onDismiss = { selectedChartType = null }
+            onDismiss = { selectedChartType = null },
         )
     }
 
@@ -490,7 +511,7 @@ fun BeszelContainersScreen(
             onDismiss = {
                 selectedContainer = null
                 viewModel.resetContainerDetail()
-            }
+            },
         )
     }
 }
@@ -500,15 +521,16 @@ fun BeszelContainersScreen(
 @Composable
 private fun ContainerRow(
     container: BeszelContainerRecord,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(12.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         IconTile(Icons.Default.Inventory2, tint = ServiceType.BESZEL.primaryColor, size = 32.dp)
 
@@ -517,7 +539,7 @@ private fun ContainerRow(
                 container.name,
                 style = MaterialTheme.typography.labelLarge,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ContainerStat(icon = Icons.Default.Memory, value = ResourceFormatters.formatPercent(container.cpuValue))
@@ -532,7 +554,7 @@ private fun ContainerRow(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -546,7 +568,7 @@ private fun ContainerRow(
                 Text(
                     status,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -555,7 +577,7 @@ private fun ContainerRow(
             Icons.Default.ChevronRight,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(16.dp)
+            modifier = Modifier.size(16.dp),
         )
     }
 }
@@ -563,28 +585,31 @@ private fun ContainerRow(
 // MARK: - Health helpers
 
 @Composable
-private fun healthFilterLabel(filter: ContainerHealthFilter): String = when (filter) {
-    ContainerHealthFilter.ALL -> stringResource(R.string.all)
-    ContainerHealthFilter.HEALTHY -> stringResource(R.string.beszel_health_healthy)
-    ContainerHealthFilter.UNHEALTHY -> stringResource(R.string.beszel_health_unhealthy)
-    ContainerHealthFilter.STARTING -> stringResource(R.string.beszel_health_starting)
-    ContainerHealthFilter.NONE -> stringResource(R.string.beszel_health_none)
-}
+private fun healthFilterLabel(filter: ContainerHealthFilter): String =
+    when (filter) {
+        ContainerHealthFilter.ALL -> stringResource(R.string.all)
+        ContainerHealthFilter.HEALTHY -> stringResource(R.string.beszel_health_healthy)
+        ContainerHealthFilter.UNHEALTHY -> stringResource(R.string.beszel_health_unhealthy)
+        ContainerHealthFilter.STARTING -> stringResource(R.string.beszel_health_starting)
+        ContainerHealthFilter.NONE -> stringResource(R.string.beszel_health_none)
+    }
 
 @Composable
-private fun healthLabel(health: BeszelContainerHealth): String = when (health) {
-    BeszelContainerHealth.NONE -> stringResource(R.string.beszel_health_none)
-    BeszelContainerHealth.STARTING -> stringResource(R.string.beszel_health_starting)
-    BeszelContainerHealth.HEALTHY -> stringResource(R.string.beszel_health_healthy)
-    BeszelContainerHealth.UNHEALTHY -> stringResource(R.string.beszel_health_unhealthy)
-}
+private fun healthLabel(health: BeszelContainerHealth): String =
+    when (health) {
+        BeszelContainerHealth.NONE -> stringResource(R.string.beszel_health_none)
+        BeszelContainerHealth.STARTING -> stringResource(R.string.beszel_health_starting)
+        BeszelContainerHealth.HEALTHY -> stringResource(R.string.beszel_health_healthy)
+        BeszelContainerHealth.UNHEALTHY -> stringResource(R.string.beszel_health_unhealthy)
+    }
 
-private fun healthTone(health: BeszelContainerHealth): StatusTone = when (health) {
-    BeszelContainerHealth.NONE -> StatusTone.Unknown
-    BeszelContainerHealth.STARTING -> StatusTone.Warning
-    BeszelContainerHealth.HEALTHY -> StatusTone.Ok
-    BeszelContainerHealth.UNHEALTHY -> StatusTone.Error
-}
+private fun healthTone(health: BeszelContainerHealth): StatusTone =
+    when (health) {
+        BeszelContainerHealth.NONE -> StatusTone.Unknown
+        BeszelContainerHealth.STARTING -> StatusTone.Warning
+        BeszelContainerHealth.HEALTHY -> StatusTone.Ok
+        BeszelContainerHealth.UNHEALTHY -> StatusTone.Error
+    }
 
 // MARK: - Stacked Chart Card
 
@@ -597,7 +622,7 @@ private fun StackedChartCard(
     showPercentAxis: Boolean = false,
     yAxisFormatter: ((Double) -> String)? = null,
     axisTicks: List<Double>? = null,
-    axisFormatter: ((Double) -> String)? = null
+    axisFormatter: ((Double) -> String)? = null,
 ) {
     val names = remember(points) { points.map { it.name }.distinct() }
     val dates = remember(points) { points.map { it.date }.distinct() }
@@ -607,68 +632,77 @@ private fun StackedChartCard(
     val chartHeight = 160.dp
     val axisMaxPadded = axisMax * 1.05
     val percentAxisTicks = if (percentAxis) axisTicksForHeight(axisMaxPadded, chartHeight, 44.dp, maxTicks = 2) else emptyList()
-    val customAxisTicks = if (!percentAxis) {
-        axisTicks?.filter { it >= 0.0 }?.distinct()?.sortedDescending()
-            ?: axisFormatter?.let { axisTicksForHeight(axisMaxPadded, chartHeight, 44.dp, maxTicks = 2) }
-            ?: emptyList()
-    } else {
-        emptyList()
-    }
+    val customAxisTicks =
+        if (!percentAxis) {
+            axisTicks?.filter { it >= 0.0 }?.distinct()?.sortedDescending()
+                ?: axisFormatter?.let { axisTicksForHeight(axisMaxPadded, chartHeight, 44.dp, maxTicks = 2) }
+                ?: emptyList()
+        } else {
+            emptyList()
+        }
     val showAxis = percentAxis || customAxisTicks.isNotEmpty()
     val usedAxisTicks = if (percentAxis) percentAxisTicks else customAxisTicks
     val usedAxisMax = if (percentAxis) axisMaxPadded else (customAxisTicks.firstOrNull() ?: axisMaxPadded)
     val percentLabelFormatter: (Double) -> String = ResourceFormatters::formatPercent
 
     PanelCard(
-        onClick = onClick
+        onClick = onClick,
     ) {
         Column(
-            modifier = Modifier.padding(
-                start = 12.dp,
-                top = 16.dp,
-                end = 16.dp,
-                bottom = 16.dp
-            )
+            modifier =
+                Modifier.padding(
+                    start = 12.dp,
+                    top = 16.dp,
+                    end = 16.dp,
+                    bottom = 16.dp,
+                ),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                Icon(
+                    Icons.Default.ChevronRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp),
+                )
             }
             Text(
                 text = "${names.size} containers",
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(12.dp))
-            val axisWidth = when {
-                !showAxis -> 0.dp
-                percentAxis -> 32.dp
-                else -> 52.dp
-            }
+            val axisWidth =
+                when {
+                    !showAxis -> 0.dp
+                    percentAxis -> 32.dp
+                    else -> 52.dp
+                }
             val axisSpacer = if (showAxis) 4.dp else 0.dp
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (showAxis) {
                     Column(
-                        modifier = Modifier
-                            .width(axisWidth)
-                            .height(chartHeight),
+                        modifier =
+                            Modifier
+                                .width(axisWidth)
+                                .height(chartHeight),
                         verticalArrangement = Arrangement.SpaceBetween,
-                        horizontalAlignment = Alignment.End
+                        horizontalAlignment = Alignment.End,
                     ) {
                         usedAxisTicks.forEach { value ->
                             Text(
-                                text = when {
-                                    percentAxis -> yAxisFormatter?.invoke(value) ?: percentLabelFormatter(value)
-                                    axisFormatter != null -> axisFormatter(value)
-                                    else -> formatY(value)
-                                },
+                                text =
+                                    when {
+                                        percentAxis -> yAxisFormatter?.invoke(value) ?: percentLabelFormatter(value)
+                                        axisFormatter != null -> axisFormatter(value)
+                                        else -> formatY(value)
+                                    },
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                ,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 softWrap = false,
-                                overflow = TextOverflow.Clip
+                                overflow = TextOverflow.Clip,
                             )
                         }
                     }
@@ -679,7 +713,7 @@ private fun StackedChartCard(
                     points = points,
                     modifier = Modifier.weight(1f).height(chartHeight),
                     maxValueOverride = if (showAxis) usedAxisMax else null,
-                    gridlines = if (showAxis) usedAxisTicks else null
+                    gridlines = if (showAxis) usedAxisTicks else null,
                 )
             }
 
@@ -691,16 +725,17 @@ private fun StackedChartCard(
             if (startTime != null && endTime != null) {
                 Spacer(Modifier.height(6.dp))
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = axisWidth + axisSpacer),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(start = axisWidth + axisSpacer),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         startTime,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     if (showMid) {
                         Text(
@@ -708,13 +743,13 @@ private fun StackedChartCard(
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f),
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         )
                     }
                     Text(
                         endTime,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -731,15 +766,16 @@ private fun StackedChartPlaceholder(title: String) {
             Text(
                 text = stringResource(R.string.loading),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(12.dp))
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(160.dp)
-                    .clip(TileShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(160.dp)
+                        .clip(TileShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
             )
         }
     }
@@ -754,15 +790,16 @@ private fun StackedChartEmpty(title: String) {
             Text(
                 text = stringResource(R.string.not_available),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(12.dp))
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(160.dp)
-                    .clip(TileShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(160.dp)
+                        .clip(TileShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
             )
         }
     }
@@ -778,20 +815,22 @@ private fun StackedAreaChart(
     onScrub: ((Date?) -> Unit)? = null,
     selectedDate: Date? = null,
     maxValueOverride: Double? = null,
-    gridlines: List<Double>? = null
+    gridlines: List<Double>? = null,
 ) {
     if (points.isEmpty()) return
 
     val names = remember(points) { points.map { it.name }.distinct().sorted() }
     val colors = remember(names) { generateStackedColors(names.size) }
     val dates = remember(points) { points.map { it.date }.distinct().sorted() }
-    val maxY = remember(points, maxValueOverride) {
-        maxValueOverride ?: points.maxOfOrNull { it.yEnd }?.coerceAtLeast(1.0) ?: 1.0
-    }
+    val maxY =
+        remember(points, maxValueOverride) {
+            maxValueOverride ?: points.maxOfOrNull { it.yEnd }?.coerceAtLeast(1.0) ?: 1.0
+        }
     val dateIndexMap = remember(dates) { dates.withIndex().associate { (i, d) -> d to i } }
-    val groupedPoints = remember(points, names) {
-        names.map { name -> points.filter { it.name == name }.sortedBy { it.date } }
-    }
+    val groupedPoints =
+        remember(points, names) {
+            names.map { name -> points.filter { it.name == name }.sortedBy { it.date } }
+        }
     val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
 
     val haptic = LocalHapticFeedback.current
@@ -799,46 +838,55 @@ private fun StackedAreaChart(
     var graphWidth by remember(points) { mutableStateOf(1f) }
 
     Canvas(
-        modifier = modifier
-            .onSizeChanged { graphWidth = it.width.toFloat().coerceAtLeast(1f) }
-            .then(
-                if (scrubEnabled && onScrub != null) {
-                    Modifier
-                        .pointerInput(points) {
-                            detectTapGestures(
-                                onTap = { offset ->
-                                    dragX = offset.x
-                                    val idx = ((offset.x / size.width.toFloat().coerceAtLeast(1f)) * (dates.size - 1))
-                                        .roundToInt().coerceIn(0, dates.size - 1)
+        modifier =
+            modifier
+                .onSizeChanged { graphWidth = it.width.toFloat().coerceAtLeast(1f) }
+                .then(
+                    if (scrubEnabled && onScrub != null) {
+                        Modifier
+                            .pointerInput(points) {
+                                detectTapGestures(
+                                    onTap = { offset ->
+                                        dragX = offset.x
+                                        val idx =
+                                            ((offset.x / size.width.toFloat().coerceAtLeast(1f)) * (dates.size - 1))
+                                                .roundToInt()
+                                                .coerceIn(0, dates.size - 1)
+                                        onScrub(dates[idx])
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    },
+                                )
+                            }.draggable(
+                                orientation = Orientation.Horizontal,
+                                state =
+                                    rememberDraggableState { delta ->
+                                        val nextX = (dragX + delta).coerceIn(0f, graphWidth)
+                                        dragX = nextX
+                                        val idx =
+                                            ((nextX / graphWidth) * (dates.size - 1))
+                                                .roundToInt()
+                                                .coerceIn(0, dates.size - 1)
+                                        val newDate = dates[idx]
+                                        if (newDate != selectedDate) {
+                                            onScrub(newDate)
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        }
+                                    },
+                                onDragStarted = { offset ->
+                                    dragX = offset.x.coerceIn(0f, graphWidth)
+                                    val idx =
+                                        ((dragX / graphWidth) * (dates.size - 1))
+                                            .roundToInt()
+                                            .coerceIn(0, dates.size - 1)
                                     onScrub(dates[idx])
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                }
+                                },
+                                onDragStopped = { onScrub(null) },
                             )
-                        }
-                        .draggable(
-                            orientation = Orientation.Horizontal,
-                            state = rememberDraggableState { delta ->
-                                val nextX = (dragX + delta).coerceIn(0f, graphWidth)
-                                dragX = nextX
-                                val idx = ((nextX / graphWidth) * (dates.size - 1))
-                                    .roundToInt().coerceIn(0, dates.size - 1)
-                                val newDate = dates[idx]
-                                if (newDate != selectedDate) {
-                                    onScrub(newDate)
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                }
-                            },
-                            onDragStarted = { offset ->
-                                dragX = offset.x.coerceIn(0f, graphWidth)
-                                val idx = ((dragX / graphWidth) * (dates.size - 1))
-                                    .roundToInt().coerceIn(0, dates.size - 1)
-                                onScrub(dates[idx])
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            },
-                            onDragStopped = { onScrub(null) }
-                        )
-                } else Modifier
-            )
+                    } else {
+                        Modifier
+                    },
+                ),
     ) {
         val w = size.width
         val h = size.height
@@ -849,7 +897,7 @@ private fun StackedAreaChart(
                 if (value == 0.0) gridColor.copy(alpha = 0.7f) else gridColor,
                 start = Offset(0f, y),
                 end = Offset(w, y),
-                strokeWidth = if (value == 0.0) 1.6.dp.toPx() else 1.dp.toPx()
+                strokeWidth = if (value == 0.0) 1.6.dp.toPx() else 1.dp.toPx(),
             )
         }
 
@@ -899,7 +947,7 @@ private fun StackedAreaChart(
                     Color.White.copy(alpha = 0.5f),
                     start = Offset(x, 0f),
                     end = Offset(x, h),
-                    strokeWidth = 1.dp.toPx()
+                    strokeWidth = 1.dp.toPx(),
                 )
             }
         }
@@ -923,7 +971,7 @@ private fun StackedChartDetailSheet(
     title: String,
     points: List<StackedPoint>,
     formatValue: (Double) -> String,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val names = remember(points) { points.map { it.name }.distinct().sorted() }
@@ -932,26 +980,29 @@ private fun StackedChartDetailSheet(
     var selectedDate by remember { mutableStateOf<Date?>(null) }
 
     val displayDate = selectedDate ?: dates.lastOrNull()
-    val dateIndex = remember(points) {
-        val idx = mutableMapOf<Date, MutableList<StackedPoint>>()
-        points.forEach { p -> idx.getOrPut(p.date) { mutableListOf() }.add(p) }
-        idx
-    }
+    val dateIndex =
+        remember(points) {
+            val idx = mutableMapOf<Date, MutableList<StackedPoint>>()
+            points.forEach { p -> idx.getOrPut(p.date) { mutableListOf() }.add(p) }
+            idx
+        }
 
-    val valuesAtDate = remember(displayDate, dateIndex) {
-        val atDate = displayDate?.let { dateIndex[it] }.orEmpty()
-        atDate.associate { it.name to (it.yEnd - it.yStart) }
-    }
+    val valuesAtDate =
+        remember(displayDate, dateIndex) {
+            val atDate = displayDate?.let { dateIndex[it] }.orEmpty()
+            atDate.associate { it.name to (it.yEnd - it.yStart) }
+        }
     val total = remember(valuesAtDate) { valuesAtDate.values.sum() }
     val sortedNames = remember(valuesAtDate, names) { names.sortedByDescending { valuesAtDate[it] ?: 0.0 } }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(title, style = MaterialTheme.typography.titleLarge)
 
@@ -961,7 +1012,7 @@ private fun StackedChartDetailSheet(
                     modifier = Modifier.fillMaxWidth().height(240.dp).padding(12.dp),
                     scrubEnabled = true,
                     onScrub = { selectedDate = it },
-                    selectedDate = selectedDate
+                    selectedDate = selectedDate,
                 )
             }
 
@@ -974,13 +1025,13 @@ private fun StackedChartDetailSheet(
                             fmt.format(d),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                         )
                     }
 
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(stringResource(R.string.beszel_total), style = MaterialTheme.typography.titleSmall)
                         Text(formatValue(total), style = MaterialTheme.typography.titleSmall)
@@ -993,20 +1044,20 @@ private fun StackedChartDetailSheet(
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Box(Modifier.size(8.dp).background( colors.getOrElse(colorIdx) { Color.Gray }, CircleShape))
+                            Box(Modifier.size(8.dp).background(colors.getOrElse(colorIdx) { Color.Gray }, CircleShape))
                             Text(
                                 name,
                                 style = MaterialTheme.typography.bodySmall,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f),
                             )
                             Text(
                                 formatValue(valuesAtDate[name] ?: 0.0),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         if (index < sortedNames.size - 1) {
@@ -1029,7 +1080,7 @@ private fun ContainerDetailSheet(
     containerStats: List<BeszelContainerStatsRecord>,
     systemRecords: List<BeszelSystemRecord>,
     viewModel: BeszelViewModel,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val logsState by viewModel.containerLogs.collectAsStateWithLifecycle()
@@ -1041,9 +1092,10 @@ private fun ContainerDetailSheet(
     var selectedTab by remember { mutableStateOf(0) } // 0=Info, 1=Logs, 2=Details
 
     val chartSeries by produceState<ContainerSeries?>(initialValue = null, container, containerStats, systemRecords) {
-        value = withContext(Dispatchers.Default) {
-            buildContainerSeries(container.name, containerStats, systemRecords)
-        }
+        value =
+            withContext(Dispatchers.Default) {
+                buildContainerSeries(container.name, containerStats, systemRecords)
+            }
     }
 
     LaunchedEffect(selectedTab, container.id) {
@@ -1056,28 +1108,29 @@ private fun ContainerDetailSheet(
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(container.name, style = MaterialTheme.typography.titleLarge)
 
             // Tab row
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 listOf(
                     stringResource(R.string.beszel_container_info),
                     stringResource(R.string.beszel_container_logs),
-                    stringResource(R.string.beszel_container_details)
+                    stringResource(R.string.beszel_container_details),
                 ).forEachIndexed { index, label ->
                     FilterChip(
                         selected = selectedTab == index,
                         onClick = { selectedTab = index },
-                        label = { Text(label) }
+                        label = { Text(label) },
                     )
                 }
             }
@@ -1112,21 +1165,21 @@ private fun ContainerDetailSheet(
                                 data = series.cpu,
                                 accent = ServiceType.BESZEL.primaryColor,
                                 valueFormatter = { v -> ResourceFormatters.formatPercent(v) },
-                                showPercentAxis = true
+                                showPercentAxis = true,
                             )
                             ContainerSeriesCard(
                                 title = stringResource(R.string.beszel_memory),
                                 data = series.memory,
                                 accent = StatusPurple,
                                 valueFormatter = { v -> formatMB(v) },
-                                axisFormatter = { v -> formatMB(v) }
+                                axisFormatter = { v -> formatMB(v) },
                             )
                             if (series.network.any { it > 0.0 }) {
                                 ContainerSeriesCard(
                                     title = stringResource(R.string.beszel_network),
                                     data = series.network,
                                     accent = StatusGreen,
-                                    valueFormatter = { v -> formatNetRateBytesPerSec(v) }
+                                    valueFormatter = { v -> formatNetRateBytesPerSec(v) },
                                 )
                             }
                         } else {
@@ -1137,7 +1190,11 @@ private fun ContainerDetailSheet(
                 1 -> {
                     // Logs tab
                     when (val state = logsState) {
-                        is UiState.Loading -> CircularProgressIndicator(color = ServiceType.BESZEL.primaryColor, modifier = Modifier.padding(16.dp))
+                        is UiState.Loading ->
+                            CircularProgressIndicator(
+                                color = ServiceType.BESZEL.primaryColor,
+                                modifier = Modifier.padding(16.dp),
+                            )
                         is UiState.Error -> {
                             Notice(StatusTone.Error, state.message) {
                                 TextButton(onClick = { viewModel.fetchContainerLogs(systemId, container.id, container.name) }) {
@@ -1150,7 +1207,7 @@ private fun ContainerDetailSheet(
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 TextButton(onClick = { viewModel.fetchContainerLogs(systemId, container.id, container.name) }) {
                                     Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -1164,13 +1221,13 @@ private fun ContainerDetailSheet(
                                                 ClipEntry(
                                                     ClipData.newPlainText(
                                                         context.getString(R.string.copy),
-                                                        logs
-                                                    )
-                                                )
+                                                        logs,
+                                                    ),
+                                                ),
                                             )
                                         }
                                     },
-                                    enabled = logs.isNotBlank()
+                                    enabled = logs.isNotBlank(),
                                 ) {
                                     Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(14.dp))
                                     Spacer(Modifier.width(6.dp))
@@ -1180,29 +1237,32 @@ private fun ContainerDetailSheet(
                             if (logs.isBlank()) {
                                 Text(stringResource(R.string.beszel_no_logs), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             } else {
-                                val lines = remember(logs) {
-                                    logs.replace("\r\n", "\n").split("\n")
-                                }
+                                val lines =
+                                    remember(logs) {
+                                        logs.replace("\r\n", "\n").split("\n")
+                                    }
                                 PanelCard {
                                     SelectionContainer {
                                         Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .heightIn(min = 160.dp, max = 420.dp)
-                                                .padding(12.dp)
-                                                .horizontalScroll(rememberScrollState())
+                                            modifier =
+                                                Modifier
+                                                    .fillMaxWidth()
+                                                    .heightIn(min = 160.dp, max = 420.dp)
+                                                    .padding(12.dp)
+                                                    .horizontalScroll(rememberScrollState()),
                                         ) {
                                             Column(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .verticalScroll(rememberScrollState()),
-                                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                                                modifier =
+                                                    Modifier
+                                                        .fillMaxWidth()
+                                                        .verticalScroll(rememberScrollState()),
+                                                verticalArrangement = Arrangement.spacedBy(2.dp),
                                             ) {
                                                 lines.forEachIndexed { index, line ->
                                                     LogLine(
                                                         index = index,
                                                         line = line,
-                                                        numberColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                                        numberColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                                     )
                                                 }
                                             }
@@ -1217,7 +1277,11 @@ private fun ContainerDetailSheet(
                 2 -> {
                     // Details (JSON) tab
                     when (val state = infoState) {
-                        is UiState.Loading -> CircularProgressIndicator(color = ServiceType.BESZEL.primaryColor, modifier = Modifier.padding(16.dp))
+                        is UiState.Loading ->
+                            CircularProgressIndicator(
+                                color = ServiceType.BESZEL.primaryColor,
+                                modifier = Modifier.padding(16.dp),
+                            )
                         is UiState.Error -> {
                             Notice(StatusTone.Error, state.message) {
                                 TextButton(onClick = { viewModel.fetchContainerInfo(systemId, container.id, container.name) }) {
@@ -1234,7 +1298,7 @@ private fun ContainerDetailSheet(
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                                    verticalAlignment = Alignment.CenterVertically
+                                    verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     TextButton(
                                         onClick = {
@@ -1243,12 +1307,12 @@ private fun ContainerDetailSheet(
                                                     ClipEntry(
                                                         ClipData.newPlainText(
                                                             context.getString(R.string.copy),
-                                                            info
-                                                        )
-                                                    )
+                                                            info,
+                                                        ),
+                                                    ),
                                                 )
                                             }
-                                        }
+                                        },
                                     ) {
                                         Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(14.dp))
                                         Spacer(Modifier.width(6.dp))
@@ -1257,10 +1321,11 @@ private fun ContainerDetailSheet(
                                 }
                                 PanelCard {
                                     Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .padding(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
                                         detailItems.forEach { item ->
                                             when (item) {
@@ -1285,75 +1350,91 @@ private fun ContainerDetailSheet(
 private data class ContainerSeries(
     val cpu: List<Double>,
     val memory: List<Double>,
-    val network: List<Double>
+    val network: List<Double>,
 ) {
     fun hasData(): Boolean = cpu.size > 1 || memory.size > 1 || network.size > 1
 }
 
 private sealed class DetailItem {
-    data class Row(val key: String, val value: String) : DetailItem()
-    data class Block(val title: String, val body: String) : DetailItem()
+    data class Row(
+        val key: String,
+        val value: String,
+    ) : DetailItem()
+
+    data class Block(
+        val title: String,
+        val body: String,
+    ) : DetailItem()
 }
 
 @Composable
-private fun DetailRow(label: String, value: String) {
+private fun DetailRow(
+    label: String,
+    value: String,
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.Top
+        verticalAlignment = Alignment.Top,
     ) {
         Text(
             label,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.widthIn(min = 88.dp)
+            modifier = Modifier.widthIn(min = 88.dp),
         )
         Box(
-            modifier = Modifier
-                .weight(1f)
-                .horizontalScroll(rememberScrollState())
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .horizontalScroll(rememberScrollState()),
         ) {
             Text(
                 value,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurface,
-                softWrap = false
+                softWrap = false,
             )
         }
     }
 }
 
 @Composable
-private fun DetailBlock(title: String, body: String) {
+private fun DetailBlock(
+    title: String,
+    body: String,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (title.isNotBlank()) {
             Text(
                 title,
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Surface(
             shape = TileShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHighest
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
         ) {
             SelectionContainer {
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 120.dp, max = 280.dp)
-                        .padding(10.dp)
-                        .verticalScroll(rememberScrollState())
-                        .horizontalScroll(rememberScrollState())
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 120.dp, max = 280.dp)
+                            .padding(10.dp)
+                            .verticalScroll(rememberScrollState())
+                            .horizontalScroll(rememberScrollState()),
                 ) {
                     Text(
                         body,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
-                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
-                        ),
-                        softWrap = false
+                        style =
+                            MaterialTheme.typography.bodySmall.copy(
+                                fontSize = 11.sp,
+                                lineHeight = 14.sp,
+                                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                            ),
+                        softWrap = false,
                     )
                 }
             }
@@ -1362,77 +1443,86 @@ private fun DetailBlock(title: String, body: String) {
 }
 
 @Composable
-private fun LogLine(index: Int, line: String, numberColor: Color) {
+private fun LogLine(
+    index: Int,
+    line: String,
+    numberColor: Color,
+) {
     val clipboard = LocalClipboard.current
     val clipboardScope = rememberCoroutineScope()
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     val upper = line.uppercase(Locale.ROOT)
-    val highlightColor = when {
-        upper.contains(" ERROR") || upper.contains("ERROR ") || upper.contains("FATAL") || upper.contains("CRITICAL") -> StatusRed
-        upper.contains(" WARN") || upper.contains("WARNING") -> StatusOrange
-        upper.contains(" INFO") -> null
-        upper.contains(" DEBUG") || upper.contains(" TRACE") -> MaterialTheme.colorScheme.onSurfaceVariant
-        upper.contains("HTTP 5") || upper.contains("HTTP/5") || upper.contains("STATUS 5") -> StatusRed
-        else -> null
-    }
+    val highlightColor =
+        when {
+            upper.contains(" ERROR") || upper.contains("ERROR ") || upper.contains("FATAL") || upper.contains("CRITICAL") -> StatusRed
+            upper.contains(" WARN") || upper.contains("WARNING") -> StatusOrange
+            upper.contains(" INFO") -> null
+            upper.contains(" DEBUG") || upper.contains(" TRACE") -> MaterialTheme.colorScheme.onSurfaceVariant
+            upper.contains("HTTP 5") || upper.contains("HTTP/5") || upper.contains("STATUS 5") -> StatusRed
+            else -> null
+        }
     val linkColor = ServiceType.BESZEL.primaryColor
     val urlRegex = remember { Regex("https?://[^\\s\\]\\)]+") }
-    val lineAnnotated = remember(line, highlightColor, linkColor) {
-        buildAnnotatedString {
-            append(line)
-            urlRegex.findAll(line).forEach { match ->
-                addStyle(
-                    SpanStyle(color = linkColor),
-                    start = match.range.first,
-                    end = match.range.last + 1
-                )
+    val lineAnnotated =
+        remember(line, highlightColor, linkColor) {
+            buildAnnotatedString {
+                append(line)
+                urlRegex.findAll(line).forEach { match ->
+                    addStyle(
+                        SpanStyle(color = linkColor),
+                        start = match.range.first,
+                        end = match.range.last + 1,
+                    )
+                }
             }
         }
-    }
 
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(
-                onClick = {},
-                onLongClick = {
-                    clipboardScope.launch {
-                        clipboard.setClipEntry(
-                            ClipEntry(
-                                ClipData.newPlainText(
-                                    context.getString(R.string.copy),
-                                    line
-                                )
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .combinedClickable(
+                    onClick = {},
+                    onLongClick = {
+                        clipboardScope.launch {
+                            clipboard.setClipEntry(
+                                ClipEntry(
+                                    ClipData.newPlainText(
+                                        context.getString(R.string.copy),
+                                        line,
+                                    ),
+                                ),
                             )
-                        )
-                    }
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                }
-            ),
+                        }
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    },
+                ),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = String.format("%4d", index + 1),
-            style = MaterialTheme.typography.bodySmall.copy(
-                fontSize = 11.sp,
-                lineHeight = 14.sp,
-                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
-            ),
+            style =
+                MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                ),
             color = numberColor,
-            softWrap = false
+            softWrap = false,
         )
         Text(
             text = lineAnnotated,
-            style = MaterialTheme.typography.bodySmall.copy(
-                fontSize = 11.sp,
-                lineHeight = 14.sp,
-                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
-            ),
+            style =
+                MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                ),
             color = highlightColor ?: MaterialTheme.colorScheme.onSurface,
             softWrap = false,
-            modifier = Modifier.padding(end = 6.dp)
+            modifier = Modifier.padding(end = 6.dp),
         )
     }
 }
@@ -1445,7 +1535,12 @@ private fun parseDetailItems(raw: String): List<DetailItem> {
     }
     return try {
         val json = org.json.JSONObject(trimmed)
-        val keys = json.keys().asSequence().toList().sorted()
+        val keys =
+            json
+                .keys()
+                .asSequence()
+                .toList()
+                .sorted()
         buildList {
             for (key in keys) {
                 val value = json.opt(key)
@@ -1494,7 +1589,7 @@ private fun parseNestedJson(value: String): String? {
 private fun buildContainerSeries(
     containerName: String,
     containerStats: List<BeszelContainerStatsRecord>,
-    systemRecords: List<BeszelSystemRecord>
+    systemRecords: List<BeszelSystemRecord>,
 ): ContainerSeries {
     val cpu = mutableListOf<Double>()
     val memory = mutableListOf<Double>()
@@ -1530,7 +1625,7 @@ private fun ContainerSeriesCard(
     valueFormatter: (Double) -> String,
     showPercentAxis: Boolean = false,
     axisTicks: List<Double>? = null,
-    axisFormatter: ((Double) -> String)? = null
+    axisFormatter: ((Double) -> String)? = null,
 ) {
     if (data.size < 2) return
     val latest = data.lastOrNull() ?: 0.0
@@ -1540,13 +1635,14 @@ private fun ContainerSeriesCard(
     val chartHeight = 72.dp
     val axisMaxPaddedLine = axisMax * 1.05
     val percentAxisTicks = if (percentAxis) axisTicksForHeight(axisMaxPaddedLine, chartHeight, 32.dp, maxTicks = 2) else emptyList()
-    val customAxisTicks = if (!percentAxis) {
-        axisTicks?.filter { it >= 0.0 }?.distinct()?.sortedDescending()
-            ?: axisFormatter?.let { axisTicksForHeight(axisMaxPaddedLine, chartHeight, 32.dp, maxTicks = 2) }
-            ?: emptyList()
-    } else {
-        emptyList()
-    }
+    val customAxisTicks =
+        if (!percentAxis) {
+            axisTicks?.filter { it >= 0.0 }?.distinct()?.sortedDescending()
+                ?: axisFormatter?.let { axisTicksForHeight(axisMaxPaddedLine, chartHeight, 32.dp, maxTicks = 2) }
+                ?: emptyList()
+        } else {
+            emptyList()
+        }
     val showAxis = percentAxis || (customAxisTicks.isNotEmpty())
     val usedAxisTicks = if (percentAxis) percentAxisTicks else customAxisTicks
     val usedAxisMax = if (percentAxis) axisMaxPaddedLine else (customAxisTicks.firstOrNull() ?: axisMaxPaddedLine)
@@ -1554,50 +1650,53 @@ private fun ContainerSeriesCard(
 
     PanelCard {
         Column(
-            modifier = Modifier.padding(
-                start = 12.dp,
-                top = 16.dp,
-                end = 16.dp,
-                bottom = 16.dp
-            )
+            modifier =
+                Modifier.padding(
+                    start = 12.dp,
+                    top = 16.dp,
+                    end = 16.dp,
+                    bottom = 16.dp,
+                ),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                 Text(
                     valueFormatter(latest),
                     style = MaterialTheme.typography.labelSmall,
-                    color = accent
+                    color = accent,
                 )
             }
-            val axisWidth = when {
-                !showAxis -> 0.dp
-                percentAxis -> 32.dp
-                else -> 52.dp
-            }
+            val axisWidth =
+                when {
+                    !showAxis -> 0.dp
+                    percentAxis -> 32.dp
+                    else -> 52.dp
+                }
             val axisSpacer = if (showAxis) 4.dp else 0.dp
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (showAxis) {
                     Column(
-                        modifier = Modifier
-                            .width(axisWidth)
-                            .height(chartHeight),
+                        modifier =
+                            Modifier
+                                .width(axisWidth)
+                                .height(chartHeight),
                         verticalArrangement = Arrangement.SpaceBetween,
-                        horizontalAlignment = Alignment.End
+                        horizontalAlignment = Alignment.End,
                     ) {
                         usedAxisTicks.forEach { value ->
                             Text(
-                                text = when {
-                                    percentAxis -> percentLabelFormatter(value)
-                                    axisFormatter != null -> axisFormatter(value)
-                                    else -> valueFormatter(value)
-                                },
+                                text =
+                                    when {
+                                        percentAxis -> percentLabelFormatter(value)
+                                        axisFormatter != null -> axisFormatter(value)
+                                        else -> valueFormatter(value)
+                                    },
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                ,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 softWrap = false,
-                                overflow = TextOverflow.Clip
+                                overflow = TextOverflow.Clip,
                             )
                         }
                     }
@@ -1610,7 +1709,7 @@ private fun ContainerSeriesCard(
                     gridlines = if (showAxis) usedAxisTicks else null,
                     minValueOverride = if (showAxis) 0.0 else null,
                     maxValueOverride = if (showAxis) usedAxisMax else null,
-                    heightDp = chartHeight
+                    heightDp = chartHeight,
                 )
             }
         }
@@ -1623,7 +1722,7 @@ private fun axisTicksForHeight(
     max: Double,
     chartHeight: androidx.compose.ui.unit.Dp,
     minGap: androidx.compose.ui.unit.Dp,
-    maxTicks: Int
+    maxTicks: Int,
 ): List<Double> {
     if (max <= 0.0) return emptyList()
     val available = (chartHeight / minGap).toInt() + 1
@@ -1632,12 +1731,13 @@ private fun axisTicksForHeight(
     return (count - 1 downTo 0).map { it * step }
 }
 
-private val dateFormats = listOf(
-    SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") },
-    SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") },
-    SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") },
-    SimpleDateFormat("yyyy-MM-dd HH:mm:ss'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
-)
+private val dateFormats =
+    listOf(
+        SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") },
+        SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") },
+        SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") },
+        SimpleDateFormat("yyyy-MM-dd HH:mm:ss'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") },
+    )
 
 private fun parseDate(value: String?): Date? {
     if (value == null) return null
@@ -1648,7 +1748,10 @@ private fun parseDate(value: String?): Date? {
         // Fall back to the legacy UTC formats.
     }
     for (fmt in dateFormats) {
-        try { return fmt.parse(value) } catch (_: Exception) {}
+        try {
+            return fmt.parse(value)
+        } catch (_: Exception) {
+        }
     }
     return null
 }
@@ -1656,7 +1759,7 @@ private fun parseDate(value: String?): Date? {
 private fun buildStackedPoints(
     containerStats: List<BeszelContainerStatsRecord>,
     systemRecords: List<com.homelab.app.data.remote.dto.beszel.BeszelSystemRecord>,
-    selector: (BeszelContainerStat) -> Double
+    selector: (BeszelContainerStat) -> Double,
 ): List<StackedPoint> {
     // Prefer container_stats if available, fallback to system records
     if (containerStats.isNotEmpty()) {
@@ -1667,7 +1770,7 @@ private fun buildStackedPoints(
 
 private fun buildFromContainerStats(
     stats: List<BeszelContainerStatsRecord>,
-    selector: (BeszelContainerStat) -> Double
+    selector: (BeszelContainerStat) -> Double,
 ): List<StackedPoint> {
     val sorted = stats.sortedBy { it.created ?: "" }
     val names = mutableSetOf<String>()
@@ -1688,7 +1791,7 @@ private fun buildFromContainerStats(
 
 private fun buildFromSystemRecords(
     records: List<com.homelab.app.data.remote.dto.beszel.BeszelSystemRecord>,
-    selector: (BeszelContainerStat) -> Double
+    selector: (BeszelContainerStat) -> Double,
 ): List<StackedPoint> {
     val sorted = records.sortedBy { it.created ?: "" }
     val names = mutableSetOf<String>()
@@ -1699,13 +1802,14 @@ private fun buildFromSystemRecords(
         val containers = record.stats.dc ?: continue
         val values = mutableMapOf<String, Double>()
         for (container in containers) {
-            val stat = BeszelContainerStat(
-                n = container.name,
-                c = container.cpuValue,
-                m = container.mValue,
-                ns = container.bandwidthUpBytesPerSec?.let { it / (1024.0 * 1024.0) },
-                nr = container.bandwidthDownBytesPerSec?.let { it / (1024.0 * 1024.0) }
-            )
+            val stat =
+                BeszelContainerStat(
+                    n = container.name,
+                    c = container.cpuValue,
+                    m = container.mValue,
+                    ns = container.bandwidthUpBytesPerSec?.let { it / (1024.0 * 1024.0) },
+                    nr = container.bandwidthDownBytesPerSec?.let { it / (1024.0 * 1024.0) },
+                )
             values[container.name] = maxOf(0.0, selector(stat))
             names.add(container.name)
         }
@@ -1717,7 +1821,7 @@ private fun buildFromSystemRecords(
 
 private fun stack(
     series: List<Pair<Date, Map<String, Double>>>,
-    names: List<String>
+    names: List<String>,
 ): List<StackedPoint> {
     val lastKnown = mutableMapOf<String, Double>()
     val points = ArrayList<StackedPoint>(series.size * names.size.coerceAtLeast(1))

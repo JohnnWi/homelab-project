@@ -11,6 +11,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -28,13 +31,10 @@ import com.homelab.app.ui.theme.TileShape
 import com.homelab.app.ui.theme.color
 import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.util.ServiceType
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.layout
 
 enum class ConfiguredServicesGroup {
     HOME,
-    ARR
+    ARR,
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -44,18 +44,19 @@ fun ConfiguredServicesScreen(
     onNavigateToLogin: (ServiceType, String?) -> Unit,
     onNavigateToGroup: (ConfiguredServicesGroup) -> Unit = {},
     group: ConfiguredServicesGroup? = null,
-    viewModel: SettingsViewModel
+    viewModel: SettingsViewModel,
 ) {
     val instancesByType by viewModel.instancesByType.collectAsStateWithLifecycle()
     val preferredInstanceIdByType by viewModel.preferredInstanceIdByType.collectAsStateWithLifecycle()
     val hiddenServices by viewModel.hiddenServices.collectAsStateWithLifecycle()
     val serviceOrder by viewModel.serviceOrder.collectAsStateWithLifecycle()
 
-    val groupedServices = when (group) {
-        ConfiguredServicesGroup.HOME -> serviceOrder.filter { it.isHomeService }
-        ConfiguredServicesGroup.ARR -> serviceOrder.filter { it.isArrStack }
-        null -> emptyList()
-    }
+    val groupedServices =
+        when (group) {
+            ConfiguredServicesGroup.HOME -> serviceOrder.filter { it.isHomeService }
+            ConfiguredServicesGroup.ARR -> serviceOrder.filter { it.isArrStack }
+            null -> emptyList()
+        }
 
     Scaffold(
         topBar = {
@@ -66,26 +67,27 @@ fun ConfiguredServicesScreen(
                             ConfiguredServicesGroup.HOME -> stringResource(R.string.settings_group_home_title)
                             ConfiguredServicesGroup.ARR -> stringResource(R.string.settings_group_arr_title)
                             null -> stringResource(R.string.settings_configured_services_title)
-                        }
+                        },
                     )
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
-                }
+                },
             )
         },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.colorScheme.background,
     ) { paddingValues ->
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .consumeWindowInsets(paddingValues)
-                .imePadding(),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+                    .consumeWindowInsets(paddingValues)
+                    .imePadding(),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(Spacing.m)
+            verticalArrangement = Arrangement.spacedBy(Spacing.m),
         ) {
             if (group == null) {
                 item {
@@ -97,7 +99,7 @@ fun ConfiguredServicesScreen(
                         configuredCount = serviceOrder.count { it.isHomeService && instancesByType[it].orEmpty().isNotEmpty() },
                         totalCount = serviceOrder.count { it.isHomeService },
                         modifier = Modifier.fillMaxWidth(),
-                        onClick = { onNavigateToGroup(ConfiguredServicesGroup.HOME) }
+                        onClick = { onNavigateToGroup(ConfiguredServicesGroup.HOME) },
                     )
                 }
                 item {
@@ -109,7 +111,7 @@ fun ConfiguredServicesScreen(
                         configuredCount = serviceOrder.count { it.isArrStack && instancesByType[it].orEmpty().isNotEmpty() },
                         totalCount = serviceOrder.count { it.isArrStack },
                         modifier = Modifier.fillMaxWidth(),
-                        onClick = { onNavigateToGroup(ConfiguredServicesGroup.ARR) }
+                        onClick = { onNavigateToGroup(ConfiguredServicesGroup.ARR) },
                     )
                 }
             } else {
@@ -128,7 +130,7 @@ fun ConfiguredServicesScreen(
                         onAdd = { onNavigateToLogin(type, null) },
                         onEdit = { instance -> onNavigateToLogin(type, instance.id) },
                         onDelete = { instance -> viewModel.deleteInstance(instance.id) },
-                        onSetDefault = { instance -> viewModel.setPreferredInstance(type, instance.id) }
+                        onSetDefault = { instance -> viewModel.setPreferredInstance(type, instance.id) },
                     )
                 }
             }
@@ -145,19 +147,19 @@ private fun ServiceGroupCard(
     configuredCount: Int,
     totalCount: Int,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
     Surface(
         onClick = onClick,
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = panelBorder(),
-        modifier = modifier
+        modifier = modifier,
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             IconTile(icon, tint = tint, size = 42.dp)
             Column(modifier = Modifier.weight(1f)) {
@@ -165,21 +167,21 @@ private fun ServiceGroupCard(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = "$configuredCount / $totalCount",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -201,7 +203,7 @@ fun ServiceSettingsSection(
     onAdd: () -> Unit,
     onEdit: (ServiceInstance) -> Unit,
     onDelete: (ServiceInstance) -> Unit,
-    onSetDefault: (ServiceInstance) -> Unit
+    onSetDefault: (ServiceInstance) -> Unit,
 ) {
     var pendingDelete by remember { mutableStateOf<ServiceInstance?>(null) }
     val serviceTitle = serviceDisplayNameForSettings(type)
@@ -210,12 +212,12 @@ fun ServiceSettingsSection(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = PanelShape,
         border = panelBorder(),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(start = Spacing.l, end = Spacing.l, top = Spacing.l, bottom = Spacing.xs)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.m)
+                horizontalArrangement = Arrangement.spacedBy(Spacing.m),
             ) {
                 ServiceIcon(type = type, size = 40.dp, iconSize = 24.dp, cornerRadius = 12.dp)
                 Column(modifier = Modifier.weight(1f)) {
@@ -223,23 +225,24 @@ fun ServiceSettingsSection(
                         text = serviceTitle,
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = if (instances.isEmpty()) {
-                            stringResource(R.string.service_instances_empty)
-                        } else {
-                            pluralStringResource(R.plurals.settings_instances_available, instances.size, instances.size)
-                        },
+                        text =
+                            if (instances.isEmpty()) {
+                                stringResource(R.string.service_instances_empty)
+                            } else {
+                                pluralStringResource(R.plurals.settings_instances_available, instances.size, instances.size)
+                            },
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 if (isHidden) {
                     SettingsBadge(
                         text = stringResource(R.string.settings_hidden_badge),
                         color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -247,7 +250,7 @@ fun ServiceSettingsSection(
             if (instances.isNotEmpty()) {
                 Column(
                     modifier = Modifier.padding(top = Spacing.m),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.s)
+                    verticalArrangement = Arrangement.spacedBy(Spacing.s),
                 ) {
                     instances.forEach { instance ->
                         ServiceInstanceRow(
@@ -255,7 +258,7 @@ fun ServiceSettingsSection(
                             isPreferred = instance.id == preferredInstanceId,
                             onEdit = { onEdit(instance) },
                             onDelete = { pendingDelete = instance },
-                            onSetDefault = { onSetDefault(instance) }
+                            onSetDefault = { onSetDefault(instance) },
                         )
                     }
                 }
@@ -265,7 +268,7 @@ fun ServiceSettingsSection(
                 TextButton(
                     onClick = onAdd,
                     modifier = Modifier.offset(x = -Spacing.s).heightIn(min = 48.dp),
-                    contentPadding = PaddingValues(horizontal = Spacing.s)
+                    contentPadding = PaddingValues(horizontal = Spacing.s),
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(Spacing.s))
@@ -275,19 +278,26 @@ fun ServiceSettingsSection(
                 IconButton(onClick = onMoveUp, enabled = canMoveUp) {
                     Icon(
                         imageVector = Icons.Default.KeyboardArrowUp,
-                        contentDescription = stringResource(R.string.settings_move_up)
+                        contentDescription = stringResource(R.string.settings_move_up),
                     )
                 }
                 IconButton(onClick = onMoveDown, enabled = canMoveDown) {
                     Icon(
                         imageVector = Icons.Default.KeyboardArrowDown,
-                        contentDescription = stringResource(R.string.settings_move_down)
+                        contentDescription = stringResource(R.string.settings_move_down),
                     )
                 }
                 IconButton(onClick = onToggleVisibility) {
                     Icon(
                         imageVector = if (isHidden) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                        contentDescription = if (isHidden) stringResource(R.string.settings_show_service) else stringResource(R.string.settings_hide_service)
+                        contentDescription =
+                            if (isHidden) {
+                                stringResource(
+                                    R.string.settings_show_service,
+                                )
+                            } else {
+                                stringResource(R.string.settings_hide_service)
+                            },
                     )
                 }
             }
@@ -306,17 +316,18 @@ fun ServiceSettingsSection(
                         onDelete(instance)
                         pendingDelete = null
                     },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
-                    ),
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError,
+                        ),
                     modifier = Modifier.heightIn(min = 48.dp),
-                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
+                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
                 ) {
                     Text(
                         text = stringResource(R.string.delete),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             },
@@ -325,17 +336,17 @@ fun ServiceSettingsSection(
                     Text(
                         text = stringResource(R.string.cancel),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
-            }
+            },
         )
     }
 }
 
 @Composable
-internal fun serviceDisplayNameForSettings(type: ServiceType): String {
-    return when (type) {
+internal fun serviceDisplayNameForSettings(type: ServiceType): String =
+    when (type) {
         ServiceType.PORTAINER -> stringResource(R.string.service_portainer)
         ServiceType.PIHOLE -> stringResource(R.string.service_pihole)
         ServiceType.ADGUARD_HOME -> stringResource(R.string.service_adguard_home)
@@ -385,7 +396,6 @@ internal fun serviceDisplayNameForSettings(type: ServiceType): String {
         ServiceType.CALAGOPUS -> stringResource(R.string.service_calagopus)
         ServiceType.UNKNOWN -> type.displayName
     }
-}
 
 @Composable
 private fun ServiceInstanceRow(
@@ -393,31 +403,31 @@ private fun ServiceInstanceRow(
     isPreferred: Boolean,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
-    onSetDefault: () -> Unit
+    onSetDefault: () -> Unit,
 ) {
     Surface(
         shape = TileShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
         border = panelBorder(),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(start = Spacing.m, end = Spacing.m, top = Spacing.m)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.s)
+                horizontalArrangement = Arrangement.spacedBy(Spacing.s),
             ) {
                 Text(
                     text = instance.label.ifBlank { serviceDisplayNameForSettings(instance.type) },
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
                 if (isPreferred) {
                     SettingsBadge(
                         text = stringResource(R.string.home_default_badge),
                         color = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
                 }
             }
@@ -426,7 +436,7 @@ private fun ServiceInstanceRow(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
             instance.fallbackUrl?.takeIf { it.isNotBlank() }?.let { fallback ->
                 Text(
@@ -434,15 +444,25 @@ private fun ServiceInstanceRow(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             // Pulled out by the button padding, so the labels line up with the text above.
-            Row(modifier = Modifier.layout { measurable, constraints ->
-                val inset = Spacing.s.roundToPx()
-                val row = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + inset * 2, maxWidth = constraints.maxWidth + inset * 2))
-                layout(constraints.maxWidth, row.height) { row.place(-inset, 0) }
-            }) {
+            Row(
+                modifier =
+                    Modifier.layout { measurable, constraints ->
+                        val inset = Spacing.s.roundToPx()
+                        val row =
+                            measurable.measure(
+                                constraints.copy(
+                                    minWidth = constraints.maxWidth + inset * 2,
+                                    maxWidth =
+                                        constraints.maxWidth + inset * 2,
+                                ),
+                            )
+                        layout(constraints.maxWidth, row.height) { row.place(-inset, 0) }
+                    },
+            ) {
                 InstanceAction(stringResource(R.string.edit), onEdit)
                 if (!isPreferred) InstanceAction(stringResource(R.string.home_default_badge), onSetDefault)
                 Spacer(modifier = Modifier.weight(1f))
@@ -453,26 +473,34 @@ private fun ServiceInstanceRow(
 }
 
 @Composable
-private fun InstanceAction(label: String, onClick: () -> Unit, color: Color = MaterialTheme.colorScheme.primary) {
+private fun InstanceAction(
+    label: String,
+    onClick: () -> Unit,
+    color: Color = MaterialTheme.colorScheme.primary,
+) {
     TextButton(
         onClick = onClick,
         modifier = Modifier.defaultMinSize(minWidth = 1.dp).heightIn(min = 48.dp),
         contentPadding = PaddingValues(horizontal = Spacing.s),
-        colors = ButtonDefaults.textButtonColors(contentColor = color)
+        colors = ButtonDefaults.textButtonColors(contentColor = color),
     ) {
         Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 @Composable
-private fun SettingsBadge(text: String, color: Color, contentColor: Color) {
+private fun SettingsBadge(
+    text: String,
+    color: Color,
+    contentColor: Color,
+) {
     Surface(shape = ChipShape, color = color, contentColor = contentColor) {
         Text(
             text = text,
             modifier = Modifier.padding(horizontal = Spacing.s, vertical = Spacing.xs),
             style = MaterialTheme.typography.labelSmall,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

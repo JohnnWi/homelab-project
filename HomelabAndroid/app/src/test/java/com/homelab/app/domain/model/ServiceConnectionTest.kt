@@ -9,24 +9,26 @@ import kotlinx.serialization.json.Json
 import org.junit.Test
 
 class ServiceConnectionTest {
-    private val json = Json {
-        ignoreUnknownKeys = true
-        coerceInputValues = true
-        isLenient = true
-    }
+    private val json =
+        Json {
+            ignoreUnknownKeys = true
+            coerceInputValues = true
+            isLenient = true
+        }
 
     @Test
     fun `serializes service instance fields`() {
-        val instance = ServiceInstance(
-            id = "instance-1",
-            type = ServiceType.PIHOLE,
-            label = "Pi-hole Home",
-            url = "https://pihole.local",
-            token = "sid123",
-            piholePassword = "secret",
-            piholeAuthMode = PiHoleAuthMode.SESSION,
-            fallbackUrl = "https://pihole.example.com"
-        )
+        val instance =
+            ServiceInstance(
+                id = "instance-1",
+                type = ServiceType.PIHOLE,
+                label = "Pi-hole Home",
+                url = "https://pihole.local",
+                token = "sid123",
+                piholePassword = "secret",
+                piholeAuthMode = PiHoleAuthMode.SESSION,
+                fallbackUrl = "https://pihole.example.com",
+            )
 
         val encoded = json.encodeToString(instance)
         val decoded = json.decodeFromString<ServiceInstance>(encoded)
@@ -41,14 +43,15 @@ class ServiceConnectionTest {
 
     @Test
     fun `old pihole payload falls back to apiKey secret`() {
-        val payload = """
+        val payload =
+            """
             {
               "type": "PIHOLE",
               "url": "https://pihole.local",
               "token": "legacy-token",
               "apiKey": "legacy-secret"
             }
-        """.trimIndent()
+            """.trimIndent()
 
         val decoded = json.decodeFromString<ServiceConnection>(payload)
 
@@ -60,12 +63,13 @@ class ServiceConnectionTest {
 
     @Test
     fun `legacy connection migrates with display name label`() {
-        val legacy = ServiceConnection(
-            type = ServiceType.BESZEL,
-            url = "https://beszel.local",
-            token = "token-1",
-            username = "ops@example.com"
-        )
+        val legacy =
+            ServiceConnection(
+                type = ServiceType.BESZEL,
+                url = "https://beszel.local",
+                token = "token-1",
+                username = "ops@example.com",
+            )
 
         val migrated = legacy.migratedInstance("instance-2")
 

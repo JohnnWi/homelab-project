@@ -16,7 +16,7 @@ data class AdGuardStatus(
     val running: Boolean = false,
     val version: String = "",
     val language: String = "",
-    @SerialName("start_time") val startTime: Double? = null
+    @SerialName("start_time") val startTime: Double? = null,
 )
 
 @Serializable
@@ -34,20 +34,20 @@ data class AdGuardStats(
     @SerialName("dns_queries") val dnsQueries: List<Int> = emptyList(),
     @SerialName("blocked_filtering") val blockedFiltering: List<Int> = emptyList(),
     @SerialName("replaced_safebrowsing") val replacedSafebrowsing: List<Int> = emptyList(),
-    @SerialName("replaced_parental") val replacedParental: List<Int> = emptyList()
+    @SerialName("replaced_parental") val replacedParental: List<Int> = emptyList(),
 )
 
 @Serializable
 data class AdGuardTopItem(
     val name: String,
-    val count: Long
+    val count: Long,
 )
 
 @Serializable
 data class AdGuardQueryLogResponse(
     val data: List<AdGuardQueryLogItem> = emptyList(),
     val items: List<AdGuardQueryLogItem> = emptyList(),
-    val oldest: String? = null
+    val oldest: String? = null,
 )
 
 @Serializable
@@ -69,13 +69,13 @@ data class AdGuardQueryLogItem(
     val reason: String? = null,
     @SerialName("service_name") val serviceName: String? = null,
     val status: String? = null,
-    val time: String? = null
+    val time: String? = null,
 )
 
 @Serializable
 data class AdGuardDnsQuestion(
     val name: String? = null,
-    val type: String? = null
+    val type: String? = null,
 )
 
 @Serializable
@@ -83,13 +83,13 @@ data class AdGuardDnsAnswer(
     val name: String? = null,
     val type: String? = null,
     val ttl: Int? = null,
-    val value: String? = null
+    val value: String? = null,
 )
 
 @Serializable
 data class AdGuardResultRule(
     @SerialName("filter_list_id") val filterListId: Long? = null,
-    val text: String? = null
+    val text: String? = null,
 )
 
 @Serializable
@@ -97,14 +97,14 @@ data class AdGuardQueryLogClient(
     val disallowed: Boolean? = null,
     @SerialName("disallowed_rule") val disallowedRule: String? = null,
     val name: String? = null,
-    val whois: AdGuardQueryLogClientWhois? = null
+    val whois: AdGuardQueryLogClientWhois? = null,
 )
 
 @Serializable
 data class AdGuardQueryLogClientWhois(
     val city: String? = null,
     val country: String? = null,
-    val orgname: String? = null
+    val orgname: String? = null,
 )
 
 @Serializable
@@ -113,7 +113,7 @@ data class AdGuardFilteringStatus(
     val interval: Int? = null,
     val filters: List<AdGuardFilter> = emptyList(),
     @SerialName("whitelist_filters") val whitelistFilters: List<AdGuardFilter> = emptyList(),
-    @SerialName("user_rules") val userRules: List<String> = emptyList()
+    @SerialName("user_rules") val userRules: List<String> = emptyList(),
 )
 
 @Serializable
@@ -123,7 +123,7 @@ data class AdGuardFilter(
     @SerialName("last_updated") val lastUpdated: String? = null,
     val name: String = "",
     @SerialName("rules_count") val rulesCount: Int? = null,
-    val url: String = ""
+    val url: String = "",
 )
 
 @Serializable
@@ -131,20 +131,20 @@ data class AdGuardFilterAddRequest(
     val name: String,
     val url: String,
     val whitelist: Boolean,
-    val enabled: Boolean = true
+    val enabled: Boolean = true,
 )
 
 @Serializable
 data class AdGuardFilterRemoveRequest(
     val url: String,
-    val whitelist: Boolean
+    val whitelist: Boolean,
 )
 
 @Serializable
 data class AdGuardFilterSetUrlRequest(
     val data: AdGuardFilterSetUrlData,
     val url: String,
-    val whitelist: Boolean
+    val whitelist: Boolean,
 )
 
 @Serializable
@@ -152,24 +152,24 @@ data class AdGuardFilterSetUrlData(
     val enabled: Boolean,
     val name: String,
     val url: String,
-    val whitelist: Boolean
+    val whitelist: Boolean,
 )
 
 @Serializable
 data class AdGuardSetRulesRequest(
-    val rules: List<String>
+    val rules: List<String>,
 )
 
 @Serializable
 data class AdGuardProtectionRequest(
     val enabled: Boolean,
-    val duration: Long? = null
+    val duration: Long? = null,
 )
 
 @Serializable
 data class AdGuardBlockedServicesAll(
     @SerialName("blocked_services") val blockedServices: List<AdGuardBlockedService> = emptyList(),
-    val groups: List<AdGuardServiceGroup> = emptyList()
+    val groups: List<AdGuardServiceGroup> = emptyList(),
 )
 
 @Serializable
@@ -178,37 +178,37 @@ data class AdGuardBlockedService(
     val name: String,
     val rules: List<String> = emptyList(),
     @SerialName("group_id") val groupId: String? = null,
-    @SerialName("icon_svg") val iconSvg: String? = null
+    @SerialName("icon_svg") val iconSvg: String? = null,
 )
 
 @Serializable
 data class AdGuardServiceGroup(
     val id: String,
-    val name: String? = null
+    val name: String? = null,
 )
 
 @Serializable
 data class AdGuardBlockedServicesSchedule(
     val ids: List<String> = emptyList(),
-    val schedule: JsonElement? = null
+    val schedule: JsonElement? = null,
 )
 
 @Serializable
 data class AdGuardRewriteEntry(
     val domain: String,
     val answer: String,
-    val enabled: Boolean? = null
+    val enabled: Boolean? = null,
 )
 
 @Serializable
 data class AdGuardRewriteUpdate(
     val target: AdGuardRewriteEntry,
-    val update: AdGuardRewriteEntry
+    val update: AdGuardRewriteEntry,
 )
 
 @Serializable
 data class AdGuardRewriteSettings(
-    val enabled: Boolean = true
+    val enabled: Boolean = true,
 )
 
 @Serializable
@@ -220,5 +220,5 @@ data class AdGuardQueryLogEntry(
     val status: String,
     val reason: String?,
     val blocked: Boolean,
-    val rule: String? = null
+    val rule: String? = null,
 )

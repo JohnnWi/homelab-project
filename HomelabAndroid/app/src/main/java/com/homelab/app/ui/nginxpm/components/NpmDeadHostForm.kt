@@ -19,7 +19,7 @@ fun NpmDeadHostForm(
     certificates: List<NpmCertificate>,
     isLoading: Boolean,
     onDismiss: () -> Unit,
-    onSave: (NpmDeadHostRequest) -> Unit
+    onSave: (NpmDeadHostRequest) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -33,19 +33,20 @@ fun NpmDeadHostForm(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 32.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 32.dp)
+                    .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
                 text = stringResource(if (existing != null) R.string.npm_edit_dead_host else R.string.npm_add_dead_host),
-                style = MaterialTheme.typography.headlineSmall
+                style = MaterialTheme.typography.headlineSmall,
             )
 
             DomainNamesInput(domains = domainNames, onDomainsChanged = { domainNames = it })
@@ -53,7 +54,7 @@ fun NpmDeadHostForm(
             CertificateDropdown(
                 certificates = certificates,
                 selectedId = certificateId,
-                onSelected = { certificateId = it }
+                onSelected = { certificateId = it },
             )
 
             HorizontalDivider()
@@ -76,14 +77,14 @@ fun NpmDeadHostForm(
                             http2Support = if (http2) 1 else 0,
                             hstsEnabled = if (hsts) 1 else 0,
                             hstsSubdomains = if (hstsSubdomains) 1 else 0,
-                            enabled = if (enabled) 1 else 0
-                        )
+                            enabled = if (enabled) 1 else 0,
+                        ),
                     )
                 },
                 enabled = domainNames.isNotEmpty() && !isLoading,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 shape = FieldShape,
-                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)

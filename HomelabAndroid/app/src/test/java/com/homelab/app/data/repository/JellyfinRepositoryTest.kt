@@ -26,9 +26,10 @@ class JellyfinRepositoryTest {
 
     @Test
     fun `server info only requires the id`() {
-        val full = parseJellyfinServerInfo(
-            json("""{"Id":"s1","ServerName":"Test","Version":"10.8.13","OperatingSystem":"Linux"}""")
-        )
+        val full =
+            parseJellyfinServerInfo(
+                json("""{"Id":"s1","ServerName":"Test","Version":"10.8.13","OperatingSystem":"Linux"}"""),
+            )
         assertEquals(JellyfinServerInfo("s1", "Test", "10.8.13", "Linux"), full)
         // Recent servers report an empty operating system.
         assertNull(parseJellyfinServerInfo(json("""{"Id":"s1","OperatingSystem":""}""")).operatingSystem)
@@ -50,28 +51,30 @@ class JellyfinRepositoryTest {
 
     @Test
     fun `libraries skip malformed rows and allow mixed content`() {
-        val libraries = parseJellyfinLibraries(
-            json(
-                """{"Items":[null,{"Name":"No id"},{"Id":"a","Name":"Films","CollectionType":"movies"},
-                    {"Id":"b","Name":"Mixed"}],"TotalRecordCount":4}"""
+        val libraries =
+            parseJellyfinLibraries(
+                json(
+                    """{"Items":[null,{"Name":"No id"},{"Id":"a","Name":"Films","CollectionType":"movies"},
+                    {"Id":"b","Name":"Mixed"}],"TotalRecordCount":4}""",
+                ),
             )
-        )
         assertEquals(listOf("Films", "Mixed"), libraries.map { it.name })
         assertEquals(listOf("movies", null), libraries.map { it.collectionType })
     }
 
     @Test
     fun `sessions list playback first and then the latest activity`() {
-        val sessions = parseJellyfinSessions(
-            json(
-                """[1,{"UserName":"No id"},
+        val sessions =
+            parseJellyfinSessions(
+                json(
+                    """[1,{"UserName":"No id"},
                     {"Id":"old","LastActivityDate":"2026-01-01T10:00:00.0000000Z","NowPlayingItem":null},
                     {"Id":"new","LastActivityDate":"2026-01-01T12:00:00.0000000Z","PlayState":{"IsPaused":false}},
                     {"Id":"play","UserName":"Test","Client":"Web","DeviceName":"Browser",
                      "LastActivityDate":"2026-01-01T09:00:00.0000000Z",
-                     "NowPlayingItem":{"Name":"Pilot","SeriesName":"Show"},"PlayState":{"IsPaused":true}}]"""
+                     "NowPlayingItem":{"Name":"Pilot","SeriesName":"Show"},"PlayState":{"IsPaused":true}}]""",
+                ),
             )
-        )
         assertEquals(listOf("play", "new", "old"), sessions.map { it.id })
         assertEquals(JellyfinNowPlaying("Pilot", "Show"), sessions.first().nowPlaying)
         assertTrue(sessions.first().isPaused)

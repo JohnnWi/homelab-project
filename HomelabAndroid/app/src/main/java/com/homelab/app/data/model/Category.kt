@@ -1,7 +1,7 @@
 package com.homelab.app.data.model
 
-import java.util.UUID
 import kotlinx.serialization.Serializable
+import java.util.UUID
 
 @Serializable
 data class Category(
@@ -9,5 +9,5 @@ data class Category(
     val name: String,
     val icon: String = "",
     val color: String? = null,
-    val sortOrder: Int = 0
+    val sortOrder: Int = 0,
 )

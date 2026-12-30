@@ -21,7 +21,7 @@ fun NpmRedirectionHostForm(
     accessLists: List<NpmAccessList>,
     isLoading: Boolean,
     onDismiss: () -> Unit,
-    onSave: (NpmRedirectionHostRequest) -> Unit
+    onSave: (NpmRedirectionHostRequest) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -41,19 +41,20 @@ fun NpmRedirectionHostForm(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 32.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 32.dp)
+                    .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
                 text = stringResource(if (existing != null) R.string.npm_edit_redirection else R.string.npm_add_redirection),
-                style = MaterialTheme.typography.headlineSmall
+                style = MaterialTheme.typography.headlineSmall,
             )
 
             DomainNamesInput(domains = domainNames, onDomainsChanged = { domainNames = it })
@@ -68,19 +69,19 @@ fun NpmRedirectionHostForm(
                 label = { Text(stringResource(R.string.npm_forward_domain)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = FieldShape
+                shape = FieldShape,
             )
 
             CertificateDropdown(
                 certificates = certificates,
                 selectedId = certificateId,
-                onSelected = { certificateId = it }
+                onSelected = { certificateId = it },
             )
 
             AccessListDropdown(
                 accessLists = accessLists,
                 selectedId = accessListId,
-                onSelected = { accessListId = it }
+                onSelected = { accessListId = it },
             )
 
             HorizontalDivider()
@@ -111,14 +112,14 @@ fun NpmRedirectionHostForm(
                             http2Support = if (http2) 1 else 0,
                             hstsEnabled = if (hsts) 1 else 0,
                             hstsSubdomains = if (hstsSubdomains) 1 else 0,
-                            enabled = if (enabled) 1 else 0
-                        )
+                            enabled = if (enabled) 1 else 0,
+                        ),
                     )
                 },
                 enabled = domainNames.isNotEmpty() && forwardDomainName.isNotBlank() && !isLoading,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 shape = FieldShape,
-                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -135,7 +136,7 @@ fun NpmRedirectionHostForm(
 private fun HttpCodePicker(
     selected: Int,
     onSelected: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val options = listOf(301 to "301 – Permanent", 302 to "302 – Temporary")
@@ -148,14 +149,17 @@ private fun HttpCodePicker(
             label = { Text(stringResource(R.string.npm_forward_http_code)) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true).fillMaxWidth(),
-            shape = FieldShape
+            shape = FieldShape,
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             for (option in options) {
                 val (code, label) = option
                 DropdownMenuItem(
                     text = { Text(label) },
-                    onClick = { onSelected(code); expanded = false }
+                    onClick = {
+                        onSelected(code)
+                        expanded = false
+                    },
                 )
             }
         }

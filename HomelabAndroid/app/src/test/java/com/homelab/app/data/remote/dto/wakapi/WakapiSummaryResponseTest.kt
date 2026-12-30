@@ -6,15 +6,17 @@ import kotlinx.serialization.json.Json
 import org.junit.Test
 
 class WakapiSummaryResponseTest {
-    private val json = Json {
-        ignoreUnknownKeys = true
-        coerceInputValues = true
-        isLenient = true
-    }
+    private val json =
+        Json {
+            ignoreUnknownKeys = true
+            coerceInputValues = true
+            isLenient = true
+        }
 
     @Test
     fun `decodes native wakapi summary payload`() {
-        val payload = """
+        val payload =
+            """
             {
               "user_id": "writeuser",
               "from": "2026-04-07T00:00:00Z",
@@ -30,7 +32,7 @@ class WakapiSummaryResponseTest {
                 { "key": "Android Studio", "total": 5400 }
               ]
             }
-        """.trimIndent()
+            """.trimIndent()
 
         val decoded = json.decodeFromString<WakapiSummaryResponse>(payload)
 
@@ -43,7 +45,8 @@ class WakapiSummaryResponseTest {
 
     @Test
     fun `keeps legacy compatible summary payload`() {
-        val payload = """
+        val payload =
+            """
             {
               "grand_total": {
                 "hours": 2,
@@ -62,7 +65,7 @@ class WakapiSummaryResponseTest {
                 }
               ]
             }
-        """.trimIndent()
+            """.trimIndent()
 
         val decoded = json.decodeFromString<WakapiSummaryResponse>(payload)
         val total = decoded.effectiveGrandTotal()
@@ -76,7 +79,8 @@ class WakapiSummaryResponseTest {
 
     @Test
     fun `decodes compat daily summaries payload`() {
-        val payload = """
+        val payload =
+            """
             {
               "start": "2026-03-01T00:00:00Z",
               "end": "2026-04-07T23:59:59Z",
@@ -120,7 +124,7 @@ class WakapiSummaryResponseTest {
                 }
               ]
             }
-        """.trimIndent()
+            """.trimIndent()
 
         val decoded = json.decodeFromString<WakapiDailySummariesResponse>(payload)
         val firstDay = decoded.data.first()

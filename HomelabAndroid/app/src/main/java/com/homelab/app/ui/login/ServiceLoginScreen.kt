@@ -45,8 +45,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -92,7 +92,7 @@ import kotlinx.coroutines.launch
 fun ServiceLoginScreen(
     serviceType: ServiceType,
     onDismiss: () -> Unit,
-    viewModel: ServiceLoginViewModel = hiltViewModel()
+    viewModel: ServiceLoginViewModel = hiltViewModel(),
 ) {
     val existingInstance by viewModel.existingInstance.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
@@ -173,99 +173,112 @@ fun ServiceLoginScreen(
                         Icon(Icons.Default.Close, contentDescription = stringResource(R.string.close))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
         },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.colorScheme.background,
     ) { paddingValues ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .consumeWindowInsets(paddingValues)
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                .padding(horizontal = 24.dp)
-                .verticalScroll(rememberScrollState())
-                .offset { IntOffset(x = with(density) { shakeOffset.value.dp.roundToPx() }, y = 0) },
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+                    .consumeWindowInsets(paddingValues)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                    .padding(horizontal = 24.dp)
+                    .verticalScroll(rememberScrollState())
+                    .offset { IntOffset(x = with(density) { shakeOffset.value.dp.roundToPx() }, y = 0) },
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             ServiceIcon(
                 type = serviceType,
                 size = 80.dp,
                 iconSize = 52.dp,
-                cornerRadius = 20.dp
+                cornerRadius = 20.dp,
             )
 
-            androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp))
+            androidx.compose.foundation.layout
+                .Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = if (isEditing) stringResource(R.string.login_edit_title, serviceType.displayName) else String.format(stringResource(R.string.login_title), serviceType.displayName),
+                text =
+                    if (isEditing) {
+                        stringResource(
+                            R.string.login_edit_title,
+                            serviceType.displayName,
+                        )
+                    } else {
+                        String.format(stringResource(R.string.login_title), serviceType.displayName)
+                    },
                 style = MaterialTheme.typography.headlineMedium,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
             )
 
             Text(
-                text = if (isEditing) {
-                    stringResource(R.string.login_edit_subtitle)
-                } else if (urlOnlyLogin) {
-                    stringResource(R.string.login_create_url_subtitle)
-                } else {
-                    stringResource(R.string.login_create_subtitle)
-                },
+                text =
+                    if (isEditing) {
+                        stringResource(R.string.login_edit_subtitle)
+                    } else if (urlOnlyLogin) {
+                        stringResource(R.string.login_create_url_subtitle)
+                    } else {
+                        stringResource(R.string.login_create_subtitle)
+                    },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
             )
 
-            androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(24.dp))
+            androidx.compose.foundation.layout
+                .Spacer(modifier = Modifier.height(24.dp))
 
-            val hint = when (serviceType) {
-                ServiceType.PORTAINER -> stringResource(R.string.login_hint_portainer_multi)
-                ServiceType.PIHOLE -> stringResource(R.string.login_hint_pihole_multi)
-                ServiceType.ADGUARD_HOME -> stringResource(R.string.login_hint_adguard)
-                ServiceType.TECHNITIUM -> stringResource(R.string.login_hint_technitium)
-                ServiceType.GITEA -> stringResource(R.string.login_hint_gitea_multi)
-                ServiceType.NGINX_PROXY_MANAGER -> stringResource(R.string.login_hint_npm)
-                ServiceType.HEALTHCHECKS -> stringResource(R.string.login_hint_healthchecks)
-                ServiceType.PANGOLIN -> stringResource(R.string.login_hint_pangolin)
-                ServiceType.LINUX_UPDATE -> stringResource(R.string.login_hint_linux_update)
-                ServiceType.DOCKHAND -> stringResource(R.string.login_hint_dockhand)
-                ServiceType.DOCKMON -> stringResource(R.string.login_hint_dockmon)
-                ServiceType.KOMODO -> stringResource(R.string.login_hint_komodo)
-                ServiceType.MALTRAIL -> stringResource(R.string.login_hint_maltrail)
-                ServiceType.UPTIME_KUMA -> stringResource(R.string.login_hint_uptime_kuma)
-                ServiceType.UNIFI_NETWORK -> stringResource(R.string.login_hint_unifi_network)
-                ServiceType.CRAFTY_CONTROLLER -> stringResource(R.string.login_hint_crafty_controller)
-                ServiceType.JELLYSTAT -> stringResource(R.string.login_hint_jellystat)
-                ServiceType.PATCHMON -> stringResource(R.string.login_hint_patchmon)
-                ServiceType.PLEX -> stringResource(R.string.login_hint_plex)
-                ServiceType.RADARR -> stringResource(R.string.login_hint_radarr)
-                ServiceType.SONARR -> stringResource(R.string.login_hint_sonarr)
-                ServiceType.LIDARR -> stringResource(R.string.login_hint_lidarr)
-                ServiceType.QBITTORRENT -> stringResource(R.string.login_hint_qbittorrent)
-                ServiceType.JELLYSEERR -> stringResource(R.string.login_hint_jellyseerr)
-                ServiceType.PROWLARR -> stringResource(R.string.login_hint_prowlarr)
-                ServiceType.BAZARR -> stringResource(R.string.login_hint_bazarr)
-                ServiceType.GLUETUN -> stringResource(R.string.login_hint_gluetun)
-                ServiceType.FLARESOLVERR -> stringResource(R.string.login_hint_flaresolverr)
-                ServiceType.TRUENAS -> stringResource(R.string.login_hint_truenas)
-                ServiceType.HOME_ASSISTANT -> stringResource(R.string.login_hint_homeassistant)
-                ServiceType.IMMICH -> stringResource(R.string.login_hint_immich)
-                ServiceType.NAVIDROME -> stringResource(R.string.login_hint_navidrome)
-                ServiceType.MINIFLUX -> stringResource(R.string.login_hint_miniflux)
-                ServiceType.CHANGEDETECTION -> stringResource(R.string.login_hint_changedetection)
-                ServiceType.VIKUNJA -> stringResource(R.string.login_hint_vikunja)
-                ServiceType.LINKDING -> stringResource(R.string.login_hint_linkding)
-                ServiceType.GOTIFY -> stringResource(R.string.login_hint_gotify)
-                ServiceType.MEALIE -> stringResource(R.string.login_hint_mealie)
-                ServiceType.AUDIOBOOKSHELF -> stringResource(R.string.login_hint_audiobookshelf)
-                ServiceType.PAPERLESS -> stringResource(R.string.login_hint_paperless)
-                ServiceType.JELLYFIN -> stringResource(R.string.login_hint_jellyfin)
-                ServiceType.UNRAID -> stringResource(R.string.login_hint_unraid)
-                ServiceType.PTERODACTYL -> stringResource(R.string.login_hint_pterodactyl)
-                ServiceType.CALAGOPUS -> stringResource(R.string.login_hint_calagopus)
-                else -> null
-            }
+            val hint =
+                when (serviceType) {
+                    ServiceType.PORTAINER -> stringResource(R.string.login_hint_portainer_multi)
+                    ServiceType.PIHOLE -> stringResource(R.string.login_hint_pihole_multi)
+                    ServiceType.ADGUARD_HOME -> stringResource(R.string.login_hint_adguard)
+                    ServiceType.TECHNITIUM -> stringResource(R.string.login_hint_technitium)
+                    ServiceType.GITEA -> stringResource(R.string.login_hint_gitea_multi)
+                    ServiceType.NGINX_PROXY_MANAGER -> stringResource(R.string.login_hint_npm)
+                    ServiceType.HEALTHCHECKS -> stringResource(R.string.login_hint_healthchecks)
+                    ServiceType.PANGOLIN -> stringResource(R.string.login_hint_pangolin)
+                    ServiceType.LINUX_UPDATE -> stringResource(R.string.login_hint_linux_update)
+                    ServiceType.DOCKHAND -> stringResource(R.string.login_hint_dockhand)
+                    ServiceType.DOCKMON -> stringResource(R.string.login_hint_dockmon)
+                    ServiceType.KOMODO -> stringResource(R.string.login_hint_komodo)
+                    ServiceType.MALTRAIL -> stringResource(R.string.login_hint_maltrail)
+                    ServiceType.UPTIME_KUMA -> stringResource(R.string.login_hint_uptime_kuma)
+                    ServiceType.UNIFI_NETWORK -> stringResource(R.string.login_hint_unifi_network)
+                    ServiceType.CRAFTY_CONTROLLER -> stringResource(R.string.login_hint_crafty_controller)
+                    ServiceType.JELLYSTAT -> stringResource(R.string.login_hint_jellystat)
+                    ServiceType.PATCHMON -> stringResource(R.string.login_hint_patchmon)
+                    ServiceType.PLEX -> stringResource(R.string.login_hint_plex)
+                    ServiceType.RADARR -> stringResource(R.string.login_hint_radarr)
+                    ServiceType.SONARR -> stringResource(R.string.login_hint_sonarr)
+                    ServiceType.LIDARR -> stringResource(R.string.login_hint_lidarr)
+                    ServiceType.QBITTORRENT -> stringResource(R.string.login_hint_qbittorrent)
+                    ServiceType.JELLYSEERR -> stringResource(R.string.login_hint_jellyseerr)
+                    ServiceType.PROWLARR -> stringResource(R.string.login_hint_prowlarr)
+                    ServiceType.BAZARR -> stringResource(R.string.login_hint_bazarr)
+                    ServiceType.GLUETUN -> stringResource(R.string.login_hint_gluetun)
+                    ServiceType.FLARESOLVERR -> stringResource(R.string.login_hint_flaresolverr)
+                    ServiceType.TRUENAS -> stringResource(R.string.login_hint_truenas)
+                    ServiceType.HOME_ASSISTANT -> stringResource(R.string.login_hint_homeassistant)
+                    ServiceType.IMMICH -> stringResource(R.string.login_hint_immich)
+                    ServiceType.NAVIDROME -> stringResource(R.string.login_hint_navidrome)
+                    ServiceType.MINIFLUX -> stringResource(R.string.login_hint_miniflux)
+                    ServiceType.CHANGEDETECTION -> stringResource(R.string.login_hint_changedetection)
+                    ServiceType.VIKUNJA -> stringResource(R.string.login_hint_vikunja)
+                    ServiceType.LINKDING -> stringResource(R.string.login_hint_linkding)
+                    ServiceType.GOTIFY -> stringResource(R.string.login_hint_gotify)
+                    ServiceType.MEALIE -> stringResource(R.string.login_hint_mealie)
+                    ServiceType.AUDIOBOOKSHELF -> stringResource(R.string.login_hint_audiobookshelf)
+                    ServiceType.PAPERLESS -> stringResource(R.string.login_hint_paperless)
+                    ServiceType.JELLYFIN -> stringResource(R.string.login_hint_jellyfin)
+                    ServiceType.UNRAID -> stringResource(R.string.login_hint_unraid)
+                    ServiceType.PTERODACTYL -> stringResource(R.string.login_hint_pterodactyl)
+                    ServiceType.CALAGOPUS -> stringResource(R.string.login_hint_calagopus)
+                    else -> null
+                }
 
             if (hint != null) {
                 Notice(StatusTone.Info, hint, Modifier.padding(bottom = Spacing.m))
@@ -303,7 +316,7 @@ fun ServiceLoginScreen(
                     allowSelfSigned = allowSelfSigned,
                     proxmoxRealm = proxmoxRealm,
                     proxmoxOtp = proxmoxOtp,
-                    proxmoxUseApiToken = proxmoxUseApiToken
+                    proxmoxUseApiToken = proxmoxUseApiToken,
                 )
             }
 
@@ -313,11 +326,14 @@ fun ServiceLoginScreen(
                 label = { Text(stringResource(R.string.login_label)) },
                 leadingIcon = { Icon(Icons.AutoMirrored.Filled.Label, contentDescription = stringResource(R.string.login_label)) },
                 singleLine = true,
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = ImeAction.Next),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 14.dp),
-                shape = FieldShape
+                keyboardOptions =
+                    androidx.compose.foundation.text
+                        .KeyboardOptions(imeAction = ImeAction.Next),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 14.dp),
+                shape = FieldShape,
             )
 
             OutlinedTextField(
@@ -327,11 +343,16 @@ fun ServiceLoginScreen(
                 placeholder = { Text(stringResource(R.string.login_url_hint)) },
                 leadingIcon = { Icon(Icons.Default.Language, contentDescription = stringResource(R.string.login_instance_url)) },
                 singleLine = true,
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 14.dp),
-                shape = FieldShape
+                keyboardOptions =
+                    androidx.compose.foundation.text.KeyboardOptions(
+                        keyboardType = KeyboardType.Uri,
+                        imeAction = ImeAction.Next,
+                    ),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 14.dp),
+                shape = FieldShape,
             )
 
             OutlinedTextField(
@@ -340,53 +361,62 @@ fun ServiceLoginScreen(
                 label = { Text(stringResource(R.string.login_fallback_url)) },
                 leadingIcon = { Icon(Icons.Default.Language, contentDescription = stringResource(R.string.login_fallback_url)) },
                 singleLine = true,
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 14.dp),
-                shape = FieldShape
+                keyboardOptions =
+                    androidx.compose.foundation.text.KeyboardOptions(
+                        keyboardType = KeyboardType.Uri,
+                        imeAction = ImeAction.Next,
+                    ),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 14.dp),
+                shape = FieldShape,
             )
 
             Surface(
                 color = if (allowSelfSigned) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.primaryContainer,
                 shape = FieldShape,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 14.dp)
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 14.dp),
             ) {
                 androidx.compose.foundation.layout.Row(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
                         Icons.Default.Lock,
                         contentDescription = null,
-                        tint = if (allowSelfSigned) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onPrimaryContainer
+                        tint = if (allowSelfSigned) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onPrimaryContainer,
                     )
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(12.dp))
+                    androidx.compose.foundation.layout
+                        .Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (allowSelfSigned) {
-                                stringResource(R.string.login_allow_self_signed)
-                            } else {
-                                stringResource(R.string.login_require_valid_tls)
-                            },
+                            text =
+                                if (allowSelfSigned) {
+                                    stringResource(R.string.login_allow_self_signed)
+                                } else {
+                                    stringResource(R.string.login_require_valid_tls)
+                                },
                             style = MaterialTheme.typography.titleSmall,
-                            color = if (allowSelfSigned) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onPrimaryContainer
+                            color = if (allowSelfSigned) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onPrimaryContainer,
                         )
                         Text(
-                            text = if (allowSelfSigned) {
-                                stringResource(R.string.login_tls_permissive)
-                            } else {
-                                stringResource(R.string.login_tls_strict)
-                            },
+                            text =
+                                if (allowSelfSigned) {
+                                    stringResource(R.string.login_tls_permissive)
+                                } else {
+                                    stringResource(R.string.login_tls_strict)
+                                },
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (allowSelfSigned) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onPrimaryContainer
+                            color = if (allowSelfSigned) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onPrimaryContainer,
                         )
                     }
                     Switch(
                         checked = allowSelfSigned,
-                        onCheckedChange = { allowSelfSigned = it }
+                        onCheckedChange = { allowSelfSigned = it },
                     )
                 }
             }
@@ -427,21 +457,22 @@ fun ServiceLoginScreen(
                 SecretField(
                     value = apiKey,
                     onValueChange = { apiKey = it },
-                    label = stringResource(
-                        when (serviceType) {
-                            ServiceType.HOME_ASSISTANT -> R.string.ha_token
-                            ServiceType.LINKDING -> R.string.linkding_token
-                            ServiceType.CHANGEDETECTION -> R.string.login_api_key_label
-                            ServiceType.VIKUNJA -> R.string.vikunja_token
-                            ServiceType.GOTIFY -> R.string.gotify_token
-                            ServiceType.MEALIE -> R.string.mealie_token
-                            ServiceType.AUDIOBOOKSHELF -> R.string.audiobookshelf_token
-                            ServiceType.PAPERLESS -> R.string.paperless_token
-                            else -> R.string.login_api_key_label
-                        }
-                    ),
+                    label =
+                        stringResource(
+                            when (serviceType) {
+                                ServiceType.HOME_ASSISTANT -> R.string.ha_token
+                                ServiceType.LINKDING -> R.string.linkding_token
+                                ServiceType.CHANGEDETECTION -> R.string.login_api_key_label
+                                ServiceType.VIKUNJA -> R.string.vikunja_token
+                                ServiceType.GOTIFY -> R.string.gotify_token
+                                ServiceType.MEALIE -> R.string.mealie_token
+                                ServiceType.AUDIOBOOKSHELF -> R.string.audiobookshelf_token
+                                ServiceType.PAPERLESS -> R.string.paperless_token
+                                else -> R.string.login_api_key_label
+                            },
+                        ),
                     showSecret = showSecret,
-                    onToggleSecret = { showSecret = !showSecret }
+                    onToggleSecret = { showSecret = !showSecret },
                 )
 
                 if (serviceType == ServiceType.KOMODO) {
@@ -451,7 +482,7 @@ fun ServiceLoginScreen(
                         label = stringResource(R.string.komodo_api_secret),
                         showSecret = showSecret,
                         onToggleSecret = { showSecret = !showSecret },
-                        placeholder = if (isEditing) stringResource(R.string.login_keep_secret_placeholder) else null
+                        placeholder = if (isEditing) stringResource(R.string.login_keep_secret_placeholder) else null,
                     )
                 }
 
@@ -462,11 +493,14 @@ fun ServiceLoginScreen(
                         label = { Text(stringResource(R.string.pangolin_org_id_hint)) },
                         leadingIcon = { Icon(Icons.Default.Person, contentDescription = stringResource(R.string.pangolin_org_id_hint)) },
                         singleLine = true,
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = ImeAction.Done),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 14.dp),
-                        shape = FieldShape
+                        keyboardOptions =
+                            androidx.compose.foundation.text
+                                .KeyboardOptions(imeAction = ImeAction.Done),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 14.dp),
+                        shape = FieldShape,
                     )
                 }
             } else if (urlOnlyLogin) {
@@ -480,7 +514,7 @@ fun ServiceLoginScreen(
                     onValueChange = { apiKey = it },
                     label = stringResource(R.string.login_api_key_optional_label),
                     showSecret = showSecret,
-                    onToggleSecret = { showSecret = !showSecret }
+                    onToggleSecret = { showSecret = !showSecret },
                 )
             } else {
                 if (serviceType == ServiceType.PROXMOX) {
@@ -493,7 +527,7 @@ fun ServiceLoginScreen(
                         onValueChange = { apiKey = it },
                         label = stringResource(R.string.login_api_key_optional_label),
                         showSecret = showSecret,
-                        onToggleSecret = { showSecret = !showSecret }
+                        onToggleSecret = { showSecret = !showSecret },
                     )
                 }
                 if (serviceType == ServiceType.PROXMOX && proxmoxUseApiToken) {
@@ -503,130 +537,149 @@ fun ServiceLoginScreen(
                         label = stringResource(R.string.login_api_key_label),
                         showSecret = showSecret,
                         onToggleSecret = { showSecret = !showSecret },
-                        placeholder = stringResource(R.string.login_proxmox_api_token_placeholder)
+                        placeholder = stringResource(R.string.login_proxmox_api_token_placeholder),
                     )
 
                     Notice(StatusTone.Info, stringResource(R.string.login_proxmox_api_token_hint), Modifier.padding(bottom = Spacing.m))
                 } else if (serviceType != ServiceType.QBITTORRENT || apiKey.isBlank()) {
-                if (serviceType != ServiceType.PIHOLE) {
-                    val isEmailField = serviceType == ServiceType.BESZEL || serviceType == ServiceType.NGINX_PROXY_MANAGER
-                    val usernameLabel = when {
-                        serviceType == ServiceType.PATCHMON -> stringResource(R.string.patchmon_token_key)
-                        serviceType == ServiceType.UPTIME_KUMA -> stringResource(R.string.uptime_kuma_username_optional)
-                        isEmailField -> stringResource(R.string.login_email_label)
-                        else -> stringResource(R.string.login_username_label)
+                    if (serviceType != ServiceType.PIHOLE) {
+                        val isEmailField = serviceType == ServiceType.BESZEL || serviceType == ServiceType.NGINX_PROXY_MANAGER
+                        val usernameLabel =
+                            when {
+                                serviceType == ServiceType.PATCHMON -> stringResource(R.string.patchmon_token_key)
+                                serviceType == ServiceType.UPTIME_KUMA -> stringResource(R.string.uptime_kuma_username_optional)
+                                isEmailField -> stringResource(R.string.login_email_label)
+                                else -> stringResource(R.string.login_username_label)
+                            }
+                        OutlinedTextField(
+                            value = username,
+                            onValueChange = { username = it },
+                            label = { Text(usernameLabel) },
+                            leadingIcon = { Icon(Icons.Default.Person, contentDescription = usernameLabel) },
+                            singleLine = true,
+                            keyboardOptions =
+                                androidx.compose.foundation.text.KeyboardOptions(
+                                    keyboardType = if (isEmailField) KeyboardType.Email else KeyboardType.Text,
+                                    imeAction = ImeAction.Next,
+                                ),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 14.dp),
+                            shape = FieldShape,
+                        )
                     }
-                    OutlinedTextField(
-                        value = username,
-                        onValueChange = { username = it },
-                        label = { Text(usernameLabel) },
-                        leadingIcon = { Icon(Icons.Default.Person, contentDescription = usernameLabel) },
-                        singleLine = true,
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                            keyboardType = if (isEmailField) KeyboardType.Email else KeyboardType.Text,
-                            imeAction = ImeAction.Next
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 14.dp),
-                        shape = FieldShape
-                    )
-                }
 
-                SecretField(
-                    value = password,
-                    onValueChange = { password = it },
-                    label = if (serviceType == ServiceType.PATCHMON) {
-                        stringResource(R.string.patchmon_token_secret)
-                    } else if (serviceType == ServiceType.UPTIME_KUMA) {
-                        stringResource(R.string.uptime_kuma_password_or_api_key)
-                    } else {
-                        stringResource(R.string.login_password_hint)
-                    },
-                    showSecret = showSecret,
-                    onToggleSecret = { showSecret = !showSecret },
-                    placeholder = if (isEditing) stringResource(R.string.login_keep_secret_placeholder) else null
-                )
-
-                if (serviceType == ServiceType.DOCKHAND || serviceType == ServiceType.TECHNITIUM) {
-                    OutlinedTextField(
-                        value = mfaCode,
-                        onValueChange = { mfaCode = it },
-                        label = {
-                            Text(
-                                if (serviceType == ServiceType.TECHNITIUM) {
-                                    stringResource(R.string.login_technitium_totp_optional)
-                                } else {
-                                    stringResource(R.string.login_dockhand_2fa_optional)
-                                }
-                            )
-                        },
-                        leadingIcon = {
-                            Icon(
-                                Icons.Default.Key,
-                                contentDescription = if (serviceType == ServiceType.TECHNITIUM) {
-                                    stringResource(R.string.login_technitium_totp_optional)
-                                } else {
-                                    stringResource(R.string.login_dockhand_2fa_optional)
-                                }
-                            )
-                        },
-                        singleLine = true,
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                            keyboardType = KeyboardType.NumberPassword,
-                            imeAction = ImeAction.Done
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 14.dp),
-                        shape = FieldShape
-                    )
-                }
-
-                if (serviceType == ServiceType.PROXMOX) {
-                    OutlinedTextField(
-                        value = proxmoxRealm,
-                        onValueChange = { proxmoxRealm = it },
-                        label = { Text(stringResource(R.string.login_proxmox_realm)) },
-                        leadingIcon = { Icon(Icons.Default.Apartment, contentDescription = stringResource(R.string.login_proxmox_realm)) },
-                        singleLine = true,
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = ImeAction.Next),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 14.dp),
-                        shape = FieldShape
+                    SecretField(
+                        value = password,
+                        onValueChange = { password = it },
+                        label =
+                            if (serviceType == ServiceType.PATCHMON) {
+                                stringResource(R.string.patchmon_token_secret)
+                            } else if (serviceType == ServiceType.UPTIME_KUMA) {
+                                stringResource(R.string.uptime_kuma_password_or_api_key)
+                            } else {
+                                stringResource(R.string.login_password_hint)
+                            },
+                        showSecret = showSecret,
+                        onToggleSecret = { showSecret = !showSecret },
+                        placeholder = if (isEditing) stringResource(R.string.login_keep_secret_placeholder) else null,
                     )
 
-                    OutlinedTextField(
-                        value = proxmoxOtp,
-                        onValueChange = { proxmoxOtp = it },
-                        label = { Text(stringResource(R.string.login_proxmox_otp)) },
-                        leadingIcon = { Icon(Icons.Default.Key, contentDescription = stringResource(R.string.login_proxmox_otp)) },
-                        singleLine = true,
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                            keyboardType = KeyboardType.NumberPassword,
-                            imeAction = ImeAction.Done
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 14.dp),
-                        shape = FieldShape
-                    )
-                }
+                    if (serviceType == ServiceType.DOCKHAND || serviceType == ServiceType.TECHNITIUM) {
+                        OutlinedTextField(
+                            value = mfaCode,
+                            onValueChange = { mfaCode = it },
+                            label = {
+                                Text(
+                                    if (serviceType == ServiceType.TECHNITIUM) {
+                                        stringResource(R.string.login_technitium_totp_optional)
+                                    } else {
+                                        stringResource(R.string.login_dockhand_2fa_optional)
+                                    },
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Default.Key,
+                                    contentDescription =
+                                        if (serviceType == ServiceType.TECHNITIUM) {
+                                            stringResource(R.string.login_technitium_totp_optional)
+                                        } else {
+                                            stringResource(R.string.login_dockhand_2fa_optional)
+                                        },
+                                )
+                            },
+                            singleLine = true,
+                            keyboardOptions =
+                                androidx.compose.foundation.text.KeyboardOptions(
+                                    keyboardType = KeyboardType.NumberPassword,
+                                    imeAction = ImeAction.Done,
+                                ),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 14.dp),
+                            shape = FieldShape,
+                        )
+                    }
+
+                    if (serviceType == ServiceType.PROXMOX) {
+                        OutlinedTextField(
+                            value = proxmoxRealm,
+                            onValueChange = { proxmoxRealm = it },
+                            label = { Text(stringResource(R.string.login_proxmox_realm)) },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Default.Apartment,
+                                    contentDescription = stringResource(R.string.login_proxmox_realm),
+                                )
+                            },
+                            singleLine = true,
+                            keyboardOptions =
+                                androidx.compose.foundation.text
+                                    .KeyboardOptions(imeAction = ImeAction.Next),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 14.dp),
+                            shape = FieldShape,
+                        )
+
+                        OutlinedTextField(
+                            value = proxmoxOtp,
+                            onValueChange = { proxmoxOtp = it },
+                            label = { Text(stringResource(R.string.login_proxmox_otp)) },
+                            leadingIcon = { Icon(Icons.Default.Key, contentDescription = stringResource(R.string.login_proxmox_otp)) },
+                            singleLine = true,
+                            keyboardOptions =
+                                androidx.compose.foundation.text.KeyboardOptions(
+                                    keyboardType = KeyboardType.NumberPassword,
+                                    imeAction = ImeAction.Done,
+                                ),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 14.dp),
+                            shape = FieldShape,
+                        )
+                    }
                 }
             }
 
-            androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(8.dp))
+            androidx.compose.foundation.layout
+                .Spacer(modifier = Modifier.height(8.dp))
 
             val interactionSource = remember { MutableInteractionSource() }
             val isPressed by interactionSource.collectIsPressedAsState()
             val scale by animateFloatAsState(
                 targetValue = if (isPressed) 0.95f else 1f,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioNoBouncy,
-                    stiffness = Spring.StiffnessLow
-                ),
-                label = "login_submit"
+                animationSpec =
+                    spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessLow,
+                    ),
+                label = "login_submit",
             )
 
             Button(
@@ -634,27 +687,28 @@ fun ServiceLoginScreen(
                     haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                     submit()
                 },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .padding(bottom = 24.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .padding(bottom = 24.dp),
                 interactionSource = interactionSource,
                 shape = FieldShape,
                 enabled = !isLoading,
-                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp)
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(24.dp),
                         color = MaterialTheme.colorScheme.onPrimary,
-                        strokeWidth = 2.dp
+                        strokeWidth = 2.dp,
                     )
                 } else {
                     Text(
                         text = submitLabel,
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -670,7 +724,7 @@ private fun SecretField(
     label: String,
     showSecret: Boolean,
     onToggleSecret: () -> Unit,
-    placeholder: String? = null
+    placeholder: String? = null,
 ) {
     OutlinedTextField(
         value = value,
@@ -682,19 +736,21 @@ private fun SecretField(
             IconButton(onClick = onToggleSecret) {
                 Icon(
                     if (showSecret) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                    contentDescription = stringResource(if (showSecret) R.string.login_hide_secret else R.string.login_show_secret)
+                    contentDescription = stringResource(if (showSecret) R.string.login_hide_secret else R.string.login_show_secret),
                 )
             }
         },
         visualTransformation = if (showSecret) VisualTransformation.None else PasswordVisualTransformation(),
         singleLine = true,
-        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-            keyboardType = KeyboardType.Password,
-            imeAction = ImeAction.Done
-        ),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 14.dp),
-        shape = FieldShape
+        keyboardOptions =
+            androidx.compose.foundation.text.KeyboardOptions(
+                keyboardType = KeyboardType.Password,
+                imeAction = ImeAction.Done,
+            ),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(bottom = 14.dp),
+        shape = FieldShape,
     )
 }

@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Clear
@@ -62,13 +63,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
-import com.homelab.app.util.LogEntry
-import com.homelab.app.util.LogLevel
-import com.homelab.app.util.LogStore
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import kotlinx.coroutines.launch
+import com.homelab.app.ui.common.StateMessage
+import com.homelab.app.ui.components.Tag
+import com.homelab.app.ui.components.panelBorder
 import com.homelab.app.ui.theme.ChipShape
 import com.homelab.app.ui.theme.FieldShape
 import com.homelab.app.ui.theme.StatusBlue
@@ -77,16 +74,17 @@ import com.homelab.app.ui.theme.StatusTone
 import com.homelab.app.ui.theme.TileShape
 import com.homelab.app.ui.theme.color
 import com.homelab.app.ui.theme.containerColor
-import com.homelab.app.ui.components.Tag
-import com.homelab.app.ui.components.panelBorder
-import com.homelab.app.ui.common.StateMessage
-import androidx.compose.foundation.shape.CircleShape
+import com.homelab.app.util.LogEntry
+import com.homelab.app.util.LogLevel
+import com.homelab.app.util.LogStore
+import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DebugLogsScreen(
-    onNavigateBack: () -> Unit
-) {
+fun DebugLogsScreen(onNavigateBack: () -> Unit) {
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val logs by LogStore.logs.collectAsStateWithLifecycle()
@@ -108,10 +106,12 @@ fun DebugLogsScreen(
         derivedStateOf {
             logs.reversed().filter { entry ->
                 entry.level in selectedLevels &&
-                (selectedTags.isEmpty() || entry.tag in selectedTags) &&
-                (searchText.isBlank() || entry.message.contains(searchText, ignoreCase = true)
-                        || entry.tag.contains(searchText, ignoreCase = true)
-                        || entry.level.name.contains(searchText, ignoreCase = true))
+                    (selectedTags.isEmpty() || entry.tag in selectedTags) &&
+                    (
+                        searchText.isBlank() || entry.message.contains(searchText, ignoreCase = true) ||
+                            entry.tag.contains(searchText, ignoreCase = true) ||
+                            entry.level.name.contains(searchText, ignoreCase = true)
+                    )
             }
         }
     }
@@ -130,12 +130,12 @@ fun DebugLogsScreen(
                     IconButton(
                         onClick = {
                             scope.launch { listState.animateScrollToItem(0) }
-                        }
+                        },
                     ) {
                         Icon(
                             Icons.Default.VerticalAlignTop,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     // Toggle filters
@@ -143,26 +143,27 @@ fun DebugLogsScreen(
                         Icon(
                             Icons.Default.FilterList,
                             contentDescription = null,
-                            tint = if (showFilters) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = if (showFilters) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                }
+                },
             )
         },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.colorScheme.background,
     ) { paddingValues ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+                    .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             // Filter section
             AnimatedVisibility(
                 visible = showFilters,
                 enter = expandVertically(),
-                exit = shrinkVertically()
+                exit = shrinkVertically(),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     // Search bar
@@ -174,7 +175,7 @@ fun DebugLogsScreen(
                             Icon(
                                 Icons.Default.Search,
                                 contentDescription = null,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(20.dp),
                             )
                         },
                         trailingIcon = {
@@ -183,7 +184,7 @@ fun DebugLogsScreen(
                                     Icon(
                                         Icons.Default.Clear,
                                         contentDescription = null,
-                                        modifier = Modifier.size(20.dp)
+                                        modifier = Modifier.size(20.dp),
                                     )
                                 }
                             }
@@ -191,15 +192,16 @@ fun DebugLogsScreen(
                         singleLine = true,
                         shape = FieldShape,
                         textStyle = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     )
 
                     // Level chips
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         LogLevel.entries.forEach { level ->
                             val isSelected = level in selectedLevels
@@ -207,16 +209,17 @@ fun DebugLogsScreen(
                             FilterChip(
                                 selected = isSelected,
                                 onClick = {
-                                    selectedLevels = if (isSelected) {
-                                        selectedLevels - level
-                                    } else {
-                                        selectedLevels + level
-                                    }
+                                    selectedLevels =
+                                        if (isSelected) {
+                                            selectedLevels - level
+                                        } else {
+                                            selectedLevels + level
+                                        }
                                 },
                                 leadingIcon = {
                                     Box(Modifier.size(8.dp).background(color, CircleShape))
                                 },
-                                label = { Text(level.name) }
+                                label = { Text(level.name) },
                             )
                         }
                     }
@@ -224,29 +227,31 @@ fun DebugLogsScreen(
                     // Tag chips (only show if >1 tags)
                     if (availableTags.size > 1) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             availableTags.forEach { tag ->
                                 val isSelected = tag in selectedTags
                                 FilterChip(
                                     selected = isSelected,
                                     onClick = {
-                                        selectedTags = if (isSelected) {
-                                            selectedTags - tag
-                                        } else {
-                                            selectedTags + tag
-                                        }
+                                        selectedTags =
+                                            if (isSelected) {
+                                                selectedTags - tag
+                                            } else {
+                                                selectedTags + tag
+                                            }
                                     },
                                     label = {
                                         Text(
                                             text = tag,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
                                         )
-                                    }
+                                    },
                                 )
                             }
                         }
@@ -261,7 +266,7 @@ fun DebugLogsScreen(
                     style = MaterialTheme.typography.labelSmall,
                     fontFamily = FontFamily.Monospace,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 4.dp)
+                    modifier = Modifier.padding(start = 4.dp),
                 )
             }
 
@@ -270,26 +275,27 @@ fun DebugLogsScreen(
                 StateMessage(
                     icon = Icons.Default.Search,
                     title = stringResource(R.string.debug_logs_empty),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
                 )
             } else if (filteredLogs.isEmpty()) {
                 StateMessage(
                     icon = Icons.Default.FilterList,
                     title = stringResource(R.string.debug_logs_no_results),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
                 )
             } else {
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
                     contentPadding = PaddingValues(vertical = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(
                         filteredLogs,
-                        key = { it.id }
+                        key = { it.id },
                     ) { entry ->
                         LogRow(entry = entry, formatter = timeFormatter)
                     }
@@ -298,24 +304,28 @@ fun DebugLogsScreen(
 
             // Action buttons
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 OutlinedButton(
                     onClick = {
                         scope.launch {
                             clipboard.setClipEntry(
-                                ClipEntry(ClipData.newPlainText(context.getString(R.string.debug_logs_clip_label), LogStore.formatForCopy()))
+                                ClipEntry(
+                                    ClipData.newPlainText(context.getString(R.string.debug_logs_clip_label), LogStore.formatForCopy()),
+                                ),
                             )
                             Toast.makeText(context, context.getString(R.string.debug_logs_copied), Toast.LENGTH_SHORT).show()
                         }
                     },
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp),
-                    shape = FieldShape
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp),
+                    shape = FieldShape,
                 ) {
                     Icon(Icons.Default.ContentCopy, contentDescription = null)
                     Spacer(modifier = Modifier.size(8.dp))
@@ -324,11 +334,12 @@ fun DebugLogsScreen(
 
                 OutlinedButton(
                     onClick = { LogStore.clear() },
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp),
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    shape = FieldShape
+                    shape = FieldShape,
                 ) {
                     Icon(Icons.Default.DeleteForever, contentDescription = null)
                     Spacer(modifier = Modifier.size(8.dp))
@@ -340,35 +351,38 @@ fun DebugLogsScreen(
 }
 
 @Composable
-private fun LogRow(entry: LogEntry, formatter: DateTimeFormatter) {
+private fun LogRow(
+    entry: LogEntry,
+    formatter: DateTimeFormatter,
+) {
     val time = formatter.format(Instant.ofEpochMilli(entry.timestamp))
 
     Surface(
         shape = TileShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = panelBorder(),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Box(Modifier.size(8.dp).background(entry.level.tint, CircleShape))
                 Text(
                     text = entry.level.name,
                     style = MaterialTheme.typography.labelSmall,
-                    fontFamily = FontFamily.Monospace
+                    fontFamily = FontFamily.Monospace,
                 )
                 Text(
                     text = time,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = FontFamily.Monospace,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
                 )
                 Tag(entry.tag, modifier = Modifier.weight(1f, fill = false))
             }
@@ -376,7 +390,7 @@ private fun LogRow(entry: LogEntry, formatter: DateTimeFormatter) {
                 text = entry.message,
                 style = MaterialTheme.typography.bodySmall,
                 fontFamily = FontFamily.Monospace,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
             )
         }
     }
@@ -384,16 +398,16 @@ private fun LogRow(entry: LogEntry, formatter: DateTimeFormatter) {
 
 private val LogLevel.tint: Color
     @Composable
-    get() = when (this) {
-        LogLevel.WARN -> StatusTone.Warning.color
-        LogLevel.INFO -> StatusBlue
-        LogLevel.NET -> StatusPurple
-        LogLevel.DEBUG -> MaterialTheme.colorScheme.outline
-    }
+    get() =
+        when (this) {
+            LogLevel.WARN -> StatusTone.Warning.color
+            LogLevel.INFO -> StatusBlue
+            LogLevel.NET -> StatusPurple
+            LogLevel.DEBUG -> MaterialTheme.colorScheme.outline
+        }
 
 @Composable
-private fun rememberTimeFormatter(): DateTimeFormatter {
-    return remember {
+private fun rememberTimeFormatter(): DateTimeFormatter =
+    remember {
         DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault())
     }
-}

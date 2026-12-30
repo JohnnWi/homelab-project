@@ -6,9 +6,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NavidromeRepositoryTest {
-    private fun ok(fields: String) = parseNavidromeResponse(
-        """{"subsonic-response":{"status":"ok","version":"1.16.1",$fields}}"""
-    )
+    private fun ok(fields: String) =
+        parseNavidromeResponse(
+            """{"subsonic-response":{"status":"ok","version":"1.16.1",$fields}}""",
+        )
 
     @Test
     fun `ping supports optional OpenSubsonic metadata`() {
@@ -35,17 +36,23 @@ class NavidromeRepositoryTest {
 
     @Test
     fun `recent albums preserve server order`() {
-        val albums = parseNavidromeAlbums(ok(
-            """"albumList2":{"album":[{"id":"a","name":"First","artist":"A","year":2024},{"id":"b","name":"Second"}]}"""
-        ))
+        val albums =
+            parseNavidromeAlbums(
+                ok(
+                    """"albumList2":{"album":[{"id":"a","name":"First","artist":"A","year":2024},{"id":"b","name":"Second"}]}""",
+                ),
+            )
         assertEquals(listOf(NavidromeAlbum("First", "A", "2024"), NavidromeAlbum("Second", null, null)), albums)
     }
 
     @Test
     fun `library combines indexes and only reports explicit song totals`() {
-        val library = parseNavidromeLibrary(ok(
-            """"artists":{"index":[{"artist":[{"albumCount":2}]},{"artist":[{"albumCount":3}]}]}"""
-        ))
+        val library =
+            parseNavidromeLibrary(
+                ok(
+                    """"artists":{"index":[{"artist":[{"albumCount":2}]},{"artist":[{"albumCount":3}]}]}""",
+                ),
+            )
         assertEquals(NavidromeLibrary(2, 5), library)
         assertNull(parseNavidromeSongs(ok(""""searchResult3":{}""")))
         assertEquals(42L, parseNavidromeSongs(ok(""""searchResult3":{"totalHits":42}""")))

@@ -79,7 +79,7 @@ import kotlin.math.roundToInt
 fun UptimeKumaDashboardScreen(
     onNavigateBack: () -> Unit,
     onNavigateToInstance: (String) -> Unit,
-    viewModel: UptimeKumaViewModel = hiltViewModel()
+    viewModel: UptimeKumaViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val instances by viewModel.instances.collectAsStateWithLifecycle()
@@ -94,7 +94,7 @@ fun UptimeKumaDashboardScreen(
                         text = stringResource(R.string.service_uptime_kuma),
                         style = MaterialTheme.typography.headlineSmall,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 navigationIcon = {
@@ -111,16 +111,17 @@ fun UptimeKumaDashboardScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
         },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.colorScheme.background,
     ) { paddingValues ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(servicePageBrush(isThemeDark(), accent))
-                .padding(paddingValues)
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .background(servicePageBrush(isThemeDark(), accent))
+                    .padding(paddingValues),
         ) {
             when (val state = uiState) {
                 UiState.Loading, UiState.Idle -> {
@@ -129,14 +130,14 @@ fun UptimeKumaDashboardScreen(
                 is UiState.Error -> {
                     ErrorScreen(
                         message = state.message,
-                        onRetry = state.retryAction ?: { viewModel.fetchDashboard(forceLoading = true) }
+                        onRetry = state.retryAction ?: { viewModel.fetchDashboard(forceLoading = true) },
                     )
                 }
                 UiState.Offline -> {
                     ErrorScreen(
                         message = stringResource(R.string.error_network),
                         onRetry = { viewModel.fetchDashboard(forceLoading = true) },
-                        isOffline = true
+                        isOffline = true,
                     )
                 }
                 is UiState.Success -> {
@@ -147,7 +148,7 @@ fun UptimeKumaDashboardScreen(
                         onInstanceSelected = {
                             viewModel.setPreferredInstance(it.id)
                             onNavigateToInstance(it.id)
-                        }
+                        },
                     )
                 }
             }
@@ -160,19 +161,19 @@ private fun UptimeKumaContent(
     data: UptimeKumaDashboardData,
     instances: List<ServiceInstance>,
     selectedInstanceId: String,
-    onInstanceSelected: (ServiceInstance) -> Unit
+    onInstanceSelected: (ServiceInstance) -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
             ServiceInstancePicker(
                 instances = instances,
                 selectedInstanceId = selectedInstanceId,
                 onInstanceSelected = onInstanceSelected,
-                label = stringResource(R.string.uptime_kuma_instance_label)
+                label = stringResource(R.string.uptime_kuma_instance_label),
             )
         }
 
@@ -202,7 +203,7 @@ private fun UptimeKumaHero(data: UptimeKumaDashboardData) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -215,21 +216,21 @@ private fun UptimeKumaHero(data: UptimeKumaDashboardData) {
                 value = "${data.upCount} / ${data.monitors.size}",
                 icon = Icons.Default.CheckCircle,
                 tint = accent,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
             MetricTile(
                 label = stringResource(R.string.uptime_kuma_down),
                 value = "${data.downCount}",
                 icon = Icons.Default.ErrorOutline,
                 tint = if (data.downCount > 0) StatusTone.Error.color else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
             MetricTile(
                 label = stringResource(R.string.uptime_kuma_avg_latency),
                 value = data.averageLatencyMs?.let { "${it.roundToInt()} ms" } ?: "—",
                 icon = Icons.Default.Speed,
                 tint = accent,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
         }
     }
@@ -237,34 +238,35 @@ private fun UptimeKumaHero(data: UptimeKumaDashboardData) {
 
 @Composable
 private fun UptimeKumaStatusCard(data: UptimeKumaDashboardData) {
-    val counts = listOf(
-        Triple(StatusTone.Ok, R.string.uptime_kuma_up, data.upCount),
-        Triple(StatusTone.Error, R.string.uptime_kuma_down, data.downCount),
-        Triple(StatusTone.Warning, R.string.uptime_kuma_pending, data.pendingCount),
-        Triple(StatusTone.Info, R.string.uptime_kuma_maintenance, data.maintenanceCount),
-        Triple(StatusTone.Warning, R.string.uptime_kuma_cert_expiring, data.expiringCertificates),
-        Triple(StatusTone.Unknown, R.string.uptime_kuma_unknown, data.unknownCount)
-    )
+    val counts =
+        listOf(
+            Triple(StatusTone.Ok, R.string.uptime_kuma_up, data.upCount),
+            Triple(StatusTone.Error, R.string.uptime_kuma_down, data.downCount),
+            Triple(StatusTone.Warning, R.string.uptime_kuma_pending, data.pendingCount),
+            Triple(StatusTone.Info, R.string.uptime_kuma_maintenance, data.maintenanceCount),
+            Triple(StatusTone.Warning, R.string.uptime_kuma_cert_expiring, data.expiringCertificates),
+            Triple(StatusTone.Unknown, R.string.uptime_kuma_unknown, data.unknownCount),
+        )
     val visible = if (data.expiringCertificates > 0 || data.unknownCount > 0) counts else counts.take(4)
     HomelabPanel(title = stringResource(R.string.uptime_kuma_monitors)) {
         if (data.monitors.isNotEmpty()) {
             StatusRail(
                 tones = data.monitors.map { statusTone(it.status) },
-                description = visible.map { (_, label, value) -> "${stringResource(label)}: $value" }.joinToString()
+                description = visible.map { (_, label, value) -> "${stringResource(label)}: $value" }.joinToString(),
             )
         }
         PanelRows(visible) { (tone, label, value) ->
             Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 StatusDot(if (value > 0) tone else StatusTone.Unknown)
                 Text(
                     text = stringResource(label),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
                 )
                 Text(formatNumber(value), style = MaterialTheme.typography.labelLarge)
             }
@@ -282,7 +284,7 @@ private fun UptimeKumaMonitorCard(monitor: UptimeKumaMonitor) {
                         text = monitor.name,
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                     monitor.url?.takeIf { it.isNotBlank() }?.let {
                         Text(
@@ -290,7 +292,7 @@ private fun UptimeKumaMonitorCard(monitor: UptimeKumaMonitor) {
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -299,10 +301,16 @@ private fun UptimeKumaMonitorCard(monitor: UptimeKumaMonitor) {
             Row(
                 verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                DetailValue(stringResource(R.string.uptime_kuma_response_time), monitor.responseTimeMs?.roundToInt()?.let { "${formatNumber(it)} ms" } ?: "—")
-                DetailValue(stringResource(R.string.uptime_kuma_cert_days), monitor.certDaysRemaining?.roundToInt()?.let { "${formatNumber(it)} d" } ?: "—")
+                DetailValue(
+                    stringResource(R.string.uptime_kuma_response_time),
+                    monitor.responseTimeMs?.roundToInt()?.let { "${formatNumber(it)} ms" } ?: "—",
+                )
+                DetailValue(
+                    stringResource(R.string.uptime_kuma_cert_days),
+                    monitor.certDaysRemaining?.roundToInt()?.let { "${formatNumber(it)} d" } ?: "—",
+                )
                 Spacer(modifier = Modifier.weight(1f))
                 monitor.type?.takeIf { it.isNotBlank() }?.let { Tag(it) }
             }
@@ -311,9 +319,18 @@ private fun UptimeKumaMonitorCard(monitor: UptimeKumaMonitor) {
 }
 
 @Composable
-private fun DetailValue(label: String, value: String) {
+private fun DetailValue(
+    label: String,
+    value: String,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         Text(value, style = MaterialTheme.typography.titleSmall)
     }
 }
@@ -329,24 +346,22 @@ private fun UptimeKumaCard(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun statusLabel(status: UptimeKumaMonitorStatus): String {
-    return when (status) {
+private fun statusLabel(status: UptimeKumaMonitorStatus): String =
+    when (status) {
         UptimeKumaMonitorStatus.UP -> stringResource(R.string.uptime_kuma_up)
         UptimeKumaMonitorStatus.DOWN -> stringResource(R.string.uptime_kuma_down)
         UptimeKumaMonitorStatus.PENDING -> stringResource(R.string.uptime_kuma_pending)
         UptimeKumaMonitorStatus.MAINTENANCE -> stringResource(R.string.uptime_kuma_maintenance)
         UptimeKumaMonitorStatus.UNKNOWN -> stringResource(R.string.uptime_kuma_unknown)
     }
-}
 
-private fun statusTone(status: UptimeKumaMonitorStatus): StatusTone = when (status) {
-    UptimeKumaMonitorStatus.UP -> StatusTone.Ok
-    UptimeKumaMonitorStatus.DOWN -> StatusTone.Error
-    UptimeKumaMonitorStatus.PENDING -> StatusTone.Warning
-    UptimeKumaMonitorStatus.MAINTENANCE -> StatusTone.Info
-    UptimeKumaMonitorStatus.UNKNOWN -> StatusTone.Unknown
-}
+private fun statusTone(status: UptimeKumaMonitorStatus): StatusTone =
+    when (status) {
+        UptimeKumaMonitorStatus.UP -> StatusTone.Ok
+        UptimeKumaMonitorStatus.DOWN -> StatusTone.Error
+        UptimeKumaMonitorStatus.PENDING -> StatusTone.Warning
+        UptimeKumaMonitorStatus.MAINTENANCE -> StatusTone.Info
+        UptimeKumaMonitorStatus.UNKNOWN -> StatusTone.Unknown
+    }
 
-private fun formatNumber(value: Int): String {
-    return NumberFormat.getIntegerInstance().format(value)
-}
+private fun formatNumber(value: Int): String = NumberFormat.getIntegerInstance().format(value)

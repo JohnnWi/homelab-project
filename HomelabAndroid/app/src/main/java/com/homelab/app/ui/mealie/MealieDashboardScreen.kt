@@ -1,6 +1,5 @@
 package com.homelab.app.ui.mealie
 
-import androidx.compose.runtime.remember
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,7 +22,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -45,14 +46,13 @@ import com.homelab.app.ui.theme.servicePageBrush
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import java.text.NumberFormat
-import androidx.compose.ui.graphics.Color
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MealieDashboardScreen(
     onNavigateBack: () -> Unit,
     onNavigateToInstance: (String) -> Unit,
-    viewModel: MealieViewModel = hiltViewModel()
+    viewModel: MealieViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val instances by viewModel.instances.collectAsStateWithLifecycle()
@@ -66,7 +66,7 @@ fun MealieDashboardScreen(
                     Text(
                         text = stringResource(R.string.service_mealie),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 navigationIcon = {
@@ -83,39 +83,43 @@ fun MealieDashboardScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
         },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.colorScheme.background,
     ) { paddingValues ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(servicePageBrush(isThemeDark(), accent))
-                .padding(paddingValues)
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .background(servicePageBrush(isThemeDark(), accent))
+                    .padding(paddingValues),
         ) {
             when (val state = uiState) {
                 UiState.Loading, UiState.Idle -> {
                     LoadingScreen()
                 }
-                is UiState.Error -> ErrorScreen(
-                    message = state.message,
-                    onRetry = state.retryAction ?: { viewModel.fetchDashboard(forceLoading = true) }
-                )
-                UiState.Offline -> ErrorScreen(
-                    message = stringResource(R.string.error_network),
-                    onRetry = { viewModel.fetchDashboard(forceLoading = true) },
-                    isOffline = true
-                )
-                is UiState.Success -> MealieContent(
-                    data = state.data,
-                    instances = instances,
-                    selectedInstanceId = viewModel.instanceId,
-                    onInstanceSelected = {
-                        viewModel.setPreferredInstance(it.id)
-                        onNavigateToInstance(it.id)
-                    }
-                )
+                is UiState.Error ->
+                    ErrorScreen(
+                        message = state.message,
+                        onRetry = state.retryAction ?: { viewModel.fetchDashboard(forceLoading = true) },
+                    )
+                UiState.Offline ->
+                    ErrorScreen(
+                        message = stringResource(R.string.error_network),
+                        onRetry = { viewModel.fetchDashboard(forceLoading = true) },
+                        isOffline = true,
+                    )
+                is UiState.Success ->
+                    MealieContent(
+                        data = state.data,
+                        instances = instances,
+                        selectedInstanceId = viewModel.instanceId,
+                        onInstanceSelected = {
+                            viewModel.setPreferredInstance(it.id)
+                            onNavigateToInstance(it.id)
+                        },
+                    )
             }
         }
     }
@@ -126,20 +130,20 @@ private fun MealieContent(
     data: MealieDashboardSnapshot,
     instances: List<com.homelab.app.domain.model.ServiceInstance>,
     selectedInstanceId: String,
-    onInstanceSelected: (com.homelab.app.domain.model.ServiceInstance) -> Unit
+    onInstanceSelected: (com.homelab.app.domain.model.ServiceInstance) -> Unit,
 ) {
     val numbers = remember { NumberFormat.getIntegerInstance() }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(Spacing.l),
-        verticalArrangement = Arrangement.spacedBy(Spacing.m)
+        verticalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
         item {
             ServiceInstancePicker(
                 instances = instances,
                 selectedInstanceId = selectedInstanceId,
                 onInstanceSelected = onInstanceSelected,
-                label = stringResource(R.string.mealie_instance)
+                label = stringResource(R.string.mealie_instance),
             )
         }
         item {
@@ -156,10 +160,11 @@ private fun MealieContent(
                 if (recipes.isEmpty()) PanelNote(stringResource(R.string.mealie_empty))
                 val ratings = remember { NumberFormat.getNumberInstance() }
                 recipes.forEach { recipe ->
-                    val details = listOfNotNull(
-                        recipe.category,
-                        recipe.rating?.let { "★ " + ratings.format(it) }
-                    )
+                    val details =
+                        listOfNotNull(
+                            recipe.category,
+                            recipe.rating?.let { "★ " + ratings.format(it) },
+                        )
                     KeyValueRow(recipe.name, details.joinToString(" · "))
                 }
             }
@@ -174,7 +179,11 @@ private fun MealieContent(
 }
 
 @Composable
-private fun <T> MealPanel(title: Int, result: MealiePanel<T>, content: @Composable (T) -> Unit) {
+private fun <T> MealPanel(
+    title: Int,
+    result: MealiePanel<T>,
+    content: @Composable (T) -> Unit,
+) {
     HomelabPanel(title = stringResource(title), accent = ServiceType.MEALIE.primaryColor, contentSpacing = Spacing.xs) {
         when (result) {
             is MealiePanel.Available -> content(result.data)

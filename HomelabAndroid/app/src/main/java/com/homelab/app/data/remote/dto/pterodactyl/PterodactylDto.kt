@@ -7,12 +7,12 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class PterodactylServerListResponse(
-    val data: List<PterodactylServerWrapper>
+    val data: List<PterodactylServerWrapper>,
 )
 
 @Serializable
 data class PterodactylServerWrapper(
-    val attributes: PterodactylServer
+    val attributes: PterodactylServer,
 )
 
 @Serializable
@@ -26,7 +26,7 @@ data class PterodactylServer(
     val status: String? = null,
     @SerialName("server_owner") val isOwner: Boolean = false,
     val node: String? = null,
-    val limits: PterodactylLimits = PterodactylLimits()
+    val limits: PterodactylLimits = PterodactylLimits(),
 )
 
 @Serializable
@@ -34,21 +34,21 @@ data class PterodactylLimits(
     val memory: Int = 0,
     val disk: Int = 0,
     val cpu: Int = 0,
-    val swap: Int = 0
+    val swap: Int = 0,
 )
 
 // ---------- Resources ----------
 
 @Serializable
 data class PterodactylResourcesResponse(
-    val attributes: PterodactylResources
+    val attributes: PterodactylResources,
 )
 
 @Serializable
 data class PterodactylResources(
     @SerialName("current_state") val currentState: String = "offline",
     @SerialName("is_suspended") val isSuspended: Boolean = false,
-    val resources: PterodactylResourceUsage = PterodactylResourceUsage()
+    val resources: PterodactylResourceUsage = PterodactylResourceUsage(),
 )
 
 @Serializable
@@ -59,12 +59,12 @@ data class PterodactylResourceUsage(
     @SerialName("cpu_absolute") val cpuAbsolute: Double = 0.0,
     val uptime: Long = 0,
     @SerialName("network_rx_bytes") val networkRxBytes: Long = 0,
-    @SerialName("network_tx_bytes") val networkTxBytes: Long = 0
+    @SerialName("network_tx_bytes") val networkTxBytes: Long = 0,
 )
 
 // ---------- Power Signal ----------
 
 @Serializable
 data class PterodactylPowerRequest(
-    val signal: String
+    val signal: String,
 )

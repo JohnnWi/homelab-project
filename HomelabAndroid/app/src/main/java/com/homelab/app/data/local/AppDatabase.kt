@@ -9,7 +9,7 @@ import com.homelab.app.data.local.entity.ServiceStatusEntity
 @Database(
     entities = [ServiceStatusEntity::class, ServiceInstanceEntity::class],
     version = 7,
-    exportSchema = false
+    exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun serviceInstanceDao(): ServiceInstanceDao

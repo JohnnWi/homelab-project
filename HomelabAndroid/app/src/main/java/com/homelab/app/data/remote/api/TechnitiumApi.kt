@@ -7,7 +7,6 @@ import retrofit2.http.Query
 import retrofit2.http.QueryMap
 
 interface TechnitiumApi {
-
     @GET("api/user/login")
     suspend fun login(
         @Query("user") user: String,
@@ -16,7 +15,7 @@ interface TechnitiumApi {
         @Query("includeInfo") includeInfo: Boolean = true,
         @Header("X-Homelab-Service") service: String = "Technitium",
         @Header("X-Homelab-Bypass") bypass: String = "true",
-        @Header("X-Homelab-Allow-Self-Signed") allowSelfSigned: String = "false"
+        @Header("X-Homelab-Allow-Self-Signed") allowSelfSigned: String = "false",
     ): JsonObject
 
     @GET("api/dashboard/stats/get")
@@ -25,7 +24,7 @@ interface TechnitiumApi {
         @Query("type") type: String,
         @Query("utc") utc: Boolean = true,
         @Header("X-Homelab-Service") service: String = "Technitium",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): JsonObject
 
     @GET("api/dashboard/stats/getTop")
@@ -35,28 +34,28 @@ interface TechnitiumApi {
         @Query("statsType") statsType: String,
         @Query("limit") limit: Int = 20,
         @Header("X-Homelab-Service") service: String = "Technitium",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): JsonObject
 
     @GET("api/settings/get")
     suspend fun getSettings(
         @Query("token") token: String,
         @Header("X-Homelab-Service") service: String = "Technitium",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): JsonObject
 
     @GET("api/settings/set")
     suspend fun setSettings(
         @QueryMap params: Map<String, String>,
         @Header("X-Homelab-Service") service: String = "Technitium",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): JsonObject
 
     @GET("api/settings/forceUpdateBlockLists")
     suspend fun forceUpdateBlockLists(
         @Query("token") token: String,
         @Header("X-Homelab-Service") service: String = "Technitium",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): JsonObject
 
     @GET("api/settings/temporaryDisableBlocking")
@@ -64,7 +63,7 @@ interface TechnitiumApi {
         @Query("token") token: String,
         @Query("minutes") minutes: Int,
         @Header("X-Homelab-Service") service: String = "Technitium",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): JsonObject
 
     @GET("api/zones/list")
@@ -73,7 +72,7 @@ interface TechnitiumApi {
         @Query("pageNumber") pageNumber: Int = 1,
         @Query("zonesPerPage") zonesPerPage: Int = 1,
         @Header("X-Homelab-Service") service: String = "Technitium",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): JsonObject
 
     @GET("api/cache/list")
@@ -81,7 +80,7 @@ interface TechnitiumApi {
         @Query("token") token: String,
         @Query("domain") domain: String = "",
         @Header("X-Homelab-Service") service: String = "Technitium",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): JsonObject
 
     @GET("api/blocked/list")
@@ -89,7 +88,7 @@ interface TechnitiumApi {
         @Query("token") token: String,
         @Query("domain") domain: String = "",
         @Header("X-Homelab-Service") service: String = "Technitium",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): JsonObject
 
     @GET("api/blocked/add")
@@ -97,7 +96,7 @@ interface TechnitiumApi {
         @Query("token") token: String,
         @Query("domain") domain: String,
         @Header("X-Homelab-Service") service: String = "Technitium",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): JsonObject
 
     @GET("api/blocked/delete")
@@ -105,13 +104,13 @@ interface TechnitiumApi {
         @Query("token") token: String,
         @Query("domain") domain: String,
         @Header("X-Homelab-Service") service: String = "Technitium",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): JsonObject
 
     @GET("api/logs/list")
     suspend fun listLogs(
         @Query("token") token: String,
         @Header("X-Homelab-Service") service: String = "Technitium",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): JsonObject
 }

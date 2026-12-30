@@ -28,13 +28,18 @@ class MealieRepositoryTest {
 
     @Test
     fun `unordered recipes use creation time for ties and invalid dates`() {
-        val recipes = parseMealieRecipes(json("""{"page":1,"perPage":10,"total":4,"totalPages":1,"items":[
+        val recipes =
+            parseMealieRecipes(
+                json(
+                    """{"page":1,"perPage":10,"total":4,"totalPages":1,"items":[
             {"name":"D","dateAdded":"invalid","rating":null},
             {"name":"C","dateAdded":"2025-01-02","createdAt":"2025-01-02T10:00:00+02:00"},
             {"name":"A","dateAdded":"bad","createdAt":"2025-01-03T08:30:00Z","rating":4.5,
              "recipeCategory":[{"name":"First"},{"name":"Second"}],"tags":[{"name":"Ignored"}]},
             {"name":"B","dateAdded":"2025-01-02","createdAt":"2025-01-02T09:00:00.123"}
-        ]}"""))
+        ]}""",
+                ),
+            )
         assertEquals(listOf("A", "B", "C", "D"), recipes.map { it.name })
         assertEquals("First", recipes.first().category)
         assertEquals(4.5, requireNotNull(recipes.first().rating), 0.0)
@@ -45,11 +50,16 @@ class MealieRepositoryTest {
     @Test
     fun `meal labels prefer title then recipe then text`() {
         assertTrue(parseMealieMeals(json("[]")).isEmpty())
-        val meals = parseMealieMeals(json("""[
+        val meals =
+            parseMealieMeals(
+                json(
+                    """[
             {"title":"A","recipe":{"name":"Other"},"text":"Other"},
             {"title":" ","recipe":{"name":"B"},"text":"Other"},
             {"title":null,"recipe":null,"text":"C"}
-        ]"""))
+        ]""",
+                ),
+            )
         assertEquals(listOf("A", "B", "C"), meals)
     }
 }

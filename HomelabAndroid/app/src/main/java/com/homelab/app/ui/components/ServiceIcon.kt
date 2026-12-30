@@ -1,10 +1,10 @@
 package com.homelab.app.ui.components
 
 import android.annotation.SuppressLint
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.Image
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -36,7 +36,7 @@ fun ServiceIcon(
     iconSize: Dp = size * 0.65f,
     cornerRadius: Dp = 12.dp,
     modifier: Modifier = Modifier,
-    content: @Composable (() -> Unit)? = null
+    content: @Composable (() -> Unit)? = null,
 ) {
     val dark = isThemeDark()
     val candidatesKey = remember(type, dark) { type.iconCandidatesFor(dark).joinToString(separator = "|") }
@@ -44,44 +44,45 @@ fun ServiceIcon(
     var sourceIndex by remember(type, candidatesKey) { mutableIntStateOf(0) }
     val currentSource = iconSources.getOrNull(sourceIndex)
     val context = LocalContext.current
-    val localServiceIcon = remember(type) {
-        if (type == ServiceType.HOME_ASSISTANT) {
-            com.homelab.app.R.drawable.service_home_assistant
-        } else if (type == ServiceType.IMMICH) {
-            com.homelab.app.R.drawable.service_immich
-        } else if (type == ServiceType.NAVIDROME) {
-            com.homelab.app.R.drawable.service_navidrome
-        } else if (type == ServiceType.MINIFLUX) {
-            com.homelab.app.R.drawable.service_miniflux
-        } else if (type == ServiceType.CHANGEDETECTION) {
-            com.homelab.app.R.drawable.service_changedetection
-        } else if (type == ServiceType.VIKUNJA) {
-            com.homelab.app.R.drawable.service_vikunja
-        } else if (type == ServiceType.LINKDING) {
-            com.homelab.app.R.drawable.service_linkding
-        } else if (type == ServiceType.GOTIFY) {
-            com.homelab.app.R.drawable.service_gotify
-        } else if (type == ServiceType.MEALIE) {
-            com.homelab.app.R.drawable.service_mealie
-        } else if (type == ServiceType.AUDIOBOOKSHELF) {
-            com.homelab.app.R.drawable.service_audiobookshelf
-        } else if (type == ServiceType.PAPERLESS) {
-            com.homelab.app.R.drawable.service_paperless_ngx
-        } else if (type == ServiceType.JELLYFIN) {
-            com.homelab.app.R.drawable.service_jellyfin
-        } else if (type == ServiceType.UNRAID) {
-            com.homelab.app.R.drawable.service_unraid
-        } else if (type == ServiceType.UNIFI_NETWORK) {
-            context.resources.getIdentifier("service_unifi", "drawable", context.packageName)
-        } else {
-            0
+    val localServiceIcon =
+        remember(type) {
+            if (type == ServiceType.HOME_ASSISTANT) {
+                com.homelab.app.R.drawable.service_home_assistant
+            } else if (type == ServiceType.IMMICH) {
+                com.homelab.app.R.drawable.service_immich
+            } else if (type == ServiceType.NAVIDROME) {
+                com.homelab.app.R.drawable.service_navidrome
+            } else if (type == ServiceType.MINIFLUX) {
+                com.homelab.app.R.drawable.service_miniflux
+            } else if (type == ServiceType.CHANGEDETECTION) {
+                com.homelab.app.R.drawable.service_changedetection
+            } else if (type == ServiceType.VIKUNJA) {
+                com.homelab.app.R.drawable.service_vikunja
+            } else if (type == ServiceType.LINKDING) {
+                com.homelab.app.R.drawable.service_linkding
+            } else if (type == ServiceType.GOTIFY) {
+                com.homelab.app.R.drawable.service_gotify
+            } else if (type == ServiceType.MEALIE) {
+                com.homelab.app.R.drawable.service_mealie
+            } else if (type == ServiceType.AUDIOBOOKSHELF) {
+                com.homelab.app.R.drawable.service_audiobookshelf
+            } else if (type == ServiceType.PAPERLESS) {
+                com.homelab.app.R.drawable.service_paperless_ngx
+            } else if (type == ServiceType.JELLYFIN) {
+                com.homelab.app.R.drawable.service_jellyfin
+            } else if (type == ServiceType.UNRAID) {
+                com.homelab.app.R.drawable.service_unraid
+            } else if (type == ServiceType.UNIFI_NETWORK) {
+                context.resources.getIdentifier("service_unifi", "drawable", context.packageName)
+            } else {
+                0
+            }
         }
-    }
 
     Surface(
         shape = RoundedCornerShape(cornerRadius),
         color = type.backgroundColor,
-        modifier = modifier.size(size)
+        modifier = modifier.size(size),
     ) {
         Box(contentAlignment = Alignment.Center) {
             if (content != null) {
@@ -92,7 +93,7 @@ fun ServiceIcon(
                         imageVector = type.fallbackIcon,
                         contentDescription = type.displayName,
                         tint = type.primaryColor,
-                        modifier = Modifier.size(iconSize * 0.72f)
+                        modifier = Modifier.size(iconSize * 0.72f),
                     )
                 }
 
@@ -101,7 +102,7 @@ fun ServiceIcon(
                         painter = painterResource(localServiceIcon),
                         contentDescription = type.displayName,
                         modifier = Modifier.size(iconSize),
-                        contentScale = ContentScale.Fit
+                        contentScale = ContentScale.Fit,
                     )
                 } else if (currentSource != null) {
                     SubcomposeAsyncImage(
@@ -117,7 +118,7 @@ fun ServiceIcon(
                                 }
                             }
                             fallback()
-                        }
+                        },
                     )
                 } else {
                     fallback()

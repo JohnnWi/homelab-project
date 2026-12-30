@@ -7,19 +7,18 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface PlexApi {
-
     @GET("/")
     suspend fun getServerInfo(
         @Header("X-Homelab-Service") service: String = "Plex",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Header("Accept") accept: String = "application/json"
+        @Header("Accept") accept: String = "application/json",
     ): JsonObject
 
     @GET("library/sections")
     suspend fun getLibraries(
         @Header("X-Homelab-Service") service: String = "Plex",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Header("Accept") accept: String = "application/json"
+        @Header("Accept") accept: String = "application/json",
     ): JsonObject
 
     @GET("library/sections/{key}/all")
@@ -30,14 +29,14 @@ interface PlexApi {
         @Query("X-Plex-Container-Size") size: Int = 0,
         @Header("X-Homelab-Service") service: String = "Plex",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Header("Accept") accept: String = "application/json"
+        @Header("Accept") accept: String = "application/json",
     ): JsonObject
 
     @GET("status/sessions")
     suspend fun getActiveSessions(
         @Header("X-Homelab-Service") service: String = "Plex",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Header("Accept") accept: String = "application/json"
+        @Header("Accept") accept: String = "application/json",
     ): JsonObject
 
     @GET("library/recentlyAdded")
@@ -46,7 +45,7 @@ interface PlexApi {
         @Query("X-Plex-Container-Size") size: Int = 20,
         @Header("X-Homelab-Service") service: String = "Plex",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Header("Accept") accept: String = "application/json"
+        @Header("Accept") accept: String = "application/json",
     ): JsonObject
 
     @GET("status/sessions/history/all")
@@ -56,6 +55,6 @@ interface PlexApi {
         @Query("X-Plex-Container-Size") size: Int = 30,
         @Header("X-Homelab-Service") service: String = "Plex",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Header("Accept") accept: String = "application/json"
+        @Header("Accept") accept: String = "application/json",
     ): JsonObject
 }

@@ -1,7 +1,7 @@
 package com.homelab.app.data.remote.dto.patchmon
 
-import kotlinx.serialization.KSerializer
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -24,7 +24,7 @@ import kotlinx.serialization.json.JsonPrimitive
 data class PatchmonHostsResponse(
     val hosts: List<PatchmonHost> = emptyList(),
     val total: Int = 0,
-    @SerialName("filtered_by_groups") val filteredByGroups: List<String> = emptyList()
+    @SerialName("filtered_by_groups") val filteredByGroups: List<String> = emptyList(),
 )
 
 @Serializable
@@ -41,13 +41,13 @@ data class PatchmonHost(
     @SerialName("needs_reboot") val needsReboot: Boolean = false,
     @SerialName("updates_count") val updatesCount: Int = 0,
     @SerialName("security_updates_count") val securityUpdatesCount: Int = 0,
-    @SerialName("total_packages") val totalPackages: Int = 0
+    @SerialName("total_packages") val totalPackages: Int = 0,
 )
 
 @Serializable
 data class PatchmonHostGroup(
     val id: String,
-    val name: String = ""
+    val name: String = "",
 )
 
 @Serializable
@@ -60,7 +60,7 @@ data class PatchmonHostInfo(
     @SerialName("os_type") val osType: String = "",
     @SerialName("os_version") val osVersion: String = "",
     @SerialName("agent_version") val agentVersion: String? = null,
-    @SerialName("host_groups") val hostGroups: List<PatchmonHostGroup> = emptyList()
+    @SerialName("host_groups") val hostGroups: List<PatchmonHostGroup> = emptyList(),
 )
 
 @Serializable
@@ -69,7 +69,7 @@ data class PatchmonHostStats(
     @SerialName("total_installed_packages") val totalInstalledPackages: Int = 0,
     @SerialName("outdated_packages") val outdatedPackages: Int = 0,
     @SerialName("security_updates") val securityUpdates: Int = 0,
-    @SerialName("total_repos") val totalRepos: Int = 0
+    @SerialName("total_repos") val totalRepos: Int = 0,
 )
 
 @Serializable
@@ -77,7 +77,8 @@ data class PatchmonHostSystem(
     @Serializable(with = FlexibleStringSerializer::class) val id: String = "",
     @Serializable(with = FlexibleNullableStringSerializer::class) val architecture: String? = null,
     @SerialName("kernel_version") @Serializable(with = FlexibleNullableStringSerializer::class) val kernelVersion: String? = null,
-    @SerialName("installed_kernel_version") @Serializable(with = FlexibleNullableStringSerializer::class) val installedKernelVersion: String? = null,
+    @SerialName("installed_kernel_version") @Serializable(with = FlexibleNullableStringSerializer::class) val installedKernelVersion:
+        String? = null,
     @SerialName("selinux_status") @Serializable(with = FlexibleNullableStringSerializer::class) val selinuxStatus: String? = null,
     @SerialName("system_uptime") @Serializable(with = FlexibleNullableStringSerializer::class) val systemUptime: String? = null,
     @SerialName("cpu_model") @Serializable(with = FlexibleNullableStringSerializer::class) val cpuModel: String? = null,
@@ -85,16 +86,17 @@ data class PatchmonHostSystem(
     @SerialName("ram_installed") @Serializable(with = FlexibleNullableStringSerializer::class) val ramInstalled: String? = null,
     @SerialName("swap_size") @Serializable(with = FlexibleNullableStringSerializer::class) val swapSize: String? = null,
     @SerialName("load_average") @Serializable(with = FlexibleLoadAverageSerializer::class) val loadAverage: PatchmonLoadAverage? = null,
-    @SerialName("disk_details") @Serializable(with = FlexibleDiskDetailsSerializer::class) val diskDetails: List<PatchmonDiskDetail> = emptyList(),
+    @SerialName("disk_details") @Serializable(with = FlexibleDiskDetailsSerializer::class) val diskDetails: List<PatchmonDiskDetail> =
+        emptyList(),
     @SerialName("needs_reboot") val needsReboot: Boolean = false,
-    @SerialName("reboot_reason") @Serializable(with = FlexibleNullableStringSerializer::class) val rebootReason: String? = null
+    @SerialName("reboot_reason") @Serializable(with = FlexibleNullableStringSerializer::class) val rebootReason: String? = null,
 )
 
 @Serializable
 data class PatchmonLoadAverage(
     @SerialName("1min") @Serializable(with = FlexibleDoubleSerializer::class) val oneMin: Double = 0.0,
     @SerialName("5min") @Serializable(with = FlexibleDoubleSerializer::class) val fiveMin: Double = 0.0,
-    @SerialName("15min") @Serializable(with = FlexibleDoubleSerializer::class) val fifteenMin: Double = 0.0
+    @SerialName("15min") @Serializable(with = FlexibleDoubleSerializer::class) val fifteenMin: Double = 0.0,
 )
 
 @Serializable
@@ -104,7 +106,7 @@ data class PatchmonDiskDetail(
     @Serializable(with = FlexibleStringSerializer::class) val used: String = "",
     @Serializable(with = FlexibleStringSerializer::class) val available: String = "",
     @SerialName("use_percent") @Serializable(with = FlexibleStringSerializer::class) val usePercent: String = "",
-    @SerialName("mounted_on") @Serializable(with = FlexibleStringSerializer::class) val mountedOn: String = ""
+    @SerialName("mounted_on") @Serializable(with = FlexibleStringSerializer::class) val mountedOn: String = "",
 )
 
 @Serializable
@@ -113,28 +115,29 @@ data class PatchmonHostNetwork(
     @Serializable(with = FlexibleStringSerializer::class) val ip: String = "",
     @SerialName("gateway_ip") @Serializable(with = FlexibleNullableStringSerializer::class) val gatewayIp: String? = null,
     @SerialName("dns_servers") @Serializable(with = FlexibleStringListSerializer::class) val dnsServers: List<String> = emptyList(),
-    @SerialName("network_interfaces") @Serializable(with = FlexibleNetworkInterfaceListSerializer::class) val networkInterfaces: List<PatchmonNetworkInterface> = emptyList()
+    @SerialName("network_interfaces") @Serializable(with = FlexibleNetworkInterfaceListSerializer::class) val networkInterfaces:
+        List<PatchmonNetworkInterface> = emptyList(),
 )
 
 @Serializable
 data class PatchmonNetworkInterface(
     @Serializable(with = FlexibleStringSerializer::class) val name: String = "",
     @Serializable(with = FlexibleStringSerializer::class) val ip: String = "",
-    @Serializable(with = FlexibleStringSerializer::class) val mac: String = ""
+    @Serializable(with = FlexibleStringSerializer::class) val mac: String = "",
 )
 
 @Serializable
 data class PatchmonPackagesResponse(
     val host: PatchmonPackageHost? = null,
     val packages: List<PatchmonPackage> = emptyList(),
-    val total: Int = 0
+    val total: Int = 0,
 )
 
 @Serializable
 data class PatchmonPackageHost(
     val id: String = "",
     val hostname: String = "",
-    @SerialName("friendly_name") val friendlyName: String = ""
+    @SerialName("friendly_name") val friendlyName: String = "",
 )
 
 @Serializable
@@ -147,14 +150,14 @@ data class PatchmonPackage(
     @SerialName("available_version") val availableVersion: String? = null,
     @SerialName("needs_update") val needsUpdate: Boolean = false,
     @SerialName("is_security_update") val isSecurityUpdate: Boolean = false,
-    @SerialName("last_checked") val lastChecked: String? = null
+    @SerialName("last_checked") val lastChecked: String? = null,
 )
 
 @Serializable
 data class PatchmonReportsResponse(
     @SerialName("host_id") val hostId: String = "",
     val reports: List<PatchmonPackageReport> = emptyList(),
-    val total: Int = 0
+    val total: Int = 0,
 )
 
 @Serializable
@@ -167,7 +170,7 @@ data class PatchmonPackageReport(
     @SerialName("security_updates") val securityUpdates: Int = 0,
     @SerialName("payload_kb") val payloadKb: Double? = null,
     @SerialName("execution_time_seconds") val executionTimeSeconds: Double? = null,
-    @SerialName("error_message") val errorMessage: String? = null
+    @SerialName("error_message") val errorMessage: String? = null,
 )
 
 @Serializable
@@ -175,7 +178,7 @@ data class PatchmonAgentQueueResponse(
     @SerialName("host_id") val hostId: String = "",
     @SerialName("queue_status") val queueStatus: PatchmonQueueStatus = PatchmonQueueStatus(),
     @SerialName("job_history") val jobHistory: List<PatchmonAgentJob> = emptyList(),
-    @SerialName("total_jobs") val totalJobs: Int = 0
+    @SerialName("total_jobs") val totalJobs: Int = 0,
 )
 
 @Serializable
@@ -183,7 +186,7 @@ data class PatchmonQueueStatus(
     val waiting: Int = 0,
     val active: Int = 0,
     val delayed: Int = 0,
-    val failed: Int = 0
+    val failed: Int = 0,
 )
 
 @Serializable
@@ -196,19 +199,19 @@ data class PatchmonAgentJob(
     @SerialName("created_at") val createdAt: String? = null,
     @SerialName("completed_at") val completedAt: String? = null,
     @SerialName("error_message") val errorMessage: String? = null,
-    val output: String? = null
+    val output: String? = null,
 )
 
 @Serializable
 data class PatchmonNotesResponse(
     @SerialName("host_id") val hostId: String = "",
-    val notes: String? = null
+    val notes: String? = null,
 )
 
 @Serializable
 data class PatchmonIntegrationsResponse(
     @SerialName("host_id") val hostId: String = "",
-    val integrations: Map<String, PatchmonIntegrationStatus> = emptyMap()
+    val integrations: Map<String, PatchmonIntegrationStatus> = emptyMap(),
 )
 
 @Serializable
@@ -217,20 +220,20 @@ data class PatchmonIntegrationStatus(
     @SerialName("containers_count") val containersCount: Int? = null,
     @SerialName("volumes_count") val volumesCount: Int? = null,
     @SerialName("networks_count") val networksCount: Int? = null,
-    val description: String? = null
+    val description: String? = null,
 )
 
 @Serializable
 data class PatchmonDeleteResponse(
     val message: String? = null,
-    val deleted: PatchmonDeletedHost? = null
+    val deleted: PatchmonDeletedHost? = null,
 )
 
 @Serializable
 data class PatchmonDeletedHost(
     val id: String,
     @SerialName("friendly_name") val friendlyName: String? = null,
-    val hostname: String? = null
+    val hostname: String? = null,
 )
 
 private object FlexibleStringSerializer : KSerializer<String> {
@@ -245,7 +248,10 @@ private object FlexibleStringSerializer : KSerializer<String> {
         return runCatching { decoder.decodeString() }.getOrDefault("")
     }
 
-    override fun serialize(encoder: Encoder, value: String) {
+    override fun serialize(
+        encoder: Encoder,
+        value: String,
+    ) {
         encoder.encodeString(value)
     }
 }
@@ -264,7 +270,10 @@ private object FlexibleNullableStringSerializer : KSerializer<String?> {
         return runCatching { decoder.decodeString() }.getOrNull()
     }
 
-    override fun serialize(encoder: Encoder, value: String?) {
+    override fun serialize(
+        encoder: Encoder,
+        value: String?,
+    ) {
         if (value == null) {
             encoder.encodeNull()
         } else {
@@ -287,7 +296,10 @@ private object FlexibleDoubleSerializer : KSerializer<Double> {
             .getOrDefault(0.0)
     }
 
-    override fun serialize(encoder: Encoder, value: Double) {
+    override fun serialize(
+        encoder: Encoder,
+        value: Double,
+    ) {
         encoder.encodeDouble(value)
     }
 }
@@ -308,7 +320,10 @@ private object FlexibleNullableIntSerializer : KSerializer<Int?> {
             .getOrNull()
     }
 
-    override fun serialize(encoder: Encoder, value: Int?) {
+    override fun serialize(
+        encoder: Encoder,
+        value: Int?,
+    ) {
         if (value == null) {
             encoder.encodeNull()
         } else {
@@ -329,7 +344,10 @@ private object FlexibleStringListSerializer : KSerializer<List<String>> {
         return runCatching { decoder.decodeSerializableValue(delegate) }.getOrDefault(emptyList())
     }
 
-    override fun serialize(encoder: Encoder, value: List<String>) {
+    override fun serialize(
+        encoder: Encoder,
+        value: List<String>,
+    ) {
         encoder.encodeSerializableValue(delegate, value)
     }
 }
@@ -346,31 +364,43 @@ private object FlexibleLoadAverageSerializer : KSerializer<PatchmonLoadAverage?>
 
         return when (val element = jsonDecoder.decodeJsonElement()) {
             is JsonNull -> null
-            is JsonObject -> PatchmonLoadAverage(
-                oneMin = element["1min"].asFlexibleDouble() ?: 0.0,
-                fiveMin = element["5min"].asFlexibleDouble() ?: 0.0,
-                fifteenMin = element["15min"].asFlexibleDouble() ?: 0.0
-            )
+            is JsonObject ->
+                PatchmonLoadAverage(
+                    oneMin = element["1min"].asFlexibleDouble() ?: 0.0,
+                    fiveMin = element["5min"].asFlexibleDouble() ?: 0.0,
+                    fifteenMin = element["15min"].asFlexibleDouble() ?: 0.0,
+                )
             is JsonArray -> {
                 val values = element.mapNotNull { it.asFlexibleDouble() }
-                if (values.isEmpty()) null else PatchmonLoadAverage(
-                    oneMin = values.getOrNull(0) ?: 0.0,
-                    fiveMin = values.getOrNull(1) ?: 0.0,
-                    fifteenMin = values.getOrNull(2) ?: 0.0
-                )
+                if (values.isEmpty()) {
+                    null
+                } else {
+                    PatchmonLoadAverage(
+                        oneMin = values.getOrNull(0) ?: 0.0,
+                        fiveMin = values.getOrNull(1) ?: 0.0,
+                        fifteenMin = values.getOrNull(2) ?: 0.0,
+                    )
+                }
             }
             is JsonPrimitive -> {
                 val matches = DOUBLE_REGEX.findAll(element.content).mapNotNull { it.value.toDoubleOrNull() }.toList()
-                if (matches.isEmpty()) null else PatchmonLoadAverage(
-                    oneMin = matches.getOrNull(0) ?: 0.0,
-                    fiveMin = matches.getOrNull(1) ?: 0.0,
-                    fifteenMin = matches.getOrNull(2) ?: 0.0
-                )
+                if (matches.isEmpty()) {
+                    null
+                } else {
+                    PatchmonLoadAverage(
+                        oneMin = matches.getOrNull(0) ?: 0.0,
+                        fiveMin = matches.getOrNull(1) ?: 0.0,
+                        fifteenMin = matches.getOrNull(2) ?: 0.0,
+                    )
+                }
             }
         }
     }
 
-    override fun serialize(encoder: Encoder, value: PatchmonLoadAverage?) {
+    override fun serialize(
+        encoder: Encoder,
+        value: PatchmonLoadAverage?,
+    ) {
         if (value == null) {
             encoder.encodeNull()
         } else {
@@ -392,17 +422,22 @@ private object FlexibleDiskDetailsSerializer : KSerializer<List<PatchmonDiskDeta
         val json = jsonDecoder.json
         return when (val element = jsonDecoder.decodeJsonElement()) {
             is JsonNull -> emptyList()
-            is JsonArray -> element.mapNotNull { item ->
-                runCatching { json.decodeFromJsonElement(PatchmonDiskDetail.serializer(), item) }.getOrNull()
-            }
-            is JsonObject -> listOfNotNull(
-                runCatching { json.decodeFromJsonElement(PatchmonDiskDetail.serializer(), element) }.getOrNull()
-            )
+            is JsonArray ->
+                element.mapNotNull { item ->
+                    runCatching { json.decodeFromJsonElement(PatchmonDiskDetail.serializer(), item) }.getOrNull()
+                }
+            is JsonObject ->
+                listOfNotNull(
+                    runCatching { json.decodeFromJsonElement(PatchmonDiskDetail.serializer(), element) }.getOrNull(),
+                )
             else -> emptyList()
         }
     }
 
-    override fun serialize(encoder: Encoder, value: List<PatchmonDiskDetail>) {
+    override fun serialize(
+        encoder: Encoder,
+        value: List<PatchmonDiskDetail>,
+    ) {
         encoder.encodeSerializableValue(delegate, value)
     }
 }
@@ -420,17 +455,22 @@ private object FlexibleNetworkInterfaceListSerializer : KSerializer<List<Patchmo
         val json = jsonDecoder.json
         return when (val element = jsonDecoder.decodeJsonElement()) {
             is JsonNull -> emptyList()
-            is JsonArray -> element.mapNotNull { item ->
-                runCatching { json.decodeFromJsonElement(PatchmonNetworkInterface.serializer(), item) }.getOrNull()
-            }
-            is JsonObject -> listOfNotNull(
-                runCatching { json.decodeFromJsonElement(PatchmonNetworkInterface.serializer(), element) }.getOrNull()
-            )
+            is JsonArray ->
+                element.mapNotNull { item ->
+                    runCatching { json.decodeFromJsonElement(PatchmonNetworkInterface.serializer(), item) }.getOrNull()
+                }
+            is JsonObject ->
+                listOfNotNull(
+                    runCatching { json.decodeFromJsonElement(PatchmonNetworkInterface.serializer(), element) }.getOrNull(),
+                )
             else -> emptyList()
         }
     }
 
-    override fun serialize(encoder: Encoder, value: List<PatchmonNetworkInterface>) {
+    override fun serialize(
+        encoder: Encoder,
+        value: List<PatchmonNetworkInterface>,
+    ) {
         encoder.encodeSerializableValue(delegate, value)
     }
 }
@@ -505,12 +545,13 @@ private fun JsonElement?.asFlexibleStringList(): List<String> {
     return when (element) {
         is JsonNull -> emptyList()
         is JsonPrimitive -> listOfNotNull(element.asFlexibleString()?.takeIf { it.isNotBlank() })
-        is JsonArray -> element.flatMap { item ->
-            when (item) {
-                is JsonArray -> item.asFlexibleStringList()
-                else -> listOfNotNull(item.asFlexibleString()?.takeIf { it.isNotBlank() })
+        is JsonArray ->
+            element.flatMap { item ->
+                when (item) {
+                    is JsonArray -> item.asFlexibleStringList()
+                    else -> listOfNotNull(item.asFlexibleString()?.takeIf { it.isNotBlank() })
+                }
             }
-        }
         is JsonObject -> {
             val prioritized = listOf("dns", "dns_servers", "servers", "items", "values")
             for (key in prioritized) {

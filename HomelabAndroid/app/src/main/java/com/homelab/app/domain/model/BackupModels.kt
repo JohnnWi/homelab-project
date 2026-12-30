@@ -13,7 +13,7 @@ data class BackupEnvelope(
     val appVersion: String,
     val services: List<BackupServiceEntry>,
     // Optional: absent in backups made before this field existed.
-    val settings: BackupSettings? = null
+    val settings: BackupSettings? = null,
 ) {
     companion object {
         const val CURRENT_VERSION = 1
@@ -28,7 +28,7 @@ data class BackupSettings(
     val theme: String? = null,
     val language: String? = null,
     val hiddenServices: List<String>? = null,
-    val serviceOrder: List<String>? = null
+    val serviceOrder: List<String>? = null,
 )
 
 // MARK: - Backup Service Entry
@@ -50,16 +50,15 @@ data class BackupServiceEntry(
     val isPreferred: Boolean,
     val proxmoxAuthMode: String? = null,
     val proxmoxRealm: String? = null,
-    val unifiAuthMode: String? = null
+    val unifiAuthMode: String? = null,
 )
 
 // MARK: - ServiceType ↔ Backup String Mapping
 
 object BackupServiceTypeMapper {
-
     /** Canonical lowercase backup key for a given ServiceType. */
-    fun backupKey(type: ServiceType): String {
-        return when (type) {
+    fun backupKey(type: ServiceType): String =
+        when (type) {
             ServiceType.PORTAINER -> "portainer"
             ServiceType.PIHOLE -> "pihole"
             ServiceType.ADGUARD_HOME -> "adguard_home"
@@ -109,7 +108,6 @@ object BackupServiceTypeMapper {
             ServiceType.CALAGOPUS -> "calagopus"
             ServiceType.UNKNOWN -> "unknown"
         }
-    }
 
     /** Resolve a backup key string back to a ServiceType, or null if unknown. */
     fun serviceType(key: String): ServiceType? {
@@ -160,7 +158,8 @@ object BackupServiceTypeMapper {
             "jellyfin" -> ServiceType.JELLYFIN
             "unraid" -> ServiceType.UNRAID
             "truenas", "truenas_scale", "truenas-scale", "truenasscale",
-            "truenas_core", "truenas-core", "truenascore" -> ServiceType.TRUENAS
+            "truenas_core", "truenas-core", "truenascore",
+            -> ServiceType.TRUENAS
             "pterodactyl" -> ServiceType.PTERODACTYL
             "calagopus" -> ServiceType.CALAGOPUS
             else -> null
@@ -171,32 +170,29 @@ object BackupServiceTypeMapper {
      * Resolve a service key from [BackupSettings]. Each platform writes its own stored keys,
      * so the backup aliases cover the ones only the other platform uses.
      */
-    fun settingsServiceType(key: String): ServiceType? {
-        return ServiceType.fromStoredName(key).takeUnless { it == ServiceType.UNKNOWN } ?: serviceType(key)
-    }
+    fun settingsServiceType(key: String): ServiceType? =
+        ServiceType.fromStoredName(key).takeUnless { it == ServiceType.UNKNOWN } ?: serviceType(key)
 
     /** PiHoleAuthMode string mapping. */
-    fun piholeAuthMode(string: String?): PiHoleAuthMode? {
-        return when (string?.lowercase()) {
+    fun piholeAuthMode(string: String?): PiHoleAuthMode? =
+        when (string?.lowercase()) {
             "session" -> PiHoleAuthMode.SESSION
             "legacy" -> PiHoleAuthMode.LEGACY
             else -> null
         }
-    }
 
-    fun backupAuthMode(mode: PiHoleAuthMode?): String? {
-        return when (mode) {
+    fun backupAuthMode(mode: PiHoleAuthMode?): String? =
+        when (mode) {
             PiHoleAuthMode.SESSION -> "session"
             PiHoleAuthMode.LEGACY -> "legacy"
             null -> null
         }
-    }
 }
 
 // MARK: - Conversion Helpers
 
-fun ServiceInstance.toBackupEntry(isPreferred: Boolean): BackupServiceEntry {
-    return BackupServiceEntry(
+fun ServiceInstance.toBackupEntry(isPreferred: Boolean): BackupServiceEntry =
+    BackupServiceEntry(
         type = BackupServiceTypeMapper.backupKey(type),
         label = label, // in iOS it was displayLabel, here label is equivalent
         url = url,
@@ -212,9 +208,8 @@ fun ServiceInstance.toBackupEntry(isPreferred: Boolean): BackupServiceEntry {
         fallbackUrl = fallbackUrl,
         allowSelfSigned = allowSelfSigned,
         password = password,
-        isPreferred = isPreferred
+        isPreferred = isPreferred,
     )
-}
 
 fun BackupServiceEntry.toServiceInstance(): ServiceInstance? {
     val mappedType = BackupServiceTypeMapper.serviceType(type) ?: return null
@@ -234,6 +229,6 @@ fun BackupServiceEntry.toServiceInstance(): ServiceInstance? {
         piholeAuthMode = BackupServiceTypeMapper.piholeAuthMode(piholeAuthMode),
         fallbackUrl = fallbackUrl,
         allowSelfSigned = allowSelfSigned,
-        password = password
+        password = password,
     )
 }

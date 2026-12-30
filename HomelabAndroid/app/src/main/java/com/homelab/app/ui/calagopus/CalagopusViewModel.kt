@@ -14,7 +14,6 @@ import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -31,108 +30,120 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 data class CalagopusServerWithResources(
     val server: CalagopusServer,
-    val resources: CalagopusResources?
+    val resources: CalagopusResources?,
 )
 
 @HiltViewModel
-class CalagopusViewModel @Inject constructor(
-    private val repository: CalagopusRepository,
-    private val servicesRepository: ServicesRepository,
-    savedStateHandle: SavedStateHandle,
-    @param:ApplicationContext private val context: Context
-) : ViewModel() {
+class CalagopusViewModel
+    @Inject
+    constructor(
+        private val repository: CalagopusRepository,
+        private val servicesRepository: ServicesRepository,
+        savedStateHandle: SavedStateHandle,
+        @param:ApplicationContext private val context: Context,
+    ) : ViewModel() {
+        val instanceId: String = checkNotNull(savedStateHandle["instanceId"])
 
-    val instanceId: String = checkNotNull(savedStateHandle["instanceId"])
+        private val _uiState = MutableStateFlow<UiState<List<CalagopusServerWithResources>>>(UiState.Loading)
+        val uiState: StateFlow<UiState<List<CalagopusServerWithResources>>> = _uiState.asStateFlow()
 
-    private val _uiState = MutableStateFlow<UiState<List<CalagopusServerWithResources>>>(UiState.Loading)
-    val uiState: StateFlow<UiState<List<CalagopusServerWithResources>>> = _uiState.asStateFlow()
+        private val _isRefreshing = MutableStateFlow(false)
+        val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
-    private val _isRefreshing = MutableStateFlow(false)
-    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+        private val _actionServerId = MutableStateFlow<String?>(null)
+        val actionServerId: StateFlow<String?> = _actionServerId.asStateFlow()
 
-    private val _actionServerId = MutableStateFlow<String?>(null)
-    val actionServerId: StateFlow<String?> = _actionServerId.asStateFlow()
+        private val _messages = MutableSharedFlow<String>()
+        val messages: SharedFlow<String> = _messages.asSharedFlow()
 
-    private val _messages = MutableSharedFlow<String>()
-    val messages: SharedFlow<String> = _messages.asSharedFlow()
+        private var refreshJob: Job? = null
+        private var refreshRequestId: Long = 0L
 
-    private var refreshJob: Job? = null
-    private var refreshRequestId: Long = 0L
+        val instances: StateFlow<List<ServiceInstance>> =
+            servicesRepository.instancesByType
+                .map { it[ServiceType.CALAGOPUS].orEmpty() }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val instances: StateFlow<List<ServiceInstance>> = servicesRepository.instancesByType
-        .map { it[ServiceType.CALAGOPUS].orEmpty() }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
-    init {
-        refresh(forceLoading = true)
-    }
-
-    fun refresh(forceLoading: Boolean = false) {
-        val requestId = ++refreshRequestId
-        refreshJob?.cancel()
-        refreshJob = viewModelScope.launch {
-            if (forceLoading || _uiState.value !is UiState.Success) {
-                _uiState.value = UiState.Loading
-            }
-            _isRefreshing.value = true
-            try {
-                val servers = repository.getServers(instanceId)
-                val enriched = coroutineScope {
-                    servers.chunked(4).flatMap { chunk ->
-                        chunk.map { server ->
-                            async {
-                                val res = runCatching {
-                                    repository.getServerResources(instanceId, server.uuidShort)
-                                }.getOrNull()
-                                CalagopusServerWithResources(server = server, resources = res)
-                            }
-                        }.awaitAll()
-                    }
-                }
-                _uiState.value = UiState.Success(enriched)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _uiState.value = UiState.Error(
-                    message = ErrorHandler.getMessage(context, e),
-                    retryAction = { refresh(forceLoading = true) }
-                )
-            } finally {
-                if (requestId == refreshRequestId) {
-                    _isRefreshing.value = false
-                }
-            }
+        init {
+            refresh(forceLoading = true)
         }
-    }
 
-    fun sendPowerSignal(uuidShort: String, signal: String) {
-        viewModelScope.launch {
-            _actionServerId.value = uuidShort
-            try {
-                repository.sendPowerSignal(instanceId, uuidShort, signal)
-                _messages.emit(context.getString(com.homelab.app.R.string.calagopus_action_sent))
-                repeat(6) {
-                    delay(1500L)
-                    runCatching {
-                        val updated = repository.getServerResources(instanceId, uuidShort)
-                        val current = _uiState.value
-                        if (current is UiState.Success) {
-                            _uiState.value = UiState.Success(
-                                current.data.map { s ->
-                                    if (s.server.uuidShort == uuidShort) s.copy(resources = updated) else s
+        fun refresh(forceLoading: Boolean = false) {
+            val requestId = ++refreshRequestId
+            refreshJob?.cancel()
+            refreshJob =
+                viewModelScope.launch {
+                    if (forceLoading || _uiState.value !is UiState.Success) {
+                        _uiState.value = UiState.Loading
+                    }
+                    _isRefreshing.value = true
+                    try {
+                        val servers = repository.getServers(instanceId)
+                        val enriched =
+                            coroutineScope {
+                                servers.chunked(4).flatMap { chunk ->
+                                    chunk
+                                        .map { server ->
+                                            async {
+                                                val res =
+                                                    runCatching {
+                                                        repository.getServerResources(instanceId, server.uuidShort)
+                                                    }.getOrNull()
+                                                CalagopusServerWithResources(server = server, resources = res)
+                                            }
+                                        }.awaitAll()
                                 }
+                            }
+                        _uiState.value = UiState.Success(enriched)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        _uiState.value =
+                            UiState.Error(
+                                message = ErrorHandler.getMessage(context, e),
+                                retryAction = { refresh(forceLoading = true) },
                             )
+                    } finally {
+                        if (requestId == refreshRequestId) {
+                            _isRefreshing.value = false
                         }
                     }
                 }
-            } catch (e: Exception) {
-                _messages.emit(ErrorHandler.getMessage(context, e))
-            } finally {
-                _actionServerId.value = null
+        }
+
+        fun sendPowerSignal(
+            uuidShort: String,
+            signal: String,
+        ) {
+            viewModelScope.launch {
+                _actionServerId.value = uuidShort
+                try {
+                    repository.sendPowerSignal(instanceId, uuidShort, signal)
+                    _messages.emit(context.getString(com.homelab.app.R.string.calagopus_action_sent))
+                    repeat(6) {
+                        delay(1500L)
+                        runCatching {
+                            val updated = repository.getServerResources(instanceId, uuidShort)
+                            val current = _uiState.value
+                            if (current is UiState.Success) {
+                                _uiState.value =
+                                    UiState.Success(
+                                        current.data.map { s ->
+                                            if (s.server.uuidShort == uuidShort) s.copy(resources = updated) else s
+                                        },
+                                    )
+                            }
+                        }
+                    }
+                } catch (e: Exception) {
+                    _messages.emit(ErrorHandler.getMessage(context, e))
+                } finally {
+                    _actionServerId.value = null
+                }
             }
         }
     }
-}

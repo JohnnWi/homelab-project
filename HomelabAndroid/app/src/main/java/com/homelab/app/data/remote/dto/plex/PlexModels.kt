@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 data class PlexServerInfo(
     val name: String,
     val platform: String,
-    val version: String
+    val version: String,
 )
 
 @Serializable
@@ -23,7 +23,7 @@ data class PlexLibrary(
     val itemCount: Int = 0,
     val episodeCount: Int = 0,
     val totalSize: Long = 0,
-    val sfSymbol: String = "folder.fill"
+    val sfSymbol: String = "folder.fill",
 )
 
 @Serializable
@@ -43,7 +43,7 @@ data class PlexSession(
     val bandwidth: Long = 0,
     val posterUrl: String = "",
     val duration: Long = 0,
-    val viewOffset: Long = 0
+    val viewOffset: Long = 0,
 ) {
     val displayTitle: String
         get() = if (type == "episode") "$grandparentTitle - $parentTitle" else title
@@ -70,7 +70,7 @@ data class PlexRecentItem(
     val type: String,
     val year: Int? = null,
     val addedAt: Long,
-    val sfSymbol: String = "film.fill"
+    val sfSymbol: String = "film.fill",
 ) {
     val displayTitle: String
         get() = if (type == "episode") grandparentTitle else title
@@ -85,7 +85,7 @@ data class PlexHistoryItem(
     val type: String,
     val viewedAt: Long,
     val username: String,
-    val playerPlatform: String
+    val playerPlatform: String,
 ) {
     val displayTitle: String
         get() = if (type == "episode") grandparentTitle else title
@@ -98,7 +98,7 @@ data class PlexStats(
     val totalShows: Int = 0,
     val totalEpisodes: Int = 0,
     val totalMusic: Int = 0,
-    val totalPhotos: Int = 0
+    val totalPhotos: Int = 0,
 )
 
 @Serializable
@@ -108,5 +108,5 @@ data class PlexDashboardData(
     val stats: PlexStats,
     val activeSessions: List<PlexSession>,
     val recentlyAdded: List<PlexRecentItem>,
-    val watchHistory: List<PlexHistoryItem>
+    val watchHistory: List<PlexHistoryItem>,
 )

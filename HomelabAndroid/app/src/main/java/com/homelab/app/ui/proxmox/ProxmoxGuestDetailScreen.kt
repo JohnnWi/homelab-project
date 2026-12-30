@@ -16,8 +16,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -25,6 +25,15 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.proxmox.*
+import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.common.StateMessage
+import com.homelab.app.ui.components.ActionTile
+import com.homelab.app.ui.components.MeterRow
+import com.homelab.app.ui.components.PanelCard
+import com.homelab.app.ui.components.ServicePage
+import com.homelab.app.ui.components.StatusBadge
+import com.homelab.app.ui.components.TileCard
 import com.homelab.app.ui.theme.FieldShape
 import com.homelab.app.ui.theme.StatusBlue
 import com.homelab.app.ui.theme.StatusGray
@@ -40,25 +49,21 @@ import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.ui.theme.servicePanelColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
-import com.homelab.app.ui.common.ErrorScreen
-import com.homelab.app.ui.common.LoadingScreen
-import com.homelab.app.ui.common.StateMessage
-import com.homelab.app.ui.components.ActionTile
-import com.homelab.app.ui.components.MeterRow
-import com.homelab.app.ui.components.PanelCard
-import com.homelab.app.ui.components.ServicePage
-import com.homelab.app.ui.components.StatusBadge
-import com.homelab.app.ui.components.TileCard
 import kotlinx.coroutines.launch
 
-private fun proxmoxCardColor(isDarkTheme: Boolean, accent: Color): Color =
-    servicePanelColor(isDarkTheme, accent)
+private fun proxmoxCardColor(
+    isDarkTheme: Boolean,
+    accent: Color,
+): Color = servicePanelColor(isDarkTheme, accent)
 
-private enum class GuestTab(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
+private enum class GuestTab(
+    val label: String,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+) {
     OVERVIEW("Overview", Icons.Default.Info),
     SNAPSHOTS("Snapshots", Icons.Default.PhotoCamera),
     CONSOLE("Console", Icons.Default.DesktopWindows),
-    LOGS("Logs", Icons.AutoMirrored.Filled.ListAlt)
+    LOGS("Logs", Icons.AutoMirrored.Filled.ListAlt),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -71,7 +76,7 @@ fun ProxmoxGuestDetailScreen(
     onNavigateToTaskLog: ((String, String) -> Unit)? = null,
     onNavigateToConsole: ((String, Int, Boolean) -> Unit)? = null,
     onNavigateToConfig: ((String, Int, Boolean) -> Unit)? = null,
-    viewModel: ProxmoxViewModel = hiltViewModel()
+    viewModel: ProxmoxViewModel = hiltViewModel(),
 ) {
     val resolvedNode by viewModel.resolvedNode.collectAsStateWithLifecycle()
     val node = resolvedNode ?: initialNode
@@ -98,8 +103,10 @@ fun ProxmoxGuestDetailScreen(
     var cloneTargetNode by remember { mutableStateOf("") }
     var cloneTargetStorage by remember { mutableStateOf("") }
 
-    var showMigrateDialog by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    var migrateTargetNode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    var showMigrateDialog by androidx.compose.runtime.saveable
+        .rememberSaveable { mutableStateOf(false) }
+    var migrateTargetNode by androidx.compose.runtime.saveable
+        .rememberSaveable { mutableStateOf("") }
     var migrateOnline by remember { mutableStateOf(false) }
 
     val actionResultState by viewModel.actionResultState.collectAsStateWithLifecycle()
@@ -171,24 +178,24 @@ fun ProxmoxGuestDetailScreen(
                         }
                     },
                     actions = {
-                        val isFav = favoriteIds.contains("${node}-${if (isQemu) "vm" else "lxc"}-${vmid}")
+                        val isFav = favoriteIds.contains("$node-${if (isQemu) "vm" else "lxc"}-$vmid")
                         IconButton(onClick = { viewModel.toggleFavorite(node, vmid, isQemu) }) {
                             Icon(
                                 if (isFav) Icons.Default.Star else Icons.Outlined.StarBorder,
                                 contentDescription = if (isFav) "Remove from favorites" else "Add to favorites",
-                                tint = if (isFav) StatusOrange else StatusGray
+                                tint = if (isFav) StatusOrange else StatusGray,
                             )
                         }
                         IconButton(onClick = { viewModel.fetchGuestDetail(node, vmid, isQemu) }) {
                             Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                         }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 )
                 PrimaryTabRow(
                     selectedTabIndex = selectedTabIndex,
                     containerColor = Color.Transparent,
-                    contentColor = guestColor
+                    contentColor = guestColor,
                 ) {
                     GuestTab.entries.forEachIndexed { index, tab ->
                         Tab(
@@ -196,12 +203,12 @@ fun ProxmoxGuestDetailScreen(
                             onClick = { selectedTabIndex = index },
                             text = { Text(tab.label, style = MaterialTheme.typography.bodySmall) },
                             icon = { Icon(tab.icon, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                            unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
             }
-        }
+        },
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             when (val state = guestDetailState) {
@@ -214,78 +221,82 @@ fun ProxmoxGuestDetailScreen(
                 is UiState.Error -> {
                     ErrorScreen(
                         message = state.message,
-                        onRetry = { viewModel.fetchGuestDetail(node, vmid, isQemu) }
+                        onRetry = { viewModel.fetchGuestDetail(node, vmid, isQemu) },
                     )
                 }
                 is UiState.Offline -> {
                     ErrorScreen(
                         message = stringResource(R.string.error_network),
                         onRetry = { viewModel.fetchGuestDetail(node, vmid, isQemu) },
-                        isOffline = true
+                        isOffline = true,
                     )
                 }
                 is UiState.Success -> {
                     val data = state.data
                     when (selectedTabIndex) {
-                        0 -> GuestOverviewTab(
-                            data = data,
-                            node = node,
-                            isQemu = isQemu,
-                            guestColor = guestColor,
-                            isDark = isDark,
-                            isRefreshing = isRefreshing,
-                            onRefresh = {
-                                isRefreshing = true
-                                scope.launch {
-                                    viewModel.fetchGuestDetail(node, vmid, isQemu)
-                                    isRefreshing = false
-                                }
-                            },
-                            onAction = { action -> viewModel.performAction(action, node, data.vmid, isQemu) },
-                            onNavigateToConsole = onNavigateToConsole,
-                            onNavigateToConfig = onNavigateToConfig,
-                            onCloneClick = {
-                                cloneNewId = ""
-                                cloneName = ""
-                                cloneFullClone = true
-                                cloneTargetNode = ""
-                                cloneTargetStorage = ""
-                                showCloneDialog = true
-                            },
-                            onMigrateClick = {
-                                migrateTargetNode = ""
-                                migrateOnline = false
-                                showMigrateDialog = true
-                            },
-                            onEditNotesClick = {
-                                editNotesText = ""
-                                editNotesLoaded = false
-                                showEditNotesDialog = true
-                                viewModel.fetchGuestConfig(node, data.vmid, isQemu)
-                            }
-                        )
-                        1 -> GuestSnapshotsTab(
-                            snapshots = data.snapshots,
-                            guestColor = guestColor,
-                            isDark = isDark,
-                            onCreateSnapshot = { showCreateSnapshotDialog = true },
-                            onDelete = { viewModel.deleteSnapshot(node, data.vmid, isQemu, it) },
-                            onRollback = { viewModel.rollbackSnapshot(node, data.vmid, isQemu, it) }
-                        )
-                        2 -> GuestConsoleTab(
-                            node = node,
-                            vmid = vmid,
-                            isQemu = isQemu,
-                            onNavigateToFullConsole = onNavigateToConsole,
-                            viewModel = viewModel
-                        )
-                        3 -> GuestLogsTab(
-                            node = node,
-                            vmid = data.vmid,
-                            isQemu = isQemu,
-                            onNavigateToTaskLog = onNavigateToTaskLog,
-                            viewModel = viewModel
-                        )
+                        0 ->
+                            GuestOverviewTab(
+                                data = data,
+                                node = node,
+                                isQemu = isQemu,
+                                guestColor = guestColor,
+                                isDark = isDark,
+                                isRefreshing = isRefreshing,
+                                onRefresh = {
+                                    isRefreshing = true
+                                    scope.launch {
+                                        viewModel.fetchGuestDetail(node, vmid, isQemu)
+                                        isRefreshing = false
+                                    }
+                                },
+                                onAction = { action -> viewModel.performAction(action, node, data.vmid, isQemu) },
+                                onNavigateToConsole = onNavigateToConsole,
+                                onNavigateToConfig = onNavigateToConfig,
+                                onCloneClick = {
+                                    cloneNewId = ""
+                                    cloneName = ""
+                                    cloneFullClone = true
+                                    cloneTargetNode = ""
+                                    cloneTargetStorage = ""
+                                    showCloneDialog = true
+                                },
+                                onMigrateClick = {
+                                    migrateTargetNode = ""
+                                    migrateOnline = false
+                                    showMigrateDialog = true
+                                },
+                                onEditNotesClick = {
+                                    editNotesText = ""
+                                    editNotesLoaded = false
+                                    showEditNotesDialog = true
+                                    viewModel.fetchGuestConfig(node, data.vmid, isQemu)
+                                },
+                            )
+                        1 ->
+                            GuestSnapshotsTab(
+                                snapshots = data.snapshots,
+                                guestColor = guestColor,
+                                isDark = isDark,
+                                onCreateSnapshot = { showCreateSnapshotDialog = true },
+                                onDelete = { viewModel.deleteSnapshot(node, data.vmid, isQemu, it) },
+                                onRollback = { viewModel.rollbackSnapshot(node, data.vmid, isQemu, it) },
+                            )
+                        2 ->
+                            GuestConsoleTab(
+                                node = node,
+                                vmid = vmid,
+                                isQemu = isQemu,
+                                onNavigateToFullConsole = onNavigateToConsole,
+                                viewModel = viewModel,
+                            )
+                        3 ->
+                            GuestLogsTab(
+                                node = node,
+                                vmid = data.vmid,
+                                isQemu = isQemu,
+                                onNavigateToTaskLog = onNavigateToTaskLog,
+                                viewModel = viewModel,
+                            )
                     }
                 }
             }
@@ -304,7 +315,7 @@ fun ProxmoxGuestDetailScreen(
                             label = { Text(stringResource(R.string.proxmox_snapshot_name)) },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            shape = FieldShape
+                            shape = FieldShape,
                         )
                         Spacer(Modifier.height(8.dp))
                         OutlinedTextField(
@@ -313,7 +324,7 @@ fun ProxmoxGuestDetailScreen(
                             label = { Text(stringResource(R.string.proxmox_description)) },
                             modifier = Modifier.fillMaxWidth(),
                             maxLines = 3,
-                            shape = FieldShape
+                            shape = FieldShape,
                         )
                     }
                 },
@@ -327,7 +338,7 @@ fun ProxmoxGuestDetailScreen(
                                 showCreateSnapshotDialog = false
                             }
                         },
-                        enabled = snapshotName.isNotBlank()
+                        enabled = snapshotName.isNotBlank(),
                     ) {
                         Text(stringResource(R.string.proxmox_create))
                     }
@@ -340,7 +351,7 @@ fun ProxmoxGuestDetailScreen(
                     }) {
                         Text(stringResource(R.string.proxmox_cancel))
                     }
-                }
+                },
             )
         }
 
@@ -357,7 +368,7 @@ fun ProxmoxGuestDetailScreen(
                             label = { Text(stringResource(R.string.proxmox_new_id)) },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            shape = FieldShape
+                            shape = FieldShape,
                         )
                         Spacer(Modifier.height(8.dp))
                         OutlinedTextField(
@@ -366,13 +377,17 @@ fun ProxmoxGuestDetailScreen(
                             label = { Text(stringResource(R.string.proxmox_name)) },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            shape = FieldShape
+                            shape = FieldShape,
                         )
                         Spacer(Modifier.height(8.dp))
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             Text(
                                 stringResource(R.string.proxmox_full_clone),
-                                style = MaterialTheme.typography.bodyMedium
+                                style = MaterialTheme.typography.bodyMedium,
                             )
                             Checkbox(checked = cloneFullClone, onCheckedChange = { cloneFullClone = it })
                         }
@@ -383,7 +398,7 @@ fun ProxmoxGuestDetailScreen(
                             label = { Text(stringResource(R.string.proxmox_target_node)) },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            shape = FieldShape
+                            shape = FieldShape,
                         )
                         Spacer(Modifier.height(8.dp))
                         OutlinedTextField(
@@ -392,7 +407,7 @@ fun ProxmoxGuestDetailScreen(
                             label = { Text(stringResource(R.string.proxmox_target_storage)) },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            shape = FieldShape
+                            shape = FieldShape,
                         )
                     }
                 },
@@ -409,7 +424,7 @@ fun ProxmoxGuestDetailScreen(
                                         name = cloneName.trim(),
                                         fullClone = cloneFullClone,
                                         targetNode = cloneTargetNode.takeIf { it.isNotBlank() },
-                                        targetStorage = cloneTargetStorage.takeIf { it.isNotBlank() }
+                                        targetStorage = cloneTargetStorage.takeIf { it.isNotBlank() },
                                     ) { showCloneDialog = false }
                                 } else {
                                     viewModel.cloneLXC(
@@ -418,12 +433,12 @@ fun ProxmoxGuestDetailScreen(
                                         newId = newIdInt,
                                         name = cloneName.trim(),
                                         targetNode = cloneTargetNode.takeIf { it.isNotBlank() },
-                                        targetStorage = cloneTargetStorage.takeIf { it.isNotBlank() }
+                                        targetStorage = cloneTargetStorage.takeIf { it.isNotBlank() },
                                     ) { showCloneDialog = false }
                                 }
                             }
                         },
-                        enabled = cloneNewId.isNotBlank() && cloneName.isNotBlank()
+                        enabled = cloneNewId.isNotBlank() && cloneName.isNotBlank(),
                     ) {
                         Text(stringResource(R.string.proxmox_clone))
                     }
@@ -432,7 +447,7 @@ fun ProxmoxGuestDetailScreen(
                     TextButton(onClick = { showCloneDialog = false }) {
                         Text(stringResource(R.string.proxmox_cancel))
                     }
-                }
+                },
             )
         }
 
@@ -455,14 +470,18 @@ fun ProxmoxGuestDetailScreen(
                             label = { Text(stringResource(R.string.proxmox_target_node_label)) },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            shape = FieldShape
+                            shape = FieldShape,
                         )
                         if (isQemu) {
                             Spacer(Modifier.height(8.dp))
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
                                 Text(
                                     stringResource(R.string.proxmox_online_migration),
-                                    style = MaterialTheme.typography.bodyMedium
+                                    style = MaterialTheme.typography.bodyMedium,
                                 )
                                 Checkbox(enabled = !migrating, checked = migrateOnline, onCheckedChange = { migrateOnline = it })
                             }
@@ -477,7 +496,7 @@ fun ProxmoxGuestDetailScreen(
                         onClick = {
                             viewModel.migrateGuest(node, vmid, migrateTargetNode.trim(), isQemu, migrateOnline)
                         },
-                        enabled = !migrating && migrateTargetNode.isNotBlank() && migrateTargetNode.trim() != node
+                        enabled = !migrating && migrateTargetNode.isNotBlank() && migrateTargetNode.trim() != node,
                     ) {
                         Text(if (migrating) stringResource(R.string.proxmox_migrating_label) else stringResource(R.string.proxmox_migrate))
                     }
@@ -489,7 +508,7 @@ fun ProxmoxGuestDetailScreen(
                     }) {
                         Text(stringResource(R.string.proxmox_cancel))
                     }
-                }
+                },
             )
         }
 
@@ -507,7 +526,7 @@ fun ProxmoxGuestDetailScreen(
                             modifier = Modifier.fillMaxWidth(),
                             maxLines = 8,
                             minLines = 4,
-                            shape = FieldShape
+                            shape = FieldShape,
                         )
                     }
                 },
@@ -518,11 +537,11 @@ fun ProxmoxGuestDetailScreen(
                                 node = node,
                                 vmid = vmid,
                                 isQemu = isQemu,
-                                description = editNotesText.trim()
+                                description = editNotesText.trim(),
                             ) {
                                 showEditNotesDialog = false
                             }
-                        }
+                        },
                     ) {
                         Text(stringResource(R.string.proxmox_save))
                     }
@@ -531,7 +550,7 @@ fun ProxmoxGuestDetailScreen(
                     TextButton(onClick = { showEditNotesDialog = false }) {
                         Text(stringResource(R.string.proxmox_cancel))
                     }
-                }
+                },
             )
         }
 
@@ -545,7 +564,7 @@ fun ProxmoxGuestDetailScreen(
                     TextButton(onClick = { cloneSuccessMessage = null }) {
                         Text(stringResource(R.string.proxmox_ok))
                     }
-                }
+                },
             )
         }
         cloneErrorMessage?.let { msg ->
@@ -557,7 +576,7 @@ fun ProxmoxGuestDetailScreen(
                     TextButton(onClick = { cloneErrorMessage = null }) {
                         Text(stringResource(R.string.proxmox_ok))
                     }
-                }
+                },
             )
         }
     }
@@ -580,29 +599,33 @@ private fun GuestOverviewTab(
     onNavigateToConfig: ((String, Int, Boolean) -> Unit)?,
     onCloneClick: () -> Unit,
     onMigrateClick: () -> Unit,
-    onEditNotesClick: () -> Unit
+    onEditNotesClick: () -> Unit,
 ) {
     PullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier.fillMaxSize(),
     ) {
         LazyColumn(
             modifier = Modifier.animateContentSize(),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // Header Card
             item {
                 PanelCard {
                     Column(Modifier.padding(16.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
                                     if (isQemu) Icons.Default.Computer else Icons.Default.Storage,
                                     contentDescription = null,
                                     tint = if (data.isRunning) guestColor else StatusGray,
-                                    modifier = Modifier.size(24.dp)
+                                    modifier = Modifier.size(24.dp),
                                 )
                                 Spacer(Modifier.width(10.dp))
                                 Column {
@@ -610,18 +633,24 @@ private fun GuestOverviewTab(
                                         data.name,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
-                                        style = MaterialTheme.typography.titleLarge
+                                        style = MaterialTheme.typography.titleLarge,
                                     )
                                     Text(
                                         "${stringResource(R.string.proxmox_node_label)}: $node",
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        style = MaterialTheme.typography.bodySmall
+                                        style = MaterialTheme.typography.bodySmall,
                                     )
                                 }
                             }
                             StatusBadge(
                                 if (data.isRunning) StatusTone.Ok else StatusTone.Unknown,
-                                if (data.isRunning) stringResource(R.string.proxmox_running_task) else if (data.isStopped) stringResource(R.string.proxmox_stopped) else stringResource(R.string.proxmox_unknown_status)
+                                if (data.isRunning) {
+                                    stringResource(R.string.proxmox_running_task)
+                                } else if (data.isStopped) {
+                                    stringResource(R.string.proxmox_stopped)
+                                } else {
+                                    stringResource(R.string.proxmox_unknown_status)
+                                },
                             )
                         }
                         Spacer(Modifier.height(8.dp))
@@ -629,7 +658,7 @@ private fun GuestOverviewTab(
                             Text(
                                 "${stringResource(R.string.proxmox_uptime)}: ${data.uptime}",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodySmall
+                                style = MaterialTheme.typography.bodySmall,
                             )
                         }
                     }
@@ -642,7 +671,7 @@ private fun GuestOverviewTab(
                     Column(Modifier.padding(16.dp)) {
                         Text(
                             stringResource(R.string.proxmox_ha_resources),
-                            style = MaterialTheme.typography.titleSmall
+                            style = MaterialTheme.typography.titleSmall,
                         )
                         Spacer(Modifier.height(12.dp))
                         MeterRow(stringResource(R.string.proxmox_cpu), data.cpuPercent, accent = guestColor)
@@ -661,7 +690,7 @@ private fun GuestOverviewTab(
                         Column(Modifier.padding(16.dp)) {
                             Text(
                                 stringResource(R.string.proxmox_actions),
-                                style = MaterialTheme.typography.titleSmall
+                                style = MaterialTheme.typography.titleSmall,
                             )
                             Spacer(Modifier.height(8.dp))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -671,7 +700,7 @@ private fun GuestOverviewTab(
                                         icon = Icons.Default.PlayArrow,
                                         color = StatusGreen,
                                         onClick = { onAction(ProxmoxGuestAction.START) },
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.weight(1f),
                                     )
                                 } else {
                                     ActionButton(
@@ -679,21 +708,21 @@ private fun GuestOverviewTab(
                                         icon = Icons.Default.PowerSettingsNew,
                                         color = StatusOrange,
                                         onClick = { onAction(ProxmoxGuestAction.SHUTDOWN) },
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.weight(1f),
                                     )
                                     ActionButton(
                                         label = stringResource(R.string.proxmox_stop),
                                         icon = Icons.Default.Stop,
                                         color = StatusRed,
                                         onClick = { onAction(ProxmoxGuestAction.STOP) },
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.weight(1f),
                                     )
                                     ActionButton(
                                         label = stringResource(R.string.proxmox_reboot),
                                         icon = Icons.Default.RestartAlt,
                                         color = StatusBlue,
                                         onClick = { onAction(ProxmoxGuestAction.REBOOT) },
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.weight(1f),
                                     )
                                 }
                             }
@@ -709,7 +738,7 @@ private fun GuestOverviewTab(
                         Column(Modifier.padding(16.dp)) {
                             Text(
                                 stringResource(R.string.proxmox_tools),
-                                style = MaterialTheme.typography.titleSmall
+                                style = MaterialTheme.typography.titleSmall,
                             )
                             Spacer(Modifier.height(8.dp))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -719,7 +748,7 @@ private fun GuestOverviewTab(
                                         icon = Icons.Default.DesktopWindows,
                                         color = guestColor,
                                         onClick = { onNavigateToConsole(node, data.vmid, isQemu) },
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.weight(1f),
                                     )
                                 }
                                 if (onNavigateToConfig != null) {
@@ -728,7 +757,7 @@ private fun GuestOverviewTab(
                                         icon = Icons.Default.Settings,
                                         color = guestColor,
                                         onClick = { onNavigateToConfig(node, data.vmid, isQemu) },
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.weight(1f),
                                     )
                                 }
                             }
@@ -739,14 +768,14 @@ private fun GuestOverviewTab(
                                     icon = Icons.Default.ContentCopy,
                                     color = guestColor,
                                     onClick = onCloneClick,
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.weight(1f),
                                 )
                                 ActionButton(
                                     label = stringResource(R.string.proxmox_migrate),
                                     icon = Icons.Default.SwapHoriz,
                                     color = guestColor,
                                     onClick = onMigrateClick,
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.weight(1f),
                                 )
                             }
                             Spacer(Modifier.height(8.dp))
@@ -756,7 +785,7 @@ private fun GuestOverviewTab(
                                     icon = Icons.Default.EditNote,
                                     color = guestColor,
                                     onClick = onEditNotesClick,
-                                    modifier = Modifier.fillMaxWidth()
+                                    modifier = Modifier.fillMaxWidth(),
                                 )
                             }
                         }
@@ -777,32 +806,32 @@ private fun GuestSnapshotsTab(
     isDark: Boolean,
     onCreateSnapshot: () -> Unit,
     onDelete: (String) -> Unit,
-    onRollback: (String) -> Unit
+    onRollback: (String) -> Unit,
 ) {
     PullToRefreshBox(
         isRefreshing = false,
         onRefresh = {},
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier.fillMaxSize(),
     ) {
         LazyColumn(
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         "${stringResource(R.string.proxmox_snapshots)} (${snapshots.size})",
-                        style = MaterialTheme.typography.labelLarge
+                        style = MaterialTheme.typography.labelLarge,
                     )
                     TextButton(onClick = onCreateSnapshot) {
                         Text(
                             stringResource(R.string.proxmox_create),
                             color = guestColor,
-                            style = MaterialTheme.typography.bodySmall
+                            style = MaterialTheme.typography.bodySmall,
                         )
                     }
                 }
@@ -813,7 +842,7 @@ private fun GuestSnapshotsTab(
                         Text(
                             stringResource(R.string.proxmox_empty_snapshots),
                             Modifier.padding(16.dp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -823,7 +852,7 @@ private fun GuestSnapshotsTab(
                         snapshot = snapshot,
                         isDark = isDark,
                         onDelete = { onDelete(snapshot.name) },
-                        onRollback = { onRollback(snapshot.name) }
+                        onRollback = { onRollback(snapshot.name) },
                     )
                 }
             }
@@ -840,7 +869,7 @@ private fun GuestConsoleTab(
     vmid: Int,
     isQemu: Boolean,
     onNavigateToFullConsole: ((String, Int, Boolean) -> Unit)?,
-    viewModel: ProxmoxViewModel
+    viewModel: ProxmoxViewModel,
 ) {
     var consoleInitialized by remember { mutableStateOf(false) }
     val vncTicketState by viewModel.vncTicketState.collectAsStateWithLifecycle()
@@ -860,10 +889,11 @@ private fun GuestConsoleTab(
     Column(modifier = Modifier.fillMaxSize()) {
         if (onNavigateToFullConsole != null) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.End
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.End,
             ) {
                 TextButton(onClick = { onNavigateToFullConsole(node, vmid, isQemu) }) {
                     Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -877,7 +907,8 @@ private fun GuestConsoleTab(
             when (val state = vncTicketState) {
                 is UiState.Idle,
                 is UiState.Loading,
-                is UiState.Offline -> {
+                is UiState.Offline,
+                -> {
                     LoadingScreen()
                 }
                 is UiState.Error -> {
@@ -886,7 +917,7 @@ private fun GuestConsoleTab(
                         title = stringResource(R.string.proxmox_failed_fetch_vnc_ticket),
                         message = state.message,
                         tint = StatusTone.Error.color,
-                        iconContainer = StatusTone.Error.containerColor
+                        iconContainer = StatusTone.Error.containerColor,
                     ) {
                         Button(onClick = { viewModel.fetchVncTicket(node, vmid, isQemu) }, shape = FieldShape) {
                             Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -904,11 +935,14 @@ private fun GuestConsoleTab(
                             title = stringResource(R.string.proxmox_ssl_error),
                             message = "The WebView could not verify the server's SSL certificate.",
                             tint = StatusTone.Warning.color,
-                            iconContainer = StatusTone.Warning.containerColor
+                            iconContainer = StatusTone.Warning.containerColor,
                         ) {
                             Button(
-                                onClick = { viewModel.fetchVncTicket(node, vmid, isQemu); sslError = false },
-                                shape = FieldShape
+                                onClick = {
+                                    viewModel.fetchVncTicket(node, vmid, isQemu)
+                                    sslError = false
+                                },
+                                shape = FieldShape,
                             ) {
                                 Text(stringResource(R.string.proxmox_retry))
                             }
@@ -919,11 +953,14 @@ private fun GuestConsoleTab(
                             title = stringResource(R.string.proxmox_console_failed),
                             message = loadingError!!,
                             tint = StatusTone.Error.color,
-                            iconContainer = StatusTone.Error.containerColor
+                            iconContainer = StatusTone.Error.containerColor,
                         ) {
                             Button(
-                                onClick = { viewModel.fetchVncTicket(node, vmid, isQemu); loadingError = null },
-                                shape = FieldShape
+                                onClick = {
+                                    viewModel.fetchVncTicket(node, vmid, isQemu)
+                                    loadingError = null
+                                },
+                                shape = FieldShape,
                             ) {
                                 Text(stringResource(R.string.proxmox_retry))
                             }
@@ -939,40 +976,49 @@ private fun GuestConsoleTab(
                                     settings.setSupportZoom(true)
                                     settings.builtInZoomControls = true
                                     settings.displayZoomControls = false
-                                    webViewClient = object : android.webkit.WebViewClient() {
-                                        override fun onPageStarted(view: android.webkit.WebView?, url: String?, favicon: android.graphics.Bitmap?) {
-                                            super.onPageStarted(view, url, favicon)
-                                            loadingError = null
-                                            sslError = false
-                                        }
+                                    webViewClient =
+                                        object : android.webkit.WebViewClient() {
+                                            override fun onPageStarted(
+                                                view: android.webkit.WebView?,
+                                                url: String?,
+                                                favicon: android.graphics.Bitmap?,
+                                            ) {
+                                                super.onPageStarted(view, url, favicon)
+                                                loadingError = null
+                                                sslError = false
+                                            }
 
-                                        override fun onPageFinished(view: android.webkit.WebView?, url: String?) {
-                                            super.onPageFinished(view, url)
-                                            webViewReady = true
-                                        }
+                                            override fun onPageFinished(
+                                                view: android.webkit.WebView?,
+                                                url: String?,
+                                            ) {
+                                                super.onPageFinished(view, url)
+                                                webViewReady = true
+                                            }
 
-                                        override fun onReceivedError(
-                                            view: android.webkit.WebView?,
-                                            request: android.webkit.WebResourceRequest?,
-                                            error: android.webkit.WebResourceError?
-                                        ) {
-                                            super.onReceivedError(view, request, error)
-                                            if (request?.isForMainFrame == true) {
-                                                loadingError = error?.description?.toString() ?: context.getString(R.string.error_unknown)
+                                            override fun onReceivedError(
+                                                view: android.webkit.WebView?,
+                                                request: android.webkit.WebResourceRequest?,
+                                                error: android.webkit.WebResourceError?,
+                                            ) {
+                                                super.onReceivedError(view, request, error)
+                                                if (request?.isForMainFrame == true) {
+                                                    loadingError =
+                                                        error?.description?.toString() ?: context.getString(R.string.error_unknown)
+                                                }
+                                            }
+
+                                            @Suppress("DEPRECATION")
+                                            override fun onReceivedSslError(
+                                                view: android.webkit.WebView?,
+                                                handler: android.webkit.SslErrorHandler?,
+                                                error: android.net.http.SslError?,
+                                            ) {
+                                                super.onReceivedSslError(view, handler, error)
+                                                sslError = true
+                                                handler?.cancel()
                                             }
                                         }
-
-                                        @Suppress("DEPRECATION")
-                                        override fun onReceivedSslError(
-                                            view: android.webkit.WebView?,
-                                            handler: android.webkit.SslErrorHandler?,
-                                            error: android.net.http.SslError?
-                                        ) {
-                                            super.onReceivedSslError(view, handler, error)
-                                            sslError = true
-                                            handler?.cancel()
-                                        }
-                                    }
                                     val secure = if (ticketData.baseUrl.startsWith("https://", true)) "; Secure" else ""
                                     android.webkit.CookieManager.getInstance().apply {
                                         setAcceptCookie(true)
@@ -981,7 +1027,7 @@ private fun GuestConsoleTab(
                                     loadUrl(ticketData.buildConsoleUrl())
                                 }
                             },
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier.fillMaxSize(),
                         )
 
                         if (!webViewReady && loadingError == null && !sslError) {
@@ -1003,17 +1049,18 @@ private fun GuestLogsTab(
     vmid: Int,
     isQemu: Boolean,
     onNavigateToTaskLog: ((String, String) -> Unit)?,
-    viewModel: ProxmoxViewModel
+    viewModel: ProxmoxViewModel,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .padding(16.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(stringResource(R.string.proxmox_task_log_title), style = MaterialTheme.typography.labelLarge)
         }
@@ -1022,19 +1069,19 @@ private fun GuestLogsTab(
         TileCard {
             Column(
                 modifier = Modifier.padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(
                     Icons.AutoMirrored.Filled.ListAlt,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(48.dp)
+                    modifier = Modifier.size(48.dp),
                 )
                 Spacer(Modifier.height(12.dp))
                 Text(
                     "View the full task log for this ${if (isQemu) "VM" else "container"}.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodySmall,
                 )
                 Spacer(Modifier.height(16.dp))
                 if (onNavigateToTaskLog != null) {
@@ -1043,13 +1090,13 @@ private fun GuestLogsTab(
                     Text(
                         stringResource(R.string.proxmox_task_log_hint),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall
+                        style = MaterialTheme.typography.bodySmall,
                     )
                 } else {
                     Text(
                         "Task log navigation not available",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall
+                        style = MaterialTheme.typography.bodySmall,
                     )
                 }
             }
@@ -1063,7 +1110,7 @@ private fun ActionButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     color: Color,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     ActionTile(icon = icon, label = label, onClick = onClick, modifier = modifier, tint = color)
 }
@@ -1073,7 +1120,7 @@ private fun SnapshotRow(
     snapshot: ProxmoxSnapshot,
     isDark: Boolean,
     onDelete: () -> Unit,
-    onRollback: () -> Unit
+    onRollback: () -> Unit,
 ) {
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showRollbackConfirm by remember { mutableStateOf(false) }
@@ -1091,28 +1138,38 @@ private fun SnapshotRow(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.bodySmall
+                            style = MaterialTheme.typography.bodySmall,
                         )
                     }
                     Text(
                         snapshot.formattedTime,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall
+                        style = MaterialTheme.typography.bodySmall,
                     )
                 }
                 if (snapshot.vmstate == 1) {
                     Text(
                         stringResource(R.string.proxmox_ram),
                         color = StatusBlue,
-                        style = MaterialTheme.typography.labelSmall
+                        style = MaterialTheme.typography.labelSmall,
                     )
                 }
                 Spacer(Modifier.width(4.dp))
                 IconButton(onClick = { showRollbackConfirm = true }, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Default.RestartAlt, contentDescription = stringResource(R.string.proxmox_rollback_action), tint = StatusOrange, modifier = Modifier.size(16.dp))
+                    Icon(
+                        Icons.Default.RestartAlt,
+                        contentDescription = stringResource(R.string.proxmox_rollback_action),
+                        tint = StatusOrange,
+                        modifier = Modifier.size(16.dp),
+                    )
                 }
                 IconButton(onClick = { showDeleteConfirm = true }, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.proxmox_delete), tint = StatusRed, modifier = Modifier.size(16.dp))
+                    Icon(
+                        Icons.Default.Delete,
+                        contentDescription = stringResource(R.string.proxmox_delete),
+                        tint = StatusRed,
+                        modifier = Modifier.size(16.dp),
+                    )
                 }
             }
         }
@@ -1135,7 +1192,7 @@ private fun SnapshotRow(
                 TextButton(onClick = { showDeleteConfirm = false }) {
                     Text(stringResource(R.string.proxmox_cancel))
                 }
-            }
+            },
         )
     }
 
@@ -1156,7 +1213,7 @@ private fun SnapshotRow(
                 TextButton(onClick = { showRollbackConfirm = false }) {
                     Text(stringResource(R.string.proxmox_cancel))
                 }
-            }
+            },
         )
     }
 }

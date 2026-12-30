@@ -22,7 +22,7 @@ import com.homelab.app.ui.theme.color
 fun DomainNamesInput(
     domains: List<String>,
     onDomainsChanged: (List<String>) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     var currentDomain by remember { mutableStateOf("") }
 
@@ -30,12 +30,12 @@ fun DomainNamesInput(
         Text(
             stringResource(R.string.npm_domain_names),
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(modifier = Modifier.height(4.dp))
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             OutlinedTextField(
                 value = currentDomain,
@@ -43,7 +43,7 @@ fun DomainNamesInput(
                 placeholder = { Text(stringResource(R.string.npm_domain_names_hint)) },
                 singleLine = true,
                 modifier = Modifier.weight(1f),
-                shape = FieldShape
+                shape = FieldShape,
             )
             FilledIconButton(
                 onClick = {
@@ -52,7 +52,7 @@ fun DomainNamesInput(
                         currentDomain = ""
                     }
                 },
-                enabled = currentDomain.isNotBlank()
+                enabled = currentDomain.isNotBlank(),
             ) {
                 Icon(Icons.Default.Add, contentDescription = null)
             }
@@ -61,7 +61,7 @@ fun DomainNamesInput(
             Spacer(modifier = Modifier.height(8.dp))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 for (domain in domains) {
                     InputChip(
@@ -70,7 +70,7 @@ fun DomainNamesInput(
                         label = { Text(domain) },
                         trailingIcon = {
                             Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(16.dp))
-                        }
+                        },
                     )
                 }
             }
@@ -84,12 +84,12 @@ fun FormSwitch(
     checked: Boolean,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, style = MaterialTheme.typography.bodyMedium)
         Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
@@ -101,7 +101,7 @@ fun FormSwitch(
 fun SchemeDropdown(
     selected: String,
     onSelected: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val options = listOf("http", "https")
@@ -114,13 +114,16 @@ fun SchemeDropdown(
             label = { Text(stringResource(R.string.npm_forward_scheme)) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true).fillMaxWidth(),
-            shape = FieldShape
+            shape = FieldShape,
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             for (scheme in options) {
                 DropdownMenuItem(
                     text = { Text(scheme) },
-                    onClick = { onSelected(scheme); expanded = false }
+                    onClick = {
+                        onSelected(scheme)
+                        expanded = false
+                    },
                 )
             }
         }
@@ -133,11 +136,15 @@ fun CertificateDropdown(
     certificates: List<NpmCertificate>,
     selectedId: Int,
     onSelected: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val display = if (selectedId == 0) stringResource(R.string.npm_certificate_none)
-    else certificates.find { it.id == selectedId }?.niceName ?: stringResource(R.string.npm_certificate_none)
+    val display =
+        if (selectedId == 0) {
+            stringResource(R.string.npm_certificate_none)
+        } else {
+            certificates.find { it.id == selectedId }?.niceName ?: stringResource(R.string.npm_certificate_none)
+        }
 
     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }, modifier = modifier) {
         OutlinedTextField(
@@ -147,17 +154,23 @@ fun CertificateDropdown(
             label = { Text(stringResource(R.string.npm_certificate)) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true).fillMaxWidth(),
-            shape = FieldShape
+            shape = FieldShape,
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.npm_certificate_none)) },
-                onClick = { onSelected(0); expanded = false }
+                onClick = {
+                    onSelected(0)
+                    expanded = false
+                },
             )
             for (cert in certificates) {
                 DropdownMenuItem(
                     text = { Text(cert.niceName.ifBlank { cert.primaryDomain }) },
-                    onClick = { onSelected(cert.id); expanded = false }
+                    onClick = {
+                        onSelected(cert.id)
+                        expanded = false
+                    },
                 )
             }
         }
@@ -170,11 +183,15 @@ fun AccessListDropdown(
     accessLists: List<NpmAccessList>,
     selectedId: Int,
     onSelected: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val display = if (selectedId == 0) stringResource(R.string.npm_access_list_none)
-    else accessLists.find { it.id == selectedId }?.name ?: stringResource(R.string.npm_access_list_none)
+    val display =
+        if (selectedId == 0) {
+            stringResource(R.string.npm_access_list_none)
+        } else {
+            accessLists.find { it.id == selectedId }?.name ?: stringResource(R.string.npm_access_list_none)
+        }
 
     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }, modifier = modifier) {
         OutlinedTextField(
@@ -184,17 +201,23 @@ fun AccessListDropdown(
             label = { Text(stringResource(R.string.npm_access_list)) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true).fillMaxWidth(),
-            shape = FieldShape
+            shape = FieldShape,
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.npm_access_list_none)) },
-                onClick = { onSelected(0); expanded = false }
+                onClick = {
+                    onSelected(0)
+                    expanded = false
+                },
             )
             for (al in accessLists) {
                 DropdownMenuItem(
                     text = { Text(al.name) },
-                    onClick = { onSelected(al.id); expanded = false }
+                    onClick = {
+                        onSelected(al.id)
+                        expanded = false
+                    },
                 )
             }
         }
@@ -206,7 +229,7 @@ fun PortTextField(
     value: String,
     onValueChange: (String) -> Unit,
     label: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     OutlinedTextField(
         value = value,
@@ -215,6 +238,6 @@ fun PortTextField(
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = modifier.fillMaxWidth(),
-        shape = FieldShape
+        shape = FieldShape,
     )
 }

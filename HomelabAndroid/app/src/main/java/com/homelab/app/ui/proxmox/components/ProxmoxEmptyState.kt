@@ -11,7 +11,7 @@ fun ProxmoxEmptyState(
     icon: ImageVector,
     title: String,
     subtitle: String? = null,
-    iconTint: Color = StatusGray
+    iconTint: Color = StatusGray,
 ) {
     StateMessage(icon = icon, title = title, message = subtitle, tint = iconTint)
 }

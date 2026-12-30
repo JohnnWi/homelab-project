@@ -32,7 +32,10 @@ interface ServiceInstanceDao {
     suspend fun deleteById(id: String)
 
     @Transaction
-    suspend fun replaceInstances(removeIds: List<String>, replacements: List<ServiceInstanceEntity>) {
+    suspend fun replaceInstances(
+        removeIds: List<String>,
+        replacements: List<ServiceInstanceEntity>,
+    ) {
         for (id in removeIds) deleteById(id)
         upsertAll(replacements)
     }
