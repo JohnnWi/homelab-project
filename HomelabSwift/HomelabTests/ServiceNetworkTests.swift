@@ -1,9 +1,21 @@
+import ObjectiveC
 import XCTest
 @testable import Homelab
 
+// The clients create their own sessions. Install the protocol on new default
+// configurations only while this suite runs, scoped to reserved fixture hosts.
+private extension URLSessionConfiguration {
+    @objc dynamic class func homelabFixtureConfiguration() -> URLSessionConfiguration {
+        // After the exchange this calls the original default configuration factory.
+        let configuration = homelabFixtureConfiguration()
+        configuration.protocolClasses = [FixtureProtocol.self] + (configuration.protocolClasses ?? [])
+        return configuration
+    }
+}
+
 private final class FixtureProtocol: URLProtocol, @unchecked Sendable {
     override static func canInit(with request: URLRequest) -> Bool {
-        request.url?.scheme == "homelabfixture"
+        request.url?.host?.hasSuffix(".fixture.invalid") == true
     }
 
     override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -13,7 +25,8 @@ private final class FixtureProtocol: URLProtocol, @unchecked Sendable {
             client?.urlProtocol(self, didFailWithError: URLError(.badURL))
             return
         }
-        let status = Int(url.host ?? "") ?? 200
+        let codes = ["busy.fixture.invalid": 503, "auth.fixture.invalid": 401]
+        let status = codes[url.host ?? ""] ?? 200
         let body = payload(url)
         let mime = url.path == "/login" ? "text/html" : "application/json"
         guard let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil,
@@ -44,7 +57,7 @@ private final class FixtureProtocol: URLProtocol, @unchecked Sendable {
         case "/api/dashboard/stats/get":
             XCTAssertTrue(url.query?.contains("token=fixture") == true)
             return #"{"status":"ok","response":{"stats":{"totalQueries":103,"totalBlocked":12}}}"#
-        case "/" where url.host == "plex":
+        case "/" where url.host == "plex.fixture.invalid":
             XCTAssertEqual(request.value(forHTTPHeaderField: "X-Plex-Token"), "local")
             return #"{"MediaContainer":{"friendlyName":"Media","machineIdentifier":"abc"}}"#
         case "/login":
@@ -103,22 +116,33 @@ private final class FixtureProtocol: URLProtocol, @unchecked Sendable {
 }
 
 final class ServiceNetworkTests: XCTestCase {
-    private let base = "homelabfixture://server"
-    private let engine = BaseNetworkEngine(serviceType: .radarr, instanceId: UUID())
+    private let base = "https://server.fixture.invalid"
+    private let engine = BaseNetworkEngine(serviceType: .radarr, instanceId: UUID(), allowSelfSigned: false)
+
+    private static func exchangeConfigurationFactory() {
+        let type = URLSessionConfiguration.self
+        guard let original = class_getClassMethod(type, NSSelectorFromString("defaultSessionConfiguration")),
+              let fixture = class_getClassMethod(type, #selector(URLSessionConfiguration.homelabFixtureConfiguration))
+        else {
+            XCTFail("Missing URLSession configuration factory")
+            return
+        }
+        method_exchangeImplementations(original, fixture)
+    }
 
     override static func setUp() {
         super.setUp()
-        _ = URLProtocol.registerClass(FixtureProtocol.self)
+        exchangeConfigurationFactory()
     }
 
     override static func tearDown() {
-        URLProtocol.unregisterClass(FixtureProtocol.self)
+        exchangeConfigurationFactory()
         super.tearDown()
     }
 
     func testAdGuardPrefixAndCredentials() async throws {
         let client = AdGuardHomeAPIClient(instanceId: UUID())
-        await client.configure(url: base + "/prefix/", username: "u", password: "p")
+        await client.configure(url: base + "/prefix/", username: "u", password: "p", allowSelfSigned: false)
         let status = try await client.getStatus()
         XCTAssertTrue(status.protection_enabled)
         XCTAssertEqual(status.dns_port, 5353)
@@ -126,21 +150,21 @@ final class ServiceNetworkTests: XCTestCase {
 
     func testKomodoReadHeaders() async throws {
         let client = KomodoAPIClient(instanceId: UUID())
-        await client.configure(url: base, apiKey: "key", apiSecret: "secret")
+        await client.configure(url: base, apiKey: "key", apiSecret: "secret", allowSelfSigned: false)
         let version = try await client.getVersion()
         XCTAssertEqual(version, "1.17.0")
     }
 
     func testMaltrailCountsNewestFirst() async throws {
         let client = MaltrailAPIClient(instanceId: UUID())
-        await client.configure(url: base)
+        await client.configure(url: base, allowSelfSigned: false)
         let counts = try await client.getCounts()
         XCTAssertEqual(counts.map(\.count), [7, 4])
     }
 
     func testPlexTokenAndIdentity() async throws {
         let client = PlexAPIClient(instanceId: UUID())
-        await client.configure(url: "homelabfixture://plex", token: "local")
+        await client.configure(url: "https://plex.fixture.invalid", token: "local", allowSelfSigned: false)
         let info = try await client.getServerInfo()
         XCTAssertEqual(info.name, "Media")
         XCTAssertEqual(info.machineIdentifier, "abc")
@@ -148,7 +172,7 @@ final class ServiceNetworkTests: XCTestCase {
 
     func testTechnitiumTokenAndStatistics() async throws {
         let client = TechnitiumAPIClient(instanceId: UUID())
-        await client.configure(url: base, token: "fixture")
+        await client.configure(url: base, token: "fixture", allowSelfSigned: false)
         let stats = try await client.getOverview()
         XCTAssertEqual(stats.totalQueries, 103)
         XCTAssertEqual(stats.totalBlocked, 12)
@@ -156,7 +180,7 @@ final class ServiceNetworkTests: XCTestCase {
 
     private func snapshot(_ type: ServiceType) async -> GenericServiceSnapshot? {
         let client = GenericAPIClient(serviceType: type, instanceId: UUID())
-        await client.configure(url: base, apiKey: "fixture")
+        await client.configure(url: base, apiKey: "fixture", allowSelfSigned: false)
         return await client.serviceSnapshot()
     }
 
@@ -175,7 +199,7 @@ final class ServiceNetworkTests: XCTestCase {
     }
 
     func testGETRetriesButPOSTPreservesFailure() async throws {
-        let primary = "homelabfixture://503"
+        let primary = "https://busy.fixture.invalid"
         let result: [String: Int] = try await engine.request(baseURL: primary, fallbackURL: base, path: "/value")
         XCTAssertEqual(result["count"], 17)
         do {
@@ -188,7 +212,7 @@ final class ServiceNetworkTests: XCTestCase {
 
     func testUnauthorized() async throws {
         do {
-            _ = try await engine.requestData(baseURL: "homelabfixture://401", fallbackURL: "", path: "/value")
+            _ = try await engine.requestData(baseURL: "https://auth.fixture.invalid", fallbackURL: "", path: "/value")
             XCTFail("Expected unauthorized")
         } catch APIError.unauthorized {
             return
