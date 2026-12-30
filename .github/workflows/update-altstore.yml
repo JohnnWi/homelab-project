@@ -25,9 +25,12 @@
 # I file delle source vivono su `main` (URL raw stabili):
 #   stabile: https://raw.githubusercontent.com/JohnnWi/homelab-project/main/apps.json
 #   beta:    https://raw.githubusercontent.com/JohnnWi/homelab-project/main/apps-beta.json
-# Per questo il job fa checkout di main e vi committa direttamente come
-# github-actions[bot]: la protezione di main deve prevedere il bypass per
-# il bot (vedi DISEGNO.md §7).
+# Il ruleset di main richiede PR e controlli CI, e su un repo personale
+# il bypass per GitHub Actions NON e impostabile (verificato via API il
+# 30/12/2026: errore 422). Il job quindi committa su un ramo bot/*, apre
+# una PR verso main, avvia la CI sul ramo con un dispatch esplicito (gli
+# eventi del GITHUB_TOKEN non fanno partire workflow) e abilita il merge
+# automatico: la PR si unisce da sola a controlli verdi.
 name: Update AltStore Source
 
 on:
@@ -42,6 +45,8 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
+  actions: write # dispatch della CI sul ramo bot/*
 
 concurrency:
   group: update-altstore
@@ -405,9 +410,10 @@ jobs:
 
       # ----------------------------------------------------------------
 
-      - name: Commit and push
+      - name: Commit via PR (ruleset-safe)
         env:
           RELEASE_TAG: ${{ steps.rel.outputs.tag }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -415,6 +421,12 @@ jobs:
             [ -f "$f" ] && git add "$f"
           done
           git diff --cached --quiet && echo "No changes" && exit 0
+          BRANCH="bot/altstore-$RELEASE_TAG-${{ github.run_id }}"
+          git checkout -b "$BRANCH"
           git commit -m "Update AltStore sources for $RELEASE_TAG"
-          git pull --rebase origin main
-          git push origin HEAD:main
+          git push origin "$BRANCH"
+          gh workflow run ci.yml --ref "$BRANCH"
+          gh pr create --base main --head "$BRANCH" \
+            --title "Update AltStore sources for $RELEASE_TAG" \
+            --body "Aggiornamento automatico delle source AltStore per la release $RELEASE_TAG. CI avviata sul ramo con dispatch esplicito; merge automatico a controlli verdi."
+          gh pr merge "$BRANCH" --auto --merge
