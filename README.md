@@ -12,13 +12,13 @@ Both apps follow a [shared design system](docs/design-system.md). Large figures 
 
 ## Screenshots
 
-Real screens from the 1.7.0 Android app (dark and light themes):
+Real screens from the 1.7.0 Android app, shown in device frames (frames are presentation only — the captures inside are untouched):
 
-| Welcome | Home (dark) | Home (light) | Settings |
-| --- | --- | --- | --- |
-| <img src="media-docs/screenshot-1.7.0/onboarding.png" width="180" alt="Welcome screen"> | <img src="media-docs/screenshot-1.7.0/home-dark.png" width="180" alt="Home screen, dark theme"> | <img src="media-docs/screenshot-1.7.0/home-light.png" width="180" alt="Home screen, light theme"> | <img src="media-docs/screenshot-1.7.0/settings-dark.png" width="180" alt="Settings with theme and app icon options"> |
+| <img src="media-docs/screenshot-1.7.0/framed-iphone-onboarding.png" width="200" alt="Welcome screen in an iPhone frame"> | <img src="media-docs/screenshot-1.7.0/framed-android-home-dark.png" width="200" alt="Home screen, dark theme, in an Android frame"> | <img src="media-docs/screenshot-1.7.0/framed-iphone-home-light.png" width="200" alt="Home screen, light theme, in an iPhone frame"> | <img src="media-docs/screenshot-1.7.0/framed-android-settings-dark.png" width="200" alt="Settings with theme and app icon options, in an Android frame"> |
 
-Connecting a service: <img src="media-docs/screenshot-1.7.0/connect-beszel.png" width="180" alt="Connect a Beszel instance">
+Connecting a service: <img src="media-docs/screenshot-1.7.0/framed-android-connect-beszel.png" width="200" alt="Connect a Beszel instance, in an Android frame">
+
+Raw captures without frames: [onboarding](media-docs/screenshot-1.7.0/onboarding.png) · [home dark](media-docs/screenshot-1.7.0/home-dark.png) · [home light](media-docs/screenshot-1.7.0/home-light.png) · [settings](media-docs/screenshot-1.7.0/settings-dark.png) · [connect a service](media-docs/screenshot-1.7.0/connect-beszel.png)
 
 ## Installation
 
