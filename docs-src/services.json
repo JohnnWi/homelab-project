@@ -4115,7 +4115,8 @@
       "Credentials accepted by /metrics (Basic auth as configured on the server)"
     ],
     "versions": [
-      "Uptime Kuma 2.5.13 (clients read /metrics, not Socket.IO, so the 2.x field changes do not apply). A Prometheus API key, where configured, is handled with no code change"
+      "Uptime Kuma 2.5.13 (clients read /metrics, not Socket.IO, so the 2.x field changes do not apply). A Prometheus API key, where configured, is handled with no code change",
+      "Uptime Kuma 1.23.17 (verified live on 2026-12-30 against a real 1.x instance: GET /metrics with HTTP Basic auth returns the monitor_status and monitor_response_time samples the app parses, and the dashboard renders them unchanged — the 1.x line works with the same metrics path)"
     ],
     "platformNotes": null,
     "limits": [
