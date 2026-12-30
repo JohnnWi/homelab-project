@@ -1,0 +1,60 @@
+{
+  "name": "Homelab Dashboard (Beta)",
+  "subtitle": "Beta builds of Homelab Dashboard — fresh from the beta branch, may be unstable",
+  "description": "Beta channel of Homelab Dashboard. Every push to the beta branch becomes a beta build here. For the stable channel, add the stable source instead (apps.json in the same repository).",
+  "iconURL": "https://raw.githubusercontent.com/JohnnWi/homelab-project/main/media-docs/app-icon.png",
+  "website": "https://github.com/JohnnWi/homelab-project",
+  "tintColor": "#4A90D9",
+  "apps": [
+    {
+      "name": "Homelab",
+      "bundleIdentifier": "homelab.foreverhomelab",
+      "developerName": "JohnnWi",
+      "subtitle": "Your homelab, in your pocket.",
+      "localizedDescription": "A premium, fully native iOS app for monitoring and managing your personal Homelab ecosystem.\n\nIntegrated services:\n• Portainer — Monitor Docker containers, CPU/Memory usage, Start/Stop/Restart\n• Pi-hole — Real-time query stats, blocked domains, toggle ad-blocking\n• Beszel — System monitor with CPU, Memory, Disk usage across nodes\n• Gitea — Browse repos, contribution heatmaps, syntax-highlighted code\n• Nginx Proxy Manager — Proxy hosts, redirections, SSL certificates\n• Tailscale — VPN connectivity status and quick launch\n• AdGuard Home — DNS query stats, filters, blocked services, rewrites\n• Healthcheck — Monitor uptime, response times, notifications\n• Patchmon — Track software updates and patches across your infrastructure\n• Jellystat — Monitor Jellyfin media server usage and playback stats\n• Bookmarks — Save and organize your homelab links\n\nFeatures:\n• Multi-instance support for all services\n• Cyberpunk visual mode for service cards\n• Multilingual: English, Italian, French, Spanish, German\n• Liquid Glass UI design\n• Face ID / biometric unlock",
+      "iconURL": "https://raw.githubusercontent.com/JohnnWi/homelab-project/main/media-docs/app-icon.png",
+      "tintColor": "#4A90D9",
+      "category": "utilities",
+      "screenshots": [
+        "https://raw.githubusercontent.com/JohnnWi/homelab-project/main/media-docs/foto-ios/IMG_9186.PNG",
+        "https://raw.githubusercontent.com/JohnnWi/homelab-project/main/media-docs/foto-ios/IMG_9187.PNG",
+        "https://raw.githubusercontent.com/JohnnWi/homelab-project/main/media-docs/foto-ios/IMG_9193.PNG",
+        "https://raw.githubusercontent.com/JohnnWi/homelab-project/main/media-docs/foto-ios/IMG_9190.PNG",
+        "https://raw.githubusercontent.com/JohnnWi/homelab-project/main/media-docs/foto-ios/IMG_9199.PNG",
+        "https://raw.githubusercontent.com/JohnnWi/homelab-project/main/media-docs/foto-ios/IMG_9275.PNG",
+        "https://raw.githubusercontent.com/JohnnWi/homelab-project/main/media-docs/foto-ios/IMG_9238.PNG",
+        "https://raw.githubusercontent.com/JohnnWi/homelab-project/main/media-docs/foto-ios/IMG_9200.jpg"
+      ],
+      "versions": [
+        {
+          "version": "1.7.1-beta.4",
+          "buildVersion": "44",
+          "date": "2026-12-30",
+          "localizedDescription": "Beta build of Homelab Dashboard — **v1.7.1-beta.4**.\n\nAutomatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source.\n\nChanges since v1.7.1-beta.3:\n\n- chore(beta): v1.7.1-beta.4 (build 44)\n- fix(android): ripristina proguard-rules.pro (mancante)\n",
+          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.1-beta.4/Homelab.ipa",
+          "size": 31619852,
+          "minOSVersion": "26.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSFaceIDUsageDescription": "Homelab uses Face ID to quickly unlock the app.",
+          "NSLocalNetworkUsageDescription": "Homelab needs to access your local network to communicate with your self-hosted services."
+        }
+      }
+    }
+  ],
+  "news": [
+    {
+      "title": "[Beta] v1.7.1-beta.4 — Beta build of Homelab Dashboard — **v1.7.1-beta.4**.",
+      "identifier": "beta-release-1.7.1-beta.4",
+      "caption": "Beta build of Homelab Dashboard — **v1.7.1-beta.4**. Automatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source. Changes since v1.7.1-beta.3:",
+      "date": "2026-12-30",
+      "tintColor": "#E8912D",
+      "notify": false,
+      "url": "https://github.com/JohnnWi/homelab-project/releases/tag/v1.7.1-beta.4",
+      "appID": "homelab.foreverhomelab"
+    }
+  ]
+}
