@@ -10,6 +10,16 @@ After the project was archived in June 2026, development resumed with **1.7.0**.
 
 Both apps follow a [shared design system](docs/design-system.md). Large figures stand out in flat panels separated by fine lines. A small dot marks normal operation. When something needs attention, an icon and a label explain the problem without relying on color alone.
 
+## Screenshots
+
+Real screens from the 1.7.0 Android app (dark and light themes):
+
+| Welcome | Home (dark) | Home (light) | Settings |
+| --- | --- | --- | --- |
+| <img src="media-docs/screenshot-1.7.0/onboarding.png" width="180" alt="Welcome screen"> | <img src="media-docs/screenshot-1.7.0/home-dark.png" width="180" alt="Home screen, dark theme"> | <img src="media-docs/screenshot-1.7.0/home-light.png" width="180" alt="Home screen, light theme"> | <img src="media-docs/screenshot-1.7.0/settings-dark.png" width="180" alt="Settings with theme and app icon options"> |
+
+Connecting a service: <img src="media-docs/screenshot-1.7.0/connect-beszel.png" width="180" alt="Connect a Beszel instance">
+
 ## Installation
 
 ### iPhone only · iOS 26+
