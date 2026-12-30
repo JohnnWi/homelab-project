@@ -184,10 +184,68 @@ jobs:
           path: Homelab.ipa
           retention-days: 14
 
+  build-ios-retry:
+    name: Build unsigned IPA (retry)
+    if: ${{ always() && (needs.build-ios.result == 'cancelled' || needs.build-ios.result == 'failure') }}
+    needs: [resolve, ci, build-ios]
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.resolve.outputs.tag }}
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Create CI signing config
+        working-directory: HomelabSwift
+        run: |
+          mkdir -p Config
+          cat > Config/Signing.xcconfig <<'EOF'
+          DEVELOPMENT_TEAM =
+          PRODUCT_BUNDLE_IDENTIFIER = homelab.foreverhomelab
+          EOF
+
+      # Configurazione Release: mai compilata in CI prima del Reborn (la
+      # ci.yml storica compila Debug). Se questa run fallisce, il fallback
+      # documentato in DISEGNO.md §8 è -configuration Debug.
+      - name: Build iOS app without signing (Release)
+        working-directory: HomelabSwift
+        run: |
+          xcodebuild build \
+            -project Homelab.xcodeproj \
+            -scheme Homelab \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/homelab-ios-dd" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package unsigned IPA
+        run: |
+          APP="$(find "$RUNNER_TEMP/homelab-ios-dd/Build/Products/Release-iphoneos" -maxdepth 1 -name '*.app' | head -1)"
+          if [ -z "$APP" ]; then
+            echo "::error::No .app found in build products"
+            exit 1
+          fi
+          rm -rf Payload
+          mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry Homelab.ipa Payload
+          ls -la Homelab.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Homelab-ipa-retry
+          path: Homelab.ipa
+          retention-days: 14
+
   publish:
     name: Publish pre-release
-    needs: [resolve, build-android, build-ios]
+    needs: [resolve, build-android, build-ios, build-ios-retry]
     runs-on: ubuntu-latest
+    if: ${{ always() && needs.build-android.result == 'success' && (needs.build-ios.result == 'success' || needs.build-ios-retry.result == 'success') }}
     steps:
       - uses: actions/checkout@v5
         with:
