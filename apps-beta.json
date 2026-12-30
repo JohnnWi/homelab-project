@@ -27,6 +27,15 @@
       ],
       "versions": [
         {
+          "version": "1.7.3-beta.17",
+          "buildVersion": "74",
+          "date": "2026-12-30",
+          "localizedDescription": "Beta build of Homelab Dashboard — **v1.7.3-beta.17**.\n\nAutomatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source.\n\nChanges since v1.7.3-beta.16:\n\n- chore(beta): v1.7.3-beta.17 (build 74)\n- fix(android): map every repository auth failure to the credentials error\n",
+          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.3-beta.17/Homelab.ipa",
+          "size": 31946910,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.7.3-beta.15",
           "buildVersion": "72",
           "date": "2026-12-30",
@@ -136,6 +145,16 @@
     }
   ],
   "news": [
+    {
+      "title": "[Beta] v1.7.3-beta.17 — Beta build of Homelab Dashboard — **v1.7.3-beta.17**.",
+      "identifier": "beta-release-1.7.3-beta.17",
+      "caption": "Beta build of Homelab Dashboard — **v1.7.3-beta.17**. Automatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source. Changes since v1.7.3-beta.16:",
+      "date": "2026-12-30",
+      "tintColor": "#E8912D",
+      "notify": false,
+      "url": "https://github.com/JohnnWi/homelab-project/releases/tag/v1.7.3-beta.17",
+      "appID": "homelab.foreverhomelab"
+    },
     {
       "title": "[Beta] v1.7.3-beta.15 — Beta build of Homelab Dashboard — **v1.7.3-beta.15**.",
       "identifier": "beta-release-1.7.3-beta.15",
