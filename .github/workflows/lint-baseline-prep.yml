@@ -2,6 +2,9 @@ name: Lint baseline prep (temporary)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [beta]
+    paths: [".github/workflows/lint-baseline-prep.yml"]
 
 permissions:
   contents: write
