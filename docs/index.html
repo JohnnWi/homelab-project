@@ -3,197 +3,378 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Homelab Dashboard — your homelab, in your pocket</title>
-<meta name="description" content="Monitor and control 44 self-hosted services from your phone. Native iOS (SwiftUI) and Android (Jetpack Compose) apps.">
+<title>Homelab Dashboard: 44 self-hosted services on your phone</title>
+<meta name="description" content="Monitor and control 44 self-hosted services from your phone. Native on iPhone with SwiftUI and on Android with Jetpack Compose.">
+<meta name="theme-color" content="#0B1215">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Homelab Dashboard">
+<meta property="og:description" content="Monitor and control 44 self-hosted services from your phone.">
+<meta property="og:url" content="https://johnnwi.github.io/homelab-project/">
+<meta property="og:image" content="https://johnnwi.github.io/homelab-project/assets/app-icon.png">
+<link rel="canonical" href="https://johnnwi.github.io/homelab-project/">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="preload" href="assets/fonts/mona-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.classList.add('js')</script>
 <style>
-  :root{
-    --bg:#0B1215; --surface:#131C20; --surface2:#1A262B; --text:#E8F0EE;
-    --muted:#9DB4AE; --brand:#2FD6B0; --brand-deep:#007562; --line:#24333A;
-  }
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--text);
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    line-height:1.55}
-  a{color:var(--brand);text-decoration:none}
-  a:hover{text-decoration:underline}
-  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
-  header{border-bottom:1px solid var(--line);background:var(--surface)}
-  .bar{display:flex;align-items:center;gap:14px;padding:14px 0}
-  .bar img{width:40px;height:40px;border-radius:9px}
-  .bar .name{font-weight:700;font-size:19px}
-  .bar nav{margin-left:auto;display:flex;gap:18px;font-size:15px}
-  .hero{padding:56px 0 40px;display:grid;grid-template-columns:1.15fr .85fr;gap:36px;align-items:center}
-  h1{font-size:42px;line-height:1.15;margin:0 0 14px}
-  h1 .accent{color:var(--brand)}
-  .lead{color:var(--muted);font-size:18px;margin:0 0 26px}
-  .cta{display:flex;flex-wrap:wrap;gap:12px}
-  .btn{display:inline-block;padding:12px 20px;border-radius:10px;font-weight:600;
-    background:var(--brand-deep);color:#fff;border:1px solid var(--brand-deep)}
-  .btn:hover{text-decoration:none;background:#0A8A6E}
-  .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
-  .btn.ghost:hover{border-color:var(--brand);color:var(--brand)}
-  .hero figure{margin:0;text-align:center}
-  .hero figure img{width:min(300px,80vw);border-radius:22px;border:1px solid var(--line)}
-  figcaption{color:var(--muted);font-size:13px;margin-top:8px}
-  section{padding:36px 0}
-  h2{font-size:26px;margin:0 0 8px}
-  .sub{color:var(--muted);margin:0 0 22px}
-  .shots{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
-  .shots figure{margin:0;text-align:center}
-  .shots img{width:100%;border-radius:16px;border:1px solid var(--line)}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-  .tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;
-    padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:9px;
-    font-size:13.5px;text-align:center}
-  .tile img{width:40px;height:40px;object-fit:contain}
-  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px}
-  .card h3{margin:0 0 8px;font-size:17px}
-  .card p{color:var(--muted);margin:0;font-size:15px}
-  .dl{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-  .dl .card p{margin-bottom:12px}
-  code{background:var(--surface2);padding:2px 7px;border-radius:6px;font-size:13px;
-    word-break:break-all}
-  footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);font-size:14px}
-  footer .row{display:flex;flex-wrap:wrap;gap:16px}
-  @media (max-width:820px){
-    .hero{grid-template-columns:1fr;padding-top:36px}
-    h1{font-size:32px}
-    .shots{grid-template-columns:repeat(2,1fr)}
-    .cards,.dl{grid-template-columns:1fr}
-  }
+/* Tokens: docs/design-system.md, dark column. One typeface, one accent, hairlines instead of shadows. */
+@font-face{font-family:"Mona Sans";src:url("assets/fonts/mona-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight:200 900;font-style:normal;font-display:swap}
+:root{
+  color-scheme:dark;
+  --bg:#0B1215;--panel:#131C20;--raised:#182327;--high:#1F2C31;--line:#26343A;--outline:#74878F;
+  --text:#E4ECEE;--muted:#A2B3BA;--brand:#2FD6B0;--on-brand:#00382E;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-padding-top:24px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:400 17px/1.55 "Mona Sans",system-ui,sans-serif}
+img{display:block;max-width:100%;height:auto}
+a{color:var(--brand);text-underline-offset:.2em;text-decoration-thickness:1px}
+:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:8px}
+h1,h2,h3,p,dl,dd,figure,ul{margin:0;padding:0}
+h1,h2{text-wrap:balance}
+h2{font-size:clamp(30px,3.6vw,44px);line-height:1.1;font-weight:650;letter-spacing:-.022em}
+.wrap{max-width:1200px;margin:0 auto;padding:0 32px}
+section.wrap{padding-top:128px}
+.intro{color:var(--muted);max-width:58ch;margin-top:16px}
+.skip{position:absolute;left:-999px}
+.skip:focus{left:16px;top:16px;z-index:2;background:var(--panel);padding:12px 16px}
+
+/* Header */
+header .wrap{display:flex;align-items:center;gap:12px;height:76px}
+header img{width:36px;height:36px;border-radius:8px}
+header b{font-weight:600}
+nav{margin-left:auto;display:flex;gap:4px}
+nav a{color:var(--muted);text-decoration:none;font-size:15px;font-weight:500;padding:12px}
+
+/* Hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);align-items:center;gap:32px;padding-top:28px}
+h1{font-size:clamp(46px,6.3vw,84px);line-height:.98;font-weight:700;letter-spacing:-.036em}
+.lead{font-size:clamp(18px,1.6vw,21px);line-height:1.5;color:var(--muted);margin-top:24px;max-width:34ch}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:36px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 22px;border-radius:16px;
+  font-weight:600;font-size:16px;text-decoration:none;background:var(--brand);color:var(--on-brand);border:1px solid var(--brand)}
+.btn.quiet{background:none;color:var(--text);border-color:var(--outline)}
+.req{margin-top:24px;font-size:15px;color:var(--muted)}
+.duo{display:flex;margin:0 -20px 0 0}
+.duo img{width:53%;flex:none}
+.duo img+img{margin-left:-5%}
+
+/* Screens: one panel, split into the two themes */
+.themes{display:grid;grid-template-columns:1fr 2fr;margin-top:48px;border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.side{padding:32px 24px 36px;display:flex;justify-content:center;gap:12px;background:var(--panel)}
+.side.light{background:#F2F5F6;color:#101A1E}
+.side figure{flex:0 1 320px;min-width:0}
+figcaption{padding:4px 24px 0;font-size:15px;line-height:1.45;color:var(--muted)}
+figcaption b{display:block;color:var(--text);font-weight:600;font-size:17px}
+.light figcaption{color:#4A5B63}
+.light figcaption b{color:#101A1E}
+.note{font-size:15px;color:var(--muted);margin-top:16px}
+
+/* Services */
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:32px;flex-wrap:wrap}
+.seg{display:none;border:1px solid var(--outline);border-radius:999px;overflow:hidden}
+.js .seg{display:flex}
+.seg button{font:inherit;font-size:15px;font-weight:500;color:var(--text);background:none;border:0;min-height:44px;padding:0 18px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--outline)}
+.seg button[aria-pressed=true]{background:#0B4A3E;color:#B9F0E1}
+.seg button[aria-pressed=true]::before{content:"";display:inline-block;width:11px;height:6px;border:solid currentColor;
+  border-width:0 0 2px 2px;transform:rotate(-45deg) translate(2px,-3px);margin-right:9px}
+.seg button:focus-visible{outline-offset:-4px;border-radius:999px}
+.services{list-style:none;margin-top:40px;display:grid;grid-template-columns:repeat(3,1fr);background:var(--panel);
+  border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.services li{display:flex;gap:14px;padding:16px 20px;border:solid var(--line);border-width:0 1px 1px 0;margin:0 -1px -1px 0}
+.ico{flex:none;width:44px;height:44px;border-radius:12px;background:var(--high);display:grid;place-items:center}
+.ico img{width:28px;height:28px;object-fit:contain}
+.services h3{font-size:16px;line-height:22px;font-weight:600}
+.services p{font-size:14px;line-height:20px;color:var(--muted)}
+
+/* Facts: key and value rows */
+.facts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:32px}
+.facts dl>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:24px;padding:24px 0;border-top:1px solid var(--line)}
+.facts dl>div:last-child{border-bottom:1px solid var(--line)}
+dt{font-weight:600}
+dd{color:var(--muted)}
+
+/* Install */
+.channels{display:grid;grid-template-columns:1fr 1fr;gap:12px 48px;margin-top:20px;max-width:920px;color:var(--muted)}
+.channels b{color:var(--text);font-weight:600}
+.install{display:grid;grid-template-columns:1fr 1fr;margin-top:40px;background:var(--panel);border:1px solid var(--line);border-radius:20px}
+.os{padding:32px;min-width:0}
+.os+.os{border-left:1px solid var(--line)}
+.os h3{font-size:26px;line-height:32px;font-weight:650;letter-spacing:-.015em}
+.os>p{color:var(--muted);margin-top:4px}
+.os .btn{margin-top:20px}
+.src{border-top:1px solid var(--line);margin-top:24px;padding-top:20px}
+.src h4{margin:0;font-size:16px;font-weight:600}
+.src p{font-size:15px;color:var(--muted)}
+.url{display:flex;align-items:center;gap:8px;margin-top:12px;padding:4px 4px 4px 16px;background:var(--raised);border:1px solid var(--line);border-radius:12px}
+.url a{flex:1;min-width:0;font-size:14px;line-height:1.45;padding:8px 0;overflow-wrap:anywhere;color:var(--text);text-decoration:none}
+.url button{display:none;flex:none;min-width:76px;min-height:44px;border:0;border-radius:8px;background:none;color:var(--brand);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.js .url button{display:block}
+.notice{display:flex;gap:16px;margin-top:12px;padding:20px 32px;border:1px solid var(--line);border-radius:20px;color:var(--muted);font-size:16px}
+.notice svg{flex:none;margin-top:2px;color:var(--brand)}
+.notice b{color:var(--text);font-weight:600}
+
+footer{margin-top:128px;border-top:1px solid var(--line)}
+footer .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:0 28px;padding-top:28px;padding-bottom:44px;font-size:15px;color:var(--muted)}
+footer span{margin-right:auto}
+footer a{color:var(--text);padding:10px 0;text-decoration-color:var(--outline)}
+
+@media (hover:hover){
+  nav a:hover{color:var(--text)}
+  .btn:hover{background:#B9F0E1;border-color:#B9F0E1}
+  .btn.quiet:hover{background:var(--panel);border-color:var(--text)}
+  .seg button[aria-pressed=false]:hover,.url button:hover{background:var(--high)}
+  .url a:hover,footer a:hover{color:var(--brand)}
+}
+@media (prefers-reduced-motion:no-preference){
+  html{scroll-behavior:smooth}
+  .btn,.seg button,nav a{transition:background-color .15s,color .15s,border-color .15s}
+  .js .reveal{opacity:0;transform:translateY(16px)}
+  .js .reveal.in{opacity:1;transform:none;transition:opacity .4s ease-out,transform .4s ease-out}
+}
+@media (max-width:1000px){
+  .services{grid-template-columns:1fr 1fr}
+  .facts{grid-template-columns:1fr}
+  .install{grid-template-columns:1fr}
+  .os+.os{border-left:0;border-top:1px solid var(--line)}
+}
+@media (max-width:760px){
+  .wrap{padding:0 20px}
+  section.wrap{padding-top:88px}
+  header .wrap{height:64px}
+  nav{margin-right:-10px}
+  nav a{padding:12px 8px}
+  .hero{grid-template-columns:1fr;gap:28px;padding-top:28px}
+  .lead{margin-top:18px}
+  .cta{margin-top:28px}
+  .duo{margin:0 -14px}
+  .duo img{width:52.5%}
+  .themes{grid-template-columns:1fr;margin-top:32px}
+  .side{padding:20px 8px 28px;gap:0}
+  .side figure{flex-basis:260px}
+  figcaption{padding:0 12px}
+  .seg{width:100%}
+  .seg button{flex:1;padding:0 6px;font-size:14px}
+  .services{margin-top:24px}
+  .services li{padding:12px 8px 12px 10px;gap:8px;align-items:center}
+  .services p{display:none}
+  .services h3{font-size:13.5px;line-height:18px;min-width:0;overflow-wrap:anywhere}
+  .ico{width:36px;height:36px;border-radius:10px}
+  .ico img{width:23px;height:23px}
+  .facts dl>div{grid-template-columns:1fr;gap:4px;padding:20px 0}
+  .channels{grid-template-columns:1fr}
+  .os{padding:24px 20px}
+  .notice{padding:20px}
+  footer{margin-top:88px}
+  footer span{width:100%;padding-bottom:8px}
+}
+@media (max-width:430px){header b{display:none}.cta .btn,.os .btn{width:100%}}
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <header>
-  <div class="wrap bar">
-    <img src="assets/app-icon.png" alt="Homelab Dashboard icon">
-    <span class="name">Homelab Dashboard</span>
-    <nav>
+  <div class="wrap">
+    <img src="assets/app-icon-96.webp" width="36" height="36" alt="">
+    <b>Homelab Dashboard</b>
+    <nav aria-label="Main">
       <a href="#services">Services</a>
-      <a href="#download">Download</a>
+      <a href="#install">Install</a>
       <a href="https://github.com/JohnnWi/homelab-project">GitHub</a>
     </nav>
   </div>
 </header>
 
-<div class="wrap">
-  <div class="hero">
+<main id="main">
+  <div class="wrap hero">
     <div>
-      <h1>Your whole homelab.<br><span class="accent">One app.</span></h1>
-      <p class="lead">Monitor and control 44 self-hosted services from your phone.
-      Native on iPhone (SwiftUI) and Android (Jetpack Compose), with real controls —
-      not just dashboards — and a shared design system in five languages.</p>
+      <h1>Homelab Dashboard</h1>
+      <p class="lead">Monitor and control 44 self-hosted services from your phone.</p>
       <div class="cta">
-        <a class="btn" href="https://github.com/JohnnWi/homelab-project/releases/latest">Get the latest release</a>
-        <a class="btn ghost" href="#download">All install options</a>
+        <a class="btn" href="https://github.com/JohnnWi/homelab-project/releases/latest">Download latest release</a>
+        <a class="btn quiet" href="https://github.com/JohnnWi/homelab-project">View the code</a>
+      </div>
+      <p class="req">iPhone with iOS 26 or later. Android 8.0 or later.</p>
+    </div>
+    <div class="duo">
+      <img src="assets/shots/framed-iphone-home-dark.webp" width="908" height="1468" fetchpriority="high" alt="Homelab home screen in the dark theme, listing services such as Portainer, Pi-hole and Plex, in an iPhone frame">
+      <img src="assets/shots/framed-android-home-dark.webp" width="900" height="1460" fetchpriority="high" alt="The same dark Homelab home screen in an Android phone frame">
+    </div>
+  </div>
+
+  <section class="wrap" id="screens">
+    <h2 class="reveal">Light, dark, or whatever your phone is set to</h2>
+    <p class="intro reveal">Large figures in flat panels, separated by fine lines. A small dot marks normal operation. When something needs attention, an icon and a label explain it, so you never rely on color alone.</p>
+    <div class="themes reveal">
+      <div class="side">
+        <figure>
+          <img src="assets/shots/framed-android-settings-dark.webp" width="900" height="1460" loading="lazy" alt="Settings screen in the dark theme with the Light, Dark and Auto selector and a choice of app icons">
+          <figcaption><b>Settings</b>Pick a theme and an app icon.</figcaption>
+        </figure>
+      </div>
+      <div class="side light">
+        <figure>
+          <img src="assets/shots/framed-iphone-onboarding.webp" width="908" height="1468" loading="lazy" alt="Welcome screen in the light theme with the text Your digital home, organized and simple, and a Continue button">
+          <figcaption><b>Welcome</b>The first screen after installing.</figcaption>
+        </figure>
+        <figure>
+          <img src="assets/shots/framed-iphone-home-light.webp" width="908" height="1468" loading="lazy" alt="Home screen in the light theme, listing the services that can be connected">
+          <figcaption><b>Home</b>Every service, ready to connect.</figcaption>
+        </figure>
       </div>
     </div>
-    <figure>
-      <img src="assets/shots/home-dark.png" alt="Homelab Dashboard home screen, dark theme">
-      <figcaption>The home screen — every service at a glance.</figcaption>
-    </figure>
-  </div>
-
-  <section>
-    <h2>Screenshots</h2>
-    <p class="sub">Real screens from the 1.7.0 Android app.</p>
-    <div class="shots">
-      <figure><img src="assets/shots/onboarding.png" alt="Welcome screen"><figcaption>Welcome</figcaption></figure>
-      <figure><img src="assets/shots/home-light.png" alt="Home screen, light theme"><figcaption>Home, light theme</figcaption></figure>
-      <figure><img src="assets/shots/settings-dark.png" alt="Settings with theme and app icon options"><figcaption>Theme &amp; app icon options</figcaption></figure>
-      <figure><img src="assets/shots/connect-service.png" alt="Connect a service instance"><figcaption>Connect a service</figcaption></figure>
-    </div>
+    <p class="note">All screens on this page were captured on Android with version 1.7.0, then placed in phone frames.</p>
   </section>
 
-  <section id="services">
-    <h2>44 services</h2>
-    <p class="sub">Every integration is built on the service's official API and shows its official icon.</p>
-    <div class="grid">
-      <div class="tile"><img src="assets/icons/adguard-home.png" alt="AdGuard Home icon" loading="lazy"><span>AdGuard Home</span></div>
-      <div class="tile"><img src="assets/icons/audiobookshelf.png" alt="Audiobookshelf icon" loading="lazy"><span>Audiobookshelf</span></div>
-      <div class="tile"><img src="assets/icons/bazarr.png" alt="Bazarr icon" loading="lazy"><span>Bazarr</span></div>
-      <div class="tile"><img src="assets/icons/beszel.png" alt="Beszel icon" loading="lazy"><span>Beszel</span></div>
-      <div class="tile"><img src="assets/icons/calagopus.png" alt="Calagopus icon" loading="lazy"><span>Calagopus</span></div>
-      <div class="tile"><img src="assets/icons/crafty-controller.png" alt="Crafty Controller icon" loading="lazy"><span>Crafty Controller</span></div>
-      <div class="tile"><img src="assets/icons/dockhand.png" alt="Dockhand icon" loading="lazy"><span>Dockhand</span></div>
-      <div class="tile"><img src="assets/icons/dockmon.png" alt="DockMon icon" loading="lazy"><span>DockMon</span></div>
-      <div class="tile"><img src="assets/icons/flaresolverr.png" alt="FlareSolverr icon" loading="lazy"><span>FlareSolverr</span></div>
-      <div class="tile"><img src="assets/icons/gitea.png" alt="Gitea icon" loading="lazy"><span>Gitea</span></div>
-      <div class="tile"><img src="assets/icons/gluetun.png" alt="Gluetun icon" loading="lazy"><span>Gluetun</span></div>
-      <div class="tile"><img src="assets/icons/gotify.png" alt="Gotify icon" loading="lazy"><span>Gotify</span></div>
-      <div class="tile"><img src="assets/icons/healthchecks.png" alt="Healthchecks icon" loading="lazy"><span>Healthchecks</span></div>
-      <div class="tile"><img src="assets/icons/home-assistant.png" alt="Home Assistant icon" loading="lazy"><span>Home Assistant</span></div>
-      <div class="tile"><img src="assets/icons/immich.png" alt="Immich icon" loading="lazy"><span>Immich</span></div>
-      <div class="tile"><img src="assets/icons/jellyfin.png" alt="Jellyfin icon" loading="lazy"><span>Jellyfin</span></div>
-      <div class="tile"><img src="assets/icons/jellyseerr.png" alt="Jellyseerr icon" loading="lazy"><span>Jellyseerr</span></div>
-      <div class="tile"><img src="assets/icons/jellystat.png" alt="Jellystat icon" loading="lazy"><span>Jellystat</span></div>
-      <div class="tile"><img src="assets/icons/komodo.png" alt="Komodo icon" loading="lazy"><span>Komodo</span></div>
-      <div class="tile"><img src="assets/icons/lidarr.png" alt="Lidarr icon" loading="lazy"><span>Lidarr</span></div>
-      <div class="tile"><img src="assets/icons/linkding.png" alt="Linkding icon" loading="lazy"><span>Linkding</span></div>
-      <div class="tile"><img src="assets/icons/linux-update-dashboard.png" alt="Linux Update icon" loading="lazy"><span>Linux Update</span></div>
-      <div class="tile"><img src="assets/icons/maltrail.png" alt="Maltrail icon" loading="lazy"><span>Maltrail</span></div>
-      <div class="tile"><img src="assets/icons/mealie.png" alt="Mealie icon" loading="lazy"><span>Mealie</span></div>
-      <div class="tile"><img src="assets/icons/miniflux.png" alt="Miniflux icon" loading="lazy"><span>Miniflux</span></div>
-      <div class="tile"><img src="assets/icons/nginx-proxy-manager.png" alt="Nginx Proxy Manager icon" loading="lazy"><span>Nginx Proxy Manager</span></div>
-      <div class="tile"><img src="assets/icons/pangolin.png" alt="Pangolin icon" loading="lazy"><span>Pangolin</span></div>
-      <div class="tile"><img src="assets/icons/paperless-ngx.png" alt="Paperless-ngx icon" loading="lazy"><span>Paperless-ngx</span></div>
-      <div class="tile"><img src="assets/icons/patchmon.png" alt="PatchMon icon" loading="lazy"><span>PatchMon</span></div>
-      <div class="tile"><img src="assets/icons/pi-hole.png" alt="Pi-hole icon" loading="lazy"><span>Pi-hole</span></div>
-      <div class="tile"><img src="assets/icons/plex.png" alt="Plex icon" loading="lazy"><span>Plex</span></div>
-      <div class="tile"><img src="assets/icons/portainer.png" alt="Portainer icon" loading="lazy"><span>Portainer</span></div>
-      <div class="tile"><img src="assets/icons/prowlarr.png" alt="Prowlarr icon" loading="lazy"><span>Prowlarr</span></div>
-      <div class="tile"><img src="assets/icons/proxmox.png" alt="Proxmox VE icon" loading="lazy"><span>Proxmox VE</span></div>
-      <div class="tile"><img src="assets/icons/pterodactyl.png" alt="Pterodactyl icon" loading="lazy"><span>Pterodactyl</span></div>
-      <div class="tile"><img src="assets/icons/qbittorrent.png" alt="qBittorrent icon" loading="lazy"><span>qBittorrent</span></div>
-      <div class="tile"><img src="assets/icons/radarr.png" alt="Radarr icon" loading="lazy"><span>Radarr</span></div>
-      <div class="tile"><img src="assets/icons/sonarr.png" alt="Sonarr icon" loading="lazy"><span>Sonarr</span></div>
-      <div class="tile"><img src="assets/icons/technitium.png" alt="Technitium DNS icon" loading="lazy"><span>Technitium DNS</span></div>
-      <div class="tile"><img src="assets/icons/truenas-scale.png" alt="TrueNAS icon" loading="lazy"><span>TrueNAS</span></div>
-      <div class="tile"><img src="assets/icons/ubiquiti-unifi.png" alt="Ubiquiti Network (UniFi) icon" loading="lazy"><span>Ubiquiti Network (UniFi)</span></div>
-      <div class="tile"><img src="assets/icons/unraid.png" alt="Unraid icon" loading="lazy"><span>Unraid</span></div>
-      <div class="tile"><img src="assets/icons/uptime-kuma.png" alt="Uptime Kuma icon" loading="lazy"><span>Uptime Kuma</span></div>
-      <div class="tile"><img src="assets/icons/wakapi.png" alt="Wakapi icon" loading="lazy"><span>Wakapi</span></div>
+  <section class="wrap" id="services">
+    <div class="head">
+      <div>
+        <h2>44 services, 30 with controls</h2>
+        <p class="intro">Most let you act, not just look: restart a container, pause a torrent, approve a media request. What you can do depends on the permissions you grant.</p>
+      </div>
+      <div class="seg" role="group" aria-label="Filter services">
+        <button type="button" data-f="all" aria-pressed="true">All 44</button>
+        <button type="button" data-f="c" aria-pressed="false">Controls 30</button>
+        <button type="button" data-f="r" aria-pressed="false">Read-only 14</button>
+      </div>
     </div>
+    <ul class="services">
+      <li data-k="c"><span class="ico"><img src="assets/icons/adguard-home.png" width="512" height="512" loading="lazy" alt="AdGuard Home icon"></span><div><h3>AdGuard Home</h3><p>Toggle protection, edit rules, and manage DNS rewrites</p></div></li>
+      <li data-k="r"><span class="ico"><img src="assets/icons/audiobookshelf.png" width="513" height="513" loading="lazy" alt="Audiobookshelf icon"></span><div><h3>Audiobookshelf</h3><p>Read-only</p></div></li>
+      <li data-k="c"><span class="ico"><img src="assets/icons/bazarr.png" width="512" height="512" loading="lazy" alt="Bazarr icon"></span><div><h3>Bazarr</h3><p>Search and download subtitles, run tasks, and manage the blacklist</p></div></li>
+      <li data-k="r"><span class="ico"><img src="assets/icons/beszel.png" width="512" height="512" loading="lazy" alt="Beszel icon"></span><div><h3>Beszel</h3><p>Read-only</p></div></li>
+      <li data-k="c"><span class="ico"><img src="assets/icons/calagopus.png" width="512" height="512" loading="lazy" alt="Calagopus icon"></span><div><h3>Calagopus</h3><p>Start, stop, or restart servers</p></div></li>
+      <li data-k="c"><span class="ico"><img src="assets/icons/crafty-controller.png" width="513" height="513" loading="lazy" alt="Crafty Controller icon"></span><div><h3>Crafty Controller</h3><p>Control server power and send console commands</p></div></li>
+      <li data-k="c"><span class="ico"><img src="assets/icons/dockhand.png" width="512" height="512" loading="lazy" alt="Dockhand icon"></span><div><h3>Dockhand</h3><p>Control containers and stacks or edit Compose files</p></div></li>
+      <li data-k="c"><span class="ico"><img src="assets/icons/dockmon.png" width="256" height="256" loading="lazy" alt="DockMon icon"></span><div><h3>DockMon</h3><p>Restart or update containers</p></div></li>
+      <li data-k="c"><span class="ico"><img src="assets/icons/flaresolverr.png" width="512" height="512" loading="lazy" alt="FlareSolverr icon"></span><div><h3>FlareSolverr</h3><p>Create or close sessions</p></div></li>
+      <li data-k="r"><span class="ico"><img src="assets/icons/gitea.png" width="512" height="512" loading="lazy" alt="Gitea icon"></span><div><h3>Gitea</h3><p>Read-only</p></div></li>
+      <li data-k="c"><span class="ico"><img src="assets/icons/gluetun.png" width="512" height="512" loading="lazy" alt="Gluetun icon"></span><div><h3>Gluetun</h3><p>Restart the VPN</p></div></li>
+      <li data-k="r"><span class="ico"><img src="assets/icons/gotify.png" width="512" height="512" loading="lazy" alt="Gotify icon"></span><div><h3>Gotify</h3><p>Read-only</p></div></li>
+      <li data-k="c"><span class="ico"><img src="assets/icons/healthchecks.png" width="512" height="512" loading="lazy" alt="Healthchecks icon"></span><div><h3>Healthchecks</h3><p>Create, edit, pause, or resume checks</p></div></li>
+      <li data-k="c"><span class="ico"><img src="assets/icons/home-assistant.png" width="512" height="512" loading="lazy" alt="Home Assistant icon"></span><div><h3>Home Assistant</h3><p>Switch entities on or off, activate scenes, and run automations or scripts</p></div></li>
+      <li data-k="r"><span class="ico"><img src="assets/icons/immich.png" width="512" height="512" loading="lazy" alt="Immich icon"></span><div><h3>Immich</h3><p>Read-only</p></div></li>
+      <li data-k="c"><span class="ico"><img src="assets/icons/jellyfin.png" width="512" height="512" loading="lazy" alt="Jellyfin icon"></span><div><h3>Jellyfin</h3><p>Pause, resume, or stop playback and start a library scan</p></div></li>
+      <li data-k="c"><span class="ico"><img src="assets/icons/jellyseerr.png" width="512" height="512" loading="lazy" alt="Jellyseerr icon"></span><div><h3>Jellyseerr</h3><p>Request titles and approve or decline requests</p></div></li>
+      <li data-k="r"><span class="ico"><img src="assets/icons/jellystat.png" width="512" height="512" loading="lazy" alt="Jellystat icon"></span><div><h3>Jellystat</h3><p>Read-only</p></div></li>
+      <li data-k="c"><span class="ico"><img src="assets/icons/komodo.png" width="512" height="512" loading="lazy" alt="Komodo icon"></span><div><h3>Komodo</h3><p>Run stack actions</p></div></li>
+      <li data-k="c"><span class="ico"><img src="assets/icons/lidarr.png" width="512" height="512" loading="lazy" alt="Lidarr icon"></span><div><h3>Lidarr</h3><p>Add artists and search for missing albums</p></div></li>
+      <li data-k="r"><span class="ico"><img src="assets/icons/linkding.png" width="512" height="512" loading="lazy" alt="Linkding icon"></span><div><h3>Linkding</h3><p>Read-only</p></div></li>
+      <li data-k="c"><span class="ico"><img src="assets/icons/linux-update-dashboard.png" width="512" height="512" loading="lazy" alt="Linux Update icon"></span><div><h3>Linux Update</h3><p>Check for updates, upgrade packages, and reboot hosts</p></div></li>
+      <li data-k="r"><span class="ico"><img src="assets/icons/maltrail.png" width="96" height="96" loading="lazy" alt="Maltrail icon"></span><div><h3>Maltrail</h3><p>Read-only</p></div></li>
+      <li data-k="r"><span class="ico"><img src="assets/icons/mealie.png" width="512" height="512" loading="lazy" alt="Mealie icon"></span><div><h3>Mealie</h3><p>Read-only</p></div></li>
+      <li data-k="r"><span class="ico"><img src="assets/icons/miniflux.png" width="513" height="513" loading="lazy" alt="Miniflux icon"></span><div><h3>Miniflux</h3><p>Read-only</p></div></li>
+      <li data-k="c"><span class="ico"><img src="assets/icons/nginx-proxy-manager.png" width="512" height="512" loading="lazy" alt="Nginx Proxy Manager icon"></span><div><h3>Nginx Proxy Manager</h3><p>Edit hosts, manage access lists, and renew certificates</p></div></li>
+      <li data-k="c"><span class="ico"><img src="assets/icons/pangolin.png" width="512" height="512" loading="lazy" alt="Pangolin icon"></span><div><h3>Pangolin</h3><p>Create or edit resources and targets</p></div></li>
+      <li data-k="c"><span class="ico"><img src="assets/icons/paperless-ngx.png" width="512" height="512" loading="lazy" alt="Paperless-ngx icon"></span><div><h3>Paperless-ngx</h3><p>Assign metadata and reprocess documents</p></div></li>
+      <li data-k="c"><span class="ico"><img src="assets/icons/patchmon.png" width="512" height="512" loading="lazy" alt="PatchMon icon"></span><div><h3>PatchMon</h3><p>Remove hosts from PatchMon</p></div></li>
+      <li data-k="c"><span class="ico"><img src="assets/icons/pi-hole.png" width="512" height="512" loading="lazy" alt="Pi-hole icon"></span><div><h3>Pi-hole</h3><p>Toggle blocking and edit domain lists</p></div></li>
+      <li data-k="r"><span class="ico"><img src="assets/icons/plex.png" width="512" height="512" loading="lazy" alt="Plex icon"></span><div><h3>Plex</h3><p>Read-only</p></div></li>
+      <li data-k="c"><span class="ico"><img src="assets/icons/portainer.png" width="512" height="512" loading="lazy" alt="Portainer icon"></span><div><h3>Portainer</h3><p>Start, stop, or restart containers and edit stacks</p></div></li>
+      <li data-k="c"><span class="ico"><img src="assets/icons/prowlarr.png" width="512" height="512" loading="lazy" alt="Prowlarr icon"></span><div><h3>Prowlarr</h3><p>Test indexers and sync connected apps</p></div></li>
+      <li data-k="c"><span class="ico"><img src="assets/icons/proxmox.png" width="512" height="512" loading="lazy" alt="Proxmox VE icon"></span><div><h3>Proxmox VE</h3><p>Control guest power, manage snapshots, and trigger backups</p></div></li>
+      <li data-k="c"><span class="ico"><img src="assets/icons/pterodactyl.png" width="512" height="512" loading="lazy" alt="Pterodactyl icon"></span><div><h3>Pterodactyl</h3><p>Start, stop, or restart servers</p></div></li>
+      <li data-k="c"><span class="ico"><img src="assets/icons/qbittorrent.png" width="512" height="512" loading="lazy" alt="qBittorrent icon"></span><div><h3>qBittorrent</h3><p>Pause, resume, recheck, or delete torrents</p></div></li>
+      <li data-k="c"><span class="ico"><img src="assets/icons/radarr.png" width="512" height="512" loading="lazy" alt="Radarr icon"></span><div><h3>Radarr</h3><p>Add movies and search for missing titles</p></div></li>
+      <li data-k="c"><span class="ico"><img src="assets/icons/sonarr.png" width="513" height="513" loading="lazy" alt="Sonarr icon"></span><div><h3>Sonarr</h3><p>Add shows and search for missing episodes</p></div></li>
+      <li data-k="c"><span class="ico"><img src="assets/icons/technitium.png" width="512" height="512" loading="lazy" alt="Technitium DNS icon"></span><div><h3>Technitium DNS</h3><p>Toggle blocking, update blocklists, and block domains</p></div></li>
+      <li data-k="r"><span class="ico"><img src="assets/icons/truenas-scale.png" width="512" height="512" loading="lazy" alt="TrueNAS icon"></span><div><h3>TrueNAS</h3><p>Read-only</p></div></li>
+      <li data-k="c"><span class="ico"><img src="assets/icons/ubiquiti-unifi.png" width="512" height="512" loading="lazy" alt="Ubiquiti Network (UniFi) icon"></span><div><h3>Ubiquiti Network (UniFi)</h3><p>Authorize guest access</p></div></li>
+      <li data-k="c"><span class="ico"><img src="assets/icons/unraid.png" width="512" height="512" loading="lazy" alt="Unraid icon"></span><div><h3>Unraid</h3><p>Start or stop containers, VMs, and the array, and control parity checks</p></div></li>
+      <li data-k="r"><span class="ico"><img src="assets/icons/uptime-kuma.png" width="512" height="512" loading="lazy" alt="Uptime Kuma icon"></span><div><h3>Uptime Kuma</h3><p>Read-only</p></div></li>
+      <li data-k="r"><span class="ico"><img src="assets/icons/wakapi.png" width="513" height="513" loading="lazy" alt="Wakapi icon"></span><div><h3>Wakapi</h3><p>Read-only</p></div></li>
+    </ul>
   </section>
 
-  <section>
-    <h2>More than monitoring</h2>
-    <div class="cards">
-      <div class="card"><h3>Real controls</h3>
-        <p>Start and stop containers and VMs, run Proxmox backups, switch Home Assistant entities, activate scenes, pause Jellyfin sessions, manage subtitles in Bazarr — with confirmations where an action is destructive.</p></div>
-      <div class="card"><h3>Two channels, zero effort</h3>
-        <p>Every change ships first as an automatic beta pre-release; proven betas are promoted to stable. AltStore sources and a personal F-Droid repo update themselves at every release.</p></div>
-      <div class="card"><h3>Private by design</h3>
-        <p>The app talks only to your own servers, on your LAN or over your VPN. No accounts, no analytics, no third-party cloud in between.</p></div>
-    </div>
+  <section class="wrap facts">
+    <h2 class="reveal">Built for your own servers</h2>
+    <dl class="reveal">
+      <div><dt>Two native apps</dt><dd>Swift and SwiftUI on iPhone, Kotlin and Jetpack Compose on Android, following one <a href="https://github.com/JohnnWi/homelab-project/blob/main/docs/design-system.md">shared design system</a>.</dd></div>
+      <div><dt>Private</dt><dd>No Homelab account and no Homelab server. The app connects to the server addresses you enter, and credentials stay on your phone. Icons, update checks and a few display files come from public hosts such as GitHub.</dd></div>
+      <div><dt>Backup you can export</dt><dd>Save your service configuration to a password-encrypted file and import it again later.</dd></div>
+      <div><dt>Five languages</dt><dd>English, Italian, French, Spanish and German.</dd></div>
+      <div><dt>Open source</dt><dd>Licensed under <a href="https://github.com/JohnnWi/homelab-project/blob/main/LICENSE">Apache-2.0</a>.</dd></div>
+    </dl>
   </section>
 
-  <section id="download">
-    <h2>Download &amp; install</h2>
-    <p class="sub">Version 1.7.0 is the current stable release. Android users upgrading from an older version: 1.7.0 is signed with a new key, so a one-time reinstall is required.</p>
-    <div class="dl">
-      <div class="card"><h3>iPhone · iOS 26+</h3>
-        <p>Add the AltStore / SideStore source:</p>
-        <p><code>https://raw.githubusercontent.com/JohnnWi/homelab-project/main/apps.json</code></p>
-        <p>Beta channel: <code>https://raw.githubusercontent.com/JohnnWi/homelab-project/main/apps-beta.json</code></p>
-        <p><a href="https://github.com/JohnnWi/homelab-project/releases/latest">Or download the unsigned IPA from GitHub Releases</a></p></div>
-      <div class="card"><h3>Android · 8.0+</h3>
-        <p><a href="https://github.com/JohnnWi/homelab-project/releases/latest">Download the signed APK from GitHub Releases</a></p>
-        <p>Personal F-Droid repo (stable):<br><code>https://johnnwi.github.io/homelab-project/fdroid/repo?fingerprint=4F6B0FBB02DB151263410AF9A0A6ED95FFC0EF2CFC59CDDA2A97C7C1CBD6853D</code></p>
-        <p>Beta repo: <code>https://johnnwi.github.io/homelab-project/fdroid-beta/repo?fingerprint=4F6B0FBB02DB151263410AF9A0A6ED95FFC0EF2CFC59CDDA2A97C7C1CBD6853D</code></p></div>
+  <section class="wrap" id="install">
+    <h2>Install</h2>
+    <div class="channels">
+      <p><b>Stable</b> is the version for everyday use. A beta is promoted to stable once it is ready.</p>
+      <p><b>Beta</b> publishes every new change automatically, so features arrive early. Going back to stable may need a reinstall.</p>
+    </div>
+    <div class="install">
+      <div class="os">
+        <h3>iPhone</h3>
+        <p>iOS 26 or later, with AltStore Classic or SideStore.</p>
+        <a class="btn quiet" href="https://github.com/JohnnWi/homelab-project/releases/latest">Get the unsigned IPA</a>
+        <div class="src"><h4>Stable source</h4><p>In AltStore or SideStore, open Sources and add this address.</p>
+          <div class="url"><a href="https://raw.githubusercontent.com/JohnnWi/homelab-project/main/apps.json">https://raw.githubusercontent.com/JohnnWi/homelab-project/main/apps.json</a><button type="button" aria-label="Copy stable AltStore source">Copy</button></div></div>
+        <div class="src"><h4>Beta source</h4><p>The same app with higher build numbers.</p>
+          <div class="url"><a href="https://raw.githubusercontent.com/JohnnWi/homelab-project/main/apps-beta.json">https://raw.githubusercontent.com/JohnnWi/homelab-project/main/apps-beta.json</a><button type="button" aria-label="Copy beta AltStore source">Copy</button></div></div>
+      </div>
+      <div class="os">
+        <h3>Android</h3>
+        <p>Android 8.0 or later, from the APK or F-Droid.</p>
+        <a class="btn quiet" href="https://github.com/JohnnWi/homelab-project/releases/latest">Get the signed APK</a>
+        <div class="src"><h4>Stable F-Droid repo</h4><p>Add it in your F-Droid client to receive updates.</p>
+          <div class="url"><a href="https://johnnwi.github.io/homelab-project/fdroid/repo?fingerprint=4F6B0FBB02DB151263410AF9A0A6ED95FFC0EF2CFC59CDDA2A97C7C1CBD6853D">https://johnnwi.github.io/homelab-project/fdroid/repo?fingerprint=4F6B0FBB02DB151263410AF9A0A6ED95FFC0EF2CFC59CDDA2A97C7C1CBD6853D</a><button type="button" aria-label="Copy stable F-Droid repo">Copy</button></div></div>
+        <div class="src"><h4>Beta F-Droid repo</h4><p>The same signed APK as the beta releases on GitHub.</p>
+          <div class="url"><a href="https://johnnwi.github.io/homelab-project/fdroid-beta/repo?fingerprint=4F6B0FBB02DB151263410AF9A0A6ED95FFC0EF2CFC59CDDA2A97C7C1CBD6853D">https://johnnwi.github.io/homelab-project/fdroid-beta/repo?fingerprint=4F6B0FBB02DB151263410AF9A0A6ED95FFC0EF2CFC59CDDA2A97C7C1CBD6853D</a><button type="button" aria-label="Copy beta F-Droid repo">Copy</button></div></div>
+      </div>
+    </div>
+    <div class="notice">
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="9"/><path d="M11 6.5v5.5M11 15.4v.1"/></svg>
+      <p><b>Upgrading on Android from before 1.7.0?</b> The signing key changed, so you need to reinstall once. That clears local data: save your instance URLs and credentials before you uninstall the old app.</p>
     </div>
   </section>
-</div>
+</main>
 
 <footer>
-  <div class="wrap row">
-    <span>Homelab Dashboard — Apache-2.0</span>
-    <a href="https://github.com/JohnnWi/homelab-project">Repository</a>
+  <div class="wrap">
+    <span>Homelab Dashboard</span>
     <a href="https://t.me/andreacipcip">Telegram @andreacipcip</a>
-    <a href="privacy.html">Privacy</a>
+    <a href="https://github.com/JohnnWi/homelab-project">GitHub</a>
     <a href="support.html">Support</a>
+    <a href="privacy.html">Privacy</a>
   </div>
 </footer>
+
+<script>
+(() => {
+  // Entrances. The huge top margin counts everything above the viewport as visible,
+  // so jumping down the page never leaves a blank block behind.
+  const blocks = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(entries => entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      e.target.classList.add('in');
+      io.unobserve(e.target);
+    }), { rootMargin: '1000000px 0px -6% 0px' });
+    blocks.forEach(b => io.observe(b));
+  } else blocks.forEach(b => b.classList.add('in'));
+
+  const filters = document.querySelectorAll('.seg button');
+  const items = document.querySelectorAll('.services li');
+  filters.forEach(b => b.addEventListener('click', () => {
+    filters.forEach(x => x.setAttribute('aria-pressed', x === b));
+    items.forEach(li => { li.hidden = b.dataset.f !== 'all' && li.dataset.k !== b.dataset.f; });
+  }));
+
+  document.querySelectorAll('.url button').forEach(b => b.addEventListener('click', async () => {
+    const link = b.previousElementSibling;
+    try {
+      await navigator.clipboard.writeText(link.href);
+      b.textContent = 'Copied';
+    } catch {
+      getSelection().selectAllChildren(link);
+      b.textContent = 'Selected';
+    }
+    setTimeout(() => { b.textContent = 'Copy'; }, 2000);
+  }));
+})();
+</script>
 </body>
 </html>
