@@ -4,6 +4,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
     id("com.google.dagger.hilt.android")
+    jacoco
 }
 
 android {
@@ -18,13 +19,17 @@ android {
         applicationId = "com.homelab.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 40
-        versionName = "1.7.0"
+        versionCode = 57
+        versionName = "1.7.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         
         vectorDrawables {
             useSupportLibrary = true
         }
+    }
+
+    lint {
+        baseline = file("lint-baseline.xml")
     }
 
     buildTypes {
@@ -124,4 +129,19 @@ dependencies {
     // Debug Tools
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
+}
+
+// Copertura dei test unitari (JaCoCo): solo informativa. Il report XML
+// viene pubblicato come artefatto dal portale di promozione
+// (promotion-gate.yml); nessuna soglia, nessun servizio esterno.
+tasks.register<org.gradle.testing.jacoco.tasks.JacocoReport>("jacocoTestReport") {
+    dependsOn("testDebugUnitTest")
+    reports {
+        xml.required.set(true)
+        html.required.set(false)
+    }
+    val buildDirFile = layout.buildDirectory.get().asFile
+    sourceDirectories.setFrom(files("src/main/java"))
+    classDirectories.setFrom(files(File(buildDirFile, "tmp/kotlin-classes/debug")))
+    executionData.setFrom(fileTree(buildDirFile) { include("**/testDebugUnitTest.exec") })
 }

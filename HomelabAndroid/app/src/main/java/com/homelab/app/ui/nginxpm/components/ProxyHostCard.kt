@@ -15,13 +15,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.nginxpm.NpmProxyHost
+import com.homelab.app.ui.components.StatusMark
+import com.homelab.app.ui.components.panelBorder
 import com.homelab.app.ui.theme.ChipShape
 import com.homelab.app.ui.theme.PanelShape
 import com.homelab.app.ui.theme.StatusTone
 import com.homelab.app.ui.theme.TileShape
 import com.homelab.app.ui.theme.color
-import com.homelab.app.ui.components.StatusMark
-import com.homelab.app.ui.components.panelBorder
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -30,55 +30,56 @@ fun ProxyHostCard(
     onClick: () -> Unit = {},
     onEdit: () -> Unit = {},
     onDelete: () -> Unit = {},
-    onToggle: ((Boolean) -> Unit)? = null
+    onToggle: ((Boolean) -> Unit)? = null,
 ) {
     var showMenu by remember { mutableStateOf(false) }
 
-    val statusResId = when {
-        !proxyHost.isEnabled -> R.string.npm_disabled
-        proxyHost.isOnline -> R.string.home_status_online
-        else -> R.string.home_status_offline
-    }
-    val tone = when {
-        !proxyHost.isEnabled -> StatusTone.Unknown
-        proxyHost.isOnline -> StatusTone.Ok
-        else -> StatusTone.Error
-    }
+    val statusResId =
+        when {
+            !proxyHost.isEnabled -> R.string.npm_disabled
+            proxyHost.isOnline -> R.string.home_status_online
+            else -> R.string.home_status_offline
+        }
+    val tone =
+        when {
+            !proxyHost.isEnabled -> StatusTone.Unknown
+            proxyHost.isOnline -> StatusTone.Ok
+            else -> StatusTone.Error
+        }
 
     Surface(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = panelBorder(),
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(
-                onClick = onClick,
-                onLongClick = { showMenu = true }
-            )
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = { showMenu = true },
+                ),
     ) {
         Box {
             Column(modifier = Modifier.padding(16.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
                     ) {
                         Text(
                             text = proxyHost.primaryDomain,
                             style = MaterialTheme.typography.titleMedium,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
 
                     StatusMark(tone, stringResource(statusResId))
-
-
                 }
 
                 if (proxyHost.domainNames.size > 1) {
@@ -88,7 +89,7 @@ fun ProxyHostCard(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
 
@@ -96,18 +97,18 @@ fun ProxyHostCard(
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowForward,
                         contentDescription = null,
                         modifier = Modifier.size(14.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
                         text = proxyHost.forwardTarget,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
 
@@ -131,34 +132,46 @@ fun ProxyHostCard(
 
             DropdownMenu(
                 expanded = showMenu,
-                onDismissRequest = { showMenu = false }
+                onDismissRequest = { showMenu = false },
             ) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.edit)) },
-                    onClick = { showMenu = false; onEdit() },
-                    leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) }
+                    onClick = {
+                        showMenu = false
+                        onEdit()
+                    },
+                    leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
                 )
                 if (onToggle != null) {
                     DropdownMenuItem(
                         text = {
                             Text(
-                                if (proxyHost.isEnabled) stringResource(R.string.npm_disabled)
-                                else stringResource(R.string.npm_enabled)
+                                if (proxyHost.isEnabled) {
+                                    stringResource(R.string.npm_disabled)
+                                } else {
+                                    stringResource(R.string.npm_enabled)
+                                },
                             )
                         },
-                        onClick = { showMenu = false; onToggle(!proxyHost.isEnabled) },
+                        onClick = {
+                            showMenu = false
+                            onToggle(!proxyHost.isEnabled)
+                        },
                         leadingIcon = {
                             Icon(
                                 if (proxyHost.isEnabled) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                contentDescription = null
+                                contentDescription = null,
                             )
-                        }
+                        },
                     )
                 }
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.npm_delete)) },
-                    onClick = { showMenu = false; onDelete() },
-                    leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) }
+                    onClick = {
+                        showMenu = false
+                        onDelete()
+                    },
+                    leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
                 )
             }
         }
@@ -168,28 +181,28 @@ fun ProxyHostCard(
 @Composable
 fun FeatureChip(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    text: String
+    text: String,
 ) {
     Surface(
         shape = ChipShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
-        border = panelBorder()
+        border = panelBorder(),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Icon(
                 icon,
                 contentDescription = null,
                 modifier = Modifier.size(12.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
                 text = text,
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

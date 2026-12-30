@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class HealthchecksChecksResponse(
-    val checks: List<HealthchecksCheck> = emptyList()
+    val checks: List<HealthchecksCheck> = emptyList(),
 )
 
 @Serializable
@@ -39,11 +39,16 @@ data class HealthchecksCheck(
     val channels: String? = null,
     val timeout: Int? = null,
     val schedule: String? = null,
-    val tz: String? = null
+    val tz: String? = null,
 ) {
     val id: String get() = uuid ?: uniqueKey ?: name
     val tagsList: List<String> get() = tags?.split(" ")?.filter { it.isNotBlank() }.orEmpty()
-    val channelsList: List<String> get() = channels?.split(",")?.map { it.trim() }?.filter { it.isNotBlank() }.orEmpty()
+    val channelsList: List<String> get() =
+        channels
+            ?.split(",")
+            ?.map { it.trim() }
+            ?.filter { it.isNotBlank() }
+            .orEmpty()
     val apiIdentifier: String? get() = uuid ?: uniqueKey
     val isReadOnly: Boolean get() = uuid == null
     val isPaused: Boolean get() = status == "paused"
@@ -51,7 +56,7 @@ data class HealthchecksCheck(
 
 @Serializable
 data class HealthchecksPingResponse(
-    val pings: List<HealthchecksPing> = emptyList()
+    val pings: List<HealthchecksPing> = emptyList(),
 )
 
 @Serializable
@@ -65,32 +70,32 @@ data class HealthchecksPing(
     @SerialName("ua") val userAgent: String? = null,
     @SerialName("rid") val runId: String? = null,
     val duration: Double? = null,
-    @SerialName("body_url") val bodyUrl: String? = null
+    @SerialName("body_url") val bodyUrl: String? = null,
 )
 
 @Serializable
 data class HealthchecksFlip(
     val timestamp: String,
-    val up: Int
+    val up: Int,
 ) {
     val isUp: Boolean get() = up == 1
 }
 
 @Serializable
 data class HealthchecksChannelsResponse(
-    val channels: List<HealthchecksChannel> = emptyList()
+    val channels: List<HealthchecksChannel> = emptyList(),
 )
 
 @Serializable
 data class HealthchecksChannel(
     val id: String,
     val name: String,
-    val kind: String
+    val kind: String,
 )
 
 @Serializable
 data class HealthchecksBadgesResponse(
-    val badges: Map<String, HealthchecksBadgeFormats> = emptyMap()
+    val badges: Map<String, HealthchecksBadgeFormats> = emptyMap(),
 )
 
 @Serializable
@@ -100,7 +105,7 @@ data class HealthchecksBadgeFormats(
     val json: String? = null,
     val json3: String? = null,
     val shields: String? = null,
-    val shields3: String? = null
+    val shields3: String? = null,
 )
 
 @Serializable
@@ -115,5 +120,5 @@ data class HealthchecksCheckPayload(
     val tz: String? = null,
     @SerialName("manual_resume") val manualResume: Boolean? = null,
     val methods: String? = null,
-    val channels: String? = null
+    val channels: String? = null,
 )

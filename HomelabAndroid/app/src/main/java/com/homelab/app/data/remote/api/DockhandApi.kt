@@ -9,25 +9,24 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface DockhandApi {
-
     @GET("api/dashboard/stats")
     suspend fun getDashboardStats(
         @Header("X-Homelab-Service") service: String = "Dockhand",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Query("env") env: String? = null
+        @Query("env") env: String? = null,
     ): JsonElement
 
     @GET("api/environments")
     suspend fun getEnvironments(
         @Header("X-Homelab-Service") service: String = "Dockhand",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): JsonElement
 
     @GET("api/containers")
     suspend fun getContainers(
         @Header("X-Homelab-Service") service: String = "Dockhand",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Query("env") env: String? = null
+        @Query("env") env: String? = null,
     ): JsonElement
 
     @GET("api/containers/{id}")
@@ -35,7 +34,7 @@ interface DockhandApi {
         @Path("id") containerId: String,
         @Header("X-Homelab-Service") service: String = "Dockhand",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Query("env") env: String? = null
+        @Query("env") env: String? = null,
     ): JsonElement
 
     @GET("api/containers/{id}/logs")
@@ -44,7 +43,7 @@ interface DockhandApi {
         @Header("X-Homelab-Service") service: String = "Dockhand",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Query("env") env: String? = null,
-        @Query("tail") tail: Int = 140
+        @Query("tail") tail: Int = 140,
     ): ResponseBody
 
     @POST("api/containers/{id}/start")
@@ -53,7 +52,7 @@ interface DockhandApi {
         @Header("Accept") accept: String = "application/json",
         @Header("X-Homelab-Service") service: String = "Dockhand",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Query("env") env: String? = null
+        @Query("env") env: String? = null,
     ): JsonElement
 
     @POST("api/containers/{id}/stop")
@@ -62,7 +61,7 @@ interface DockhandApi {
         @Header("Accept") accept: String = "application/json",
         @Header("X-Homelab-Service") service: String = "Dockhand",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Query("env") env: String? = null
+        @Query("env") env: String? = null,
     ): JsonElement
 
     @POST("api/containers/{id}/restart")
@@ -71,14 +70,14 @@ interface DockhandApi {
         @Header("Accept") accept: String = "application/json",
         @Header("X-Homelab-Service") service: String = "Dockhand",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Query("env") env: String? = null
+        @Query("env") env: String? = null,
     ): JsonElement
 
     @GET("api/stacks")
     suspend fun getStacks(
         @Header("X-Homelab-Service") service: String = "Dockhand",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Query("env") env: String? = null
+        @Query("env") env: String? = null,
     ): JsonElement
 
     @GET("api/stacks/{name}")
@@ -86,7 +85,7 @@ interface DockhandApi {
         @Path("name", encoded = true) stackName: String,
         @Header("X-Homelab-Service") service: String = "Dockhand",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Query("env") env: String? = null
+        @Query("env") env: String? = null,
     ): JsonElement
 
     @POST("api/stacks/{name}/start")
@@ -95,7 +94,7 @@ interface DockhandApi {
         @Header("Accept") accept: String = "application/json",
         @Header("X-Homelab-Service") service: String = "Dockhand",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Query("env") env: String? = null
+        @Query("env") env: String? = null,
     ): JsonElement
 
     @POST("api/stacks/{name}/stop")
@@ -104,7 +103,7 @@ interface DockhandApi {
         @Header("Accept") accept: String = "application/json",
         @Header("X-Homelab-Service") service: String = "Dockhand",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Query("env") env: String? = null
+        @Query("env") env: String? = null,
     ): JsonElement
 
     @POST("api/stacks/{name}/restart")
@@ -113,42 +112,42 @@ interface DockhandApi {
         @Header("Accept") accept: String = "application/json",
         @Header("X-Homelab-Service") service: String = "Dockhand",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Query("env") env: String? = null
+        @Query("env") env: String? = null,
     ): JsonElement
 
     @GET("api/images")
     suspend fun getImages(
         @Header("X-Homelab-Service") service: String = "Dockhand",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Query("env") env: String? = null
+        @Query("env") env: String? = null,
     ): JsonElement
 
     @GET("api/volumes")
     suspend fun getVolumes(
         @Header("X-Homelab-Service") service: String = "Dockhand",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Query("env") env: String? = null
+        @Query("env") env: String? = null,
     ): JsonElement
 
     @GET("api/networks")
     suspend fun getNetworks(
         @Header("X-Homelab-Service") service: String = "Dockhand",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Query("env") env: String? = null
+        @Query("env") env: String? = null,
     ): JsonElement
 
     @GET("api/activity")
     suspend fun getActivity(
         @Header("X-Homelab-Service") service: String = "Dockhand",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Query("env") env: String? = null
+        @Query("env") env: String? = null,
     ): JsonElement
 
     @GET("api/schedules")
     suspend fun getSchedules(
         @Header("X-Homelab-Service") service: String = "Dockhand",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Query("env") env: String? = null
+        @Query("env") env: String? = null,
     ): JsonElement
 
     @GET("api/schedules/{id}")
@@ -156,13 +155,13 @@ interface DockhandApi {
         @Path("id", encoded = true) scheduleId: String,
         @Header("X-Homelab-Service") service: String = "Dockhand",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Query("env") env: String? = null
+        @Query("env") env: String? = null,
     ): JsonElement
 
     @GET("api/jobs/{jobId}")
     suspend fun getJobStatus(
         @Path("jobId") jobId: String,
         @Header("X-Homelab-Service") service: String = "Dockhand",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): JsonElement
 }

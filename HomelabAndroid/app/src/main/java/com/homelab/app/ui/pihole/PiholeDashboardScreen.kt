@@ -29,6 +29,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.pihole.PiholeTopClient
 import com.homelab.app.data.remote.dto.pihole.PiholeTopItem
+import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.ui.components.HomelabPanel
 import com.homelab.app.ui.components.IconTile
 import com.homelab.app.ui.components.Meter
@@ -45,19 +47,17 @@ import com.homelab.app.ui.theme.ChipShape
 import com.homelab.app.ui.theme.FieldShape
 import com.homelab.app.ui.theme.PanelShape
 import com.homelab.app.ui.theme.Spacing
+import com.homelab.app.ui.theme.StatusBlue
+import com.homelab.app.ui.theme.StatusGreen
+import com.homelab.app.ui.theme.StatusOrange
+import com.homelab.app.ui.theme.StatusRed
 import com.homelab.app.ui.theme.StatusTone
 import com.homelab.app.ui.theme.TileShape
 import com.homelab.app.ui.theme.color
 import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.primaryColor
-import com.homelab.app.ui.theme.StatusGreen
-import com.homelab.app.ui.theme.StatusRed
-import com.homelab.app.ui.theme.StatusOrange
-import com.homelab.app.ui.theme.StatusBlue
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
-import com.homelab.app.ui.common.ErrorScreen
-import com.homelab.app.ui.common.LoadingScreen
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.*
@@ -69,7 +69,7 @@ fun PiholeDashboardScreen(
     onNavigateToInstance: (String) -> Unit,
     onNavigateToDomains: () -> Unit,
     onNavigateToQueryLog: () -> Unit,
-    viewModel: PiholeViewModel = hiltViewModel()
+    viewModel: PiholeViewModel = hiltViewModel(),
 ) {
     val stats by viewModel.stats.collectAsStateWithLifecycle()
     val blocking by viewModel.blocking.collectAsStateWithLifecycle()
@@ -111,9 +111,9 @@ fun PiholeDashboardScreen(
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
-        }
+        },
     ) { paddingValues ->
         when (val state = uiState) {
             is UiState.Loading, is UiState.Idle -> {
@@ -123,7 +123,7 @@ fun PiholeDashboardScreen(
                 ErrorScreen(
                     message = state.message,
                     onRetry = { state.retryAction?.invoke() ?: viewModel.fetchAll() },
-                    modifier = Modifier.padding(paddingValues)
+                    modifier = Modifier.padding(paddingValues),
                 )
             }
             is UiState.Offline -> {
@@ -131,18 +131,19 @@ fun PiholeDashboardScreen(
                     message = "",
                     onRetry = { viewModel.fetchAll() },
                     isOffline = true,
-                    modifier = Modifier.padding(paddingValues)
+                    modifier = Modifier.padding(paddingValues),
                 )
             }
             is UiState.Success -> {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(2),
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(paddingValues),
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(paddingValues),
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         ServiceInstancePicker(
@@ -151,7 +152,7 @@ fun PiholeDashboardScreen(
                             onInstanceSelected = { instance ->
                                 viewModel.setPreferredInstance(instance.id)
                                 onNavigateToInstance(instance.id)
-                            }
+                            },
                         )
                     }
 
@@ -161,7 +162,7 @@ fun PiholeDashboardScreen(
                         BlockingCard(
                             isBlocking = isBlocking,
                             isToggling = isToggling,
-                            onToggle = { timer -> viewModel.toggleBlocking(timer) }
+                            onToggle = { timer -> viewModel.toggleBlocking(timer) },
                         )
                     }
 
@@ -170,10 +171,38 @@ fun PiholeDashboardScreen(
                         item(span = { GridItemSpan(maxLineSpan) }) {
                             SectionHeader(stringResource(R.string.pihole_overview_title))
                         }
-                        item { StatCard(icon = Icons.Default.Search, iconBg = ServiceType.PIHOLE.primaryColor, value = formatNum(stats!!.queries.total), label = stringResource(R.string.pihole_total_queries)) }
-                        item { StatCard(icon = Icons.Default.PanTool, iconBg = StatusRed, value = formatNum(stats!!.queries.blocked), label = stringResource(R.string.pihole_blocked)) }
-                        item { StatCard(icon = Icons.Default.BarChart, iconBg = StatusOrange, value = String.format("%.1f%%", stats!!.queries.percent_blocked), label = stringResource(R.string.pihole_percentage)) }
-                        item { StatCard(icon = Icons.Default.Language, iconBg = StatusBlue, value = formatNum(stats!!.queries.unique_domains), label = stringResource(R.string.pihole_domains)) }
+                        item {
+                            StatCard(
+                                icon = Icons.Default.Search,
+                                iconBg = ServiceType.PIHOLE.primaryColor,
+                                value = formatNum(stats!!.queries.total),
+                                label = stringResource(R.string.pihole_total_queries),
+                            )
+                        }
+                        item {
+                            StatCard(
+                                icon = Icons.Default.PanTool,
+                                iconBg = StatusRed,
+                                value = formatNum(stats!!.queries.blocked),
+                                label = stringResource(R.string.pihole_blocked),
+                            )
+                        }
+                        item {
+                            StatCard(
+                                icon = Icons.Default.BarChart,
+                                iconBg = StatusOrange,
+                                value = String.format("%.1f%%", stats!!.queries.percent_blocked),
+                                label = stringResource(R.string.pihole_percentage),
+                            )
+                        }
+                        item {
+                            StatCard(
+                                icon = Icons.Default.Language,
+                                iconBg = StatusBlue,
+                                value = formatNum(stats!!.queries.unique_domains),
+                                label = stringResource(R.string.pihole_domains),
+                            )
+                        }
 
                         item(span = { GridItemSpan(maxLineSpan) }) { QueryActivitySection(stats = stats!!) }
                     }
@@ -183,7 +212,7 @@ fun PiholeDashboardScreen(
                             PiholeToolsCard(
                                 stats = stats!!,
                                 onNavigateToDomains = onNavigateToDomains,
-                                onNavigateToQueryLog = onNavigateToQueryLog
+                                onNavigateToQueryLog = onNavigateToQueryLog,
                             )
                         }
                     }
@@ -193,7 +222,7 @@ fun PiholeDashboardScreen(
                             TopListSection(
                                 title = stringResource(R.string.pihole_top_blocked),
                                 items = topBlocked,
-                                rankColor = ServiceType.PIHOLE.primaryColor
+                                rankColor = ServiceType.PIHOLE.primaryColor,
                             )
                         }
                     }
@@ -219,7 +248,7 @@ fun PiholeDashboardScreen(
 private fun BlockingCard(
     isBlocking: Boolean,
     isToggling: Boolean,
-    onToggle: (timer: Int?) -> Unit
+    onToggle: (timer: Int?) -> Unit,
 ) {
     var showDialog by remember { mutableStateOf(false) }
     var showCustomDialog by remember { mutableStateOf(false) }
@@ -231,19 +260,35 @@ private fun BlockingCard(
             title = { Text(stringResource(R.string.pihole_blocking_disabled_desc)) },
             text = {
                 Column {
-                    TextButton(onClick = { onToggle(null); showDialog = false }, modifier = Modifier.fillMaxWidth()) {
+                    TextButton(onClick = {
+                        onToggle(null)
+                        showDialog = false
+                    }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.pihole_disable_permanently), color = MaterialTheme.colorScheme.error)
                     }
-                    TextButton(onClick = { onToggle(3600); showDialog = false }, modifier = Modifier.fillMaxWidth()) {
+                    TextButton(onClick = {
+                        onToggle(3600)
+                        showDialog = false
+                    }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.pihole_disable_1h))
                     }
-                    TextButton(onClick = { onToggle(300); showDialog = false }, modifier = Modifier.fillMaxWidth()) {
+                    TextButton(onClick = {
+                        onToggle(300)
+                        showDialog = false
+                    }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.pihole_disable_5m))
                     }
-                    TextButton(onClick = { onToggle(60); showDialog = false }, modifier = Modifier.fillMaxWidth()) {
+                    TextButton(onClick = {
+                        onToggle(60)
+                        showDialog = false
+                    }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.pihole_disable_1m))
                     }
-                    TextButton(onClick = { showDialog = false; customMinutes = ""; showCustomDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                    TextButton(onClick = {
+                        showDialog = false
+                        customMinutes = ""
+                        showCustomDialog = true
+                    }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.pihole_disable_custom))
                     }
                 }
@@ -253,7 +298,7 @@ private fun BlockingCard(
                 TextButton(onClick = { showDialog = false }) {
                     Text(stringResource(R.string.cancel))
                 }
-            }
+            },
         )
     }
 
@@ -269,7 +314,7 @@ private fun BlockingCard(
                         onValueChange = { customMinutes = it.filter(Char::isDigit).take(4) },
                         singleLine = true,
                         label = { Text(stringResource(R.string.pihole_custom_disable_minutes)) },
-                        shape = FieldShape
+                        shape = FieldShape,
                     )
                 }
             },
@@ -282,7 +327,7 @@ private fun BlockingCard(
                         }
                         showCustomDialog = false
                     },
-                    enabled = customMinutes.toIntOrNull()?.let { it > 0 } == true
+                    enabled = customMinutes.toIntOrNull()?.let { it > 0 } == true,
                 ) {
                     Text(stringResource(R.string.confirm))
                 }
@@ -291,7 +336,7 @@ private fun BlockingCard(
                 TextButton(onClick = { showCustomDialog = false }) {
                     Text(stringResource(R.string.cancel))
                 }
-            }
+            },
         )
     }
 
@@ -300,7 +345,7 @@ private fun BlockingCard(
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (isPressed) 0.98f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow)
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
     )
 
     val runColor = StatusGreen
@@ -308,36 +353,44 @@ private fun BlockingCard(
     val color = if (isBlocking) runColor else stopColor
 
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .scale(scale)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                enabled = !isToggling,
-                onClick = {
-                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                    if (isBlocking) {
-                        showDialog = true
-                    } else {
-                        onToggle(null)
-                    }
-                }
-            ),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .scale(scale)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    enabled = !isToggling,
+                    onClick = {
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                        if (isBlocking) {
+                            showDialog = true
+                        } else {
+                            onToggle(null)
+                        }
+                    },
+                ),
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = panelBorder()
+        border = panelBorder(),
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             // Icon
             IconTile(
                 if (isBlocking) Icons.Default.Shield else Icons.Default.GppBad,
                 tint = color,
                 size = 56.dp,
-                contentDescription = if (isBlocking) stringResource(R.string.pihole_status_active) else stringResource(R.string.pihole_status_disabled)
+                contentDescription =
+                    if (isBlocking) {
+                        stringResource(
+                            R.string.pihole_status_active,
+                        )
+                    } else {
+                        stringResource(R.string.pihole_status_disabled)
+                    },
             )
 
             Spacer(modifier = Modifier.width(14.dp))
@@ -345,8 +398,21 @@ private fun BlockingCard(
             // Text
             Column(modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.pihole_blocking_title), style = MaterialTheme.typography.titleSmall)
-                Text(if (isBlocking) stringResource(R.string.pihole_status_active) else stringResource(R.string.pihole_status_disabled), style = MaterialTheme.typography.bodyMedium)
-                Text(if (isBlocking) stringResource(R.string.pihole_blocking_active_desc) else stringResource(R.string.pihole_blocking_disabled_desc), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    if (isBlocking) stringResource(R.string.pihole_status_active) else stringResource(R.string.pihole_status_disabled),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    if (isBlocking) {
+                        stringResource(
+                            R.string.pihole_blocking_active_desc,
+                        )
+                    } else {
+                        stringResource(R.string.pihole_blocking_disabled_desc)
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
 
             Spacer(modifier = Modifier.width(14.dp))
@@ -356,7 +422,7 @@ private fun BlockingCard(
             } else {
                 StatusBadge(
                     tone = if (isBlocking) StatusTone.Ok else StatusTone.Error,
-                    label = if (isBlocking) stringResource(R.string.pihole_blocking_on) else stringResource(R.string.pihole_blocking_off)
+                    label = if (isBlocking) stringResource(R.string.pihole_blocking_on) else stringResource(R.string.pihole_blocking_off),
                 )
             }
         }
@@ -367,48 +433,48 @@ private fun BlockingCard(
 private fun PiholeToolsCard(
     stats: com.homelab.app.data.remote.dto.pihole.PiholeStats,
     onNavigateToDomains: () -> Unit,
-    onNavigateToQueryLog: () -> Unit
+    onNavigateToQueryLog: () -> Unit,
 ) {
     Surface(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = panelBorder()
+        border = panelBorder(),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             // Gravity summary
             Row(
                 modifier = Modifier.padding(16.dp).fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconTile(
                     Icons.Default.Storage,
                     tint = ServiceType.PIHOLE.primaryColor,
                     size = 44.dp,
-                    contentDescription = stringResource(R.string.pihole_gravity_domains)
+                    contentDescription = stringResource(R.string.pihole_gravity_domains),
                 )
                 Spacer(modifier = Modifier.width(14.dp))
                 Column {
                     Text(
                         stringResource(R.string.pihole_gravity_domains),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
                         formatNum(stats.gravity.domains_being_blocked),
-                        style = MaterialTheme.typography.titleMedium
+                        style = MaterialTheme.typography.titleMedium,
                     )
                 }
                 Spacer(modifier = Modifier.weight(1f))
                 if (stats.gravity.last_update > 0) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Icon(
                             Icons.Default.Schedule,
                             contentDescription = stringResource(R.string.pihole_gravity_domains),
                             modifier = Modifier.size(12.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         val date = Date(stats.gravity.last_update * 1000)
                         val formatter = SimpleDateFormat("dd MMM HH:mm", Locale.getDefault())
@@ -418,7 +484,7 @@ private fun PiholeToolsCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            softWrap = false
+                            softWrap = false,
                         )
                     }
                 }
@@ -428,27 +494,28 @@ private fun PiholeToolsCard(
 
             // Domain management row
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onNavigateToDomains() }
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { onNavigateToDomains() }
+                        .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconTile(
                     Icons.AutoMirrored.Filled.ListAlt,
                     tint = ServiceType.PIHOLE.primaryColor,
-                    contentDescription = stringResource(R.string.pihole_domain_management)
+                    contentDescription = stringResource(R.string.pihole_domain_management),
                 )
                 Spacer(modifier = Modifier.width(16.dp))
                 Text(
                     stringResource(R.string.pihole_domain_management),
                     style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
                 )
                 Icon(
                     Icons.Default.ChevronRight,
                     contentDescription = stringResource(R.string.pihole_domain_management),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
@@ -456,27 +523,28 @@ private fun PiholeToolsCard(
 
             // Query log row
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onNavigateToQueryLog() }
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { onNavigateToQueryLog() }
+                        .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconTile(
                     Icons.AutoMirrored.Filled.ListAlt,
                     tint = StatusBlue,
-                    contentDescription = stringResource(R.string.pihole_query_log)
+                    contentDescription = stringResource(R.string.pihole_query_log),
                 )
                 Spacer(modifier = Modifier.width(16.dp))
                 Text(
                     stringResource(R.string.pihole_query_log),
                     style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
                 )
                 Icon(
                     Icons.Default.ChevronRight,
                     contentDescription = stringResource(R.string.pihole_query_log),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -484,7 +552,12 @@ private fun PiholeToolsCard(
 }
 
 @Composable
-private fun StatCard(icon: androidx.compose.ui.graphics.vector.ImageVector, iconBg: Color, value: String, label: String) {
+private fun StatCard(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    iconBg: Color,
+    value: String,
+    label: String,
+) {
     MetricTile(label = label, value = value, icon = icon, tint = iconBg)
 }
 
@@ -497,19 +570,39 @@ private fun QueryActivitySection(stats: com.homelab.app.data.remote.dto.pihole.P
         Surface(
             shape = PanelShape,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = panelBorder()
+            border = panelBorder(),
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ActivityBar(label = stringResource(R.string.pihole_blocked), value = stats.queries.blocked, max = maxQuery, color = StatusRed)
-                ActivityBar(label = stringResource(R.string.pihole_cached), value = stats.queries.cached, max = maxQuery, color = StatusGreen)
-                ActivityBar(label = stringResource(R.string.pihole_forwarded), value = stats.queries.forwarded, max = maxQuery, color = StatusBlue)
+                ActivityBar(
+                    label = stringResource(R.string.pihole_blocked),
+                    value = stats.queries.blocked,
+                    max = maxQuery,
+                    color = StatusRed,
+                )
+                ActivityBar(
+                    label = stringResource(R.string.pihole_cached),
+                    value = stats.queries.cached,
+                    max = maxQuery,
+                    color = StatusGreen,
+                )
+                ActivityBar(
+                    label = stringResource(R.string.pihole_forwarded),
+                    value = stats.queries.forwarded,
+                    max = maxQuery,
+                    color = StatusBlue,
+                )
             }
         }
     }
 }
 
 @Composable
-private fun ActivityBar(label: String, value: Int, max: Int, color: Color) {
+private fun ActivityBar(
+    label: String,
+    value: Int,
+    max: Int,
+    color: Color,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         Row(modifier = Modifier.fillMaxWidth()) {
             Text(text = label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
@@ -520,7 +613,12 @@ private fun ActivityBar(label: String, value: Int, max: Int, color: Color) {
 }
 
 @Composable
-private fun TopListSection(title: String, items: List<PiholeTopItem>, rankColor: Color, trailing: @Composable (() -> Unit)? = null) {
+private fun TopListSection(
+    title: String,
+    items: List<PiholeTopItem>,
+    rankColor: Color,
+    trailing: @Composable (() -> Unit)? = null,
+) {
     val maxCount = (items.maxOfOrNull { it.count } ?: 1).coerceAtLeast(1)
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         SectionHeader(title, trailing = trailing)
@@ -532,14 +630,14 @@ private fun TopListSection(title: String, items: List<PiholeTopItem>, rankColor:
                             text = "${idx + 1}",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.width(20.dp)
+                            modifier = Modifier.width(20.dp),
                         )
                         Text(
                             text = item.domain,
                             style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
                         )
                         Text(formatNum(item.count), style = MaterialTheme.typography.labelLarge)
                     }
@@ -556,7 +654,7 @@ private fun TopDomainsSection(topDomains: List<PiholeTopItem>) {
         title = stringResource(R.string.pihole_top_domains),
         items = topDomains,
         rankColor = StatusGreen,
-        trailing = { Tag(stringResource(R.string.pihole_total_suffix).format(formatNum(topDomains.sumOf { it.count }))) }
+        trailing = { Tag(stringResource(R.string.pihole_total_suffix).format(formatNum(topDomains.sumOf { it.count }))) },
     )
 }
 
@@ -570,13 +668,11 @@ private fun TopClientsSection(topClients: List<PiholeTopClient>) {
                     title = client.name.ifEmpty { client.ip },
                     detail = client.ip.takeIf { client.name.isNotEmpty() },
                     leading = { IconTile(Icons.Default.Person, tint = ServiceType.PIHOLE.primaryColor) },
-                    trailing = { Text(formatNum(client.count), style = MaterialTheme.typography.labelLarge) }
+                    trailing = { Text(formatNum(client.count), style = MaterialTheme.typography.labelLarge) },
                 )
             }
         }
     }
 }
 
-private fun formatNum(n: Int): String {
-    return NumberFormat.getInstance(Locale.getDefault()).format(n)
-}
+private fun formatNum(n: Int): String = NumberFormat.getInstance(Locale.getDefault()).format(n)

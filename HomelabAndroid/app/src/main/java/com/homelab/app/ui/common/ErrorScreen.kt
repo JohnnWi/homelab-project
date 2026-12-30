@@ -27,7 +27,7 @@ fun ErrorScreen(
     message: String,
     onRetry: () -> Unit,
     isOffline: Boolean = false,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     // No network is a condition of the phone, not a fault of the server: it gets the warning tone.
     val tone = if (isOffline) StatusTone.Warning else StatusTone.Error
@@ -38,13 +38,13 @@ fun ErrorScreen(
         message = message.takeIf { it != title },
         tint = tone.color,
         iconContainer = tone.containerColor,
-        modifier = modifier
+        modifier = modifier,
     ) {
         Button(
             onClick = onRetry,
             shape = FieldShape,
             modifier = Modifier.heightIn(min = 48.dp),
-            contentPadding = PaddingValues(horizontal = Spacing.xxl, vertical = Spacing.m)
+            contentPadding = PaddingValues(horizontal = Spacing.xxl, vertical = Spacing.m),
         ) {
             Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.padding(end = Spacing.s).size(18.dp))
             Text(stringResource(R.string.retry))

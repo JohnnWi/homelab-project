@@ -4,7 +4,6 @@ import com.homelab.app.data.remote.dto.proxmox.*
 import retrofit2.http.*
 
 interface ProxmoxApi {
-
     // MARK: - Authentication
 
     @POST
@@ -13,7 +12,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Bypass") bypass: String = "true",
         @Header("X-Homelab-Allow-Self-Signed") allowSelfSigned: String = "false",
-        @Body credentials: Map<String, String>
+        @Body credentials: Map<String, String>,
     ): ProxmoxApiResponse<ProxmoxAuthTicket>
 
     @GET
@@ -22,7 +21,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Bypass") bypass: String = "true",
         @Header("X-Homelab-Allow-Self-Signed") allowSelfSigned: String = "false",
-        @Header("Authorization") authorization: String
+        @Header("Authorization") authorization: String,
     ): ProxmoxApiResponse<ProxmoxVersion>
 
     // MARK: - Version
@@ -30,7 +29,7 @@ interface ProxmoxApi {
     @GET("api2/json/version")
     suspend fun getVersion(
         @Header("X-Homelab-Service") service: String = "Proxmox",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): ProxmoxApiResponse<ProxmoxVersion>
 
     // MARK: - Nodes
@@ -38,7 +37,7 @@ interface ProxmoxApi {
     @GET("api2/json/nodes")
     suspend fun getNodes(
         @Header("X-Homelab-Service") service: String = "Proxmox",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): ProxmoxApiResponse<List<ProxmoxNode>>
 
     // MARK: - VMs (QEMU)
@@ -47,7 +46,7 @@ interface ProxmoxApi {
     suspend fun getVMs(
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Path("node") node: String
+        @Path("node") node: String,
     ): ProxmoxApiResponse<List<ProxmoxVM>>
 
     // MARK: - LXC Containers
@@ -56,7 +55,7 @@ interface ProxmoxApi {
     suspend fun getLXCs(
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Path("node") node: String
+        @Path("node") node: String,
     ): ProxmoxApiResponse<List<ProxmoxLXC>>
 
     // MARK: - Storage
@@ -65,7 +64,7 @@ interface ProxmoxApi {
     suspend fun getStorage(
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Path("node") node: String
+        @Path("node") node: String,
     ): ProxmoxApiResponse<List<ProxmoxStorage>>
 
     // MARK: - Tasks
@@ -75,7 +74,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
-        @Query("limit") limit: Int = 20
+        @Query("limit") limit: Int = 20,
     ): ProxmoxApiResponse<List<ProxmoxTask>>
 
     @GET("api2/json/nodes/{node}/tasks/{upid}/log")
@@ -84,7 +83,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
         @Path("upid", encoded = true) upid: String,
-        @Query("limit") limit: Int = 100
+        @Query("limit") limit: Int = 100,
     ): ProxmoxApiResponse<List<ProxmoxTaskLogEntry>>
 
     @GET("api2/json/nodes/{node}/tasks/{upid}/status")
@@ -92,7 +91,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
-        @Path("upid", encoded = true) upid: String
+        @Path("upid", encoded = true) upid: String,
     ): ProxmoxApiResponse<ProxmoxTask>
 
     // MARK: - Pools
@@ -100,14 +99,14 @@ interface ProxmoxApi {
     @GET("api2/json/pools")
     suspend fun getPools(
         @Header("X-Homelab-Service") service: String = "Proxmox",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): ProxmoxApiResponse<List<ProxmoxPool>>
 
     @GET("api2/json/pools/{poolid}")
     suspend fun getPoolMembers(
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Path("poolid", encoded = true) poolid: String
+        @Path("poolid", encoded = true) poolid: String,
     ): ProxmoxApiResponse<ProxmoxPoolDetail>
 
     // MARK: - Cluster Resources
@@ -115,7 +114,7 @@ interface ProxmoxApi {
     @GET("api2/json/cluster/resources")
     suspend fun getClusterResources(
         @Header("X-Homelab-Service") service: String = "Proxmox",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): ProxmoxApiResponse<List<ProxmoxClusterResource>>
 
     // MARK: - Backup Jobs
@@ -123,7 +122,7 @@ interface ProxmoxApi {
     @GET("api2/json/cluster/backup")
     suspend fun getBackupJobs(
         @Header("X-Homelab-Service") service: String = "Proxmox",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): ProxmoxApiResponse<List<ProxmoxBackupJob>>
 
     @POST("api2/json/nodes/{node}/vzdump")
@@ -131,13 +130,13 @@ interface ProxmoxApi {
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
-        @Body body: Map<String, String>
+        @Body body: Map<String, String>,
     ): ProxmoxApiResponse<String>
 
     @GET("api2/json/cluster/firewall/rules")
     suspend fun getClusterFirewallRules(
         @Header("X-Homelab-Service") service: String = "Proxmox",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): ProxmoxApiResponse<List<ProxmoxFirewallRule>>
 
     // MARK: - Actions (start/stop/shutdown/reboot)
@@ -147,7 +146,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
-        @Path("vmid") vmid: Int
+        @Path("vmid") vmid: Int,
     ): ProxmoxApiResponse<String>
 
     @POST("api2/json/nodes/{node}/qemu/{vmid}/status/stop")
@@ -155,7 +154,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
-        @Path("vmid") vmid: Int
+        @Path("vmid") vmid: Int,
     ): ProxmoxApiResponse<String>
 
     @POST("api2/json/nodes/{node}/qemu/{vmid}/status/shutdown")
@@ -163,7 +162,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
-        @Path("vmid") vmid: Int
+        @Path("vmid") vmid: Int,
     ): ProxmoxApiResponse<String>
 
     @POST("api2/json/nodes/{node}/qemu/{vmid}/status/reboot")
@@ -171,7 +170,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
-        @Path("vmid") vmid: Int
+        @Path("vmid") vmid: Int,
     ): ProxmoxApiResponse<String>
 
     @POST("api2/json/nodes/{node}/lxc/{vmid}/status/start")
@@ -179,7 +178,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
-        @Path("vmid") vmid: Int
+        @Path("vmid") vmid: Int,
     ): ProxmoxApiResponse<String>
 
     @POST("api2/json/nodes/{node}/lxc/{vmid}/status/stop")
@@ -187,7 +186,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
-        @Path("vmid") vmid: Int
+        @Path("vmid") vmid: Int,
     ): ProxmoxApiResponse<String>
 
     @POST("api2/json/nodes/{node}/lxc/{vmid}/status/shutdown")
@@ -195,7 +194,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
-        @Path("vmid") vmid: Int
+        @Path("vmid") vmid: Int,
     ): ProxmoxApiResponse<String>
 
     @POST("api2/json/nodes/{node}/lxc/{vmid}/status/reboot")
@@ -203,7 +202,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
-        @Path("vmid") vmid: Int
+        @Path("vmid") vmid: Int,
     ): ProxmoxApiResponse<String>
 
     // MARK: - Config Updates (VM)
@@ -214,7 +213,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
         @Path("vmid") vmid: Int,
-        @Body config: Map<String, String>
+        @Body config: Map<String, String>,
     ): ProxmoxApiResponse<String>
 
     // MARK: - Config Updates (LXC)
@@ -225,7 +224,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
         @Path("vmid") vmid: Int,
-        @Body config: Map<String, String>
+        @Body config: Map<String, String>,
     ): ProxmoxApiResponse<String>
 
     // MARK: - Get Config (VM/LXC)
@@ -235,7 +234,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
-        @Path("vmid") vmid: Int
+        @Path("vmid") vmid: Int,
     ): ProxmoxApiResponse<Map<String, String>>
 
     @GET("api2/json/nodes/{node}/lxc/{vmid}/config")
@@ -243,7 +242,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
-        @Path("vmid") vmid: Int
+        @Path("vmid") vmid: Int,
     ): ProxmoxApiResponse<Map<String, String>>
 
     // MARK: - Details
@@ -252,7 +251,7 @@ interface ProxmoxApi {
     suspend fun getNodeStatus(
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Path("node") node: String
+        @Path("node") node: String,
     ): ProxmoxApiResponse<ProxmoxNodeStatus>
 
     @GET("api2/json/nodes/{node}/qemu/{vmid}/status/current")
@@ -260,7 +259,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
-        @Path("vmid") vmid: Int
+        @Path("vmid") vmid: Int,
     ): ProxmoxApiResponse<ProxmoxVM>
 
     @GET("api2/json/nodes/{node}/lxc/{vmid}/status/current")
@@ -268,7 +267,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
-        @Path("vmid") vmid: Int
+        @Path("vmid") vmid: Int,
     ): ProxmoxApiResponse<ProxmoxLXC>
 
     @GET("api2/json/nodes/{node}/qemu/{vmid}/snapshot")
@@ -276,7 +275,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
-        @Path("vmid") vmid: Int
+        @Path("vmid") vmid: Int,
     ): ProxmoxApiResponse<List<ProxmoxSnapshot>>
 
     @POST("api2/json/nodes/{node}/qemu/{vmid}/snapshot")
@@ -285,7 +284,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
         @Path("vmid") vmid: Int,
-        @Body body: Map<String, String>
+        @Body body: Map<String, String>,
     ): ProxmoxApiResponse<String>
 
     @HTTP(method = "DELETE", path = "api2/json/nodes/{node}/qemu/{vmid}/snapshot/{snapname}", hasBody = true)
@@ -294,7 +293,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
         @Path("vmid") vmid: Int,
-        @Path("snapname", encoded = true) snapname: String
+        @Path("snapname", encoded = true) snapname: String,
     ): ProxmoxApiResponse<String>
 
     @POST("api2/json/nodes/{node}/qemu/{vmid}/snapshot/{snapname}/rollback")
@@ -303,7 +302,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
         @Path("vmid") vmid: Int,
-        @Path("snapname", encoded = true) snapname: String
+        @Path("snapname", encoded = true) snapname: String,
     ): ProxmoxApiResponse<String>
 
     @GET("api2/json/nodes/{node}/lxc/{vmid}/snapshot")
@@ -311,7 +310,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
-        @Path("vmid") vmid: Int
+        @Path("vmid") vmid: Int,
     ): ProxmoxApiResponse<List<ProxmoxSnapshot>>
 
     @POST("api2/json/nodes/{node}/lxc/{vmid}/snapshot")
@@ -320,7 +319,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
         @Path("vmid") vmid: Int,
-        @Body body: Map<String, String>
+        @Body body: Map<String, String>,
     ): ProxmoxApiResponse<String>
 
     @HTTP(method = "DELETE", path = "api2/json/nodes/{node}/lxc/{vmid}/snapshot/{snapname}", hasBody = true)
@@ -329,7 +328,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
         @Path("vmid") vmid: Int,
-        @Path("snapname", encoded = true) snapname: String
+        @Path("snapname", encoded = true) snapname: String,
     ): ProxmoxApiResponse<String>
 
     @POST("api2/json/nodes/{node}/lxc/{vmid}/snapshot/{snapname}/rollback")
@@ -338,7 +337,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
         @Path("vmid") vmid: Int,
-        @Path("snapname", encoded = true) snapname: String
+        @Path("snapname", encoded = true) snapname: String,
     ): ProxmoxApiResponse<String>
 
     @GET("api2/json/nodes/{node}/storage/{storage}/content")
@@ -346,7 +345,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
-        @Path("storage") storage: String
+        @Path("storage") storage: String,
     ): ProxmoxApiResponse<List<ProxmoxStorageContent>>
 
     @GET("api2/json/nodes/{node}/tasks")
@@ -354,7 +353,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
-        @Query("limit") limit: Int = 20
+        @Query("limit") limit: Int = 20,
     ): ProxmoxApiResponse<List<ProxmoxTask>>
 
     // MARK: - APT Updates
@@ -363,14 +362,14 @@ interface ProxmoxApi {
     suspend fun getNodeServices(
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Path("node") node: String
+        @Path("node") node: String,
     ): ProxmoxApiResponse<List<ProxmoxNodeService>>
 
     @GET("api2/json/nodes/{node}/apt/update")
     suspend fun getAptUpdates(
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Path("node") node: String
+        @Path("node") node: String,
     ): ProxmoxApiResponse<List<ProxmoxAptPackage>>
 
     // MARK: - HA Resources
@@ -378,13 +377,13 @@ interface ProxmoxApi {
     @GET("api2/json/cluster/ha/resources")
     suspend fun getHAResources(
         @Header("X-Homelab-Service") service: String = "Proxmox",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): ProxmoxApiResponse<List<ProxmoxHAResource>>
 
     @GET("api2/json/cluster/ha/groups")
     suspend fun getHAGroups(
         @Header("X-Homelab-Service") service: String = "Proxmox",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): ProxmoxApiResponse<List<ProxmoxHAGroup>>
 
     // MARK: - Ceph
@@ -393,7 +392,7 @@ interface ProxmoxApi {
     suspend fun getCephStatus(
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Path("node") node: String
+        @Path("node") node: String,
     ): ProxmoxApiResponse<ProxmoxCephStatus>
 
     // MARK: - Replication
@@ -401,7 +400,7 @@ interface ProxmoxApi {
     @GET("api2/json/cluster/replication")
     suspend fun getReplicationJobs(
         @Header("X-Homelab-Service") service: String = "Proxmox",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): ProxmoxApiResponse<List<ProxmoxReplicationJob>>
 
     @POST("api2/json/nodes/{node}/replication/{id}/schedule_now")
@@ -409,7 +408,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
-        @Path("id") id: String
+        @Path("id") id: String,
     ): ProxmoxApiResponse<String?>
 
     // MARK: - Firewall Options
@@ -417,14 +416,14 @@ interface ProxmoxApi {
     @GET("api2/json/cluster/firewall/options")
     suspend fun getClusterFirewallOptions(
         @Header("X-Homelab-Service") service: String = "Proxmox",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): ProxmoxApiResponse<ProxmoxFirewallOptions>
 
     @PUT("api2/json/cluster/firewall/options")
     suspend fun updateClusterFirewallOptions(
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Body body: Map<String, String>
+        @Body body: Map<String, String>,
     ): ProxmoxApiResponse<String>
 
     // MARK: - Storage Content Actions
@@ -435,7 +434,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
         @Path("storage") storage: String,
-        @Path("volume", encoded = true) volume: String
+        @Path("volume", encoded = true) volume: String,
     ): ProxmoxApiResponse<String>
 
     // MARK: - Clone & Migrate (Actions)
@@ -446,7 +445,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
         @Path("vmid") vmid: Int,
-        @Body body: Map<String, String>
+        @Body body: Map<String, String>,
     ): ProxmoxApiResponse<String>
 
     @POST("api2/json/nodes/{node}/qemu/{vmid}/migrate")
@@ -455,7 +454,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
         @Path("vmid") vmid: Int,
-        @Body body: Map<String, String>
+        @Body body: Map<String, String>,
     ): ProxmoxApiResponse<String>
 
     @POST("api2/json/nodes/{node}/lxc/{vmid}/clone")
@@ -464,7 +463,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
         @Path("vmid") vmid: Int,
-        @Body body: Map<String, String>
+        @Body body: Map<String, String>,
     ): ProxmoxApiResponse<String>
 
     @POST("api2/json/nodes/{node}/lxc/{vmid}/migrate")
@@ -473,7 +472,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
         @Path("vmid") vmid: Int,
-        @Body body: Map<String, String>
+        @Body body: Map<String, String>,
     ): ProxmoxApiResponse<String>
 
     // MARK: - ISO Images
@@ -484,7 +483,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
         @Path("storage") storage: String,
-        @Query("content") content: String = "iso"
+        @Query("content") content: String = "iso",
     ): ProxmoxApiResponse<List<ProxmoxStorageIso>>
 
     // MARK: - Journal
@@ -494,7 +493,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
-        @Query("lastentries") lastentries: Int = 100
+        @Query("lastentries") lastentries: Int = 100,
     ): ProxmoxApiResponse<List<ProxmoxJournalLine>>
 
     // MARK: - Network Interfaces
@@ -503,7 +502,7 @@ interface ProxmoxApi {
     suspend fun getNodeNetwork(
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Path("node") node: String
+        @Path("node") node: String,
     ): ProxmoxApiResponse<List<ProxmoxNetworkInterface>>
 
     // MARK: - Update Guest Description/Notes
@@ -514,7 +513,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
         @Path("vmid") vmid: Int,
-        @Body body: Map<String, String> // mapOf("description" to text)
+        @Body body: Map<String, String>, // mapOf("description" to text)
     ): ProxmoxApiResponse<String>
 
     @PUT("api2/json/nodes/{node}/lxc/{vmid}/config")
@@ -523,7 +522,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
         @Path("vmid") vmid: Int,
-        @Body body: Map<String, String>
+        @Body body: Map<String, String>,
     ): ProxmoxApiResponse<String>
 
     // MARK: - Create Guest
@@ -533,7 +532,7 @@ interface ProxmoxApi {
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
-        @Body body: Map<String, String>
+        @Body body: Map<String, String>,
     ): ProxmoxApiResponse<String>
 
     @POST("api2/json/nodes/{node}/lxc")
@@ -541,12 +540,12 @@ interface ProxmoxApi {
         @Header("X-Homelab-Service") service: String = "Proxmox",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("node") node: String,
-        @Body body: Map<String, String>
+        @Body body: Map<String, String>,
     ): ProxmoxApiResponse<String>
 
     @GET("api2/json/cluster/nextid")
     suspend fun getNextVmid(
         @Header("X-Homelab-Service") service: String = "Proxmox",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): ProxmoxApiResponse<String>
 }

@@ -53,23 +53,24 @@ fun StateMessage(
     message: String? = null,
     tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     iconContainer: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    action: @Composable (() -> Unit)? = null
+    action: @Composable (() -> Unit)? = null,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         // Long messages scroll, unless the caller already sits inside a scrolling parent.
         val scroll = if (constraints.hasBoundedHeight) Modifier.verticalScroll(rememberScrollState()) else Modifier
         Column(
-            modifier = Modifier
-                .widthIn(max = 420.dp)
-                .then(scroll)
-                .padding(Spacing.xxl),
+            modifier =
+                Modifier
+                    .widthIn(max = 420.dp)
+                    .then(scroll)
+                    .padding(Spacing.xxl),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Spacing.s)
+            verticalArrangement = Arrangement.spacedBy(Spacing.s),
         ) {
             Surface(
                 shape = CircleShape,
                 color = iconContainer,
-                modifier = Modifier.padding(bottom = Spacing.s).size(72.dp)
+                modifier = Modifier.padding(bottom = Spacing.s).size(72.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(32.dp))
@@ -79,14 +80,14 @@ fun StateMessage(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
             )
             if (!message.isNullOrBlank()) {
                 Text(
                     text = message,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
                 )
             }
             if (action != null) {
@@ -100,24 +101,26 @@ fun StateMessage(
 @Composable
 fun LoadingScreen(modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "loading")
-    val alpha = transition.animateFloat(
-        initialValue = 1f,
-        targetValue = 0.55f,
-        animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse),
-        label = "loading_alpha"
-    )
+    val alpha =
+        transition.animateFloat(
+            initialValue = 1f,
+            targetValue = 0.55f,
+            animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse),
+            label = "loading_alpha",
+        )
     val label = stringResource(R.string.loading)
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .clearAndSetSemantics {
-                contentDescription = label
-                liveRegion = LiveRegionMode.Polite
-            }
-            // Read in the layer block: the pulse redraws a layer, it never recomposes.
-            .graphicsLayer { this.alpha = alpha.value }
-            .padding(Spacing.l),
-        verticalArrangement = Arrangement.spacedBy(Spacing.m)
+        modifier =
+            modifier
+                .fillMaxSize()
+                .clearAndSetSemantics {
+                    contentDescription = label
+                    liveRegion = LiveRegionMode.Polite
+                }
+                // Read in the layer block: the pulse redraws a layer, it never recomposes.
+                .graphicsLayer { this.alpha = alpha.value }
+                .padding(Spacing.l),
+        verticalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
         PlaceholderPanel(barWidths = listOf(0.35f, 0.7f, 0.5f))
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
@@ -129,12 +132,15 @@ fun LoadingScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun PlaceholderPanel(barWidths: List<Float>, modifier: Modifier = Modifier) {
+private fun PlaceholderPanel(
+    barWidths: List<Float>,
+    modifier: Modifier = Modifier,
+) {
     Surface(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = panelBorder(),
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
             barWidths.forEachIndexed { index, width ->
@@ -146,10 +152,13 @@ private fun PlaceholderPanel(barWidths: List<Float>, modifier: Modifier = Modifi
 
 /** Stands in for a line of text that is still loading. */
 @Composable
-fun PlaceholderBar(modifier: Modifier = Modifier, height: Dp = 12.dp) {
+fun PlaceholderBar(
+    modifier: Modifier = Modifier,
+    height: Dp = 12.dp,
+) {
     Surface(
         shape = ChipShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = modifier.height(height)
+        modifier = modifier.height(height),
     ) {}
 }

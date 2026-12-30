@@ -1,6 +1,4 @@
 package com.homelab.app.ui.proxmox
-import androidx.compose.ui.res.stringResource
-import com.homelab.app.R
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -12,19 +10,21 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.homelab.app.R
+import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.components.Notice
+import com.homelab.app.ui.components.PanelCard
+import com.homelab.app.ui.components.ServicePage
 import com.homelab.app.ui.theme.FieldShape
 import com.homelab.app.ui.theme.StatusTone
 import com.homelab.app.ui.theme.color
 import com.homelab.app.ui.theme.containerColor
-import com.homelab.app.ui.components.Notice
-import com.homelab.app.ui.components.PanelCard
-import com.homelab.app.ui.components.ServicePage
-import com.homelab.app.ui.common.ErrorScreen
-import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 
@@ -35,7 +35,7 @@ fun ProxmoxConfigScreen(
     vmid: Int,
     isQemu: Boolean,
     onNavigateBack: () -> Unit,
-    viewModel: ProxmoxViewModel = hiltViewModel()
+    viewModel: ProxmoxViewModel = hiltViewModel(),
 ) {
     val guestConfigState by viewModel.guestConfigState.collectAsStateWithLifecycle()
     var name by remember { mutableStateOf("") }
@@ -76,35 +76,37 @@ fun ProxmoxConfigScreen(
                                 vmid = vmid,
                                 isQemu = isQemu,
                                 config = configMap,
-                                onSuccess = { onNavigateBack() }
+                                onSuccess = { onNavigateBack() },
                             )
                         },
-                        enabled = !isSaving
+                        enabled = !isSaving,
                     ) {
                         if (isSaving) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(24.dp),
                                 strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.primary,
                             )
                         } else {
                             Icon(Icons.Default.Save, contentDescription = stringResource(R.string.proxmox_save))
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
-        }
+        },
     ) { padding ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding),
         ) {
             when (val state = guestConfigState) {
                 is UiState.Idle,
                 is UiState.Loading,
-                is UiState.Offline -> {
+                is UiState.Offline,
+                -> {
                     LoadingScreen()
                 }
                 is UiState.Error -> {
@@ -123,11 +125,12 @@ fun ProxmoxConfigScreen(
                     }
 
                     Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         // Name field
                         OutlinedTextField(
@@ -137,7 +140,7 @@ fun ProxmoxConfigScreen(
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
                             supportingText = { Text(nameHelp) },
-                            shape = FieldShape
+                            shape = FieldShape,
                         )
 
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -146,7 +149,7 @@ fun ProxmoxConfigScreen(
                         Text(
                             "CPU",
                             modifier = Modifier.padding(top = 8.dp),
-                            style = MaterialTheme.typography.titleMedium
+                            style = MaterialTheme.typography.titleMedium,
                         )
                         OutlinedTextField(
                             value = cores,
@@ -156,7 +159,7 @@ fun ProxmoxConfigScreen(
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             supportingText = { Text(stringResource(R.string.proxmox_cores_help)) },
-                            shape = FieldShape
+                            shape = FieldShape,
                         )
 
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -165,7 +168,7 @@ fun ProxmoxConfigScreen(
                         Text(
                             "Memory",
                             modifier = Modifier.padding(top = 8.dp),
-                            style = MaterialTheme.typography.titleMedium
+                            style = MaterialTheme.typography.titleMedium,
                         )
                         OutlinedTextField(
                             value = memory,
@@ -175,7 +178,7 @@ fun ProxmoxConfigScreen(
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             supportingText = { Text(stringResource(R.string.proxmox_memory_help)) },
-                            shape = FieldShape
+                            shape = FieldShape,
                         )
 
                         Spacer(Modifier.height(32.dp))
@@ -194,18 +197,18 @@ fun ProxmoxConfigScreen(
                                     vmid = vmid,
                                     isQemu = isQemu,
                                     config = configMap,
-                                    onSuccess = { onNavigateBack() }
+                                    onSuccess = { onNavigateBack() },
                                 )
                             },
                             enabled = !isSaving && (name.isNotBlank() || cores.isNotBlank() || memory.isNotBlank()),
                             modifier = Modifier.fillMaxWidth(),
-                            shape = FieldShape
+                            shape = FieldShape,
                         ) {
                             if (isSaving) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(20.dp),
                                     strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.onPrimary
+                                    color = MaterialTheme.colorScheme.onPrimary,
                                 )
                                 Spacer(Modifier.width(8.dp))
                             }

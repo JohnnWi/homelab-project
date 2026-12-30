@@ -8,13 +8,13 @@ interface GiteaApi {
     @GET("api/v1/version")
     suspend fun getVersion(
         @Header("X-Homelab-Service") service: String = "Gitea",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): GiteaServerVersion
 
     @GET("api/v1/user")
     suspend fun getCurrentUser(
         @Header("X-Homelab-Service") service: String = "Gitea",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): GiteaUser
 
     @GET
@@ -23,7 +23,7 @@ interface GiteaApi {
         @Header("X-Homelab-Service") service: String = "Gitea",
         @Header("X-Homelab-Bypass") bypass: String = "true",
         @Header("X-Homelab-Allow-Self-Signed") allowSelfSigned: String = "false",
-        @Header("Authorization") authHeader: String
+        @Header("Authorization") authHeader: String,
     ): GiteaUser
 
     @POST
@@ -33,7 +33,7 @@ interface GiteaApi {
         @Header("X-Homelab-Bypass") bypass: String = "true",
         @Header("X-Homelab-Allow-Self-Signed") allowSelfSigned: String = "false",
         @Header("Authorization") authHeader: String,
-        @Body body: GiteaTokenRequest
+        @Body body: GiteaTokenRequest,
     ): GiteaTokenResponse
 
     @GET("api/v1/user/repos")
@@ -42,13 +42,13 @@ interface GiteaApi {
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Query("page") page: Int,
         @Query("limit") limit: Int,
-        @Query("sort") sort: String = "updated"
+        @Query("sort") sort: String = "updated",
     ): JsonArray
 
     @GET("api/v1/user/orgs")
     suspend fun getOrgs(
         @Header("X-Homelab-Service") service: String = "Gitea",
-        @Header("X-Homelab-Instance-Id") instanceId: String
+        @Header("X-Homelab-Instance-Id") instanceId: String,
     ): List<GiteaOrg>
 
     @GET("api/v1/notifications")
@@ -56,14 +56,14 @@ interface GiteaApi {
         @Header("X-Homelab-Service") service: String = "Gitea",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Query("page") page: Int,
-        @Query("limit") limit: Int
+        @Query("limit") limit: Int,
     ): List<GiteaNotification>
 
     @GET("api/v1/users/{username}/heatmap")
     suspend fun getUserHeatmap(
         @Header("X-Homelab-Service") service: String = "Gitea",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Path("username") username: String
+        @Path("username") username: String,
     ): List<GiteaHeatmapItem>
 
     @GET("api/v1/repos/{owner}/{repo}")
@@ -71,10 +71,8 @@ interface GiteaApi {
         @Header("X-Homelab-Service") service: String = "Gitea",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("owner") owner: String,
-        @Path("repo") repo: String
+        @Path("repo") repo: String,
     ): GiteaRepo
-
-
 
     @GET("api/v1/repos/{owner}/{repo}/contents/{path}")
     suspend fun getRepoContents(
@@ -83,7 +81,7 @@ interface GiteaApi {
         @Path("owner") owner: String,
         @Path("repo") repo: String,
         @Path(value = "path", encoded = true) path: String = "",
-        @Query("ref") ref: String? = null
+        @Query("ref") ref: String? = null,
     ): List<GiteaFileContent>
 
     @GET("api/v1/repos/{owner}/{repo}/contents")
@@ -92,7 +90,7 @@ interface GiteaApi {
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("owner") owner: String,
         @Path("repo") repo: String,
-        @Query("ref") ref: String? = null
+        @Query("ref") ref: String? = null,
     ): List<GiteaFileContent>
 
     @GET("api/v1/repos/{owner}/{repo}/contents/{path}")
@@ -102,7 +100,7 @@ interface GiteaApi {
         @Path("owner") owner: String,
         @Path("repo") repo: String,
         @Path(value = "path", encoded = true) path: String,
-        @Query("ref") ref: String? = null
+        @Query("ref") ref: String? = null,
     ): GiteaFileContent
 
     @GET("api/v1/repos/{owner}/{repo}/commits")
@@ -113,7 +111,7 @@ interface GiteaApi {
         @Path("repo") repo: String,
         @Query("page") page: Int,
         @Query("limit") limit: Int,
-        @Query("sha") ref: String? = null
+        @Query("sha") ref: String? = null,
     ): List<GiteaCommit>
 
     @GET("api/v1/repos/{owner}/{repo}/issues")
@@ -125,7 +123,7 @@ interface GiteaApi {
         @Query("state") state: String = "open",
         @Query("type") type: String = "issues",
         @Query("page") page: Int,
-        @Query("limit") limit: Int
+        @Query("limit") limit: Int,
     ): List<GiteaIssue>
 
     @GET("api/v1/repos/{owner}/{repo}/branches")
@@ -133,6 +131,6 @@ interface GiteaApi {
         @Header("X-Homelab-Service") service: String = "Gitea",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("owner") owner: String,
-        @Path("repo") repo: String
+        @Path("repo") repo: String,
     ): List<GiteaBranch>
 }

@@ -1,11 +1,10 @@
 package com.homelab.app.ui.proxmox
-import com.homelab.app.R
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
-import android.webkit.WebResourceRequest
 import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.*
@@ -20,12 +19,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.homelab.app.util.ServiceType
-import com.homelab.app.util.UiState
+import com.homelab.app.R
+import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.common.StateMessage
 import com.homelab.app.ui.components.PanelCard
 import com.homelab.app.ui.components.ServicePage
 import com.homelab.app.ui.theme.FieldShape
@@ -33,8 +33,8 @@ import com.homelab.app.ui.theme.StatusTone
 import com.homelab.app.ui.theme.color
 import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.primaryColor
-import com.homelab.app.ui.common.LoadingScreen
-import com.homelab.app.ui.common.StateMessage
+import com.homelab.app.util.ServiceType
+import com.homelab.app.util.UiState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,7 +43,7 @@ fun ProxmoxConsoleScreen(
     vmid: Int,
     isQemu: Boolean,
     onNavigateBack: () -> Unit,
-    viewModel: ProxmoxViewModel = hiltViewModel()
+    viewModel: ProxmoxViewModel = hiltViewModel(),
 ) {
     val vncTicketState by viewModel.vncTicketState.collectAsStateWithLifecycle()
     var webViewReady by remember { mutableStateOf(false) }
@@ -94,20 +94,22 @@ fun ProxmoxConsoleScreen(
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding),
         ) {
             when (val state = vncTicketState) {
                 is UiState.Idle,
                 is UiState.Loading,
-                is UiState.Offline -> {
+                is UiState.Offline,
+                -> {
                     LoadingScreen()
                 }
                 is UiState.Error -> {
@@ -116,7 +118,7 @@ fun ProxmoxConsoleScreen(
                         title = stringResource(R.string.proxmox_failed_fetch_vnc_ticket),
                         message = state.message,
                         tint = StatusTone.Error.color,
-                        iconContainer = StatusTone.Error.containerColor
+                        iconContainer = StatusTone.Error.containerColor,
                     ) {
                         Button(onClick = { viewModel.fetchVncTicket(node, vmid, isQemu) }, shape = FieldShape) {
                             Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -132,9 +134,13 @@ fun ProxmoxConsoleScreen(
                         StateMessage(
                             icon = Icons.Default.Warning,
                             title = stringResource(R.string.proxmox_ssl_error),
-                            message = listOf("The WebView could not verify the server's SSL certificate. This may happen with self-signed certificates.", "Try opening the console in your browser instead.").joinToString("\n"),
+                            message =
+                                listOf(
+                                    "The WebView could not verify the server's SSL certificate. This may happen with self-signed certificates.",
+                                    "Try opening the console in your browser instead.",
+                                ).joinToString("\n"),
                             tint = StatusTone.Warning.color,
-                            iconContainer = StatusTone.Warning.containerColor
+                            iconContainer = StatusTone.Warning.containerColor,
                         ) {
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 OutlinedButton(onClick = { retryConsole() }, shape = FieldShape) {
@@ -155,7 +161,7 @@ fun ProxmoxConsoleScreen(
                             title = stringResource(R.string.proxmox_console_failed),
                             message = loadingError!!,
                             tint = StatusTone.Error.color,
-                            iconContainer = StatusTone.Error.containerColor
+                            iconContainer = StatusTone.Error.containerColor,
                         ) {
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 OutlinedButton(onClick = { retryConsole() }, shape = FieldShape) {
@@ -181,40 +187,49 @@ fun ProxmoxConsoleScreen(
                                     settings.builtInZoomControls = true
                                     settings.displayZoomControls = false
 
-                                    webViewClient = object : WebViewClient() {
-                                        override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
-                                            super.onPageStarted(view, url, favicon)
-                                            loadingError = null
-                                            sslError = false
-                                        }
+                                    webViewClient =
+                                        object : WebViewClient() {
+                                            override fun onPageStarted(
+                                                view: WebView?,
+                                                url: String?,
+                                                favicon: Bitmap?,
+                                            ) {
+                                                super.onPageStarted(view, url, favicon)
+                                                loadingError = null
+                                                sslError = false
+                                            }
 
-                                        override fun onPageFinished(view: WebView?, url: String?) {
-                                            super.onPageFinished(view, url)
-                                            webViewReady = true
-                                        }
+                                            override fun onPageFinished(
+                                                view: WebView?,
+                                                url: String?,
+                                            ) {
+                                                super.onPageFinished(view, url)
+                                                webViewReady = true
+                                            }
 
-                                        override fun onReceivedError(
-                                            view: WebView?,
-                                            request: WebResourceRequest?,
-                                            error: WebResourceError?
-                                        ) {
-                                            super.onReceivedError(view, request, error)
-                                            if (request?.isForMainFrame == true) {
-                                                loadingError = error?.description?.toString() ?: context.getString(R.string.error_unknown)
+                                            override fun onReceivedError(
+                                                view: WebView?,
+                                                request: WebResourceRequest?,
+                                                error: WebResourceError?,
+                                            ) {
+                                                super.onReceivedError(view, request, error)
+                                                if (request?.isForMainFrame == true) {
+                                                    loadingError =
+                                                        error?.description?.toString() ?: context.getString(R.string.error_unknown)
+                                                }
+                                            }
+
+                                            @Suppress("DEPRECATION")
+                                            override fun onReceivedSslError(
+                                                view: WebView?,
+                                                handler: android.webkit.SslErrorHandler?,
+                                                error: android.net.http.SslError?,
+                                            ) {
+                                                super.onReceivedSslError(view, handler, error)
+                                                sslError = true
+                                                handler?.cancel()
                                             }
                                         }
-
-                                        @Suppress("DEPRECATION")
-                                        override fun onReceivedSslError(
-                                            view: WebView?,
-                                            handler: android.webkit.SslErrorHandler?,
-                                            error: android.net.http.SslError?
-                                        ) {
-                                            super.onReceivedSslError(view, handler, error)
-                                            sslError = true
-                                            handler?.cancel()
-                                        }
-                                    }
 
                                     val secure = if (ticketData.baseUrl.startsWith("https://", true)) "; Secure" else ""
                                     android.webkit.CookieManager.getInstance().apply {
@@ -227,23 +242,24 @@ fun ProxmoxConsoleScreen(
                             modifier = Modifier.fillMaxSize(),
                             update = { webView ->
                                 // No-op updates; the WebView state is managed internally
-                            }
+                            },
                         )
 
                         if (!webViewReady && loadingError == null && !sslError) {
                             Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(bottom = 100.dp),
-                                contentAlignment = Alignment.BottomCenter
+                                modifier =
+                                    Modifier
+                                        .fillMaxSize()
+                                        .padding(bottom = 100.dp),
+                                contentAlignment = Alignment.BottomCenter,
                             ) {
                                 PanelCard(
-                                    color = consoleColor.copy(alpha = 0.1f)
+                                    color = consoleColor.copy(alpha = 0.1f),
                                 ) {
                                     Text(
                                         "Loading console...",
                                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                                        color = consoleColor
+                                        color = consoleColor,
                                     )
                                 }
                             }

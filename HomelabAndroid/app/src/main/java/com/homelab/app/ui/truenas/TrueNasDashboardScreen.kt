@@ -87,7 +87,7 @@ import com.homelab.app.util.UiState
 fun TrueNasDashboardScreen(
     onNavigateBack: () -> Unit,
     onNavigateToInstance: (String) -> Unit,
-    viewModel: TrueNasViewModel = hiltViewModel()
+    viewModel: TrueNasViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val instances by viewModel.instances.collectAsStateWithLifecycle()
@@ -101,7 +101,7 @@ fun TrueNasDashboardScreen(
                     Text(
                         text = stringResource(R.string.service_truenas),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 navigationIcon = {
@@ -118,39 +118,43 @@ fun TrueNasDashboardScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
         },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.colorScheme.background,
     ) { paddingValues ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(trueNasBrush(accent))
-                .padding(paddingValues)
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .background(trueNasBrush(accent))
+                    .padding(paddingValues),
         ) {
             when (val state = uiState) {
                 UiState.Loading, UiState.Idle -> {
                     LoadingScreen()
                 }
-                is UiState.Error -> ErrorScreen(
-                    message = state.message,
-                    onRetry = state.retryAction ?: { viewModel.fetchDashboard(forceLoading = true) }
-                )
-                UiState.Offline -> ErrorScreen(
-                    message = stringResource(R.string.error_network),
-                    onRetry = { viewModel.fetchDashboard(forceLoading = true) },
-                    isOffline = true
-                )
-                is UiState.Success -> TrueNasContent(
-                    data = state.data,
-                    instances = instances,
-                    selectedInstanceId = viewModel.instanceId,
-                    onInstanceSelected = {
-                        viewModel.setPreferredInstance(it.id)
-                        onNavigateToInstance(it.id)
-                    }
-                )
+                is UiState.Error ->
+                    ErrorScreen(
+                        message = state.message,
+                        onRetry = state.retryAction ?: { viewModel.fetchDashboard(forceLoading = true) },
+                    )
+                UiState.Offline ->
+                    ErrorScreen(
+                        message = stringResource(R.string.error_network),
+                        onRetry = { viewModel.fetchDashboard(forceLoading = true) },
+                        isOffline = true,
+                    )
+                is UiState.Success ->
+                    TrueNasContent(
+                        data = state.data,
+                        instances = instances,
+                        selectedInstanceId = viewModel.instanceId,
+                        onInstanceSelected = {
+                            viewModel.setPreferredInstance(it.id)
+                            onNavigateToInstance(it.id)
+                        },
+                    )
             }
         }
     }
@@ -161,19 +165,19 @@ private fun TrueNasContent(
     data: TrueNasDashboardSnapshot,
     instances: List<com.homelab.app.domain.model.ServiceInstance>,
     selectedInstanceId: String,
-    onInstanceSelected: (com.homelab.app.domain.model.ServiceInstance) -> Unit
+    onInstanceSelected: (com.homelab.app.domain.model.ServiceInstance) -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(Spacing.l),
-        verticalArrangement = Arrangement.spacedBy(Spacing.m)
+        verticalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
         item {
             ServiceInstancePicker(
                 instances = instances,
                 selectedInstanceId = selectedInstanceId,
                 onInstanceSelected = onInstanceSelected,
-                label = stringResource(R.string.truenas_instance_label)
+                label = stringResource(R.string.truenas_instance_label),
             )
         }
 
@@ -187,14 +191,14 @@ private fun TrueNasContent(
                     value = if (data.poolsFailed) "—" else "${data.healthyPoolCount}/${data.pools.size}",
                     icon = Icons.Default.Storage,
                     modifier = Modifier.weight(1f),
-                    tint = ServiceType.TRUENAS.primaryColor
+                    tint = ServiceType.TRUENAS.primaryColor,
                 )
                 MetricTile(
                     label = stringResource(R.string.truenas_running_services),
                     value = if (data.servicesFailed) "—" else "${data.runningServiceCount}/${data.services.size}",
                     icon = Icons.Default.Dns,
                     modifier = Modifier.weight(1f),
-                    tint = ServiceType.TRUENAS.primaryColor
+                    tint = ServiceType.TRUENAS.primaryColor,
                 )
             }
         }
@@ -206,21 +210,23 @@ private fun TrueNasContent(
                     value = if (data.disksFailed) "—" else data.disks.size.toString(),
                     icon = Icons.Default.Memory,
                     modifier = Modifier.weight(1f),
-                    tint = ServiceType.TRUENAS.primaryColor
+                    tint = ServiceType.TRUENAS.primaryColor,
                 )
                 MetricTile(
                     label = stringResource(R.string.truenas_alerts),
                     value = if (data.alertsFailed) "—" else data.alerts.size.toString(),
                     icon = Icons.Default.WarningAmber,
                     modifier = Modifier.weight(1f),
-                    tint = if (!data.alertsFailed && data.alerts.isEmpty()) StatusGreen else StatusOrange
+                    tint = if (!data.alertsFailed && data.alerts.isEmpty()) StatusGreen else StatusOrange,
                 )
             }
         }
 
         item {
             if (data.poolsFailed) {
-                TrueNasCard(title = stringResource(R.string.truenas_pools)) { StatusBadge(StatusTone.Warning, stringResource(R.string.error)) }
+                TrueNasCard(
+                    title = stringResource(R.string.truenas_pools),
+                ) { StatusBadge(StatusTone.Warning, stringResource(R.string.error)) }
             } else {
                 TrueNasPoolsSection(data.pools)
             }
@@ -228,21 +234,27 @@ private fun TrueNasContent(
         item { TrueNasSharesAndWorkloads(data) }
         item {
             if (data.servicesFailed) {
-                TrueNasCard(title = stringResource(R.string.truenas_services)) { StatusBadge(StatusTone.Warning, stringResource(R.string.error)) }
+                TrueNasCard(
+                    title = stringResource(R.string.truenas_services),
+                ) { StatusBadge(StatusTone.Warning, stringResource(R.string.error)) }
             } else {
                 TrueNasServicesSection(data.services)
             }
         }
         item {
             if (data.disksFailed) {
-                TrueNasCard(title = stringResource(R.string.truenas_disks)) { StatusBadge(StatusTone.Warning, stringResource(R.string.error)) }
+                TrueNasCard(
+                    title = stringResource(R.string.truenas_disks),
+                ) { StatusBadge(StatusTone.Warning, stringResource(R.string.error)) }
             } else {
                 TrueNasDisksSection(data.disks)
             }
         }
         item {
             if (data.alertsFailed) {
-                TrueNasCard(title = stringResource(R.string.truenas_alerts)) { StatusBadge(StatusTone.Warning, stringResource(R.string.error)) }
+                TrueNasCard(
+                    title = stringResource(R.string.truenas_alerts),
+                ) { StatusBadge(StatusTone.Warning, stringResource(R.string.error)) }
             } else {
                 TrueNasAlertsSection(data.alerts)
             }
@@ -262,14 +274,14 @@ private fun TrueNasHero(data: TrueNasDashboardSnapshot) {
                     text = data.system.hostname ?: stringResource(R.string.service_truenas),
                     style = MaterialTheme.typography.titleLarge,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = data.system.version ?: stringResource(R.string.truenas_version),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -277,7 +289,10 @@ private fun TrueNasHero(data: TrueNasDashboardSnapshot) {
         Spacer(modifier = Modifier.height(Spacing.m))
 
         KeyValueRow(stringResource(R.string.truenas_product), data.system.product ?: "-")
-        KeyValueRow(stringResource(R.string.truenas_memory), data.system.physicalMemoryBytes?.let { ResourceFormatters.formatBytes(it, context) } ?: "-")
+        KeyValueRow(
+            stringResource(R.string.truenas_memory),
+            data.system.physicalMemoryBytes?.let { ResourceFormatters.formatBytes(it, context) } ?: "-",
+        )
         KeyValueRow(stringResource(R.string.truenas_uptime), data.system.uptimeSeconds?.let(::formatUptime) ?: "-")
     }
 }
@@ -295,7 +310,7 @@ private fun TrueNasStorageOverview(data: TrueNasDashboardSnapshot) {
             used = ResourceFormatters.formatBytes(used, context),
             total = ResourceFormatters.formatBytes(total, context),
             fraction = fraction,
-            accent = ServiceType.TRUENAS.primaryColor
+            accent = ServiceType.TRUENAS.primaryColor,
         )
         Spacer(modifier = Modifier.height(Spacing.s))
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
@@ -304,14 +319,14 @@ private fun TrueNasStorageOverview(data: TrueNasDashboardSnapshot) {
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = stringResource(R.string.truenas_available) + ": " + ResourceFormatters.formatBytes(available, context),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -346,12 +361,12 @@ private fun TrueNasPoolRow(pool: TrueNasPool) {
             Text(
                 text = stringResource(R.string.truenas_used) + ": " + ResourceFormatters.formatBytes(pool.usedBytes, context),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
                 text = stringResource(R.string.truenas_available) + ": " + ResourceFormatters.formatBytes(pool.freeBytes, context),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -368,7 +383,11 @@ private fun TrueNasSharesAndWorkloads(data: TrueNasDashboardSnapshot) {
         Spacer(modifier = Modifier.height(Spacing.s))
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), modifier = Modifier.fillMaxWidth()) {
             MetricTile(stringResource(R.string.truenas_apps), "${data.workloads.runningApps}/${data.workloads.apps}", Modifier.weight(1f))
-            MetricTile(stringResource(R.string.truenas_virtual_machines), "${data.workloads.runningVirtualMachines}/${data.workloads.virtualMachines}", Modifier.weight(1f))
+            MetricTile(
+                stringResource(R.string.truenas_virtual_machines),
+                "${data.workloads.runningVirtualMachines}/${data.workloads.virtualMachines}",
+                Modifier.weight(1f),
+            )
         }
     }
 }
@@ -383,9 +402,12 @@ private fun TrueNasServicesSection(services: List<TrueNasServiceStatus>) {
                 PanelRow(
                     title = service.name,
                     trailing = {
-                        if (service.isRunning) StatusMark(StatusTone.Ok, stringResource(R.string.truenas_running))
-                        else StatusMark(StatusTone.Unknown, service.state.lowercase())
-                    }
+                        if (service.isRunning) {
+                            StatusMark(StatusTone.Ok, stringResource(R.string.truenas_running))
+                        } else {
+                            StatusMark(StatusTone.Unknown, service.state.lowercase())
+                        }
+                    },
                 )
             }
         }
@@ -412,9 +434,9 @@ private fun TrueNasDiskRow(disk: TrueNasDisk) {
         trailing = {
             Text(
                 text = disk.sizeBytes?.let { ResourceFormatters.formatBytes(it, context) } ?: "-",
-                style = MaterialTheme.typography.labelLarge
+                style = MaterialTheme.typography.labelLarge,
             )
-        }
+        },
     )
 }
 
@@ -430,11 +452,22 @@ private fun TrueNasAlertsSection(alerts: List<TrueNasAlert>) {
         } else {
             PanelRows(alerts.take(4)) { alert ->
                 Row(verticalAlignment = Alignment.Top, modifier = Modifier.padding(vertical = Spacing.s)) {
-                    Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = alertColor(alert.level), modifier = Modifier.size(20.dp))
+                    Icon(
+                        Icons.Default.ErrorOutline,
+                        contentDescription = null,
+                        tint = alertColor(alert.level),
+                        modifier = Modifier.size(20.dp),
+                    )
                     Spacer(modifier = Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(alert.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(alert.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            alert.message,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             }
@@ -446,7 +479,7 @@ private fun TrueNasAlertsSection(alerts: List<TrueNasAlert>) {
 private fun TrueNasCard(
     title: String? = null,
     icon: ImageVector? = null,
-    content: @Composable ColumnScope.() -> Unit
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     HomelabPanel(title = title, icon = icon, accent = ServiceType.TRUENAS.primaryColor, contentSpacing = 0.dp, content = content)
 }
@@ -455,13 +488,12 @@ private fun TrueNasCard(
 private fun trueNasBrush(accent: Color): Brush = servicePageBrush(isThemeDark(), accent)
 
 @Composable
-private fun alertColor(level: String): Color {
-    return when (level.lowercase()) {
+private fun alertColor(level: String): Color =
+    when (level.lowercase()) {
         "critical", "error", "alert" -> StatusRed
         "warning", "warn" -> StatusOrange
         else -> StatusGreen
     }
-}
 
 private fun formatUptime(seconds: Long): String {
     val days = seconds / 86_400

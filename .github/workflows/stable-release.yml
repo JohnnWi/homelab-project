@@ -89,6 +89,9 @@ jobs:
   ci:
     name: CI gate
     needs: resolve
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/ci.yml
 
   build-android:

@@ -20,7 +20,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class SmartFallbackInterceptorTest {
-
     @Test
     fun `rewrites request using instance id even when service header is missing`() {
         val context = mockk<Context>(relaxed = true)
@@ -29,19 +28,22 @@ class SmartFallbackInterceptorTest {
         val interceptor = SmartFallbackInterceptor(context, settingsManager, instancesRepository)
         val chain = mockk<Interceptor.Chain>()
         val capturedRequest = slot<Request>()
-        val request = Request.Builder()
-            .url("https://placeholder.local/api/system")
-            .header("X-Homelab-Instance-Id", "instance-9")
-            .build()
+        val request =
+            Request
+                .Builder()
+                .url("https://placeholder.local/api/system")
+                .header("X-Homelab-Instance-Id", "instance-9")
+                .build()
 
         every { settingsManager.internalSsid } returns flowOf(null)
-        coEvery { instancesRepository.getInstance("instance-9") } returns ServiceInstance(
-            id = "instance-9",
-            type = ServiceType.BESZEL,
-            label = "Lab",
-            url = "https://beszel.lab.local",
-            token = "token"
-        )
+        coEvery { instancesRepository.getInstance("instance-9") } returns
+            ServiceInstance(
+                id = "instance-9",
+                type = ServiceType.BESZEL,
+                label = "Lab",
+                url = "https://beszel.lab.local",
+                token = "token",
+            )
         every { chain.request() } returns request
         every { chain.proceed(capture(capturedRequest)) } answers {
             response(capturedRequest.captured)
@@ -62,20 +64,23 @@ class SmartFallbackInterceptorTest {
         val interceptor = SmartFallbackInterceptor(context, settingsManager, instancesRepository)
         val chain = mockk<Interceptor.Chain>()
         val capturedRequest = slot<Request>()
-        val request = Request.Builder()
-            .url("https://placeholder.local/api/v3/system/status")
-            .header("X-Homelab-Instance-Id", "instance-servarr")
-            .build()
+        val request =
+            Request
+                .Builder()
+                .url("https://placeholder.local/api/v3/system/status")
+                .header("X-Homelab-Instance-Id", "instance-servarr")
+                .build()
 
         every { settingsManager.internalSsid } returns flowOf(null)
-        coEvery { instancesRepository.getInstance("instance-servarr") } returns ServiceInstance(
-            id = "instance-servarr",
-            type = ServiceType.SONARR,
-            label = "Sonarr",
-            url = "http://192.168.1.20:8989",
-            fallbackUrl = "https://example.com/sonarr",
-            apiKey = "token"
-        )
+        coEvery { instancesRepository.getInstance("instance-servarr") } returns
+            ServiceInstance(
+                id = "instance-servarr",
+                type = ServiceType.SONARR,
+                label = "Sonarr",
+                url = "http://192.168.1.20:8989",
+                fallbackUrl = "https://example.com/sonarr",
+                apiKey = "token",
+            )
         every { chain.request() } returns request
         every { chain.proceed(capture(capturedRequest)) } answers {
             response(capturedRequest.captured)
@@ -87,13 +92,13 @@ class SmartFallbackInterceptorTest {
         assertEquals("/sonarr/api/v3/system/status", capturedRequest.captured.url.encodedPath)
     }
 
-    private fun response(request: Request): Response {
-        return Response.Builder()
+    private fun response(request: Request): Response =
+        Response
+            .Builder()
             .request(request)
             .protocol(Protocol.HTTP_1_1)
             .code(200)
             .message("OK")
             .body("{}".toResponseBody("application/json".toMediaType()))
             .build()
-    }
 }

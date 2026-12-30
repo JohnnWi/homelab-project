@@ -6,6 +6,7 @@ import androidx.biometric.BiometricPrompt
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Shield
@@ -18,13 +19,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.shape.CircleShape
 import androidx.core.content.ContextCompat
 import com.homelab.app.R
+import com.homelab.app.ui.theme.FieldShape
 import com.homelab.app.util.BiometricHelper
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import com.homelab.app.ui.theme.FieldShape
 
 enum class SetupStep { WELCOME, ASK, CREATE, CONFIRM }
 
@@ -32,7 +32,7 @@ enum class SetupStep { WELCOME, ASK, CREATE, CONFIRM }
 fun PinSetupScreen(
     onComplete: () -> Unit,
     onSavePin: (String) -> Unit,
-    onEnableBiometric: (Boolean) -> Unit
+    onEnableBiometric: (Boolean) -> Unit,
 ) {
     var step by remember { mutableStateOf(SetupStep.WELCOME) }
     var firstPin by remember { mutableStateOf("") }
@@ -46,27 +46,28 @@ fun PinSetupScreen(
     Scaffold { padding ->
         AnimatedContent(
             targetState = step,
-            modifier = Modifier
-                .padding(padding)
-                .background(palette.backgroundBrush),
+            modifier =
+                Modifier
+                    .padding(padding)
+                    .background(palette.backgroundBrush),
             transitionSpec = {
                 slideInHorizontally { it } togetherWith slideOutHorizontally { -it }
             },
-            label = "setup_step"
+            label = "setup_step",
         ) { currentStep ->
             when (currentStep) {
                 SetupStep.WELCOME -> {
                     WelcomeScreen(
                         palette = palette,
-                        onNext = { step = SetupStep.ASK }
+                        onNext = { step = SetupStep.ASK },
                     )
                 }
-                
+
                 SetupStep.ASK -> {
                     AskSetupScreen(
                         palette = palette,
                         onYes = { step = SetupStep.CREATE },
-                        onNo = { onComplete() }
+                        onNo = { onComplete() },
                     )
                 }
 
@@ -77,7 +78,7 @@ fun PinSetupScreen(
                         onPinComplete = { pin ->
                             firstPin = pin
                             step = SetupStep.CONFIRM
-                        }
+                        },
                     )
                 }
 
@@ -98,7 +99,7 @@ fun PinSetupScreen(
                                             android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
                                                 onComplete()
                                             }, 200)
-                                        }
+                                        },
                                     )
                                 } else {
                                     onComplete()
@@ -110,7 +111,7 @@ fun PinSetupScreen(
                                     errorMessage = null
                                 }
                             }
-                        }
+                        },
                     )
                 }
             }
@@ -121,14 +122,15 @@ fun PinSetupScreen(
 @Composable
 private fun WelcomeScreen(
     palette: SecurityScreenPalette,
-    onNext: () -> Unit
+    onNext: () -> Unit,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(palette.backgroundBrush)
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(palette.backgroundBrush)
+                .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(modifier = Modifier.weight(0.3f))
 
@@ -137,14 +139,14 @@ private fun WelcomeScreen(
             shape = CircleShape,
             color = palette.iconFill,
             border = androidx.compose.foundation.BorderStroke(1.dp, palette.iconStroke),
-            shadowElevation = 0.dp
+            shadowElevation = 0.dp,
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = Icons.Default.Home,
                     contentDescription = stringResource(R.string.onboarding_welcome),
                     modifier = Modifier.size(48.dp),
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
             }
         }
@@ -156,7 +158,7 @@ private fun WelcomeScreen(
             style = MaterialTheme.typography.headlineLarge,
             fontWeight = FontWeight.Bold,
             color = palette.primaryText,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -166,23 +168,24 @@ private fun WelcomeScreen(
             style = MaterialTheme.typography.bodyLarge,
             color = palette.secondaryText,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 24.dp)
+            modifier = Modifier.padding(horizontal = 24.dp),
         )
 
         Spacer(modifier = Modifier.weight(1f))
 
         Button(
             onClick = onNext,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp),
             shape = FieldShape,
             colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.onAccent),
-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp)
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
         ) {
             Text(
                 text = stringResource(R.string.onboarding_welcome_button),
-                style = MaterialTheme.typography.titleMedium
+                style = MaterialTheme.typography.titleMedium,
             )
         }
 
@@ -194,14 +197,15 @@ private fun WelcomeScreen(
 private fun AskSetupScreen(
     palette: SecurityScreenPalette,
     onYes: () -> Unit,
-    onNo: () -> Unit
+    onNo: () -> Unit,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(palette.backgroundBrush)
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(palette.backgroundBrush)
+                .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(modifier = Modifier.weight(0.3f))
 
@@ -210,14 +214,14 @@ private fun AskSetupScreen(
             shape = CircleShape,
             color = palette.iconFill,
             border = androidx.compose.foundation.BorderStroke(1.dp, palette.iconStroke),
-            shadowElevation = 0.dp
+            shadowElevation = 0.dp,
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = Icons.Default.Shield,
                     contentDescription = stringResource(R.string.security_title),
                     modifier = Modifier.size(48.dp),
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
             }
         }
@@ -229,7 +233,7 @@ private fun AskSetupScreen(
             style = MaterialTheme.typography.headlineLarge,
             fontWeight = FontWeight.Bold,
             color = palette.primaryText,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -239,7 +243,7 @@ private fun AskSetupScreen(
             style = MaterialTheme.typography.bodyLarge,
             color = palette.secondaryText,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 24.dp)
+            modifier = Modifier.padding(horizontal = 24.dp),
         )
 
         Spacer(modifier = Modifier.weight(1f))
@@ -247,32 +251,33 @@ private fun AskSetupScreen(
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Button(
                 onClick = onYes,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp),
                 shape = FieldShape,
                 colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.onAccent),
-                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp)
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
             ) {
                 Text(
                     text = stringResource(R.string.onboarding_ask_pin_yes),
-                    style = MaterialTheme.typography.titleMedium
+                    style = MaterialTheme.typography.titleMedium,
                 )
             }
 
             TextButton(
                 onClick = onNo,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                contentPadding = PaddingValues(vertical = 12.dp)
+                contentPadding = PaddingValues(vertical = 12.dp),
             ) {
                 Text(
                     text = stringResource(R.string.onboarding_ask_pin_no),
                     style = MaterialTheme.typography.labelLarge,
-                    color = palette.secondaryText
+                    color = palette.secondaryText,
                 )
             }
         }
@@ -281,33 +286,45 @@ private fun AskSetupScreen(
     }
 }
 
-private fun promptSystemBiometric(context: AppCompatActivity, onResult: (Boolean) -> Unit) {
+private fun promptSystemBiometric(
+    context: AppCompatActivity,
+    onResult: (Boolean) -> Unit,
+) {
     val executor = ContextCompat.getMainExecutor(context)
-    val biometricPrompt = BiometricPrompt(context, executor,
-        object : BiometricPrompt.AuthenticationCallback() {
-            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                super.onAuthenticationError(errorCode, errString)
-                onResult(false)
-            }
+    val biometricPrompt =
+        BiometricPrompt(
+            context,
+            executor,
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationError(
+                    errorCode: Int,
+                    errString: CharSequence,
+                ) {
+                    super.onAuthenticationError(errorCode, errString)
+                    onResult(false)
+                }
 
-            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                super.onAuthenticationSucceeded(result)
-                onResult(true)
-            }
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    super.onAuthenticationSucceeded(result)
+                    onResult(true)
+                }
 
-            override fun onAuthenticationFailed() {
-                super.onAuthenticationFailed()
-                // Do not immediately fail out on a simple mismatch, let the system UI handle retries
-            }
-        })
+                override fun onAuthenticationFailed() {
+                    super.onAuthenticationFailed()
+                    // Do not immediately fail out on a simple mismatch, let the system UI handle retries
+                }
+            },
+        )
 
-    val promptInfo = BiometricPrompt.PromptInfo.Builder()
-        .setTitle(context.getString(R.string.security_enable_biometric))
-        .setSubtitle(context.getString(R.string.security_biometric_reason))
-        .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.BIOMETRIC_WEAK)
-        .setConfirmationRequired(false)
-        .setNegativeButtonText(context.getString(R.string.security_skip))
-        .build()
+    val promptInfo =
+        BiometricPrompt.PromptInfo
+            .Builder()
+            .setTitle(context.getString(R.string.security_enable_biometric))
+            .setSubtitle(context.getString(R.string.security_biometric_reason))
+            .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.BIOMETRIC_WEAK)
+            .setConfirmationRequired(false)
+            .setNegativeButtonText(context.getString(R.string.security_skip))
+            .build()
 
     biometricPrompt.authenticate(promptInfo)
 }

@@ -9,5 +9,5 @@ data class ServiceStatusEntity(
     val serviceId: String, // "portainer", "pihole", "beszel" ecc..
     val isRunning: Boolean,
     val lastUpdated: Long,
-    val rawJsonData: String // Fallback storage rapido prima della serializzazione avanzata sui service view
+    val rawJsonData: String, // Fallback storage rapido prima della serializzazione avanzata sui service view
 )

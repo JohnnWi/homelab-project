@@ -2,6 +2,7 @@
 
 package com.homelab.app.ui.nginxpm
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -23,7 +24,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.activity.compose.BackHandler
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homelab.app.R
@@ -72,7 +72,7 @@ private const val TAB_AUDIT_LOGS = 8
 fun NpmDashboardScreen(
     onNavigateBack: () -> Unit,
     onNavigateToInstance: (String) -> Unit,
-    viewModel: NpmDashboardViewModel = hiltViewModel()
+    viewModel: NpmDashboardViewModel = hiltViewModel(),
 ) {
     val dashboardState by viewModel.dashboardState.collectAsStateWithLifecycle()
     val instances by viewModel.instances.collectAsStateWithLifecycle()
@@ -132,17 +132,18 @@ fun NpmDashboardScreen(
         }
     }
 
-    val titleResId = when (selectedTab) {
-        TAB_PROXY_HOSTS -> R.string.npm_proxy_hosts
-        TAB_REDIR -> R.string.npm_redirections
-        TAB_STREAMS -> R.string.npm_streams
-        TAB_DEAD_HOSTS -> R.string.npm_404_hosts
-        TAB_ACCESS_LISTS -> R.string.npm_access_list
-        TAB_SSL -> R.string.npm_ssl_certificates
-        TAB_USERS -> R.string.npm_users
-        TAB_AUDIT_LOGS -> R.string.npm_audit_logs
-        else -> R.string.service_nginx_proxy_manager
-    }
+    val titleResId =
+        when (selectedTab) {
+            TAB_PROXY_HOSTS -> R.string.npm_proxy_hosts
+            TAB_REDIR -> R.string.npm_redirections
+            TAB_STREAMS -> R.string.npm_streams
+            TAB_DEAD_HOSTS -> R.string.npm_404_hosts
+            TAB_ACCESS_LISTS -> R.string.npm_access_list
+            TAB_SSL -> R.string.npm_ssl_certificates
+            TAB_USERS -> R.string.npm_users
+            TAB_AUDIT_LOGS -> R.string.npm_audit_logs
+            else -> R.string.service_nginx_proxy_manager
+        }
 
     ServicePage(
         ServiceType.NGINX_PROXY_MANAGER,
@@ -170,12 +171,13 @@ fun NpmDashboardScreen(
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                    actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        titleContentColor = MaterialTheme.colorScheme.onSurface,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
             )
         },
         floatingActionButton = {
@@ -183,28 +185,46 @@ fun NpmDashboardScreen(
                 FloatingActionButton(
                     onClick = {
                         when (selectedTab) {
-                            TAB_PROXY_HOSTS -> { editingProxyHost = null; showProxyHostForm = true }
-                            TAB_REDIR -> { editingRedirection = null; showRedirectionForm = true }
-                            TAB_STREAMS -> { editingStream = null; showStreamForm = true }
-                            TAB_DEAD_HOSTS -> { editingDeadHost = null; showDeadHostForm = true }
-                            TAB_ACCESS_LISTS -> { editingAccessList = null; showAccessListForm = true }
+                            TAB_PROXY_HOSTS -> {
+                                editingProxyHost = null
+                                showProxyHostForm = true
+                            }
+                            TAB_REDIR -> {
+                                editingRedirection = null
+                                showRedirectionForm = true
+                            }
+                            TAB_STREAMS -> {
+                                editingStream = null
+                                showStreamForm = true
+                            }
+                            TAB_DEAD_HOSTS -> {
+                                editingDeadHost = null
+                                showDeadHostForm = true
+                            }
+                            TAB_ACCESS_LISTS -> {
+                                editingAccessList = null
+                                showAccessListForm = true
+                            }
                             TAB_SSL -> showCertificateForm = true
-                            TAB_USERS -> { editingUser = null; showUserForm = true }
+                            TAB_USERS -> {
+                                editingUser = null
+                                showUserForm = true
+                            }
                         }
-                    }
+                    },
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null)
                 }
             }
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { paddingValues ->
         Box(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.padding(paddingValues)) {
                 if (isPerformingAction) {
                     LinearProgressIndicator(
                         modifier = Modifier.fillMaxWidth(),
-                        color = NpmOrange
+                        color = NpmOrange,
                     )
                 }
 
@@ -215,109 +235,139 @@ fun NpmDashboardScreen(
                     is UiState.Error -> {
                         ErrorScreen(
                             message = state.message,
-                            onRetry = { viewModel.fetchDashboard() }
+                            onRetry = { viewModel.fetchDashboard() },
                         )
                     }
                     is UiState.Offline -> {
                         ErrorScreen(
                             message = "",
                             onRetry = { viewModel.fetchDashboard() },
-                            isOffline = true
+                            isOffline = true,
                         )
                     }
                     is UiState.Success -> {
                         val data = state.data
                         when (selectedTab) {
-                            TAB_MENU -> DashboardMenu(
-                                data = data,
-                                instances = instances,
-                                viewModel = viewModel,
-                                onNavigateToInstance = onNavigateToInstance,
-                                onTabSelect = { viewModel.selectTab(it) }
-                            )
-                        TAB_PROXY_HOSTS -> ProxyHostsTab(
-                            proxyHosts = data.proxyHosts,
-                            onEdit = { editingProxyHost = it; showProxyHostForm = true },
-                            onDelete = { host ->
-                                deleteConfirmation = DeleteConfirmation(
-                                    title = host.primaryDomain,
-                                    type = DeleteTargetType.PROXY_HOST,
-                                    onConfirm = { viewModel.deleteProxyHost(host.id) }
+                            TAB_MENU ->
+                                DashboardMenu(
+                                    data = data,
+                                    instances = instances,
+                                    viewModel = viewModel,
+                                    onNavigateToInstance = onNavigateToInstance,
+                                    onTabSelect = { viewModel.selectTab(it) },
                                 )
-                            },
-                            onToggle = { host, enabled -> viewModel.toggleProxyHost(host.id, enabled) }
-                        )
-                        TAB_REDIR -> RedirectionHostsTab(
-                            redirectionHosts = data.redirectionHosts,
-                            onEdit = { editingRedirection = it; showRedirectionForm = true },
-                            onDelete = { host ->
-                                deleteConfirmation = DeleteConfirmation(
-                                    title = host.primaryDomain,
-                                    type = DeleteTargetType.REDIRECTION_HOST,
-                                    onConfirm = { viewModel.deleteRedirectionHost(host.id) }
+                            TAB_PROXY_HOSTS ->
+                                ProxyHostsTab(
+                                    proxyHosts = data.proxyHosts,
+                                    onEdit = {
+                                        editingProxyHost = it
+                                        showProxyHostForm = true
+                                    },
+                                    onDelete = { host ->
+                                        deleteConfirmation =
+                                            DeleteConfirmation(
+                                                title = host.primaryDomain,
+                                                type = DeleteTargetType.PROXY_HOST,
+                                                onConfirm = { viewModel.deleteProxyHost(host.id) },
+                                            )
+                                    },
+                                    onToggle = { host, enabled -> viewModel.toggleProxyHost(host.id, enabled) },
                                 )
-                            }
-                        )
-                        TAB_STREAMS -> StreamsTab(
-                            streams = data.streams,
-                            onEdit = { editingStream = it; showStreamForm = true },
-                            onDelete = { stream ->
-                                deleteConfirmation = DeleteConfirmation(
-                                    title = ":${stream.incomingPort}",
-                                    type = DeleteTargetType.STREAM,
-                                    onConfirm = { viewModel.deleteStream(stream.id) }
+                            TAB_REDIR ->
+                                RedirectionHostsTab(
+                                    redirectionHosts = data.redirectionHosts,
+                                    onEdit = {
+                                        editingRedirection = it
+                                        showRedirectionForm = true
+                                    },
+                                    onDelete = { host ->
+                                        deleteConfirmation =
+                                            DeleteConfirmation(
+                                                title = host.primaryDomain,
+                                                type = DeleteTargetType.REDIRECTION_HOST,
+                                                onConfirm = { viewModel.deleteRedirectionHost(host.id) },
+                                            )
+                                    },
                                 )
-                            }
-                        )
-                        TAB_DEAD_HOSTS -> DeadHostsTab(
-                            deadHosts = data.deadHosts,
-                            onEdit = { editingDeadHost = it; showDeadHostForm = true },
-                            onDelete = { host ->
-                                deleteConfirmation = DeleteConfirmation(
-                                    title = host.primaryDomain,
-                                    type = DeleteTargetType.DEAD_HOST,
-                                    onConfirm = { viewModel.deleteDeadHost(host.id) }
+                            TAB_STREAMS ->
+                                StreamsTab(
+                                    streams = data.streams,
+                                    onEdit = {
+                                        editingStream = it
+                                        showStreamForm = true
+                                    },
+                                    onDelete = { stream ->
+                                        deleteConfirmation =
+                                            DeleteConfirmation(
+                                                title = ":${stream.incomingPort}",
+                                                type = DeleteTargetType.STREAM,
+                                                onConfirm = { viewModel.deleteStream(stream.id) },
+                                            )
+                                    },
                                 )
-                            }
-                        )
-                        TAB_ACCESS_LISTS -> AccessListsTab(
-                            accessLists = data.accessLists,
-                            onEdit = { list ->
-                                editingAccessList = list
-                                showAccessListForm = true
-                            },
-                            onDelete = { list ->
-                                deleteConfirmation = DeleteConfirmation(
-                                    title = list.name,
-                                    type = DeleteTargetType.ACCESS_LIST,
-                                    onConfirm = { viewModel.deleteAccessList(list.id) }
+                            TAB_DEAD_HOSTS ->
+                                DeadHostsTab(
+                                    deadHosts = data.deadHosts,
+                                    onEdit = {
+                                        editingDeadHost = it
+                                        showDeadHostForm = true
+                                    },
+                                    onDelete = { host ->
+                                        deleteConfirmation =
+                                            DeleteConfirmation(
+                                                title = host.primaryDomain,
+                                                type = DeleteTargetType.DEAD_HOST,
+                                                onConfirm = { viewModel.deleteDeadHost(host.id) },
+                                            )
+                                    },
                                 )
-                            }
-                        )
-                        TAB_SSL -> SslTab(
-                            certificates = data.certificates,
-                            onRenew = { viewModel.renewCertificate(it.id) },
-                            onDelete = { cert ->
-                                deleteConfirmation = DeleteConfirmation(
-                                    title = cert.niceName.ifBlank { cert.primaryDomain },
-                                    type = DeleteTargetType.CERTIFICATE,
-                                    onConfirm = { viewModel.deleteCertificate(cert.id) }
+                            TAB_ACCESS_LISTS ->
+                                AccessListsTab(
+                                    accessLists = data.accessLists,
+                                    onEdit = { list ->
+                                        editingAccessList = list
+                                        showAccessListForm = true
+                                    },
+                                    onDelete = { list ->
+                                        deleteConfirmation =
+                                            DeleteConfirmation(
+                                                title = list.name,
+                                                type = DeleteTargetType.ACCESS_LIST,
+                                                onConfirm = { viewModel.deleteAccessList(list.id) },
+                                            )
+                                    },
                                 )
-                            }
-                        )
-                        TAB_USERS -> UsersTab(
-                            users = data.users,
-                            onEdit = { user -> editingUser = user; showUserForm = true },
-                            onDelete = { user ->
-                                deleteConfirmation = DeleteConfirmation(
-                                    title = user.email ?: "User #${user.id}",
-                                    type = DeleteTargetType.USER,
-                                    onConfirm = { viewModel.deleteUser(user.id) }
+                            TAB_SSL ->
+                                SslTab(
+                                    certificates = data.certificates,
+                                    onRenew = { viewModel.renewCertificate(it.id) },
+                                    onDelete = { cert ->
+                                        deleteConfirmation =
+                                            DeleteConfirmation(
+                                                title = cert.niceName.ifBlank { cert.primaryDomain },
+                                                type = DeleteTargetType.CERTIFICATE,
+                                                onConfirm = { viewModel.deleteCertificate(cert.id) },
+                                            )
+                                    },
                                 )
-                            }
-                        )
-                        TAB_AUDIT_LOGS -> AuditLogsTab(auditLogs = data.auditLogs)
-                    }
+                            TAB_USERS ->
+                                UsersTab(
+                                    users = data.users,
+                                    onEdit = { user ->
+                                        editingUser = user
+                                        showUserForm = true
+                                    },
+                                    onDelete = { user ->
+                                        deleteConfirmation =
+                                            DeleteConfirmation(
+                                                title = user.email ?: "User #${user.id}",
+                                                type = DeleteTargetType.USER,
+                                                onConfirm = { viewModel.deleteUser(user.id) },
+                                            )
+                                    },
+                                )
+                            TAB_AUDIT_LOGS -> AuditLogsTab(auditLogs = data.auditLogs)
+                        }
 
                         // Form bottom sheets
                         if (showProxyHostForm) {
@@ -326,12 +376,18 @@ fun NpmDashboardScreen(
                                 certificates = data.certificates,
                                 accessLists = data.accessLists,
                                 isLoading = isPerformingAction,
-                                onDismiss = { showProxyHostForm = false; editingProxyHost = null },
+                                onDismiss = {
+                                    showProxyHostForm = false
+                                    editingProxyHost = null
+                                },
                                 onSave = { request ->
                                     val id = editingProxyHost?.id
-                                    if (id != null) viewModel.updateProxyHost(id, request)
-                                    else viewModel.createProxyHost(request)
-                                }
+                                    if (id != null) {
+                                        viewModel.updateProxyHost(id, request)
+                                    } else {
+                                        viewModel.createProxyHost(request)
+                                    }
+                                },
                             )
                         }
                         if (showRedirectionForm) {
@@ -340,24 +396,36 @@ fun NpmDashboardScreen(
                                 certificates = data.certificates,
                                 accessLists = data.accessLists,
                                 isLoading = isPerformingAction,
-                                onDismiss = { showRedirectionForm = false; editingRedirection = null },
+                                onDismiss = {
+                                    showRedirectionForm = false
+                                    editingRedirection = null
+                                },
                                 onSave = { request ->
                                     val id = editingRedirection?.id
-                                    if (id != null) viewModel.updateRedirectionHost(id, request)
-                                    else viewModel.createRedirectionHost(request)
-                                }
+                                    if (id != null) {
+                                        viewModel.updateRedirectionHost(id, request)
+                                    } else {
+                                        viewModel.createRedirectionHost(request)
+                                    }
+                                },
                             )
                         }
                         if (showStreamForm) {
                             NpmStreamForm(
                                 existing = editingStream,
                                 isLoading = isPerformingAction,
-                                onDismiss = { showStreamForm = false; editingStream = null },
+                                onDismiss = {
+                                    showStreamForm = false
+                                    editingStream = null
+                                },
                                 onSave = { request ->
                                     val id = editingStream?.id
-                                    if (id != null) viewModel.updateStream(id, request)
-                                    else viewModel.createStream(request)
-                                }
+                                    if (id != null) {
+                                        viewModel.updateStream(id, request)
+                                    } else {
+                                        viewModel.createStream(request)
+                                    }
+                                },
                             )
                         }
                         if (showDeadHostForm) {
@@ -365,19 +433,25 @@ fun NpmDashboardScreen(
                                 existing = editingDeadHost,
                                 certificates = data.certificates,
                                 isLoading = isPerformingAction,
-                                onDismiss = { showDeadHostForm = false; editingDeadHost = null },
+                                onDismiss = {
+                                    showDeadHostForm = false
+                                    editingDeadHost = null
+                                },
                                 onSave = { request ->
                                     val id = editingDeadHost?.id
-                                    if (id != null) viewModel.updateDeadHost(id, request)
-                                    else viewModel.createDeadHost(request)
-                                }
+                                    if (id != null) {
+                                        viewModel.updateDeadHost(id, request)
+                                    } else {
+                                        viewModel.createDeadHost(request)
+                                    }
+                                },
                             )
                         }
                         if (showCertificateForm) {
                             NpmCertificateForm(
                                 isLoading = isPerformingAction,
                                 onDismiss = { showCertificateForm = false },
-                                onSave = { request -> viewModel.createCertificate(request) }
+                                onSave = { request -> viewModel.createCertificate(request) },
                             )
                         }
                         if (showAccessListForm) {
@@ -394,7 +468,7 @@ fun NpmDashboardScreen(
                                     } else {
                                         viewModel.createAccessList(name, items, clients)
                                     }
-                                }
+                                },
                             )
                         }
                         if (showUserForm) {
@@ -412,7 +486,7 @@ fun NpmDashboardScreen(
                                     } else {
                                         viewModel.createUser(request)
                                     }
-                                }
+                                },
                             )
                         }
                     }
@@ -440,7 +514,7 @@ fun NpmDashboardScreen(
                 TextButton(onClick = { deleteConfirmation = null }) {
                     Text(stringResource(R.string.cancel))
                 }
-            }
+            },
         )
     }
 }
@@ -448,7 +522,7 @@ fun NpmDashboardScreen(
 private data class DeleteConfirmation(
     val title: String,
     val type: DeleteTargetType,
-    val onConfirm: () -> Unit
+    val onConfirm: () -> Unit,
 )
 
 private enum class DeleteTargetType {
@@ -458,7 +532,7 @@ private enum class DeleteTargetType {
     DEAD_HOST,
     CERTIFICATE,
     ACCESS_LIST,
-    USER
+    USER,
 }
 
 // ── Tab: Users ──
@@ -467,23 +541,23 @@ private enum class DeleteTargetType {
 private fun UsersTab(
     users: List<NpmUser>,
     onEdit: (NpmUser) -> Unit,
-    onDelete: (NpmUser) -> Unit
+    onDelete: (NpmUser) -> Unit,
 ) {
     if (users.isEmpty()) {
         EmptyState(
             icon = Icons.Default.People,
-            message = stringResource(R.string.npm_no_users)
+            message = stringResource(R.string.npm_no_users),
         )
     } else {
         LazyColumn(
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(users, key = { it.id }) { user ->
                 UserCard(
                     user = user,
                     onEdit = { onEdit(user) },
-                    onDelete = { onDelete(user) }
+                    onDelete = { onDelete(user) },
                 )
             }
         }
@@ -494,14 +568,15 @@ private fun UsersTab(
 private fun UserCard(
     user: NpmUser,
     onEdit: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
 ) {
-    val displayName = when {
-        !user.name.isNullOrBlank() -> user.name
-        !user.nickname.isNullOrBlank() -> user.nickname
-        !user.email.isNullOrBlank() -> user.email
-        else -> "User #${user.id}"
-    }
+    val displayName =
+        when {
+            !user.name.isNullOrBlank() -> user.name
+            !user.nickname.isNullOrBlank() -> user.nickname
+            !user.email.isNullOrBlank() -> user.email
+            else -> "User #${user.id}"
+        }
 
     var showMenu by remember { mutableStateOf(false) }
 
@@ -509,22 +584,23 @@ private fun UserCard(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = panelBorder(),
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(onClick = onEdit, onLongClick = { showMenu = true })
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .combinedClickable(onClick = onEdit, onLongClick = { showMenu = true }),
     ) {
         Box {
             Column(modifier = Modifier.padding(16.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = displayName ?: "",
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (user.isDisabled == true) {
@@ -535,7 +611,7 @@ private fun UserCard(
                             Icon(
                                 Icons.Default.MoreVert,
                                 contentDescription = stringResource(R.string.more),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
@@ -546,7 +622,7 @@ private fun UserCard(
                     Text(
                         text = user.email,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
 
@@ -556,7 +632,7 @@ private fun UserCard(
                     Text(
                         text = roles,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -564,13 +640,19 @@ private fun UserCard(
             DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.edit)) },
-                    onClick = { showMenu = false; onEdit() },
-                    leadingIcon = { Icon(Icons.Default.Edit, null) }
+                    onClick = {
+                        showMenu = false
+                        onEdit()
+                    },
+                    leadingIcon = { Icon(Icons.Default.Edit, null) },
                 )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.npm_delete)) },
-                    onClick = { showMenu = false; onDelete() },
-                    leadingIcon = { Icon(Icons.Default.Delete, null) }
+                    onClick = {
+                        showMenu = false
+                        onDelete()
+                    },
+                    leadingIcon = { Icon(Icons.Default.Delete, null) },
                 )
             }
         }
@@ -584,12 +666,12 @@ private fun AuditLogsTab(auditLogs: List<NpmAuditLog>) {
     if (auditLogs.isEmpty()) {
         EmptyState(
             icon = Icons.AutoMirrored.Filled.ReceiptLong,
-            message = stringResource(R.string.npm_no_audit_logs)
+            message = stringResource(R.string.npm_no_audit_logs),
         )
     } else {
         LazyColumn(
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(auditLogs, key = { it.id }) { log ->
                 AuditLogCard(log = log)
@@ -600,36 +682,45 @@ private fun AuditLogsTab(auditLogs: List<NpmAuditLog>) {
 
 @Composable
 private fun AuditLogCard(log: NpmAuditLog) {
-    val objectLabel = listOfNotNull(
-        log.objectType?.replace('-', ' ')?.replaceFirstChar { it.uppercase() },
-        log.objectId?.let { "#$it" }
-    ).joinToString(" • ")
+    val objectLabel =
+        listOfNotNull(
+            log.objectType?.replace('-', ' ')?.replaceFirstChar { it.uppercase() },
+            log.objectId?.let { "#$it" },
+        ).joinToString(" • ")
     val timestamp = formatAuditTimestamp(log.createdOn)
-    val userLabel = when {
-        !log.user?.name.isNullOrBlank() -> log.user?.name
-        !log.user?.email.isNullOrBlank() -> log.user?.email
-        log.userId != null -> "ID ${log.userId}"
-        else -> null
-    }
+    val userLabel =
+        when {
+            !log.user?.name.isNullOrBlank() -> log.user?.name
+            !log.user?.email.isNullOrBlank() -> log.user?.email
+            log.userId != null -> "ID ${log.userId}"
+            else -> null
+        }
 
     Surface(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = panelBorder(),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Tag(
                     stringResource(auditActionLabelId(log.action)),
-                    color = if (log.action?.contains("delete", ignoreCase = true) == true) StatusTone.Error.color else MaterialTheme.colorScheme.onSurfaceVariant
+                    color =
+                        if (log.action?.contains("delete", ignoreCase = true) ==
+                            true
+                        ) {
+                            StatusTone.Error.color
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                 )
                 Spacer(modifier = Modifier.weight(1f))
                 if (timestamp != null) {
                     Text(
                         text = timestamp,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -639,7 +730,7 @@ private fun AuditLogCard(log: NpmAuditLog) {
                     text = objectLabel,
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
 
@@ -649,7 +740,7 @@ private fun AuditLogCard(log: NpmAuditLog) {
                         Icons.Default.Person,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(16.dp),
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
@@ -657,7 +748,7 @@ private fun AuditLogCard(log: NpmAuditLog) {
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -679,7 +770,8 @@ private fun formatAuditTimestamp(value: String?): String? {
     if (value.isNullOrBlank()) return null
     return try {
         val instant = Instant.parse(value)
-        DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+        DateTimeFormatter
+            .ofPattern("yyyy-MM-dd HH:mm")
             .withZone(ZoneId.systemDefault())
             .format(instant)
     } catch (_: Exception) {
@@ -693,24 +785,24 @@ private fun formatAuditTimestamp(value: String?): String? {
 private fun AccessListsTab(
     accessLists: List<NpmAccessList>,
     onEdit: (NpmAccessList) -> Unit,
-    onDelete: (NpmAccessList) -> Unit
+    onDelete: (NpmAccessList) -> Unit,
 ) {
     if (accessLists.isEmpty()) {
         EmptyState(
             icon = Icons.Default.Lock,
-            message = stringResource(R.string.npm_access_list_none)
+            message = stringResource(R.string.npm_access_list_none),
         )
     } else {
         LazyColumn(
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(accessLists, key = { it.id }) { list ->
                 AccessListCard(
                     accessList = list,
                     onClick = { onEdit(list) },
                     onEdit = { onEdit(list) },
-                    onDelete = { onDelete(list) }
+                    onDelete = { onDelete(list) },
                 )
             }
         }
@@ -722,7 +814,7 @@ private fun AccessListCard(
     accessList: NpmAccessList,
     onClick: () -> Unit,
     onEdit: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
 ) {
     var showMenu by remember { mutableStateOf(false) }
 
@@ -734,40 +826,42 @@ private fun AccessListCard(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = panelBorder(),
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(onClick = onClick, onLongClick = { showMenu = true })
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .combinedClickable(onClick = onClick, onLongClick = { showMenu = true }),
     ) {
         Box {
             Column(modifier = Modifier.padding(16.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             accessList.name,
                             style = MaterialTheme.typography.titleMedium,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
                         )
                         val usersLabel = stringResource(R.string.npm_access_list_users)
                         val clientsLabel = stringResource(R.string.npm_access_list_clients)
                         if (hasAnyEntries) {
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = buildString {
-                                    if (usersCount > 0) {
-                                        append("$usersCount $usersLabel")
-                                    }
-                                    if (clientsCount > 0) {
-                                        if (isNotEmpty()) append(" • ")
-                                        append("$clientsCount $clientsLabel")
-                                    }
-                                },
+                                text =
+                                    buildString {
+                                        if (usersCount > 0) {
+                                            append("$usersCount $usersLabel")
+                                        }
+                                        if (clientsCount > 0) {
+                                            if (isNotEmpty()) append(" • ")
+                                            append("$clientsCount $clientsLabel")
+                                        }
+                                    },
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
@@ -775,7 +869,7 @@ private fun AccessListCard(
                         Icon(
                             Icons.Default.MoreVert,
                             contentDescription = stringResource(R.string.more),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -784,13 +878,19 @@ private fun AccessListCard(
             DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.edit)) },
-                    onClick = { showMenu = false; onEdit() },
-                    leadingIcon = { Icon(Icons.Default.Edit, null) }
+                    onClick = {
+                        showMenu = false
+                        onEdit()
+                    },
+                    leadingIcon = { Icon(Icons.Default.Edit, null) },
                 )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.npm_delete)) },
-                    onClick = { showMenu = false; onDelete() },
-                    leadingIcon = { Icon(Icons.Default.Delete, null) }
+                    onClick = {
+                        showMenu = false
+                        onDelete()
+                    },
+                    leadingIcon = { Icon(Icons.Default.Delete, null) },
                 )
             }
         }
@@ -804,7 +904,7 @@ private data class DashboardMenuItem(
     val value: String,
     val label: String,
     val color: Color,
-    val tabIndex: Int
+    val tabIndex: Int,
 )
 
 @Composable
@@ -813,7 +913,7 @@ private fun DashboardMenu(
     instances: List<com.homelab.app.domain.model.ServiceInstance>,
     viewModel: NpmDashboardViewModel,
     onNavigateToInstance: (String) -> Unit,
-    onTabSelect: (Int) -> Unit
+    onTabSelect: (Int) -> Unit,
 ) {
     val proxyHostsLabel = stringResource(R.string.npm_proxy_hosts)
     val redirectionsLabel = stringResource(R.string.npm_redirections)
@@ -825,18 +925,19 @@ private fun DashboardMenu(
     val auditLogsLabel = stringResource(R.string.npm_audit_logs)
 
     val accent = NpmOrange
-    val items = remember(accent, data, accessListLabel, sslLabel, usersLabel, auditLogsLabel) {
-        listOf(
-            DashboardMenuItem(Icons.Default.People, "${data.accessLists.size}", accessListLabel, accent, TAB_ACCESS_LISTS),
-            DashboardMenuItem(Icons.Default.Lock, "${data.certificates.size}", sslLabel, accent, TAB_SSL),
-            DashboardMenuItem(Icons.Default.Person, "${data.users.size}", usersLabel, accent, TAB_USERS),
-            DashboardMenuItem(Icons.AutoMirrored.Filled.ReceiptLong, "${data.auditLogs.size}", auditLogsLabel, accent, TAB_AUDIT_LOGS)
-        )
-    }
+    val items =
+        remember(accent, data, accessListLabel, sslLabel, usersLabel, auditLogsLabel) {
+            listOf(
+                DashboardMenuItem(Icons.Default.People, "${data.accessLists.size}", accessListLabel, accent, TAB_ACCESS_LISTS),
+                DashboardMenuItem(Icons.Default.Lock, "${data.certificates.size}", sslLabel, accent, TAB_SSL),
+                DashboardMenuItem(Icons.Default.Person, "${data.users.size}", usersLabel, accent, TAB_USERS),
+                DashboardMenuItem(Icons.AutoMirrored.Filled.ReceiptLong, "${data.auditLogs.size}", auditLogsLabel, accent, TAB_AUDIT_LOGS),
+            )
+        }
 
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
             ServiceInstancePicker(
@@ -845,7 +946,7 @@ private fun DashboardMenu(
                 onInstanceSelected = { instance ->
                     viewModel.setPreferredInstance(instance.id)
                     onNavigateToInstance(instance.id)
-                }
+                },
             )
         }
         item {
@@ -854,7 +955,7 @@ private fun DashboardMenu(
                 onProxyHosts = { onTabSelect(TAB_PROXY_HOSTS) },
                 onRedirections = { onTabSelect(TAB_REDIR) },
                 onStreams = { onTabSelect(TAB_STREAMS) },
-                onDeadHosts = { onTabSelect(TAB_DEAD_HOSTS) }
+                onDeadHosts = { onTabSelect(TAB_DEAD_HOSTS) },
             )
         }
         item {
@@ -862,7 +963,7 @@ private fun DashboardMenu(
                 for (row in items.chunked(2)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         for (item in row) {
                             DashboardMenuCard(item = item, onClick = { onTabSelect(item.tabIndex) })
@@ -878,13 +979,16 @@ private fun DashboardMenu(
 }
 
 @Composable
-private fun RowScope.DashboardMenuCard(item: DashboardMenuItem, onClick: () -> Unit) = MetricTile(
+private fun RowScope.DashboardMenuCard(
+    item: DashboardMenuItem,
+    onClick: () -> Unit,
+) = MetricTile(
     label = item.label,
     value = item.value,
     icon = item.icon,
     tint = item.color,
     onClick = onClick,
-    modifier = Modifier.weight(1f)
+    modifier = Modifier.weight(1f),
 )
 
 @Composable
@@ -893,18 +997,18 @@ private fun DashboardHeroCard(
     onProxyHosts: () -> Unit,
     onRedirections: () -> Unit,
     onStreams: () -> Unit,
-    onDeadHosts: () -> Unit
+    onDeadHosts: () -> Unit,
 ) {
     Surface(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = panelBorder(),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.clickable { onProxyHosts() }
+                modifier = Modifier.clickable { onProxyHosts() },
             ) {
                 IconTile(Icons.Default.Language, tint = NpmOrange, size = 48.dp)
                 Spacer(modifier = Modifier.width(14.dp))
@@ -912,19 +1016,20 @@ private fun DashboardHeroCard(
                     Text(
                         stringResource(R.string.npm_proxy_hosts),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
                         "${report.total}",
-                        style = MaterialTheme.typography.headlineSmall
+                        style = MaterialTheme.typography.headlineSmall,
                     )
                 }
                 Icon(
                     Icons.Default.ChevronRight,
                     contentDescription = stringResource(R.string.npm_proxy_hosts),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .size(20.dp)
+                    modifier =
+                        Modifier
+                            .size(20.dp),
                 )
             }
 
@@ -934,21 +1039,21 @@ private fun DashboardHeroCard(
                     value = report.redirection,
                     icon = Icons.AutoMirrored.Filled.Redo,
                     modifier = Modifier.weight(1f),
-                    onClick = onRedirections
+                    onClick = onRedirections,
                 )
                 HeroStatChip(
                     label = stringResource(R.string.npm_streams),
                     value = report.stream,
                     icon = Icons.Default.SwapHoriz,
                     modifier = Modifier.weight(1f),
-                    onClick = onStreams
+                    onClick = onStreams,
                 )
                 HeroStatChip(
                     label = stringResource(R.string.npm_404_hosts),
                     value = report.dead,
                     icon = Icons.Default.Block,
                     modifier = Modifier.weight(1f),
-                    onClick = onDeadHosts
+                    onClick = onDeadHosts,
                 )
             }
         }
@@ -961,13 +1066,13 @@ private fun HeroStatChip(
     value: Int,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) = MetricTile(label = label, value = "$value", icon = icon, tint = NpmOrange, onClick = onClick, modifier = modifier)
 
 @Composable
 private fun PlaceholderTab(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    message: String
+    message: String,
 ) {
     EmptyState(icon = icon, message = message)
 }
@@ -979,17 +1084,17 @@ private fun ProxyHostsTab(
     proxyHosts: List<NpmProxyHost>,
     onEdit: (NpmProxyHost) -> Unit,
     onDelete: (NpmProxyHost) -> Unit,
-    onToggle: (NpmProxyHost, Boolean) -> Unit
+    onToggle: (NpmProxyHost, Boolean) -> Unit,
 ) {
     if (proxyHosts.isEmpty()) {
         EmptyState(
             icon = Icons.Default.Language,
-            message = stringResource(R.string.npm_no_proxy_hosts)
+            message = stringResource(R.string.npm_no_proxy_hosts),
         )
     } else {
         LazyColumn(
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(proxyHosts, key = { it.id }) { host ->
                 ProxyHostCard(
@@ -997,7 +1102,7 @@ private fun ProxyHostsTab(
                     onClick = { onEdit(host) },
                     onEdit = { onEdit(host) },
                     onDelete = { onDelete(host) },
-                    onToggle = { enabled -> onToggle(host, enabled) }
+                    onToggle = { enabled -> onToggle(host, enabled) },
                 )
             }
         }
@@ -1010,24 +1115,24 @@ private fun ProxyHostsTab(
 private fun RedirectionHostsTab(
     redirectionHosts: List<NpmRedirectionHost>,
     onEdit: (NpmRedirectionHost) -> Unit,
-    onDelete: (NpmRedirectionHost) -> Unit
+    onDelete: (NpmRedirectionHost) -> Unit,
 ) {
     if (redirectionHosts.isEmpty()) {
         EmptyState(
             icon = Icons.AutoMirrored.Filled.Redo,
-            message = stringResource(R.string.npm_no_redirections)
+            message = stringResource(R.string.npm_no_redirections),
         )
     } else {
         LazyColumn(
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(redirectionHosts, key = { it.id }) { host ->
                 RedirectionHostCard(
                     host = host,
                     onClick = { onEdit(host) },
                     onEdit = { onEdit(host) },
-                    onDelete = { onDelete(host) }
+                    onDelete = { onDelete(host) },
                 )
             }
         }
@@ -1039,7 +1144,7 @@ private fun RedirectionHostCard(
     host: NpmRedirectionHost,
     onClick: () -> Unit,
     onEdit: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
 ) {
     var showMenu by remember { mutableStateOf(false) }
     val tone = if (host.isEnabled) StatusTone.Ok else StatusTone.Unknown
@@ -1048,45 +1153,56 @@ private fun RedirectionHostCard(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = panelBorder(),
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(onClick = onClick, onLongClick = { showMenu = true })
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .combinedClickable(onClick = onClick, onLongClick = { showMenu = true }),
     ) {
         Box {
             Column(modifier = Modifier.padding(16.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
                     ) {
                         StatusDot(tone)
                         Text(
                             host.primaryDomain,
                             style = MaterialTheme.typography.titleMedium,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                     Surface(
                         shape = TileShape,
-                        color = MaterialTheme.colorScheme.surfaceContainer
+                        color = MaterialTheme.colorScheme.surfaceContainer,
                     ) {
                         Text(
                             "${host.forwardHttpCode}",
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                             style = MaterialTheme.typography.labelSmall,
-                            color = NpmOrange
+                            color = NpmOrange,
                         )
                     }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("${host.forwardScheme}://${host.forwardDomainName}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        "${host.forwardScheme}://${host.forwardDomainName}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 if (host.hasSSL) {
                     Spacer(modifier = Modifier.height(8.dp))
@@ -1096,8 +1212,14 @@ private fun RedirectionHostCard(
                 }
             }
             DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
-                DropdownMenuItem(text = { Text(stringResource(R.string.edit)) }, onClick = { showMenu = false; onEdit() }, leadingIcon = { Icon(Icons.Default.Edit, null) })
-                DropdownMenuItem(text = { Text(stringResource(R.string.npm_delete)) }, onClick = { showMenu = false; onDelete() }, leadingIcon = { Icon(Icons.Default.Delete, null) })
+                DropdownMenuItem(text = { Text(stringResource(R.string.edit)) }, onClick = {
+                    showMenu = false
+                    onEdit()
+                }, leadingIcon = { Icon(Icons.Default.Edit, null) })
+                DropdownMenuItem(text = { Text(stringResource(R.string.npm_delete)) }, onClick = {
+                    showMenu = false
+                    onDelete()
+                }, leadingIcon = { Icon(Icons.Default.Delete, null) })
             }
         }
     }
@@ -1109,24 +1231,24 @@ private fun RedirectionHostCard(
 private fun StreamsTab(
     streams: List<NpmStream>,
     onEdit: (NpmStream) -> Unit,
-    onDelete: (NpmStream) -> Unit
+    onDelete: (NpmStream) -> Unit,
 ) {
     if (streams.isEmpty()) {
         EmptyState(
             icon = Icons.Default.SwapHoriz,
-            message = stringResource(R.string.npm_no_streams)
+            message = stringResource(R.string.npm_no_streams),
         )
     } else {
         LazyColumn(
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(streams, key = { it.id }) { stream ->
                 StreamCard(
                     stream = stream,
                     onClick = { onEdit(stream) },
                     onEdit = { onEdit(stream) },
-                    onDelete = { onDelete(stream) }
+                    onDelete = { onDelete(stream) },
                 )
             }
         }
@@ -1138,42 +1260,53 @@ private fun StreamCard(
     stream: NpmStream,
     onClick: () -> Unit,
     onEdit: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
 ) {
     var showMenu by remember { mutableStateOf(false) }
-    val tone = when {
-        !stream.isEnabled -> StatusTone.Unknown
-        stream.isOnline -> StatusTone.Ok
-        else -> StatusTone.Error
-    }
+    val tone =
+        when {
+            !stream.isEnabled -> StatusTone.Unknown
+            stream.isOnline -> StatusTone.Ok
+            else -> StatusTone.Error
+        }
 
     Surface(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = panelBorder(),
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(onClick = onClick, onLongClick = { showMenu = true })
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .combinedClickable(onClick = onClick, onLongClick = { showMenu = true }),
     ) {
         Box {
             Column(modifier = Modifier.padding(16.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         StatusDot(tone)
                         Text(
                             ":${stream.incomingPort}",
-                            style = MaterialTheme.typography.titleMedium
+                            style = MaterialTheme.typography.titleMedium,
                         )
                     }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("${stream.forwardingHost}:${stream.forwardingPort}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        "${stream.forwardingHost}:${stream.forwardingPort}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1182,8 +1315,14 @@ private fun StreamCard(
                 }
             }
             DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
-                DropdownMenuItem(text = { Text(stringResource(R.string.edit)) }, onClick = { showMenu = false; onEdit() }, leadingIcon = { Icon(Icons.Default.Edit, null) })
-                DropdownMenuItem(text = { Text(stringResource(R.string.npm_delete)) }, onClick = { showMenu = false; onDelete() }, leadingIcon = { Icon(Icons.Default.Delete, null) })
+                DropdownMenuItem(text = { Text(stringResource(R.string.edit)) }, onClick = {
+                    showMenu = false
+                    onEdit()
+                }, leadingIcon = { Icon(Icons.Default.Edit, null) })
+                DropdownMenuItem(text = { Text(stringResource(R.string.npm_delete)) }, onClick = {
+                    showMenu = false
+                    onDelete()
+                }, leadingIcon = { Icon(Icons.Default.Delete, null) })
             }
         }
     }
@@ -1195,24 +1334,24 @@ private fun StreamCard(
 private fun DeadHostsTab(
     deadHosts: List<NpmDeadHost>,
     onEdit: (NpmDeadHost) -> Unit,
-    onDelete: (NpmDeadHost) -> Unit
+    onDelete: (NpmDeadHost) -> Unit,
 ) {
     if (deadHosts.isEmpty()) {
         EmptyState(
             icon = Icons.Default.Block,
-            message = stringResource(R.string.npm_no_dead_hosts)
+            message = stringResource(R.string.npm_no_dead_hosts),
         )
     } else {
         LazyColumn(
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(deadHosts, key = { it.id }) { host ->
                 DeadHostCard(
                     host = host,
                     onClick = { onEdit(host) },
                     onEdit = { onEdit(host) },
-                    onDelete = { onDelete(host) }
+                    onDelete = { onDelete(host) },
                 )
             }
         }
@@ -1224,7 +1363,7 @@ private fun DeadHostCard(
     host: NpmDeadHost,
     onClick: () -> Unit,
     onEdit: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
 ) {
     var showMenu by remember { mutableStateOf(false) }
     val tone = if (host.isEnabled) StatusTone.Ok else StatusTone.Unknown
@@ -1233,9 +1372,10 @@ private fun DeadHostCard(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = panelBorder(),
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(onClick = onClick, onLongClick = { showMenu = true })
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .combinedClickable(onClick = onClick, onLongClick = { showMenu = true }),
     ) {
         Box {
             Column(modifier = Modifier.padding(16.dp)) {
@@ -1244,7 +1384,8 @@ private fun DeadHostCard(
                     Text(
                         host.primaryDomain,
                         style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 if (host.domainNames.size > 1) {
@@ -1253,7 +1394,8 @@ private fun DeadHostCard(
                         host.domainNames.drop(1).joinToString(", "),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 if (host.hasSSL) {
@@ -1264,8 +1406,14 @@ private fun DeadHostCard(
                 }
             }
             DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
-                DropdownMenuItem(text = { Text(stringResource(R.string.edit)) }, onClick = { showMenu = false; onEdit() }, leadingIcon = { Icon(Icons.Default.Edit, null) })
-                DropdownMenuItem(text = { Text(stringResource(R.string.npm_delete)) }, onClick = { showMenu = false; onDelete() }, leadingIcon = { Icon(Icons.Default.Delete, null) })
+                DropdownMenuItem(text = { Text(stringResource(R.string.edit)) }, onClick = {
+                    showMenu = false
+                    onEdit()
+                }, leadingIcon = { Icon(Icons.Default.Edit, null) })
+                DropdownMenuItem(text = { Text(stringResource(R.string.npm_delete)) }, onClick = {
+                    showMenu = false
+                    onDelete()
+                }, leadingIcon = { Icon(Icons.Default.Delete, null) })
             }
         }
     }
@@ -1277,17 +1425,17 @@ private fun DeadHostCard(
 private fun SslTab(
     certificates: List<NpmCertificate>,
     onRenew: (NpmCertificate) -> Unit,
-    onDelete: (NpmCertificate) -> Unit
+    onDelete: (NpmCertificate) -> Unit,
 ) {
     if (certificates.isEmpty()) {
         EmptyState(
             icon = Icons.Default.Lock,
-            message = stringResource(R.string.npm_no_certificates)
+            message = stringResource(R.string.npm_no_certificates),
         )
     } else {
         LazyColumn(
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(certificates, key = { it.id }) { cert ->
                 CertificateCard(cert = cert, onRenew = { onRenew(cert) }, onDelete = { onDelete(cert) })
@@ -1300,41 +1448,45 @@ private fun SslTab(
 private fun CertificateCard(
     cert: NpmCertificate,
     onRenew: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
 ) {
-    val formattedDate = cert.expiresOn?.let { exp ->
-        try {
-            val instant = Instant.parse(exp)
-            DateTimeFormatter.ofPattern("yyyy-MM-dd")
-                .withZone(ZoneId.systemDefault())
-                .format(instant)
-        } catch (_: Exception) {
-            null
+    val formattedDate =
+        cert.expiresOn?.let { exp ->
+            try {
+                val instant = Instant.parse(exp)
+                DateTimeFormatter
+                    .ofPattern("yyyy-MM-dd")
+                    .withZone(ZoneId.systemDefault())
+                    .format(instant)
+            } catch (_: Exception) {
+                null
+            }
         }
-    }
-    val expiryResId = when {
-        cert.isExpired -> R.string.npm_expired
-        formattedDate != null -> R.string.npm_expires
-        else -> null
-    }
+    val expiryResId =
+        when {
+            cert.isExpired -> R.string.npm_expired
+            formattedDate != null -> R.string.npm_expires
+            else -> null
+        }
 
     Surface(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = panelBorder(),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         cert.niceName.ifBlank { cert.primaryDomain },
                         style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     if (cert.domainNames.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(4.dp))
@@ -1342,7 +1494,8 @@ private fun CertificateCard(
                             cert.domainNames.joinToString(", "),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -1358,7 +1511,7 @@ private fun CertificateCard(
                     Text(
                         text = stringResource(expiryResId, formattedDate!!),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -1371,7 +1524,7 @@ private fun CertificateCard(
                         onClick = onRenew,
                         shape = FieldShape,
                         modifier = Modifier.heightIn(min = 48.dp),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                     ) {
                         Icon(Icons.Default.Autorenew, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
@@ -1383,7 +1536,7 @@ private fun CertificateCard(
                     shape = FieldShape,
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                     modifier = Modifier.heightIn(min = 48.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                 ) {
                     Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
@@ -1397,5 +1550,5 @@ private fun CertificateCard(
 @Composable
 private fun EmptyState(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    message: String
+    message: String,
 ) = StateMessage(icon = icon, title = message)

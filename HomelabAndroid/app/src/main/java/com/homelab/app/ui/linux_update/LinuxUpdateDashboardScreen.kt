@@ -100,7 +100,7 @@ import kotlinx.coroutines.flow.collectLatest
 fun LinuxUpdateDashboardScreen(
     onNavigateBack: () -> Unit,
     onNavigateToInstance: (String) -> Unit,
-    viewModel: LinuxUpdateViewModel = hiltViewModel()
+    viewModel: LinuxUpdateViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val instances by viewModel.instances.collectAsStateWithLifecycle()
@@ -132,7 +132,7 @@ fun LinuxUpdateDashboardScreen(
                         text = stringResource(R.string.service_linux_update),
                         style = MaterialTheme.typography.headlineSmall,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 navigationIcon = {
@@ -143,35 +143,36 @@ fun LinuxUpdateDashboardScreen(
                 actions = {
                     IconButton(
                         onClick = { viewModel.runDashboardAction(LinuxUpdateViewModel.DashboardAction.CHECK_ALL) },
-                        enabled = !isRunningDashboardAction
+                        enabled = !isRunningDashboardAction,
                     ) {
                         Icon(
                             Icons.Default.Update,
-                            contentDescription = stringResource(R.string.linux_update_action_check_all)
+                            contentDescription = stringResource(R.string.linux_update_action_check_all),
                         )
                     }
                     IconButton(
                         onClick = { viewModel.runDashboardAction(LinuxUpdateViewModel.DashboardAction.REFRESH_CACHE) },
-                        enabled = !isRunningDashboardAction
+                        enabled = !isRunningDashboardAction,
                     ) {
                         Icon(
                             Icons.Default.Sync,
-                            contentDescription = stringResource(R.string.linux_update_action_refresh_cache)
+                            contentDescription = stringResource(R.string.linux_update_action_refresh_cache),
                         )
                     }
                     IconButton(onClick = { viewModel.fetchDashboard(forceLoading = false) }) {
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                    actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        titleContentColor = MaterialTheme.colorScheme.onSurface,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
             )
         },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { paddingValues ->
         Box(modifier = Modifier.fillMaxSize()) {
             when (val state = uiState) {
@@ -183,7 +184,7 @@ fun LinuxUpdateDashboardScreen(
                     ErrorScreen(
                         message = state.message,
                         onRetry = { state.retryAction?.invoke() ?: viewModel.fetchDashboard(forceLoading = true) },
-                        modifier = Modifier.padding(paddingValues)
+                        modifier = Modifier.padding(paddingValues),
                     )
                 }
 
@@ -192,7 +193,7 @@ fun LinuxUpdateDashboardScreen(
                         message = "",
                         onRetry = { viewModel.fetchDashboard(forceLoading = true) },
                         isOffline = true,
-                        modifier = Modifier.padding(paddingValues)
+                        modifier = Modifier.padding(paddingValues),
                     )
                 }
 
@@ -201,11 +202,12 @@ fun LinuxUpdateDashboardScreen(
                     val allSystems = content.systems
 
                     LazyColumn(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(paddingValues),
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .padding(paddingValues),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         if (instances.isNotEmpty()) {
                             item {
@@ -216,7 +218,7 @@ fun LinuxUpdateDashboardScreen(
                                         viewModel.setPreferredInstance(instance.id)
                                         onNavigateToInstance(instance.id)
                                     },
-                                    label = stringResource(R.string.linux_update_instance_label)
+                                    label = stringResource(R.string.linux_update_instance_label),
                                 )
                             }
                         }
@@ -228,14 +230,14 @@ fun LinuxUpdateDashboardScreen(
                                 accent = accent,
                                 isRefreshing = isRefreshing || isRunningDashboardAction,
                                 selectedFilter = selectedFilter,
-                                onSelectFilter = viewModel::selectFilter
+                                onSelectFilter = viewModel::selectFilter,
                             )
                         }
 
                         if (filteredSystems.isEmpty()) {
                             item {
                                 LinuxUpdateEmptyState(
-                                    isFiltered = allSystems.isNotEmpty() && selectedFilter != LinuxUpdateViewModel.Filter.ALL
+                                    isFiltered = allSystems.isNotEmpty() && selectedFilter != LinuxUpdateViewModel.Filter.ALL,
                                 )
                             }
                         } else {
@@ -243,7 +245,7 @@ fun LinuxUpdateDashboardScreen(
                                 LinuxUpdateSystemCard(
                                     system = system,
                                     accent = accent,
-                                    onClick = { viewModel.openSystemDetail(system.id) }
+                                    onClick = { viewModel.openSystemDetail(system.id) },
                                 )
                             }
                         }
@@ -258,7 +260,7 @@ fun LinuxUpdateDashboardScreen(
                         isRunningAction = isRunningAction,
                         onRefresh = { viewModel.refreshSystemDetail(forceLoading = false) },
                         onAction = viewModel::runSystemAction,
-                        onUpgradePackage = viewModel::runPackageUpgrade
+                        onUpgradePackage = viewModel::runPackageUpgrade,
                     )
                 }
             }
@@ -273,24 +275,24 @@ private fun LinuxUpdateOverviewCard(
     accent: Color,
     isRefreshing: Boolean,
     selectedFilter: LinuxUpdateViewModel.Filter,
-    onSelectFilter: (LinuxUpdateViewModel.Filter) -> Unit
+    onSelectFilter: (LinuxUpdateViewModel.Filter) -> Unit,
 ) {
     Surface(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = panelBorder(),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ServiceIcon(
                     type = ServiceType.LINUX_UPDATE,
                     size = 48.dp,
                     iconSize = 30.dp,
-                    cornerRadius = 12.dp
+                    cornerRadius = 12.dp,
                 )
 
                 Spacer(modifier = Modifier.width(12.dp))
@@ -300,7 +302,7 @@ private fun LinuxUpdateOverviewCard(
                         text = stringResource(R.string.linux_update_overview_title),
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
 
@@ -308,14 +310,14 @@ private fun LinuxUpdateOverviewCard(
                     CircularProgressIndicator(
                         modifier = Modifier.size(18.dp),
                         strokeWidth = 2.dp,
-                        color = accent
+                        color = accent,
                     )
                 }
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 LinuxUpdateStatTile(
                     modifier = Modifier.weight(1f),
@@ -325,13 +327,14 @@ private fun LinuxUpdateOverviewCard(
                     tint = accent,
                     selected = selectedFilter == LinuxUpdateViewModel.Filter.ALL,
                     onClick = {
-                        val next = if (selectedFilter == LinuxUpdateViewModel.Filter.ALL) {
-                            LinuxUpdateViewModel.Filter.ALL
-                        } else {
-                            LinuxUpdateViewModel.Filter.ALL
-                        }
+                        val next =
+                            if (selectedFilter == LinuxUpdateViewModel.Filter.ALL) {
+                                LinuxUpdateViewModel.Filter.ALL
+                            } else {
+                                LinuxUpdateViewModel.Filter.ALL
+                            }
                         onSelectFilter(next)
-                    }
+                    },
                 )
                 LinuxUpdateStatTile(
                     modifier = Modifier.weight(1f),
@@ -346,15 +349,15 @@ private fun LinuxUpdateOverviewCard(
                                 LinuxUpdateViewModel.Filter.ALL
                             } else {
                                 LinuxUpdateViewModel.Filter.UPDATES
-                            }
+                            },
                         )
-                    }
+                    },
                 )
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 LinuxUpdateStatTile(
                     modifier = Modifier.weight(1f),
@@ -369,9 +372,9 @@ private fun LinuxUpdateOverviewCard(
                                 LinuxUpdateViewModel.Filter.ALL
                             } else {
                                 LinuxUpdateViewModel.Filter.ISSUES
-                            }
+                            },
                         )
-                    }
+                    },
                 )
                 LinuxUpdateStatTile(
                     modifier = Modifier.weight(1f),
@@ -386,9 +389,9 @@ private fun LinuxUpdateOverviewCard(
                                 LinuxUpdateViewModel.Filter.ALL
                             } else {
                                 LinuxUpdateViewModel.Filter.REBOOT
-                            }
+                            },
                         )
-                    }
+                    },
                 )
             }
         }
@@ -403,7 +406,7 @@ private fun LinuxUpdateStatTile(
     icon: ImageVector,
     tint: Color,
     selected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
     MetricTile(label = title, value = value, modifier = modifier, icon = icon, tint = tint, selected = selected, onClick = onClick)
 }
@@ -412,19 +415,20 @@ private fun LinuxUpdateStatTile(
 private fun LinuxUpdateSystemCard(
     system: LinuxUpdateSystem,
     accent: Color,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
     Surface(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = panelBorder(),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick),
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -432,14 +436,14 @@ private fun LinuxUpdateSystemCard(
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
                 )
 
                 Spacer(modifier = Modifier.width(6.dp))
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = stringResource(R.string.patchmon_open_details),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
@@ -448,7 +452,7 @@ private fun LinuxUpdateSystemCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -473,7 +477,7 @@ private fun LinuxUpdateSystemCard(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -481,19 +485,19 @@ private fun LinuxUpdateSystemCard(
             system.activeOperation?.let { operation ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(14.dp),
                         strokeWidth = 2.dp,
-                        color = accent
+                        color = accent,
                     )
                     Text(
                         text = operationLabel(operation.type),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -507,15 +511,16 @@ private fun LinuxUpdateSystemDetailSheet(
     isRunningAction: Boolean,
     onRefresh: () -> Unit,
     onAction: (LinuxUpdateViewModel.SystemAction) -> Unit,
-    onUpgradePackage: (String) -> Unit
+    onUpgradePackage: (String) -> Unit,
 ) {
     when (val state = detailState) {
         UiState.Loading, UiState.Idle -> {
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 260.dp),
-                contentAlignment = Alignment.Center
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 260.dp),
+                contentAlignment = Alignment.Center,
             ) {
                 CircularProgressIndicator()
             }
@@ -523,16 +528,17 @@ private fun LinuxUpdateSystemDetailSheet(
 
         is UiState.Error -> {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
                     text = state.message,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Button(onClick = { state.retryAction?.invoke() ?: onRefresh() }, shape = FieldShape) {
                     Text(stringResource(R.string.retry))
@@ -542,16 +548,17 @@ private fun LinuxUpdateSystemDetailSheet(
 
         UiState.Offline -> {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
                     text = stringResource(R.string.error_server_unreachable),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Button(onClick = onRefresh, shape = FieldShape) {
                     Text(stringResource(R.string.retry))
@@ -565,7 +572,7 @@ private fun LinuxUpdateSystemDetailSheet(
                 isRunningAction = isRunningAction,
                 onRefresh = onRefresh,
                 onAction = onAction,
-                onUpgradePackage = onUpgradePackage
+                onUpgradePackage = onUpgradePackage,
             )
         }
     }
@@ -577,16 +584,17 @@ private fun LinuxUpdateSystemDetailContent(
     isRunningAction: Boolean,
     onRefresh: () -> Unit,
     onAction: (LinuxUpdateViewModel.SystemAction) -> Unit,
-    onUpgradePackage: (String) -> Unit
+    onUpgradePackage: (String) -> Unit,
 ) {
     val system = detail.system
 
     LazyColumn(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(max = 720.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(max = 720.dp),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -594,14 +602,14 @@ private fun LinuxUpdateSystemDetailContent(
                     text = system.name.ifBlank { system.hostname.ifBlank { "System" } },
                     style = MaterialTheme.typography.titleLarge,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = system.osSummary,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -618,7 +626,7 @@ private fun LinuxUpdateSystemDetailContent(
             LinuxUpdateActionButtons(
                 supportsFullUpgrade = system.supportsFullUpgrade,
                 isRunningAction = isRunningAction,
-                onAction = onAction
+                onAction = onAction,
             )
         }
 
@@ -628,13 +636,14 @@ private fun LinuxUpdateSystemDetailContent(
             Surface(
                 shape = PanelShape,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = panelBorder()
+                border = panelBorder(),
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     DetailRow(stringResource(R.string.patchmon_detail_hostname), system.hostname)
                     DetailRow(stringResource(R.string.patchmon_architecture), system.arch ?: stringResource(R.string.not_available))
@@ -642,10 +651,13 @@ private fun LinuxUpdateSystemDetailContent(
                     DetailRow(stringResource(R.string.patchmon_security_chip), system.securityCount.toString())
                     DetailRow(stringResource(R.string.linux_update_detail_kept_back), system.keptBackCount.toString())
                     DetailRow(stringResource(R.string.linux_update_detail_status), systemStatusLabel(system))
-                    DetailRow(stringResource(R.string.linux_update_detail_cache_age), system.cacheAge ?: stringResource(R.string.not_available))
+                    DetailRow(
+                        stringResource(R.string.linux_update_detail_cache_age),
+                        system.cacheAge ?: stringResource(R.string.not_available),
+                    )
                     DetailRow(
                         stringResource(R.string.linux_update_detail_last_check),
-                        system.lastCheck?.completedAt ?: system.lastCheck?.startedAt ?: stringResource(R.string.not_available)
+                        system.lastCheck?.completedAt ?: system.lastCheck?.startedAt ?: stringResource(R.string.not_available),
                     )
                 }
             }
@@ -654,7 +666,7 @@ private fun LinuxUpdateSystemDetailContent(
         item {
             SectionTitle(
                 title = stringResource(R.string.linux_update_detail_updates),
-                trailing = detail.updates.size.toString()
+                trailing = detail.updates.size.toString(),
             )
         }
 
@@ -668,7 +680,7 @@ private fun LinuxUpdateSystemDetailContent(
                     item = update,
                     isRunningAction = isRunningAction,
                     upgradeLabel = stringResource(R.string.linux_update_action_upgrade_package),
-                    onUpgradePackage = { onUpgradePackage(update.packageName) }
+                    onUpgradePackage = { onUpgradePackage(update.packageName) },
                 )
             }
         }
@@ -676,7 +688,7 @@ private fun LinuxUpdateSystemDetailContent(
         item {
             SectionTitle(
                 title = stringResource(R.string.linux_update_detail_hidden_updates),
-                trailing = detail.hiddenUpdates.size.toString()
+                trailing = detail.hiddenUpdates.size.toString(),
             )
         }
 
@@ -690,7 +702,7 @@ private fun LinuxUpdateSystemDetailContent(
                     item = update,
                     isRunningAction = true,
                     upgradeLabel = stringResource(R.string.linux_update_detail_hidden_tag),
-                    onUpgradePackage = {}
+                    onUpgradePackage = {},
                 )
             }
         }
@@ -698,7 +710,7 @@ private fun LinuxUpdateSystemDetailContent(
         item {
             SectionTitle(
                 title = stringResource(R.string.linux_update_detail_history),
-                trailing = detail.history.size.toString()
+                trailing = detail.history.size.toString(),
             )
         }
 
@@ -718,7 +730,7 @@ private fun LinuxUpdateSystemDetailContent(
 private fun LinuxUpdateActionButtons(
     supportsFullUpgrade: Boolean,
     isRunningAction: Boolean,
-    onAction: (LinuxUpdateViewModel.SystemAction) -> Unit
+    onAction: (LinuxUpdateViewModel.SystemAction) -> Unit,
 ) {
     val accent = ServiceType.LINUX_UPDATE.primaryColor
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
@@ -728,7 +740,7 @@ private fun LinuxUpdateActionButtons(
             onClick = { onAction(LinuxUpdateViewModel.SystemAction.CHECK) },
             modifier = Modifier.weight(1f),
             tint = accent,
-            enabled = !isRunningAction
+            enabled = !isRunningAction,
         )
         ActionTile(
             icon = Icons.Default.Update,
@@ -736,7 +748,7 @@ private fun LinuxUpdateActionButtons(
             onClick = { onAction(LinuxUpdateViewModel.SystemAction.UPGRADE_ALL) },
             modifier = Modifier.weight(1f),
             tint = accent,
-            enabled = !isRunningAction
+            enabled = !isRunningAction,
         )
         if (supportsFullUpgrade) {
             ActionTile(
@@ -745,7 +757,7 @@ private fun LinuxUpdateActionButtons(
                 onClick = { onAction(LinuxUpdateViewModel.SystemAction.FULL_UPGRADE) },
                 modifier = Modifier.weight(1f),
                 tint = accent,
-                enabled = !isRunningAction
+                enabled = !isRunningAction,
             )
         }
         ActionTile(
@@ -754,7 +766,7 @@ private fun LinuxUpdateActionButtons(
             onClick = { onAction(LinuxUpdateViewModel.SystemAction.REBOOT) },
             modifier = Modifier.weight(1f),
             tint = MaterialTheme.colorScheme.error,
-            enabled = !isRunningAction
+            enabled = !isRunningAction,
         )
     }
 }
@@ -764,18 +776,19 @@ private fun LinuxUpdatePackageCard(
     item: LinuxUpdatePackageUpdate,
     isRunningAction: Boolean,
     upgradeLabel: String,
-    onUpgradePackage: () -> Unit
+    onUpgradePackage: () -> Unit,
 ) {
     Surface(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = panelBorder()
+        border = panelBorder(),
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -783,7 +796,7 @@ private fun LinuxUpdatePackageCard(
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
                 )
 
                 if (item.isSecurityFlag) {
@@ -800,14 +813,14 @@ private fun LinuxUpdatePackageCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = item.pkgManager.ifBlank { "system" },
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
 
                 Spacer(modifier = Modifier.weight(1f))
@@ -815,7 +828,7 @@ private fun LinuxUpdatePackageCard(
                 OutlinedButton(
                     onClick = onUpgradePackage,
                     enabled = !isRunningAction && upgradeLabel != stringResource(R.string.linux_update_detail_hidden_tag),
-                    shape = FieldShape
+                    shape = FieldShape,
                 ) {
                     Text(upgradeLabel)
                 }
@@ -826,34 +839,38 @@ private fun LinuxUpdatePackageCard(
 
 @Composable
 private fun LinuxUpdateHistoryCard(entry: LinuxUpdateHistoryEntry) {
-    val statusTone = when (entry.status.lowercase()) {
-        "success", "done" -> StatusTone.Ok
-        "warning" -> StatusTone.Warning
-        "failed", "error" -> StatusTone.Error
-        else -> StatusTone.Unknown
-    }
-
-    val headline = when (entry.action.lowercase()) {
-        "check" -> stringResource(R.string.linux_update_action_check)
-        "upgrade_all" -> stringResource(R.string.linux_update_action_upgrade)
-        "full_upgrade_all" -> stringResource(R.string.linux_update_action_full_upgrade)
-        "upgrade_package" -> stringResource(R.string.linux_update_action_upgrade_package)
-        "reboot" -> stringResource(R.string.linux_update_action_reboot)
-        else -> entry.action.replace('_', ' ').replaceFirstChar { char ->
-            if (char.isLowerCase()) char.titlecase() else char.toString()
+    val statusTone =
+        when (entry.status.lowercase()) {
+            "success", "done" -> StatusTone.Ok
+            "warning" -> StatusTone.Warning
+            "failed", "error" -> StatusTone.Error
+            else -> StatusTone.Unknown
         }
-    }
+
+    val headline =
+        when (entry.action.lowercase()) {
+            "check" -> stringResource(R.string.linux_update_action_check)
+            "upgrade_all" -> stringResource(R.string.linux_update_action_upgrade)
+            "full_upgrade_all" -> stringResource(R.string.linux_update_action_full_upgrade)
+            "upgrade_package" -> stringResource(R.string.linux_update_action_upgrade_package)
+            "reboot" -> stringResource(R.string.linux_update_action_reboot)
+            else ->
+                entry.action.replace('_', ' ').replaceFirstChar { char ->
+                    if (char.isLowerCase()) char.titlecase() else char.toString()
+                }
+        }
 
     Surface(
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = panelBorder()
+        border = panelBorder(),
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -861,7 +878,7 @@ private fun LinuxUpdateHistoryCard(entry: LinuxUpdateHistoryEntry) {
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
                 StatusMark(statusTone, entry.status.ifBlank { "—" })
             }
@@ -870,19 +887,20 @@ private fun LinuxUpdateHistoryCard(entry: LinuxUpdateHistoryEntry) {
                 Text(
                     text = completedAt,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
-            val body = entry.error?.takeIf { it.isNotBlank() }
-                ?: entry.output?.takeIf { it.isNotBlank() }
+            val body =
+                entry.error?.takeIf { it.isNotBlank() }
+                    ?: entry.output?.takeIf { it.isNotBlank() }
             if (body != null) {
                 Text(
                     text = body,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 5,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -890,10 +908,16 @@ private fun LinuxUpdateHistoryCard(entry: LinuxUpdateHistoryEntry) {
 }
 
 @Composable
-private fun SectionTitle(title: String, trailing: String? = null) = SectionHeader(title, count = trailing)
+private fun SectionTitle(
+    title: String,
+    trailing: String? = null,
+) = SectionHeader(title, count = trailing)
 
 @Composable
-private fun DetailRow(label: String, value: String) = KeyValueRow(label, value)
+private fun DetailRow(
+    label: String,
+    value: String,
+) = KeyValueRow(label, value)
 
 @Composable
 private fun PlaceholderCard(text: String) {
@@ -901,18 +925,22 @@ private fun PlaceholderCard(text: String) {
 }
 
 @Composable
-private fun RowScope.MetricPill(label: String, value: String) {
+private fun RowScope.MetricPill(
+    label: String,
+    value: String,
+) {
     MetricTile(label = label, value = value, modifier = Modifier.weight(1f))
 }
 
 @Composable
 private fun LinuxUpdateEmptyState(isFiltered: Boolean) {
     val icon = if (isFiltered) Icons.Default.Warning else Icons.Default.WifiOff
-    val text = if (isFiltered) {
-        stringResource(R.string.linux_update_no_systems_filter)
-    } else {
-        stringResource(R.string.linux_update_no_systems)
-    }
+    val text =
+        if (isFiltered) {
+            stringResource(R.string.linux_update_no_systems_filter)
+        } else {
+            stringResource(R.string.linux_update_no_systems)
+        }
 
     PanelCard {
         StateMessage(icon = icon, title = text, modifier = Modifier.height(220.dp))
@@ -920,30 +948,27 @@ private fun LinuxUpdateEmptyState(isFiltered: Boolean) {
 }
 
 @Composable
-private fun operationLabel(type: String): String {
-    return when (type.lowercase()) {
+private fun operationLabel(type: String): String =
+    when (type.lowercase()) {
         "check" -> stringResource(R.string.home_verifying)
         "upgrade_all", "full_upgrade_all", "upgrade_package" -> stringResource(R.string.linux_update_updates_total)
         "reboot" -> stringResource(R.string.patchmon_reboot_required)
         else -> type.replace('_', ' ').replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
     }
-}
 
 @Composable
-private fun systemStatusLabel(system: LinuxUpdateSystem): String {
-    return when {
+private fun systemStatusLabel(system: LinuxUpdateSystem): String =
+    when {
         system.hasCheckIssue -> stringResource(R.string.linux_update_status_issue)
         system.isReachableFlag == false -> stringResource(R.string.linux_update_status_unreachable)
         system.updateCount > 0 -> stringResource(R.string.linux_update_status_updates)
         else -> stringResource(R.string.linux_update_status_up_to_date)
     }
-}
 
-private fun systemStatusTone(system: LinuxUpdateSystem): StatusTone {
-    return when {
+private fun systemStatusTone(system: LinuxUpdateSystem): StatusTone =
+    when {
         system.hasCheckIssue -> StatusTone.Error
         system.isReachableFlag == false -> StatusTone.Error
         system.updateCount > 0 -> StatusTone.Warning
         else -> StatusTone.Ok
     }
-}

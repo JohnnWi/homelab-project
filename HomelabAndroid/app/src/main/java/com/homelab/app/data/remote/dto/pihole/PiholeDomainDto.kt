@@ -10,14 +10,16 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlin.math.abs
 
 @Serializable
-enum class PiholeDomainListType(val value: String) {
+enum class PiholeDomainListType(
+    val value: String,
+) {
     ALLOW("allow"),
-    DENY("deny")
+    DENY("deny"),
 }
 
 @Serializable
 data class PiholeDomainListResponse(
-    val domains: List<PiholeDomainDto> = emptyList()
+    val domains: List<PiholeDomainDto> = emptyList(),
 ) {
     companion object {
         fun fromJson(json: JsonElement): PiholeDomainListResponse {
@@ -29,15 +31,19 @@ data class PiholeDomainListResponse(
             var nextId = 1
             val normalized = mutableListOf<PiholeDomainDto>()
 
-            fun append(values: List<String>, listType: PiholeDomainListType, kind: String) {
+            fun append(
+                values: List<String>,
+                listType: PiholeDomainListType,
+                kind: String,
+            ) {
                 values.filter { it.isNotBlank() }.forEach { domain ->
                     normalized.add(
                         PiholeDomainDto(
                             id = nextId++,
                             domain = domain,
                             kind = kind,
-                            list = listType.value
-                        )
+                            list = listType.value,
+                        ),
                     )
                 }
             }
@@ -59,9 +65,10 @@ data class PiholeDomainListResponse(
                 val domain = obj["domain"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
                 val kind = obj["kind"]?.jsonPrimitive?.contentOrNull ?: "exact"
                 val list = (obj["type"] ?: obj["list"])?.jsonPrimitive?.contentOrNull
-                val id = obj["id"]?.jsonPrimitive?.intOrNull
-                    ?: obj["id"]?.jsonPrimitive?.contentOrNull?.toIntOrNull()
-                    ?: syntheticId(domain = domain, kind = kind, list = list)
+                val id =
+                    obj["id"]?.jsonPrimitive?.intOrNull
+                        ?: obj["id"]?.jsonPrimitive?.contentOrNull?.toIntOrNull()
+                        ?: syntheticId(domain = domain, kind = kind, list = list)
                 PiholeDomainDto(id = id, domain = domain, kind = kind, list = list)
             }
         }
@@ -76,7 +83,11 @@ data class PiholeDomainListResponse(
             }
         }
 
-        private fun syntheticId(domain: String, kind: String, list: String?): Int {
+        private fun syntheticId(
+            domain: String,
+            kind: String,
+            list: String?,
+        ): Int {
             val seed = "${list ?: "unknown"}|$kind|$domain"
             return abs(seed.fold(5381) { hash, ch -> ((hash shl 5) + hash) + ch.code })
         }
@@ -88,7 +99,7 @@ data class PiholeDomainDto(
     val id: Int,
     val domain: String,
     val kind: String, // "exact" or "regex"
-    val list: String? = null
+    val list: String? = null,
 ) {
     val type: PiholeDomainListType?
         get() = PiholeDomainListType.entries.find { it.value == list }

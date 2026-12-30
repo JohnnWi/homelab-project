@@ -18,41 +18,40 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface PatchmonApi {
-
     @GET("api/v1/api/hosts")
     suspend fun getHosts(
         @Header("X-Homelab-Service") service: String = "PatchMon",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Query("include") include: String = "stats",
-        @Query("hostgroup") hostGroup: String? = null
+        @Query("hostgroup") hostGroup: String? = null,
     ): PatchmonHostsResponse
 
     @GET("api/v1/api/hosts/{id}/info")
     suspend fun getHostInfo(
         @Header("X-Homelab-Service") service: String = "PatchMon",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Path("id") hostId: String
+        @Path("id") hostId: String,
     ): PatchmonHostInfo
 
     @GET("api/v1/api/hosts/{id}/stats")
     suspend fun getHostStats(
         @Header("X-Homelab-Service") service: String = "PatchMon",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Path("id") hostId: String
+        @Path("id") hostId: String,
     ): PatchmonHostStats
 
     @GET("api/v1/api/hosts/{id}/system")
     suspend fun getHostSystem(
         @Header("X-Homelab-Service") service: String = "PatchMon",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Path("id") hostId: String
+        @Path("id") hostId: String,
     ): PatchmonHostSystem
 
     @GET("api/v1/api/hosts/{id}/network")
     suspend fun getHostNetwork(
         @Header("X-Homelab-Service") service: String = "PatchMon",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Path("id") hostId: String
+        @Path("id") hostId: String,
     ): PatchmonHostNetwork
 
     @GET("api/v1/api/hosts/{id}/packages")
@@ -60,7 +59,7 @@ interface PatchmonApi {
         @Header("X-Homelab-Service") service: String = "PatchMon",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("id") hostId: String,
-        @Query("updates_only") updatesOnly: Boolean? = null
+        @Query("updates_only") updatesOnly: Boolean? = null,
     ): PatchmonPackagesResponse
 
     @GET("api/v1/api/hosts/{id}/package_reports")
@@ -68,7 +67,7 @@ interface PatchmonApi {
         @Header("X-Homelab-Service") service: String = "PatchMon",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("id") hostId: String,
-        @Query("limit") limit: Int = 10
+        @Query("limit") limit: Int = 10,
     ): PatchmonReportsResponse
 
     @GET("api/v1/api/hosts/{id}/agent_queue")
@@ -76,27 +75,27 @@ interface PatchmonApi {
         @Header("X-Homelab-Service") service: String = "PatchMon",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Path("id") hostId: String,
-        @Query("limit") limit: Int = 10
+        @Query("limit") limit: Int = 10,
     ): PatchmonAgentQueueResponse
 
     @GET("api/v1/api/hosts/{id}/notes")
     suspend fun getHostNotes(
         @Header("X-Homelab-Service") service: String = "PatchMon",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Path("id") hostId: String
+        @Path("id") hostId: String,
     ): PatchmonNotesResponse
 
     @GET("api/v1/api/hosts/{id}/integrations")
     suspend fun getHostIntegrations(
         @Header("X-Homelab-Service") service: String = "PatchMon",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Path("id") hostId: String
+        @Path("id") hostId: String,
     ): PatchmonIntegrationsResponse
 
     @DELETE("api/v1/api/hosts/{id}")
     suspend fun deleteHost(
         @Header("X-Homelab-Service") service: String = "PatchMon",
         @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Path("id") hostId: String
+        @Path("id") hostId: String,
     ): PatchmonDeleteResponse
 }

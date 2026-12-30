@@ -11,7 +11,7 @@ data class GiteaUser(
     val full_name: String = "",
     val email: String = "",
     val avatar_url: String = "",
-    val created: String = ""
+    val created: String = "",
 )
 
 @Serializable
@@ -32,13 +32,13 @@ data class GiteaRepo(
     val updated_at: String = "",
     val created_at: String = "",
     val html_url: String = "",
-    val default_branch: String = ""
+    val default_branch: String = "",
 )
 
 @Serializable
 data class GiteaRepoOwner(
     val login: String,
-    val avatar_url: String = ""
+    val avatar_url: String = "",
 )
 
 @Serializable
@@ -47,7 +47,7 @@ data class GiteaOrg(
     val username: String,
     val full_name: String = "",
     val avatar_url: String = "",
-    val description: String = ""
+    val description: String = "",
 )
 
 @Serializable
@@ -56,19 +56,19 @@ data class GiteaNotification(
     val subject: GiteaNotificationSubject,
     val repository: GiteaNotificationRepo,
     val unread: Boolean = false,
-    val updated_at: String = ""
+    val updated_at: String = "",
 )
 
 @Serializable
 data class GiteaNotificationSubject(
     val title: String,
     val type: String = "",
-    val url: String = ""
+    val url: String = "",
 )
 
 @Serializable
 data class GiteaNotificationRepo(
-    val full_name: String
+    val full_name: String,
 )
 
 @Serializable
@@ -82,7 +82,7 @@ data class GiteaFileContent(
     val encoding: String? = null,
     val url: String = "",
     val html_url: String = "",
-    val download_url: String? = null
+    val download_url: String? = null,
 ) {
     val id: String get() = sha + path
 
@@ -116,7 +116,7 @@ data class GiteaCommit(
     val url: String = "",
     val html_url: String = "",
     val commit: GiteaCommitData,
-    val author: GiteaCommitAuthorUser? = null
+    val author: GiteaCommitAuthorUser? = null,
 ) {
     val id: String get() = sha
 }
@@ -125,20 +125,20 @@ data class GiteaCommit(
 data class GiteaCommitData(
     val message: String,
     val author: GiteaCommitPersonInfo? = null,
-    val committer: GiteaCommitPersonInfo? = null
+    val committer: GiteaCommitPersonInfo? = null,
 )
 
 @Serializable
 data class GiteaCommitPersonInfo(
     val name: String,
     val email: String = "",
-    val date: String = ""
+    val date: String = "",
 )
 
 @Serializable
 data class GiteaCommitAuthorUser(
     val login: String,
-    val avatar_url: String = ""
+    val avatar_url: String = "",
 )
 
 @Serializable
@@ -154,7 +154,7 @@ data class GiteaIssue(
     val created_at: String = "",
     val updated_at: String = "",
     val closed_at: String? = null,
-    val pull_request: GiteaPullRequest? = null
+    val pull_request: GiteaPullRequest? = null,
 ) {
     val isOpen: Boolean get() = state == "open"
     val isPR: Boolean get() = pull_request != null
@@ -163,27 +163,27 @@ data class GiteaIssue(
 @Serializable
 data class GiteaIssueUser(
     val login: String,
-    val avatar_url: String = ""
+    val avatar_url: String = "",
 )
 
 @Serializable
 data class GiteaLabel(
     val id: Int,
     val name: String,
-    val color: String = ""
+    val color: String = "",
 )
 
 @Serializable
 data class GiteaPullRequest(
     val merged: Boolean? = null,
-    val merged_at: String? = null
+    val merged_at: String? = null,
 )
 
 @Serializable
 data class GiteaBranch(
     val name: String,
     val commit: GiteaBranchCommit,
-    val protected: Boolean = false
+    val protected: Boolean = false,
 ) {
     val id: String get() = name
 }
@@ -191,13 +191,13 @@ data class GiteaBranch(
 @Serializable
 data class GiteaBranchCommit(
     val id: String,
-    val message: String = ""
+    val message: String = "",
 )
 
 @Serializable
 data class GiteaHeatmapItem(
     val timestamp: Long,
-    val contributions: Int
+    val contributions: Int,
 ) {
     val id: Long get() = timestamp
 }
@@ -205,17 +205,17 @@ data class GiteaHeatmapItem(
 @Serializable
 data class GiteaTokenRequest(
     val name: String,
-    val scopes: List<String>
+    val scopes: List<String>,
 )
 
 @Serializable
 data class GiteaTokenResponse(
     val id: Int,
     val name: String,
-    val sha1: String
+    val sha1: String,
 )
 
 @Serializable
 data class GiteaServerVersion(
-    val version: String
+    val version: String,
 )

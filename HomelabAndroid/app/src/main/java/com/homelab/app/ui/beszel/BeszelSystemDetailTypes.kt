@@ -7,42 +7,52 @@ import com.homelab.app.data.remote.dto.beszel.BeszelSystem
 import com.homelab.app.data.remote.dto.beszel.BeszelSystemDetails
 
 internal enum class ExtraMetricType {
-    TEMPERATURE, LOAD, NETWORK, DISK, BATTERY, SWAP
+    TEMPERATURE,
+    LOAD,
+    NETWORK,
+    DISK,
+    BATTERY,
+    SWAP,
 }
 
 internal enum class ResourceMetricType {
-    CPU, MEMORY
+    CPU,
+    MEMORY,
 }
 
 internal enum class GpuMetricType {
-    USAGE, POWER, VRAM
+    USAGE,
+    POWER,
+    VRAM,
 }
 
 internal data class GpuMetricSelection(
     val metric: GpuMetricType,
-    val gpuKey: String
+    val gpuKey: String,
 )
 
 internal enum class DockerMetricType {
-    CPU, MEMORY, NETWORK
+    CPU,
+    MEMORY,
+    NETWORK,
 }
 
 internal data class BandwidthPoint(
     val rxBytesPerSec: Double,
-    val txBytesPerSec: Double
+    val txBytesPerSec: Double,
 )
 
 internal data class DiskFsUsage(
     val label: String,
     val usedGb: Double,
-    val totalGb: Double
+    val totalGb: Double,
 )
 
 internal data class DockerMetricSummary(
     val cpuPercent: Double,
     val memoryUsedMb: Double,
     val uploadRateBytesPerSec: Double?,
-    val downloadRateBytesPerSec: Double?
+    val downloadRateBytesPerSec: Double?,
 )
 
 internal data class BeszelSystemDetailUiModel(
@@ -66,7 +76,5 @@ internal data class BeszelSystemDetailUiModel(
     val dockerDownloadRateHistoryBytesPerSec: List<Double>,
     val hasDockerNetwork: Boolean,
     val containers: List<BeszelContainer>,
-    val perCoreCpuPercent: List<Double>
+    val perCoreCpuPercent: List<Double>,
 )
-
-

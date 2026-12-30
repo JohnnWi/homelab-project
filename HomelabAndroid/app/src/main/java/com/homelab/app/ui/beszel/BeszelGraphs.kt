@@ -40,9 +40,9 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.roundToInt
 import com.homelab.app.ui.theme.StatusPurple
 import com.homelab.app.ui.theme.color
+import kotlin.math.roundToInt
 
 @Composable
 internal fun SmoothLineGraph(
@@ -58,7 +58,7 @@ internal fun SmoothLineGraph(
     gridlines: List<Double>? = null,
     minValueOverride: Double? = null,
     maxValueOverride: Double? = null,
-    heightDp: androidx.compose.ui.unit.Dp = 48.dp
+    heightDp: androidx.compose.ui.unit.Dp = 48.dp,
 ) {
     if (data.size < 2) return
 
@@ -74,7 +74,7 @@ internal fun SmoothLineGraph(
     val animationProgress by animateFloatAsState(
         targetValue = 1f,
         animationSpec = tween(durationMillis = 400, easing = FastOutSlowInEasing),
-        label = "graph_appear"
+        label = "graph_appear",
     )
 
     val haptic = LocalHapticFeedback.current
@@ -90,55 +90,60 @@ internal fun SmoothLineGraph(
         Spacer(modifier = Modifier.height(16.dp))
 
         Canvas(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(heightDp)
-                .onSizeChanged { graphWidthPx = it.width.toFloat().coerceAtLeast(1f) }
-                .pointerInput(enableScrub, data.size, selectedIndex) {
-                    if (!enableScrub || onSelectedIndexChange == null || data.isEmpty()) return@pointerInput
-                    fun updateSelection(x: Float, lastIndex: Int?): Int {
-                        val widthPx = size.width.toFloat().coerceAtLeast(1f)
-                        val fraction = (x / widthPx).coerceIn(0f, 1f)
-                        val idx = ((fraction * (data.size - 1)).roundToInt()).coerceIn(0, data.size - 1)
-                        onSelectedIndexChange(idx)
-                        if (idx != lastIndex) {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        }
-                        return idx
-                    }
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(heightDp)
+                    .onSizeChanged { graphWidthPx = it.width.toFloat().coerceAtLeast(1f) }
+                    .pointerInput(enableScrub, data.size, selectedIndex) {
+                        if (!enableScrub || onSelectedIndexChange == null || data.isEmpty()) return@pointerInput
 
-                    detectTapGestures(
-                        onTap = { offset ->
-                            dragX = offset.x
-                            updateSelection(offset.x, selectedIndex)
+                        fun updateSelection(
+                            x: Float,
+                            lastIndex: Int?,
+                        ): Int {
+                            val widthPx = size.width.toFloat().coerceAtLeast(1f)
+                            val fraction = (x / widthPx).coerceIn(0f, 1f)
+                            val idx = ((fraction * (data.size - 1)).roundToInt()).coerceIn(0, data.size - 1)
+                            onSelectedIndexChange(idx)
+                            if (idx != lastIndex) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
+                            return idx
                         }
-                    )
-                }
-                .draggable(
-                    orientation = Orientation.Horizontal,
-                    enabled = enableScrub && onSelectedIndexChange != null && data.isNotEmpty(),
-                    state = rememberDraggableState { delta ->
-                        val widthPx = graphWidthPx.coerceAtLeast(1f)
-                        val nextX = (dragX + delta).coerceIn(0f, widthPx)
-                        dragX = nextX
-                        val fraction = (nextX / widthPx).coerceIn(0f, 1f)
-                        val idx = ((fraction * (data.size - 1)).roundToInt()).coerceIn(0, data.size - 1)
-                        onSelectedIndexChange?.invoke(idx)
-                        if (idx != selectedIndex) {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        }
-                    },
-                    onDragStarted = { offset ->
-                        val widthPx = graphWidthPx.coerceAtLeast(1f)
-                        dragX = offset.x.coerceIn(0f, widthPx)
-                        val fraction = (dragX / widthPx).coerceIn(0f, 1f)
-                        val idx = ((fraction * (data.size - 1)).roundToInt()).coerceIn(0, data.size - 1)
-                        onSelectedIndexChange?.invoke(idx)
-                        if (idx != selectedIndex) {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        }
-                    }
-                )
+
+                        detectTapGestures(
+                            onTap = { offset ->
+                                dragX = offset.x
+                                updateSelection(offset.x, selectedIndex)
+                            },
+                        )
+                    }.draggable(
+                        orientation = Orientation.Horizontal,
+                        enabled = enableScrub && onSelectedIndexChange != null && data.isNotEmpty(),
+                        state =
+                            rememberDraggableState { delta ->
+                                val widthPx = graphWidthPx.coerceAtLeast(1f)
+                                val nextX = (dragX + delta).coerceIn(0f, widthPx)
+                                dragX = nextX
+                                val fraction = (nextX / widthPx).coerceIn(0f, 1f)
+                                val idx = ((fraction * (data.size - 1)).roundToInt()).coerceIn(0, data.size - 1)
+                                onSelectedIndexChange?.invoke(idx)
+                                if (idx != selectedIndex) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
+                            },
+                        onDragStarted = { offset ->
+                            val widthPx = graphWidthPx.coerceAtLeast(1f)
+                            dragX = offset.x.coerceIn(0f, widthPx)
+                            val fraction = (dragX / widthPx).coerceIn(0f, 1f)
+                            val idx = ((fraction * (data.size - 1)).roundToInt()).coerceIn(0, data.size - 1)
+                            onSelectedIndexChange?.invoke(idx)
+                            if (idx != selectedIndex) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
+                        },
+                    ),
         ) {
             val width = size.width
             val height = size.height
@@ -150,7 +155,7 @@ internal fun SmoothLineGraph(
                     if (value == 0.0) gridColor.copy(alpha = 0.7f) else gridColor,
                     start = Offset(0f, y),
                     end = Offset(width, y),
-                    strokeWidth = if (value == 0.0) 1.6.dp.toPx() else 1.dp.toPx()
+                    strokeWidth = if (value == 0.0) 1.6.dp.toPx() else 1.dp.toPx(),
                 )
             }
 
@@ -208,21 +213,23 @@ internal fun SmoothLineGraph(
 
             drawPath(
                 path = fillPath,
-                brush = Brush.verticalGradient(
-                    colors = listOf(graphColor.copy(alpha = 0.18f), Color.Transparent),
-                    startY = 0f,
-                    endY = height
-                )
+                brush =
+                    Brush.verticalGradient(
+                        colors = listOf(graphColor.copy(alpha = 0.18f), Color.Transparent),
+                        startY = 0f,
+                        endY = height,
+                    ),
             )
 
             drawPath(
                 path = path,
                 color = graphColor,
-                style = Stroke(
-                    width = 2.dp.toPx(),
-                    cap = StrokeCap.Round,
-                    join = StrokeJoin.Round
-                )
+                style =
+                    Stroke(
+                        width = 2.dp.toPx(),
+                        cap = StrokeCap.Round,
+                        join = StrokeJoin.Round,
+                    ),
             )
 
             // Draw secondary line on top
@@ -230,11 +237,12 @@ internal fun SmoothLineGraph(
                 drawPath(
                     path = secPath,
                     color = secondaryColor,
-                    style = Stroke(
-                        width = 2.dp.toPx(),
-                        cap = StrokeCap.Round,
-                        join = StrokeJoin.Round
-                    )
+                    style =
+                        Stroke(
+                            width = 2.dp.toPx(),
+                            cap = StrokeCap.Round,
+                            join = StrokeJoin.Round,
+                        ),
                 )
             }
 
@@ -247,23 +255,24 @@ internal fun SmoothLineGraph(
                     color = scrubColor,
                     start = Offset(x, 0f),
                     end = Offset(x, height),
-                    strokeWidth = 1.dp.toPx()
+                    strokeWidth = 1.dp.toPx(),
                 )
 
                 drawCircle(
                     color = graphColor,
                     radius = 3.dp.toPx(),
-                    center = Offset(x, y)
+                    center = Offset(x, y),
                 )
 
                 labelFormatter?.let { primaryFormatter ->
                     val primaryText = primaryFormatter(data[idx])
                     val secondaryValue = secondaryData?.getOrNull(idx)
-                    val secondaryText = if (secondaryValue != null && secondaryLabelFormatter != null) {
-                        secondaryLabelFormatter.invoke(secondaryValue)
-                    } else {
-                        null
-                    }
+                    val secondaryText =
+                        if (secondaryValue != null && secondaryLabelFormatter != null) {
+                            secondaryLabelFormatter.invoke(secondaryValue)
+                        } else {
+                            null
+                        }
 
                     val textSizePx = 12.sp.toPx()
                     val paddingX = 6.dp.toPx()
@@ -272,11 +281,12 @@ internal fun SmoothLineGraph(
                     val dotSize = 6.dp.toPx()
                     val dotGap = 4.dp.toPx()
 
-                    val paint = Paint().apply {
-                        isAntiAlias = true
-                        color = tooltipTextColor
-                        textSize = textSizePx
-                    }
+                    val paint =
+                        Paint().apply {
+                            isAntiAlias = true
+                            color = tooltipTextColor
+                            textSize = textSizePx
+                        }
 
                     val primaryTextWidth = paint.measureText(primaryText)
                     val secondaryTextWidth = secondaryText?.let { paint.measureText(it) } ?: 0f
@@ -294,7 +304,7 @@ internal fun SmoothLineGraph(
                         color = tooltipColor,
                         topLeft = Offset(boxLeft, boxTop),
                         size = Size(boxWidth, boxHeight),
-                        cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx())
+                        cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx()),
                     )
 
                     val dotRadius = dotSize / 2f
@@ -307,7 +317,7 @@ internal fun SmoothLineGraph(
                     drawCircle(
                         color = graphColor,
                         radius = dotRadius,
-                        center = Offset(dotX, line1Y - textSizePx * 0.5f)
+                        center = Offset(dotX, line1Y - textSizePx * 0.5f),
                     )
                     drawContext.canvas.nativeCanvas.drawText(primaryText, textX, line1Y, paint)
 
@@ -316,7 +326,7 @@ internal fun SmoothLineGraph(
                         drawCircle(
                             color = secondaryColor,
                             radius = dotRadius,
-                            center = Offset(dotX, line2Y - textSizePx * 0.5f)
+                            center = Offset(dotX, line2Y - textSizePx * 0.5f),
                         )
                         drawContext.canvas.nativeCanvas.drawText(secondaryText, textX, line2Y, paint)
                     }

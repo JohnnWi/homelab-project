@@ -1,6 +1,4 @@
 package com.homelab.app.ui.proxmox
-import androidx.compose.ui.res.stringResource
-import com.homelab.app.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -11,16 +9,23 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Article
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.homelab.app.R
 import com.homelab.app.data.remote.dto.proxmox.ProxmoxJournalLine
+import com.homelab.app.ui.common.ErrorScreen
+import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.components.ServicePage
+import com.homelab.app.ui.proxmox.components.ProxmoxEmptyState
 import com.homelab.app.ui.theme.StatusOrange
 import com.homelab.app.ui.theme.color
 import com.homelab.app.ui.theme.containerColor
@@ -29,18 +34,15 @@ import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.ui.theme.servicePanelColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
-import com.homelab.app.ui.common.ErrorScreen
-import com.homelab.app.ui.common.LoadingScreen
-import com.homelab.app.ui.proxmox.components.ProxmoxEmptyState
-import com.homelab.app.ui.components.ServicePage
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import kotlinx.coroutines.launch
 
-private fun journalCardColor(isDarkTheme: Boolean, accent: Color): Color =
-    servicePanelColor(isDarkTheme, accent)
+private fun journalCardColor(
+    isDarkTheme: Boolean,
+    accent: Color,
+): Color = servicePanelColor(isDarkTheme, accent)
 
 private val journalTimeFormat = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault())
 
@@ -55,7 +57,7 @@ private fun formatTimestamp(timestamp: Double?): String {
 fun ProxmoxJournalScreen(
     node: String,
     onNavigateBack: () -> Unit,
-    viewModel: ProxmoxViewModel = hiltViewModel()
+    viewModel: ProxmoxViewModel = hiltViewModel(),
 ) {
     val journalState by viewModel.journalState.collectAsStateWithLifecycle()
     val isDark = isThemeDark()
@@ -92,14 +94,14 @@ fun ProxmoxJournalScreen(
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
-        }
+        },
     ) { padding ->
         PullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = { refresh() },
-            modifier = Modifier.padding(padding)
+            modifier = Modifier.padding(padding),
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 when (val state = journalState) {
@@ -112,7 +114,7 @@ fun ProxmoxJournalScreen(
                     is UiState.Error -> {
                         ErrorScreen(
                             message = state.message,
-                            onRetry = { refresh() }
+                            onRetry = { refresh() },
                         )
                     }
                     is UiState.Success -> {
@@ -120,20 +122,20 @@ fun ProxmoxJournalScreen(
                         if (lines.isEmpty()) {
                             ProxmoxEmptyState(
                                 icon = Icons.AutoMirrored.Filled.Article,
-                                title = stringResource(R.string.proxmox_no_journal)
+                                title = stringResource(R.string.proxmox_no_journal),
                             )
                         } else {
                             LazyColumn(
                                 state = listState,
                                 contentPadding = PaddingValues(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
                             ) {
                                 items(lines, key = { it.n ?: it.t?.toLong() ?: 0 }) { line ->
                                     JournalLineItem(
                                         line = line,
                                         formatTimestamp = { formatTimestamp(it) },
                                         isDark = isDark,
-                                        accentColor = serviceColor
+                                        accentColor = serviceColor,
                                     )
                                 }
                             }
@@ -143,7 +145,7 @@ fun ProxmoxJournalScreen(
                         ErrorScreen(
                             message = stringResource(R.string.error_network),
                             onRetry = { refresh() },
-                            isOffline = true
+                            isOffline = true,
                         )
                     }
                 }
@@ -157,17 +159,17 @@ private fun JournalLineItem(
     line: ProxmoxJournalLine,
     formatTimestamp: (Double?) -> String,
     isDark: Boolean,
-    accentColor: Color
+    accentColor: Color,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
-                color = journalCardColor(isDark, accentColor),
-                shape = MaterialTheme.shapes.extraSmall
-            )
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(
+                    color = journalCardColor(isDark, accentColor),
+                    shape = MaterialTheme.shapes.extraSmall,
+                ).padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         // Timestamp
         Text(
@@ -176,7 +178,7 @@ private fun JournalLineItem(
             color = accentColor,
             modifier = Modifier.width(72.dp),
             maxLines = 1,
-            style = MaterialTheme.typography.bodySmall
+            style = MaterialTheme.typography.bodySmall,
         )
 
         // Line number (optional)
@@ -187,26 +189,27 @@ private fun JournalLineItem(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.width(48.dp),
                 maxLines = 1,
-                style = MaterialTheme.typography.bodySmall
+                style = MaterialTheme.typography.bodySmall,
             )
         }
 
         // Log text
         val logText = line.text ?: ""
-        val logColor = when {
-            logText.contains(Regex("\\b(error|fail|critical|emergency|alert)\\b", RegexOption.IGNORE_CASE)) ->
-                MaterialTheme.colorScheme.error
-            logText.contains(Regex("\\b(warn|warning)\\b", RegexOption.IGNORE_CASE)) ->
-                StatusOrange
-            else -> MaterialTheme.colorScheme.onSurface
-        }
+        val logColor =
+            when {
+                logText.contains(Regex("\\b(error|fail|critical|emergency|alert)\\b", RegexOption.IGNORE_CASE)) ->
+                    MaterialTheme.colorScheme.error
+                logText.contains(Regex("\\b(warn|warning)\\b", RegexOption.IGNORE_CASE)) ->
+                    StatusOrange
+                else -> MaterialTheme.colorScheme.onSurface
+            }
 
         Text(
             text = logText,
             fontFamily = FontFamily.Monospace,
             color = logColor,
             modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodySmall
+            style = MaterialTheme.typography.bodySmall,
         )
     }
 }

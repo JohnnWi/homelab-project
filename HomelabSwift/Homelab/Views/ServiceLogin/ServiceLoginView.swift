@@ -48,6 +48,7 @@ struct ServiceLoginView: View {
             || serviceType == .craftyController
             || serviceType == .dockhand
             || serviceType == .maltrail
+            || serviceType == .navidrome
             || serviceType == .uptimeKuma
     }
 
@@ -74,6 +75,8 @@ struct ServiceLoginView: View {
             || serviceType == .paperless
             || serviceType == .linkding
             || serviceType == .audiobookshelf
+            || serviceType == .changedetection
+            || serviceType == .vikunja
             || serviceType == .miniflux
             || serviceType == .gotify
             || serviceType == .mealie
@@ -88,6 +91,8 @@ struct ServiceLoginView: View {
         case .paperless:     return localizer.t.paperlessToken
         case .linkding:     return localizer.t.linkdingToken
         case .audiobookshelf:     return localizer.t.audiobookshelfToken
+        case .changedetection:     return localizer.t.loginApiKey
+        case .vikunja:     return localizer.t.vikunjaToken
         case .miniflux:     return localizer.t.loginApiKey
         case .gotify:     return localizer.t.gotifyToken
         case .mealie:     return localizer.t.mealieToken
@@ -443,7 +448,10 @@ struct ServiceLoginView: View {
         case .paperless:         return localizer.t.loginHintPaperless
         case .linkding:    return localizer.t.loginHintLinkding
         case .audiobookshelf:    return localizer.t.loginHintAudiobookshelf
+        case .changedetection:    return localizer.t.loginHintChangeDetection
+        case .vikunja:    return localizer.t.loginHintVikunja
         case .miniflux:    return localizer.t.loginHintMiniflux
+        case .navidrome:    return localizer.t.loginHintNavidrome
         case .gotify:    return localizer.t.loginHintGotify
         case .mealie:    return localizer.t.loginHintMealie
         case .jellyfin:          return localizer.t.loginHintJellyfin
@@ -797,6 +805,46 @@ struct ServiceLoginView: View {
                 allowSelfSigned: allowSelfSigned
             )
 
+        case .changedetection:
+            let token = normalizedOptional(apiKey) ?? existingInstance?.apiKey
+            guard let token, !token.isEmpty else {
+                throw APIError.custom(localizer.t.loginHintChangeDetection)
+            }
+            let client = ChangeDetectionAPIClient(instanceId: existingInstanceId ?? UUID())
+            await client.configure(url: url, token: token, fallbackUrl: fallbackUrl, allowSelfSigned: allowSelfSigned)
+            try await client.authenticate()
+            return ServiceInstance(
+                id: existingInstanceId ?? UUID(),
+                type: .changedetection,
+                label: label,
+                url: url,
+                token: "",
+                username: existingInstance?.username,
+                apiKey: token,
+                fallbackUrl: fallbackUrl,
+                allowSelfSigned: allowSelfSigned
+            )
+
+        case .vikunja:
+            let token = normalizedOptional(apiKey) ?? existingInstance?.apiKey
+            guard let token, !token.isEmpty else {
+                throw APIError.custom(localizer.t.loginHintVikunja)
+            }
+            let client = VikunjaAPIClient(instanceId: existingInstanceId ?? UUID())
+            await client.configure(url: url, token: token, fallbackUrl: fallbackUrl, allowSelfSigned: allowSelfSigned)
+            try await client.authenticate()
+            return ServiceInstance(
+                id: existingInstanceId ?? UUID(),
+                type: .vikunja,
+                label: label,
+                url: url,
+                token: "",
+                username: existingInstance?.username,
+                apiKey: token,
+                fallbackUrl: fallbackUrl,
+                allowSelfSigned: allowSelfSigned
+            )
+
         case .miniflux:
             let token = normalizedOptional(apiKey) ?? existingInstance?.apiKey
             guard let token, !token.isEmpty else {
@@ -815,6 +863,20 @@ struct ServiceLoginView: View {
                 apiKey: token,
                 fallbackUrl: fallbackUrl,
                 allowSelfSigned: allowSelfSigned
+            )
+
+        case .navidrome:
+            guard let user = normalizedOptional(username) ?? existingInstance?.username,
+                  let secret = password.isEmpty ? existingInstance?.password : password,
+                  !secret.isEmpty else { throw APIError.custom(localizer.t.navidromeMissing) }
+            let client = NavidromeAPIClient(instanceId: existingInstanceId ?? UUID())
+            await client.configure(url: url, username: user, password: secret,
+                                   fallbackUrl: fallbackUrl, allowSelfSigned: allowSelfSigned)
+            try await client.authenticate()
+            return ServiceInstance(
+                id: existingInstanceId ?? UUID(), type: .navidrome, label: label,
+                url: url, token: "", username: user, fallbackUrl: fallbackUrl,
+                allowSelfSigned: allowSelfSigned, password: secret
             )
 
         case .gotify:

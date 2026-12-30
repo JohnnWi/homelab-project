@@ -1,0 +1,11 @@
+# SwiftLint — regole di default del tool, nessuna taratura su misura.
+# Le violazioni preesistenti sono congelate nella baseline committata
+# (swiftlint-baseline.json, passata con --baseline dai workflow):
+# il portale di promozione blocca solo le violazioni NUOVE.
+# Il reporter viene scelto dai workflow (github-actions-logging).
+included:
+  - Homelab
+  - HomelabTests
+  - HomelabUITests
+excluded:
+  - Homelab.xcodeproj

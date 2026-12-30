@@ -1,6 +1,5 @@
 package com.homelab.app.ui.immich
 
-import androidx.compose.runtime.remember
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,7 +23,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,14 +57,13 @@ import com.homelab.app.util.ResourceFormatters
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import java.text.NumberFormat
-import androidx.compose.ui.graphics.Color
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ImmichDashboardScreen(
     onNavigateBack: () -> Unit,
     onNavigateToInstance: (String) -> Unit,
-    viewModel: ImmichViewModel = hiltViewModel()
+    viewModel: ImmichViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val instances by viewModel.instances.collectAsStateWithLifecycle()
@@ -77,7 +77,7 @@ fun ImmichDashboardScreen(
                     Text(
                         text = stringResource(R.string.service_immich),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 navigationIcon = {
@@ -94,39 +94,43 @@ fun ImmichDashboardScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
         },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.colorScheme.background,
     ) { paddingValues ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(servicePageBrush(isThemeDark(), accent))
-                .padding(paddingValues)
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .background(servicePageBrush(isThemeDark(), accent))
+                    .padding(paddingValues),
         ) {
             when (val state = uiState) {
                 UiState.Loading, UiState.Idle -> {
                     LoadingScreen()
                 }
-                is UiState.Error -> ErrorScreen(
-                    message = state.message,
-                    onRetry = state.retryAction ?: { viewModel.fetchDashboard(forceLoading = true) }
-                )
-                UiState.Offline -> ErrorScreen(
-                    message = stringResource(R.string.error_network),
-                    onRetry = { viewModel.fetchDashboard(forceLoading = true) },
-                    isOffline = true
-                )
-                is UiState.Success -> ImmichContent(
-                    data = state.data,
-                    instances = instances,
-                    selectedInstanceId = viewModel.instanceId,
-                    onInstanceSelected = {
-                        viewModel.setPreferredInstance(it.id)
-                        onNavigateToInstance(it.id)
-                    }
-                )
+                is UiState.Error ->
+                    ErrorScreen(
+                        message = state.message,
+                        onRetry = state.retryAction ?: { viewModel.fetchDashboard(forceLoading = true) },
+                    )
+                UiState.Offline ->
+                    ErrorScreen(
+                        message = stringResource(R.string.error_network),
+                        onRetry = { viewModel.fetchDashboard(forceLoading = true) },
+                        isOffline = true,
+                    )
+                is UiState.Success ->
+                    ImmichContent(
+                        data = state.data,
+                        instances = instances,
+                        selectedInstanceId = viewModel.instanceId,
+                        onInstanceSelected = {
+                            viewModel.setPreferredInstance(it.id)
+                            onNavigateToInstance(it.id)
+                        },
+                    )
             }
         }
     }
@@ -139,24 +143,26 @@ private fun ImmichContent(
     data: ImmichDashboardSnapshot,
     instances: List<com.homelab.app.domain.model.ServiceInstance>,
     selectedInstanceId: String,
-    onInstanceSelected: (com.homelab.app.domain.model.ServiceInstance) -> Unit
+    onInstanceSelected: (com.homelab.app.domain.model.ServiceInstance) -> Unit,
 ) {
     val context = LocalContext.current
     val numbers = remember { NumberFormat.getIntegerInstance() }
+
     fun count(value: Long): String = numbers.format(value)
+
     fun bytes(value: Long): String = ResourceFormatters.formatBytes(value.toDouble(), context)
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(Spacing.l),
-        verticalArrangement = Arrangement.spacedBy(Spacing.m)
+        verticalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
         item {
             ServiceInstancePicker(
                 instances = instances,
                 selectedInstanceId = selectedInstanceId,
                 onInstanceSelected = onInstanceSelected,
-                label = stringResource(R.string.immich_instance)
+                label = stringResource(R.string.immich_instance),
             )
         }
         item {
@@ -177,8 +183,8 @@ private fun ImmichContent(
                         listOf(
                             labelOf(R.string.immich_photos_count) to count(assets.images),
                             labelOf(R.string.immich_videos_count) to count(assets.videos),
-                            labelOf(R.string.immich_total_count) to count(assets.total)
-                        )
+                            labelOf(R.string.immich_total_count) to count(assets.total),
+                        ),
                     )
                 }
             }
@@ -191,14 +197,17 @@ private fun ImmichContent(
                     val quota = user.quotaSize
                     if (used != null) {
                         PanelNote(
-                            if (quota != null) stringResource(R.string.immich_quota, bytes(used), bytes(quota))
-                            else stringResource(R.string.immich_used, bytes(used))
+                            if (quota != null) {
+                                stringResource(R.string.immich_quota, bytes(used), bytes(quota))
+                            } else {
+                                stringResource(R.string.immich_used, bytes(used))
+                            },
                         )
                         if (quota != null && quota > 0) {
                             CapacityMeter(
                                 fraction = (used.toDouble() / quota).toFloat(),
                                 accent = ServiceType.IMMICH.primaryColor,
-                                modifier = Modifier.padding(top = Spacing.xs)
+                                modifier = Modifier.padding(top = Spacing.xs),
                             )
                         }
                     }
@@ -214,23 +223,28 @@ private fun ImmichContent(
                             listOf(
                                 labelOf(R.string.immich_photos_count) to count(server.photos),
                                 labelOf(R.string.immich_videos_count) to count(server.videos),
-                                labelOf(R.string.immich_used) to bytes(server.usage)
-                            )
+                                labelOf(R.string.immich_used) to bytes(server.usage),
+                            ),
                         )
                     }
                 }
             }
         }
-        val users = data.server.dataOrNull()?.users.orEmpty()
+        val users =
+            data.server
+                .dataOrNull()
+                ?.users
+                .orEmpty()
         if (users.isNotEmpty()) {
             item {
                 ImmichCard(stringResource(R.string.immich_users)) {
                     PanelRows(users) { user ->
                         PanelRow(
                             title = user.name,
-                            detail = stringResource(R.string.immich_photos_count, count(user.photos)) + " · " +
-                                stringResource(R.string.immich_videos_count, count(user.videos)),
-                            trailing = { Text(bytes(user.usage), style = MaterialTheme.typography.labelLarge) }
+                            detail =
+                                stringResource(R.string.immich_photos_count, count(user.photos)) + " · " +
+                                    stringResource(R.string.immich_videos_count, count(user.videos)),
+                            trailing = { Text(bytes(user.usage), style = MaterialTheme.typography.labelLarge) },
                         )
                     }
                 }
@@ -245,7 +259,7 @@ private fun ImmichContent(
                         PanelRow(
                             title = album.name,
                             detail = if (album.shared) stringResource(R.string.immich_shared) else null,
-                            trailing = { Text(count(album.assetCount), style = MaterialTheme.typography.labelLarge) }
+                            trailing = { Text(count(album.assetCount), style = MaterialTheme.typography.labelLarge) },
                         )
                     }
                 }
@@ -255,12 +269,18 @@ private fun ImmichContent(
 }
 
 @Composable
-private fun ImmichCard(title: String, content: @Composable ColumnScope.() -> Unit) {
+private fun ImmichCard(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     HomelabPanel(title = title, accent = ServiceType.IMMICH.primaryColor, contentSpacing = Spacing.xs, content = content)
 }
 
 @Composable
-private fun <T> ImmichPanelContent(panel: ImmichPanel<T>, content: @Composable (T) -> Unit) {
+private fun <T> ImmichPanelContent(
+    panel: ImmichPanel<T>,
+    content: @Composable (T) -> Unit,
+) {
     when (panel) {
         is ImmichPanel.Available -> content(panel.data)
         ImmichPanel.Forbidden -> PanelNote(stringResource(R.string.immich_forbidden))

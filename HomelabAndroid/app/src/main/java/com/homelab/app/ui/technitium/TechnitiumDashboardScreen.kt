@@ -105,20 +105,22 @@ import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.ui.theme.servicePageBrush
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
+import kotlinx.coroutines.flow.collectLatest
 import java.text.NumberFormat
 import java.util.Locale
-import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.max
 
-private fun technitiumPageBackground(isDarkTheme: Boolean, accent: Color): Brush =
-    servicePageBrush(isDarkTheme, accent)
+private fun technitiumPageBackground(
+    isDarkTheme: Boolean,
+    accent: Color,
+): Brush = servicePageBrush(isDarkTheme, accent)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TechnitiumDashboardScreen(
     onNavigateBack: () -> Unit,
     onNavigateToInstance: (String) -> Unit,
-    viewModel: TechnitiumViewModel = hiltViewModel()
+    viewModel: TechnitiumViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val selectedRange by viewModel.selectedRange.collectAsStateWithLifecycle()
@@ -156,7 +158,7 @@ fun TechnitiumDashboardScreen(
                             showDisableDialog = false
                             viewModel.temporaryDisable(minutes = 5)
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(stringResource(R.string.technitium_disable_5m))
                     }
@@ -165,7 +167,7 @@ fun TechnitiumDashboardScreen(
                             showDisableDialog = false
                             viewModel.temporaryDisable(minutes = 30)
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(stringResource(R.string.technitium_disable_30m))
                     }
@@ -174,7 +176,7 @@ fun TechnitiumDashboardScreen(
                             showDisableDialog = false
                             showCustomDisableDialog = true
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(stringResource(R.string.technitium_disable_custom))
                     }
@@ -183,11 +185,11 @@ fun TechnitiumDashboardScreen(
                             showDisableDialog = false
                             viewModel.setBlocking(false)
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
                             text = stringResource(R.string.technitium_disable_until_manual),
-                            color = MaterialTheme.colorScheme.error
+                            color = MaterialTheme.colorScheme.error,
                         )
                     }
                 }
@@ -197,7 +199,7 @@ fun TechnitiumDashboardScreen(
                 TextButton(onClick = { showDisableDialog = false }) {
                     Text(stringResource(R.string.cancel))
                 }
-            }
+            },
         )
     }
 
@@ -213,7 +215,7 @@ fun TechnitiumDashboardScreen(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = FieldShape
+                    shape = FieldShape,
                 )
             },
             confirmButton = {
@@ -225,7 +227,7 @@ fun TechnitiumDashboardScreen(
                             viewModel.temporaryDisable(minutes = minutes)
                         }
                         showCustomDisableDialog = false
-                    }
+                    },
                 ) {
                     Text(stringResource(R.string.confirm))
                 }
@@ -234,7 +236,7 @@ fun TechnitiumDashboardScreen(
                 TextButton(onClick = { showCustomDisableDialog = false }) {
                     Text(stringResource(R.string.cancel))
                 }
-            }
+            },
         )
     }
 
@@ -249,7 +251,7 @@ fun TechnitiumDashboardScreen(
                     label = { Text(stringResource(R.string.pihole_domain_placeholder)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = FieldShape
+                    shape = FieldShape,
                 )
             },
             confirmButton = {
@@ -259,7 +261,7 @@ fun TechnitiumDashboardScreen(
                         viewModel.addBlockedDomain(domainToAdd.trim())
                         domainToAdd = ""
                         showAddDomainDialog = false
-                    }
+                    },
                 ) {
                     Text(stringResource(R.string.confirm))
                 }
@@ -269,11 +271,11 @@ fun TechnitiumDashboardScreen(
                     onClick = {
                         domainToAdd = ""
                         showAddDomainDialog = false
-                    }
+                    },
                 ) {
                     Text(stringResource(R.string.cancel))
                 }
-            }
+            },
         )
     }
 
@@ -284,7 +286,7 @@ fun TechnitiumDashboardScreen(
                     Text(
                         text = stringResource(R.string.service_technitium),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 navigationIcon = {
@@ -297,16 +299,17 @@ fun TechnitiumDashboardScreen(
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.colorScheme.background,
     ) { paddingValues ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(pageBrush)
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .background(pageBrush),
         ) {
             when (val state = uiState) {
                 UiState.Loading, UiState.Idle -> {
@@ -318,7 +321,7 @@ fun TechnitiumDashboardScreen(
                         message = "",
                         onRetry = { viewModel.fetchDashboard(forceLoading = true) },
                         isOffline = true,
-                        modifier = Modifier.padding(paddingValues)
+                        modifier = Modifier.padding(paddingValues),
                     )
                 }
 
@@ -326,7 +329,7 @@ fun TechnitiumDashboardScreen(
                     ErrorScreen(
                         message = state.message,
                         onRetry = { state.retryAction?.invoke() ?: viewModel.fetchDashboard(forceLoading = true) },
-                        modifier = Modifier.padding(paddingValues)
+                        modifier = Modifier.padding(paddingValues),
                     )
                 }
 
@@ -355,9 +358,10 @@ fun TechnitiumDashboardScreen(
                         onForceUpdateBlockLists = viewModel::forceUpdateBlockLists,
                         onAddBlockedDomain = { showAddDomainDialog = true },
                         onRemoveBlockedDomain = viewModel::removeBlockedDomain,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(paddingValues)
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .padding(paddingValues),
                     )
                 }
             }
@@ -382,20 +386,20 @@ private fun TechnitiumDashboardContent(
     onForceUpdateBlockLists: () -> Unit,
     onAddBlockedDomain: () -> Unit,
     onRemoveBlockedDomain: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val actionsEnabled = !isRunningAction
     LazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (instances.size > 1) {
             item {
                 ServiceInstancePicker(
                     instances = instances,
                     selectedInstanceId = selectedInstanceId,
-                    onInstanceSelected = { onSelectInstance(it.id) }
+                    onInstanceSelected = { onSelectInstance(it.id) },
                 )
             }
         }
@@ -405,17 +409,17 @@ private fun TechnitiumDashboardContent(
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 shape = PanelShape,
                 modifier = Modifier.fillMaxWidth(),
-                border = panelBorder()
+                border = panelBorder(),
             ) {
                 Column(modifier = Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
                         text = stringResource(R.string.technitium_stats_range),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         TechnitiumStatsRange.entries.forEach { range ->
                             FilterChip(
@@ -425,12 +429,15 @@ private fun TechnitiumDashboardContent(
                                     Text(
                                         text = rangeLabel(range),
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 },
-                                leadingIcon = if (range == selectedRange) {
-                                    { Icon(Icons.Default.AutoGraph, contentDescription = null, modifier = Modifier.size(18.dp)) }
-                                } else null
+                                leadingIcon =
+                                    if (range == selectedRange) {
+                                        { Icon(Icons.Default.AutoGraph, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                                    } else {
+                                        null
+                                    },
                             )
                         }
                     }
@@ -444,54 +451,56 @@ private fun TechnitiumDashboardContent(
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 shape = PanelShape,
                 modifier = Modifier.fillMaxWidth(),
-                border = panelBorder()
+                border = panelBorder(),
             ) {
                 Column(
                     modifier = Modifier.padding(Spacing.l),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconTile(
                             if (blockingEnabled) Icons.Default.Shield else Icons.Default.Warning,
                             tint = if (blockingEnabled) StatusGreen else StatusRed,
-                            size = 42.dp
+                            size = 42.dp,
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = stringResource(R.string.technitium_blocking),
-                                style = MaterialTheme.typography.titleMedium
+                                style = MaterialTheme.typography.titleMedium,
                             )
                             Text(
-                                text = if (blockingEnabled) {
-                                    stringResource(R.string.technitium_blocking_enabled)
-                                } else {
-                                    stringResource(R.string.technitium_blocking_disabled)
-                                },
+                                text =
+                                    if (blockingEnabled) {
+                                        stringResource(R.string.technitium_blocking_enabled)
+                                    } else {
+                                        stringResource(R.string.technitium_blocking_disabled)
+                                    },
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
 
                         FilledTonalButton(
                             onClick = { onToggleBlocking(!blockingEnabled) },
                             enabled = actionsEnabled,
-                            shape = FieldShape
+                            shape = FieldShape,
                         ) {
                             Text(
-                                text = if (blockingEnabled) {
-                                    stringResource(R.string.technitium_action_disable)
-                                } else {
-                                    stringResource(R.string.technitium_action_enable)
-                                },
+                                text =
+                                    if (blockingEnabled) {
+                                        stringResource(R.string.technitium_action_disable)
+                                    } else {
+                                        stringResource(R.string.technitium_action_enable)
+                                    },
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
 
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         AssistChip(
                             onClick = onForceUpdateBlockLists,
@@ -500,10 +509,10 @@ private fun TechnitiumDashboardContent(
                                 Text(
                                     text = stringResource(R.string.technitium_force_update),
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             },
-                            leadingIcon = { Icon(Icons.Default.Refresh, null) }
+                            leadingIcon = { Icon(Icons.Default.Refresh, null) },
                         )
                         AssistChip(
                             onClick = onAddBlockedDomain,
@@ -512,10 +521,10 @@ private fun TechnitiumDashboardContent(
                                 Text(
                                     text = stringResource(R.string.technitium_add_blocked_domain),
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             },
-                            leadingIcon = { Icon(Icons.Default.Block, null) }
+                            leadingIcon = { Icon(Icons.Default.Block, null) },
                         )
                     }
                 }
@@ -531,14 +540,14 @@ private fun TechnitiumDashboardContent(
                         value = formatNumber(data.summary.totalQueries),
                         icon = Icons.Default.AutoGraph,
                         iconTint = accent,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
                     )
                     SummaryMetricCard(
                         title = stringResource(R.string.technitium_blocked_queries),
                         value = formatNumber(data.summary.totalBlocked),
                         icon = Icons.Default.Block,
                         iconTint = StatusRed,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -547,14 +556,14 @@ private fun TechnitiumDashboardContent(
                         value = formatNumber(data.summary.totalClients),
                         icon = Icons.Default.Group,
                         iconTint = StatusGreen,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
                     )
                     SummaryMetricCard(
                         title = stringResource(R.string.technitium_blocked_zones),
                         value = formatNumber(data.summary.blockedZones),
                         icon = Icons.Default.Dns,
                         iconTint = StatusOrange,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
@@ -565,18 +574,21 @@ private fun TechnitiumDashboardContent(
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 shape = PanelShape,
                 modifier = Modifier.fillMaxWidth(),
-                border = panelBorder()
+                border = panelBorder(),
             ) {
                 Column(
                     modifier = Modifier.padding(Spacing.l),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
                         text = stringResource(R.string.technitium_queries_trend),
-                        style = MaterialTheme.typography.titleSmall
+                        style = MaterialTheme.typography.titleSmall,
                     )
 
-                    if (data.chartSeries.isNotEmpty() && data.chartSeries.first().values.size > 1) {
+                    if (data.chartSeries.isNotEmpty() && data.chartSeries
+                            .first()
+                            .values.size > 1
+                    ) {
                         val primary = data.chartSeries.first()
                         val secondary = data.chartSeries.getOrNull(1)
                         val total = primary.values.map { it.toInt() }
@@ -585,26 +597,27 @@ private fun TechnitiumDashboardContent(
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(
-                                modifier = Modifier
-                                    .width(44.dp)
-                                    .height(140.dp),
+                                modifier =
+                                    Modifier
+                                        .width(44.dp)
+                                        .height(140.dp),
                                 verticalArrangement = Arrangement.SpaceBetween,
-                                horizontalAlignment = Alignment.End
+                                horizontalAlignment = Alignment.End,
                             ) {
                                 Text(
                                     text = formatNumber(maxValue),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 Text(
                                     text = formatNumber(maxValue / 2),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 Text(
                                     text = "0",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             Spacer(modifier = Modifier.width(8.dp))
@@ -613,9 +626,10 @@ private fun TechnitiumDashboardContent(
                                 blocked = blocked,
                                 allowedColor = StatusGreen,
                                 blockedColor = StatusRed,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(140.dp)
+                                modifier =
+                                    Modifier
+                                        .weight(1f)
+                                        .height(140.dp),
                             )
                         }
 
@@ -627,7 +641,7 @@ private fun TechnitiumDashboardContent(
                         Text(
                             text = stringResource(R.string.no_data),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -639,43 +653,43 @@ private fun TechnitiumDashboardContent(
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 shape = PanelShape,
                 modifier = Modifier.fillMaxWidth(),
-                border = panelBorder()
+                border = panelBorder(),
             ) {
                 Column(
                     modifier = Modifier.padding(Spacing.l),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
                         text = stringResource(R.string.home_summary_title),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         TechnitiumPanelChip(
                             title = stringResource(R.string.technitium_top_clients),
                             selected = selectedPanel == TechnitiumViewModel.SummaryPanel.CLIENTS,
                             accent = accent,
-                            onClick = { onSelectPanel(TechnitiumViewModel.SummaryPanel.CLIENTS) }
+                            onClick = { onSelectPanel(TechnitiumViewModel.SummaryPanel.CLIENTS) },
                         )
                         TechnitiumPanelChip(
                             title = stringResource(R.string.technitium_top_domains),
                             selected = selectedPanel == TechnitiumViewModel.SummaryPanel.DOMAINS,
                             accent = accent,
-                            onClick = { onSelectPanel(TechnitiumViewModel.SummaryPanel.DOMAINS) }
+                            onClick = { onSelectPanel(TechnitiumViewModel.SummaryPanel.DOMAINS) },
                         )
                         TechnitiumPanelChip(
                             title = stringResource(R.string.technitium_blocked_domains),
                             selected = selectedPanel == TechnitiumViewModel.SummaryPanel.BLOCKED,
                             accent = StatusRed,
-                            onClick = { onSelectPanel(TechnitiumViewModel.SummaryPanel.BLOCKED) }
+                            onClick = { onSelectPanel(TechnitiumViewModel.SummaryPanel.BLOCKED) },
                         )
                         TechnitiumPanelChip(
                             title = stringResource(R.string.technitium_zone_details),
                             selected = selectedPanel == TechnitiumViewModel.SummaryPanel.ZONES,
                             accent = StatusOrange,
-                            onClick = { onSelectPanel(TechnitiumViewModel.SummaryPanel.ZONES) }
+                            onClick = { onSelectPanel(TechnitiumViewModel.SummaryPanel.ZONES) },
                         )
                     }
                 }
@@ -683,12 +697,13 @@ private fun TechnitiumDashboardContent(
         }
 
         item {
-            val panelTitle = when (selectedPanel) {
-                TechnitiumViewModel.SummaryPanel.CLIENTS -> stringResource(R.string.technitium_top_clients)
-                TechnitiumViewModel.SummaryPanel.DOMAINS -> stringResource(R.string.technitium_top_domains)
-                TechnitiumViewModel.SummaryPanel.BLOCKED -> stringResource(R.string.technitium_blocked_domains)
-                TechnitiumViewModel.SummaryPanel.ZONES -> stringResource(R.string.technitium_zone_details)
-            }
+            val panelTitle =
+                when (selectedPanel) {
+                    TechnitiumViewModel.SummaryPanel.CLIENTS -> stringResource(R.string.technitium_top_clients)
+                    TechnitiumViewModel.SummaryPanel.DOMAINS -> stringResource(R.string.technitium_top_domains)
+                    TechnitiumViewModel.SummaryPanel.BLOCKED -> stringResource(R.string.technitium_blocked_domains)
+                    TechnitiumViewModel.SummaryPanel.ZONES -> stringResource(R.string.technitium_zone_details)
+                }
             SectionTitle(panelTitle)
         }
 
@@ -744,27 +759,28 @@ private fun TechnitiumDashboardContent(
                     items(data.blockedDomains.take(60), key = { "blocked-$it" }) { domain ->
                         Surface(
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
-                shape = PanelShape,
-                modifier = Modifier.fillMaxWidth(),
-                            border = panelBorder()
+                            shape = PanelShape,
+                            modifier = Modifier.fillMaxWidth(),
+                            border = panelBorder(),
                         ) {
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
                                     text = domain,
                                     style = MaterialTheme.typography.bodyMedium,
                                     modifier = Modifier.weight(1f),
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                                 OutlinedButton(
                                     onClick = { onRemoveBlockedDomain(domain) },
                                     enabled = actionsEnabled,
-                                    shape = FieldShape
+                                    shape = FieldShape,
                                 ) {
                                     Text(stringResource(R.string.delete))
                                 }
@@ -803,7 +819,7 @@ private fun TechnitiumPanelChip(
     title: String,
     selected: Boolean,
     accent: Color,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
     FilterChip(
         selected = selected,
@@ -812,12 +828,15 @@ private fun TechnitiumPanelChip(
             Text(
                 text = title,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
         },
-        leadingIcon = if (selected) {
-            { Icon(Icons.Default.AutoGraph, contentDescription = null, modifier = Modifier.size(18.dp)) }
-        } else null
+        leadingIcon =
+            if (selected) {
+                { Icon(Icons.Default.AutoGraph, contentDescription = null, modifier = Modifier.size(18.dp)) }
+            } else {
+                null
+            },
     )
 }
 
@@ -827,7 +846,7 @@ private fun SummaryMetricCard(
     value: String,
     icon: ImageVector,
     iconTint: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     MetricTile(label = title, value = value, modifier = modifier, icon = icon, tint = iconTint)
 }
@@ -838,13 +857,13 @@ private fun TechnitiumQueryChart(
     blocked: List<Int>,
     allowedColor: Color,
     blockedColor: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     if (total.isEmpty()) {
         Text(
             text = stringResource(R.string.no_data),
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         return
     }
@@ -853,7 +872,10 @@ private fun TechnitiumQueryChart(
 }
 
 @Composable
-private fun LegendPill(label: String, color: Color) {
+private fun LegendPill(
+    label: String,
+    color: Color,
+) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.size(8.dp).background(color, CircleShape))
         Text(text = label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -861,7 +883,10 @@ private fun LegendPill(label: String, color: Color) {
 }
 
 @Composable
-private fun TopClientCard(client: TechnitiumTopClient, maxHits: Int) {
+private fun TopClientCard(
+    client: TechnitiumTopClient,
+    maxHits: Int,
+) {
     RankingCard(client.name, client.hits, maxHits) {
         if (!client.domain.isNullOrBlank()) {
             Text(
@@ -869,7 +894,7 @@ private fun TopClientCard(client: TechnitiumTopClient, maxHits: Int) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
         }
         if (client.rateLimited) {
@@ -879,12 +904,20 @@ private fun TopClientCard(client: TechnitiumTopClient, maxHits: Int) {
 }
 
 @Composable
-private fun TopDomainCard(domain: TechnitiumTopDomain, maxHits: Int) {
+private fun TopDomainCard(
+    domain: TechnitiumTopDomain,
+    maxHits: Int,
+) {
     RankingCard(domain.name, domain.hits, maxHits)
 }
 
 @Composable
-private fun RankingCard(name: String, hits: Int, maxHits: Int, detail: @Composable () -> Unit = {}) {
+private fun RankingCard(
+    name: String,
+    hits: Int,
+    maxHits: Int,
+    detail: @Composable () -> Unit = {},
+) {
     PanelCard {
         Column(modifier = Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -893,7 +926,7 @@ private fun RankingCard(name: String, hits: Int, maxHits: Int, detail: @Composab
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(text = formatNumber(hits), style = MaterialTheme.typography.labelLarge)
             }
@@ -904,14 +937,12 @@ private fun RankingCard(name: String, hits: Int, maxHits: Int, detail: @Composab
 }
 
 @Composable
-private fun ZoneDetailsCard(
-    data: TechnitiumDashboardData,
-) {
+private fun ZoneDetailsCard(data: TechnitiumDashboardData) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-                shape = PanelShape,
-                modifier = Modifier.fillMaxWidth(),
-        border = panelBorder()
+        shape = PanelShape,
+        modifier = Modifier.fillMaxWidth(),
+        border = panelBorder(),
     ) {
         Column(modifier = Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -950,12 +981,13 @@ private fun ZoneDetailsCard(
 
             if (data.settings.temporaryDisableBlockingTill?.isNotBlank() == true) {
                 Text(
-                    text = stringResource(
-                        R.string.technitium_disabled_until,
-                        data.settings.temporaryDisableBlockingTill
-                    ),
+                    text =
+                        stringResource(
+                            R.string.technitium_disabled_until,
+                            data.settings.temporaryDisableBlockingTill,
+                        ),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
@@ -963,7 +995,7 @@ private fun ZoneDetailsCard(
             Text(
                 text = stringResource(R.string.technitium_blocklist_sources_count, sourceCount),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -975,7 +1007,7 @@ private fun ZoneStat(
     label: String,
     value: String,
     tint: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     MetricTile(label = label, value = value, modifier = modifier, icon = icon, tint = tint)
 }
@@ -984,15 +1016,16 @@ private fun ZoneStat(
 private fun LogCard(log: TechnitiumLogFile) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-                shape = PanelShape,
-                modifier = Modifier.fillMaxWidth(),
-        border = panelBorder()
+        shape = PanelShape,
+        modifier = Modifier.fillMaxWidth(),
+        border = panelBorder(),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 11.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Icons.Default.Storage, contentDescription = null, tint = ServiceType.TECHNITIUM.primaryColor)
             Spacer(modifier = Modifier.width(10.dp))
@@ -1001,12 +1034,12 @@ private fun LogCard(log: TechnitiumLogFile) {
                 style = MaterialTheme.typography.labelLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
             Text(
                 text = log.size,
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -1018,23 +1051,26 @@ private fun EmptyPanel(message: String) {
 }
 
 @Composable
-private fun rangeLabel(range: TechnitiumStatsRange): String {
-    return when (range) {
+private fun rangeLabel(range: TechnitiumStatsRange): String =
+    when (range) {
         TechnitiumStatsRange.LAST_HOUR -> stringResource(R.string.technitium_last_hour)
         TechnitiumStatsRange.LAST_DAY -> stringResource(R.string.technitium_last_day)
         TechnitiumStatsRange.LAST_WEEK -> stringResource(R.string.technitium_last_week)
         TechnitiumStatsRange.LAST_MONTH -> stringResource(R.string.technitium_last_month)
     }
-}
 
-private fun parseColor(hex: String?, fallback: Color): Color {
+private fun parseColor(
+    hex: String?,
+    fallback: Color,
+): Color {
     if (hex.isNullOrBlank()) return fallback
     val clean = hex.trim().removePrefix("#")
-    val long = when (clean.length) {
-        6 -> "FF$clean"
-        8 -> clean
-        else -> return fallback
-    }
+    val long =
+        when (clean.length) {
+            6 -> "FF$clean"
+            8 -> clean
+            else -> return fallback
+        }
     return runCatching { Color(long.toULong(16)) }.getOrDefault(fallback)
 }
 

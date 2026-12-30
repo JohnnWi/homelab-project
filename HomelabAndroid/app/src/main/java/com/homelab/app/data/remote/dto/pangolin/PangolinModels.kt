@@ -9,7 +9,7 @@ data class PangolinEnvelope<T>(
     val success: Boolean? = null,
     val error: Boolean? = null,
     val message: String? = null,
-    val status: Int? = null
+    val status: Int? = null,
 )
 
 @Serializable
@@ -18,7 +18,7 @@ data class PangolinPagination(
     val limit: Int? = null,
     val offset: Int? = null,
     val pageSize: Int? = null,
-    val page: Int? = null
+    val page: Int? = null,
 )
 
 @Serializable
@@ -29,12 +29,12 @@ data class PangolinOrg(
     val utilitySubnet: String? = null,
     val suspendOrg: Boolean? = null,
     val suspendAt: Long? = null,
-    val isBillingOrg: Boolean? = null
+    val isBillingOrg: Boolean? = null,
 )
 
 @Serializable
 data class PangolinOrgsData(
-    val orgs: List<PangolinOrg> = emptyList()
+    val orgs: List<PangolinOrg> = emptyList(),
 )
 
 typealias PangolinOrgsResponse = PangolinEnvelope<PangolinOrgsData>
@@ -53,12 +53,12 @@ data class PangolinSite(
     val newtVersion: String? = null,
     val exitNodeName: String? = null,
     val exitNodeEndpoint: String? = null,
-    val newtUpdateAvailable: Boolean? = null
+    val newtUpdateAvailable: Boolean? = null,
 )
 
 @Serializable
 data class PangolinSitesData(
-    val sites: List<PangolinSite> = emptyList()
+    val sites: List<PangolinSite> = emptyList(),
 )
 
 typealias PangolinSitesResponse = PangolinEnvelope<PangolinSitesData>
@@ -85,12 +85,12 @@ data class PangolinSiteResource(
     val authDaemonPort: Int? = null,
     val siteName: String,
     val siteNiceId: String,
-    val siteAddress: String? = null
+    val siteAddress: String? = null,
 )
 
 @Serializable
 data class PangolinSiteResourcesData(
-    val siteResources: List<PangolinSiteResource> = emptyList()
+    val siteResources: List<PangolinSiteResource> = emptyList(),
 )
 
 typealias PangolinSiteResourcesResponse = PangolinEnvelope<PangolinSiteResourcesData>
@@ -125,13 +125,13 @@ data class PangolinTarget(
     val pathMatchType: String? = null,
     val rewritePath: String? = null,
     val rewritePathType: String? = null,
-    val priority: Int? = null
+    val priority: Int? = null,
 )
 
 @Serializable
 data class PangolinHeader(
     val name: String,
-    val value: String
+    val value: String,
 )
 
 @Serializable
@@ -148,19 +148,19 @@ data class PangolinResource(
     val enabled: Boolean = false,
     val domainId: String? = null,
     val niceId: String,
-    val targets: List<PangolinTarget> = emptyList()
+    val targets: List<PangolinTarget> = emptyList(),
 )
 
 @Serializable
 data class PangolinResourcesData(
-    val resources: List<PangolinResource> = emptyList()
+    val resources: List<PangolinResource> = emptyList(),
 )
 
 typealias PangolinResourcesResponse = PangolinEnvelope<PangolinResourcesData>
 
 @Serializable
 data class PangolinTargetsData(
-    val targets: List<PangolinTarget> = emptyList()
+    val targets: List<PangolinTarget> = emptyList(),
 )
 
 typealias PangolinTargetsResponse = PangolinEnvelope<PangolinTargetsData>
@@ -169,7 +169,7 @@ typealias PangolinTargetsResponse = PangolinEnvelope<PangolinTargetsData>
 data class PangolinClientSite(
     val siteId: Int,
     val siteName: String? = null,
-    val siteNiceId: String? = null
+    val siteNiceId: String? = null,
 )
 
 @Serializable
@@ -188,12 +188,12 @@ data class PangolinClient(
     val archived: Boolean = false,
     val blocked: Boolean = false,
     val sites: List<PangolinClientSite> = emptyList(),
-    val olmUpdateAvailable: Boolean? = null
+    val olmUpdateAvailable: Boolean? = null,
 )
 
 @Serializable
 data class PangolinClientsData(
-    val clients: List<PangolinClient> = emptyList()
+    val clients: List<PangolinClient> = emptyList(),
 )
 
 typealias PangolinClientsResponse = PangolinEnvelope<PangolinClientsData>
@@ -227,48 +227,48 @@ data class PangolinUserDevice(
     val fingerprintSerialNumber: String? = null,
     val fingerprintUsername: String? = null,
     val fingerprintHostname: String? = null,
-    val olmUpdateAvailable: Boolean? = null
+    val olmUpdateAvailable: Boolean? = null,
 )
 
 @Serializable
 data class PangolinUserDevicesData(
-    val devices: List<PangolinUserDevice> = emptyList()
+    val devices: List<PangolinUserDevice> = emptyList(),
 )
 
 typealias PangolinUserDevicesResponse = PangolinEnvelope<PangolinUserDevicesData>
 
 @Serializable
 data class PangolinSiteResourceUser(
-    val userId: String
+    val userId: String,
 )
 
 @Serializable
 data class PangolinSiteResourceUsersData(
-    val users: List<PangolinSiteResourceUser> = emptyList()
+    val users: List<PangolinSiteResourceUser> = emptyList(),
 )
 
 typealias PangolinSiteResourceUsersResponse = PangolinEnvelope<PangolinSiteResourceUsersData>
 
 @Serializable
 data class PangolinSiteResourceRole(
-    val roleId: Int
+    val roleId: Int,
 )
 
 @Serializable
 data class PangolinSiteResourceRolesData(
-    val roles: List<PangolinSiteResourceRole> = emptyList()
+    val roles: List<PangolinSiteResourceRole> = emptyList(),
 )
 
 typealias PangolinSiteResourceRolesResponse = PangolinEnvelope<PangolinSiteResourceRolesData>
 
 @Serializable
 data class PangolinSiteResourceClient(
-    val clientId: Int
+    val clientId: Int,
 )
 
 @Serializable
 data class PangolinSiteResourceClientsData(
-    val clients: List<PangolinSiteResourceClient> = emptyList()
+    val clients: List<PangolinSiteResourceClient> = emptyList(),
 )
 
 typealias PangolinSiteResourceClientsResponse = PangolinEnvelope<PangolinSiteResourceClientsData>
@@ -284,12 +284,12 @@ data class PangolinDomain(
     val configManaged: Boolean? = null,
     val certResolver: String? = null,
     val preferWildcardCert: Boolean? = null,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
 )
 
 @Serializable
 data class PangolinDomainsData(
-    val domains: List<PangolinDomain> = emptyList()
+    val domains: List<PangolinDomain> = emptyList(),
 )
 
 typealias PangolinDomainsResponse = PangolinEnvelope<PangolinDomainsData>

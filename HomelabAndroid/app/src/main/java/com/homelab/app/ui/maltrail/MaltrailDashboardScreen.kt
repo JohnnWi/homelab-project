@@ -89,7 +89,7 @@ import java.text.NumberFormat
 fun MaltrailDashboardScreen(
     onNavigateBack: () -> Unit,
     onNavigateToInstance: (String) -> Unit,
-    viewModel: MaltrailViewModel = hiltViewModel()
+    viewModel: MaltrailViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val instances by viewModel.instances.collectAsStateWithLifecycle()
@@ -106,7 +106,7 @@ fun MaltrailDashboardScreen(
                         text = stringResource(R.string.service_maltrail),
                         style = MaterialTheme.typography.headlineSmall,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 navigationIcon = {
@@ -123,16 +123,17 @@ fun MaltrailDashboardScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
         },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.colorScheme.background,
     ) { paddingValues ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(servicePageBrush(isThemeDark(), accent))
-                .padding(paddingValues)
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .background(servicePageBrush(isThemeDark(), accent))
+                    .padding(paddingValues),
         ) {
             when (val state = uiState) {
                 UiState.Loading, UiState.Idle -> {
@@ -141,14 +142,14 @@ fun MaltrailDashboardScreen(
                 is UiState.Error -> {
                     ErrorScreen(
                         message = state.message,
-                        onRetry = state.retryAction ?: { viewModel.fetchDashboard(forceLoading = true) }
+                        onRetry = state.retryAction ?: { viewModel.fetchDashboard(forceLoading = true) },
                     )
                 }
                 UiState.Offline -> {
                     ErrorScreen(
                         message = stringResource(R.string.error_network),
                         onRetry = { viewModel.fetchDashboard(forceLoading = true) },
-                        isOffline = true
+                        isOffline = true,
                     )
                 }
                 is UiState.Success -> {
@@ -162,7 +163,7 @@ fun MaltrailDashboardScreen(
                             onNavigateToInstance(it.id)
                         },
                         onDateSelected = viewModel::selectDate,
-                        onEventSelected = { selectedEvent = it }
+                        onEventSelected = { selectedEvent = it },
                     )
                 }
             }
@@ -173,7 +174,7 @@ fun MaltrailDashboardScreen(
         ModalBottomSheet(onDismissRequest = { selectedEvent = null }) {
             MaltrailEventSheet(
                 event = event,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
         }
     }
@@ -187,19 +188,19 @@ private fun MaltrailContent(
     selectedDate: String,
     onInstanceSelected: (ServiceInstance) -> Unit,
     onDateSelected: (String) -> Unit,
-    onEventSelected: (MaltrailEvent) -> Unit
+    onEventSelected: (MaltrailEvent) -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
             ServiceInstancePicker(
                 instances = instances,
                 selectedInstanceId = selectedInstanceId,
                 onInstanceSelected = onInstanceSelected,
-                label = stringResource(R.string.maltrail_instance_label)
+                label = stringResource(R.string.maltrail_instance_label),
             )
         }
 
@@ -211,7 +212,7 @@ private fun MaltrailContent(
             MaltrailCountsCard(
                 counts = data.counts,
                 selectedDate = selectedDate,
-                onDateSelected = onDateSelected
+                onDateSelected = onDateSelected,
             )
         }
 
@@ -219,7 +220,7 @@ private fun MaltrailContent(
             SectionHeader(
                 icon = Icons.Default.Dns,
                 title = stringResource(R.string.maltrail_events),
-                count = data.events.size
+                count = data.events.size,
             )
         }
 
@@ -240,20 +241,20 @@ private fun MaltrailHero(data: MaltrailDashboardData) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             ServiceIcon(type = ServiceType.MALTRAIL, size = 48.dp, iconSize = 32.dp, cornerRadius = 12.dp)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.service_maltrail),
-                    style = MaterialTheme.typography.titleLarge
+                    style = MaterialTheme.typography.titleLarge,
                 )
                 Text(
                     text = stringResource(R.string.service_maltrail_desc),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -266,21 +267,21 @@ private fun MaltrailHero(data: MaltrailDashboardData) {
                 value = formatNumber(data.latestCount),
                 icon = Icons.Default.Warning,
                 tint = accent,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
             MetricTile(
                 label = stringResource(R.string.maltrail_total_findings),
                 value = formatNumber(data.totalFindings),
                 icon = Icons.Default.Security,
                 tint = accent,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
             MetricTile(
                 label = stringResource(R.string.maltrail_events),
                 value = formatNumber(data.events.size),
                 icon = Icons.Default.Dns,
                 tint = accent,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
         }
     }
@@ -290,7 +291,7 @@ private fun MaltrailHero(data: MaltrailDashboardData) {
 private fun MaltrailCountsCard(
     counts: List<MaltrailCountPoint>,
     selectedDate: String,
-    onDateSelected: (String) -> Unit
+    onDateSelected: (String) -> Unit,
 ) {
     val accent = ServiceType.MALTRAIL.primaryColor
     val maxCount = counts.maxOfOrNull { it.count }?.coerceAtLeast(1) ?: 1
@@ -298,7 +299,7 @@ private fun MaltrailCountsCard(
         SectionHeader(
             icon = Icons.Default.Security,
             title = stringResource(R.string.maltrail_daily_counts),
-            count = counts.size
+            count = counts.size,
         )
 
         if (counts.isEmpty()) {
@@ -306,19 +307,19 @@ private fun MaltrailCountsCard(
                 text = stringResource(R.string.maltrail_no_counts),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 8.dp)
+                modifier = Modifier.padding(top = 8.dp),
             )
         } else {
             Spacer(modifier = Modifier.height(12.dp))
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(horizontal = 2.dp)
+                contentPadding = PaddingValues(horizontal = 2.dp),
             ) {
                 items(counts.take(14), key = { it.timestamp }) { point ->
                     FilterChip(
                         selected = point.apiDate == selectedDate,
                         onClick = { onDateSelected(point.apiDate) },
-                        label = { Text(point.displayDate, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        label = { Text(point.displayDate, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     )
                 }
             }
@@ -331,7 +332,7 @@ private fun MaltrailCountsCard(
                         maxCount = maxCount,
                         selected = point.apiDate == selectedDate,
                         accent = accent,
-                        onClick = { onDateSelected(point.apiDate) }
+                        onClick = { onDateSelected(point.apiDate) },
                     )
                 }
             }
@@ -345,14 +346,15 @@ private fun MaltrailCountRow(
     maxCount: Int,
     selected: Boolean,
     accent: Color,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick),
         shape = TileShape,
-        color = if (selected) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent
+        color = if (selected) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
     ) {
         Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -361,11 +363,11 @@ private fun MaltrailCountRow(
                     style = if (selected) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = formatNumber(point.count),
-                    style = MaterialTheme.typography.titleSmall
+                    style = MaterialTheme.typography.titleSmall,
                 )
             }
             Spacer(modifier = Modifier.height(7.dp))
@@ -375,7 +377,10 @@ private fun MaltrailCountRow(
 }
 
 @Composable
-private fun MaltrailEventCard(event: MaltrailEvent, onClick: () -> Unit) {
+private fun MaltrailEventCard(
+    event: MaltrailEvent,
+    onClick: () -> Unit,
+) {
     val accent = severityTone(event).color
     DashboardCard(onClick = onClick) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
@@ -385,7 +390,7 @@ private fun MaltrailEventCard(event: MaltrailEvent, onClick: () -> Unit) {
                     text = event.title,
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
                 event.route.takeIf { it.isNotBlank() }?.let {
                     Text(
@@ -393,7 +398,7 @@ private fun MaltrailEventCard(event: MaltrailEvent, onClick: () -> Unit) {
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -407,23 +412,27 @@ private fun MaltrailEventCard(event: MaltrailEvent, onClick: () -> Unit) {
 }
 
 @Composable
-private fun MaltrailEventSheet(event: MaltrailEvent, modifier: Modifier = Modifier) {
+private fun MaltrailEventSheet(
+    event: MaltrailEvent,
+    modifier: Modifier = Modifier,
+) {
     LazyColumn(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(max = 620.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .heightIn(max = 620.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(bottom = 32.dp)
+        contentPadding = PaddingValues(bottom = 32.dp),
     ) {
         item {
             Text(
                 text = stringResource(R.string.maltrail_event_details),
-                style = MaterialTheme.typography.titleLarge
+                style = MaterialTheme.typography.titleLarge,
             )
             Text(
                 text = event.title,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
@@ -440,7 +449,7 @@ private fun MaltrailEventSheet(event: MaltrailEvent, modifier: Modifier = Modifi
                 Text(
                     text = stringResource(R.string.maltrail_raw_fields),
                     style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(top = 12.dp)
+                    modifier = Modifier.padding(top = 12.dp),
                 )
             }
             items(event.rawFields.toList(), key = { it.first }) { (key, value) ->
@@ -451,36 +460,43 @@ private fun MaltrailEventSheet(event: MaltrailEvent, modifier: Modifier = Modifi
 }
 
 @Composable
-private fun DetailRow(label: String, value: String?) {
+private fun DetailRow(
+    label: String,
+    value: String?,
+) {
     if (value.isNullOrBlank()) return
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         SelectionContainer {
             Text(
                 text = value,
-                style = MaterialTheme.typography.labelLarge
+                style = MaterialTheme.typography.labelLarge,
             )
         }
     }
 }
 
 @Composable
-private fun SectionHeader(icon: ImageVector, title: String, count: Int) {
+private fun SectionHeader(
+    icon: ImageVector,
+    title: String,
+    count: Int,
+) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(icon, contentDescription = null, tint = ServiceType.MALTRAIL.primaryColor, modifier = Modifier.size(20.dp))
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
         )
         Text(
             text = formatNumber(count),
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -491,14 +507,18 @@ private fun EmptyMaltrailCard() {
 }
 
 @Composable
-private fun DashboardCard(onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+private fun DashboardCard(
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     PanelCard(onClick = onClick) { Column(modifier = Modifier.padding(16.dp), content = content) }
 }
 
-private fun severityTone(event: MaltrailEvent): StatusTone = when {
-    event.normalizedSeverity.contains("high") || event.normalizedSeverity.contains("critical") -> StatusTone.Error
-    event.normalizedSeverity.contains("medium") || event.normalizedSeverity.contains("warn") -> StatusTone.Warning
-    else -> StatusTone.Info
-}
+private fun severityTone(event: MaltrailEvent): StatusTone =
+    when {
+        event.normalizedSeverity.contains("high") || event.normalizedSeverity.contains("critical") -> StatusTone.Error
+        event.normalizedSeverity.contains("medium") || event.normalizedSeverity.contains("warn") -> StatusTone.Warning
+        else -> StatusTone.Info
+    }
 
 private fun formatNumber(value: Int): String = NumberFormat.getInstance().format(value)

@@ -16,95 +16,100 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
-    private val MIGRATION_1_2 = object : Migration(1, 2) {
-        override fun migrate(db: SupportSQLiteDatabase) {
-            db.execSQL(
-                """
-                CREATE TABLE IF NOT EXISTS `service_instances` (
-                    `id` TEXT NOT NULL,
-                    `type` TEXT NOT NULL,
-                    `label` TEXT NOT NULL,
-                    `url` TEXT NOT NULL,
-                    `token` TEXT NOT NULL,
-                    `username` TEXT,
-                    `apiKey` TEXT,
-                    `piholePassword` TEXT,
-                    `piholeAuthMode` TEXT,
-                    `fallbackUrl` TEXT,
-                    PRIMARY KEY(`id`)
+    private val MIGRATION_1_2 =
+        object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `service_instances` (
+                        `id` TEXT NOT NULL,
+                        `type` TEXT NOT NULL,
+                        `label` TEXT NOT NULL,
+                        `url` TEXT NOT NULL,
+                        `token` TEXT NOT NULL,
+                        `username` TEXT,
+                        `apiKey` TEXT,
+                        `piholePassword` TEXT,
+                        `piholeAuthMode` TEXT,
+                        `fallbackUrl` TEXT,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent(),
                 )
-                """.trimIndent()
-            )
+            }
         }
-    }
 
-        private val MIGRATION_2_3 = object : Migration(2, 3) {
+    private val MIGRATION_2_3 =
+        object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
                     """
                     ALTER TABLE `service_instances`
                     ADD COLUMN `allowSelfSigned` INTEGER NOT NULL DEFAULT 0
-                    """.trimIndent()
+                    """.trimIndent(),
                 )
             }
         }
 
-        private val MIGRATION_3_4 = object : Migration(3, 4) {
+    private val MIGRATION_3_4 =
+        object : Migration(3, 4) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
                     """
                     ALTER TABLE `service_instances`
                     ADD COLUMN `password` TEXT DEFAULT NULL
-                    """.trimIndent()
+                    """.trimIndent(),
                 )
             }
         }
 
-        private val MIGRATION_4_5 = object : Migration(4, 5) {
+    private val MIGRATION_4_5 =
+        object : Migration(4, 5) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
                     """
                     ALTER TABLE `service_instances`
                     ADD COLUMN `proxmoxCsrfToken` TEXT DEFAULT NULL
-                    """.trimIndent()
+                    """.trimIndent(),
                 )
             }
         }
 
-        private val MIGRATION_5_6 = object : Migration(5, 6) {
+    private val MIGRATION_5_6 =
+        object : Migration(5, 6) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
                     """
                     ALTER TABLE `service_instances`
                     ADD COLUMN `proxmoxOtp` TEXT DEFAULT NULL
-                    """.trimIndent()
+                    """.trimIndent(),
                 )
             }
         }
 
-    private val MIGRATION_6_7 = object : Migration(6, 7) {
-        override fun migrate(db: SupportSQLiteDatabase) {
-            db.execSQL("ALTER TABLE service_instances ADD COLUMN proxmoxAuthMode TEXT")
-            db.execSQL("ALTER TABLE service_instances ADD COLUMN proxmoxRealm TEXT")
-            db.execSQL("ALTER TABLE service_instances ADD COLUMN unifiAuthMode TEXT")
+    private val MIGRATION_6_7 =
+        object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE service_instances ADD COLUMN proxmoxAuthMode TEXT")
+                db.execSQL("ALTER TABLE service_instances ADD COLUMN proxmoxRealm TEXT")
+                db.execSQL("ALTER TABLE service_instances ADD COLUMN unifiAuthMode TEXT")
+            }
         }
-    }
 
     @Provides
     @Singleton
-    fun provideAppDatabase(@ApplicationContext context: Context): AppDatabase {
-        return Room.databaseBuilder(
-            context,
-            AppDatabase::class.java,
-            "homelab_database"
-        )
-        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
-        .build()
-    }
+    fun provideAppDatabase(
+        @ApplicationContext context: Context,
+    ): AppDatabase =
+        Room
+            .databaseBuilder(
+                context,
+                AppDatabase::class.java,
+                "homelab_database",
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+            .build()
 
     @Provides
     @Singleton
-    fun provideServiceInstanceDao(appDatabase: AppDatabase): ServiceInstanceDao {
-        return appDatabase.serviceInstanceDao()
-    }
+    fun provideServiceInstanceDao(appDatabase: AppDatabase): ServiceInstanceDao = appDatabase.serviceInstanceDao()
 }

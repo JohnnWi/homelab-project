@@ -10,9 +10,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
@@ -36,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -45,25 +46,24 @@ import com.homelab.app.R
 import com.homelab.app.data.remote.dto.adguard.AdGuardQueryLogEntry
 import com.homelab.app.ui.common.ErrorScreen
 import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.components.IconTile
+import com.homelab.app.ui.components.ServicePage
 import com.homelab.app.ui.theme.FieldShape
 import com.homelab.app.ui.theme.StatusGreen
 import com.homelab.app.ui.theme.StatusRed
 import com.homelab.app.ui.theme.TileShape
 import com.homelab.app.ui.theme.color
 import com.homelab.app.ui.theme.containerColor
-import com.homelab.app.ui.components.IconTile
-import com.homelab.app.ui.components.ServicePage
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import kotlinx.coroutines.delay
-import androidx.compose.ui.graphics.Color
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdGuardHomeQueryLogScreen(
     initialStatus: String,
     onNavigateBack: () -> Unit,
-    viewModel: AdGuardHomeViewModel = hiltViewModel()
+    viewModel: AdGuardHomeViewModel = hiltViewModel(),
 ) {
     val queryState by viewModel.queryLogState.collectAsStateWithLifecycle()
 
@@ -87,26 +87,28 @@ fun AdGuardHomeQueryLogScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
-        }
+        },
     ) { paddingValues ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(horizontal = 16.dp)
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+                    .padding(horizontal = 16.dp),
         ) {
             OutlinedTextField(
                 value = search,
                 onValueChange = { search = it },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 label = { Text(stringResource(R.string.adguard_filter_domain_or_client)) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 12.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 12.dp),
                 shape = FieldShape,
-                singleLine = true
+                singleLine = true,
             )
 
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -114,21 +116,21 @@ fun AdGuardHomeQueryLogScreen(
                     FilterChip(
                         selected = statusFilter == "all",
                         onClick = { statusFilter = "all" },
-                        label = { Text(stringResource(R.string.all)) }
+                        label = { Text(stringResource(R.string.all)) },
                     )
                 }
                 item {
                     FilterChip(
                         selected = statusFilter == "blocked",
                         onClick = { statusFilter = "blocked" },
-                        label = { Text(stringResource(R.string.adguard_blocked)) }
+                        label = { Text(stringResource(R.string.adguard_blocked)) },
                     )
                 }
                 item {
                     FilterChip(
                         selected = statusFilter == "processed",
                         onClick = { statusFilter = "processed" },
-                        label = { Text(stringResource(R.string.adguard_allowed)) }
+                        label = { Text(stringResource(R.string.adguard_allowed)) },
                     )
                 }
             }
@@ -143,44 +145,57 @@ fun AdGuardHomeQueryLogScreen(
                     ErrorScreen(
                         message = state.message,
                         onRetry = { state.retryAction?.invoke() },
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxSize(),
                     )
                 }
                 is UiState.Offline -> {
                     ErrorScreen(
                         message = "",
-                        onRetry = { viewModel.fetchQueryLog(search = search.trim().takeIf { it.isNotBlank() }, status = statusFilter.takeIf { it != "all" }) },
+                        onRetry = {
+                            viewModel.fetchQueryLog(
+                                search = search.trim().takeIf { it.isNotBlank() },
+                                status =
+                                    statusFilter.takeIf {
+                                        it !=
+                                            "all"
+                                    },
+                            )
+                        },
                         isOffline = true,
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxSize(),
                     )
                 }
                 is UiState.Success -> {
                     val entries = state.data
-                    val clientOptions = remember(entries) {
-                        entries.mapNotNull { it.client.takeIf { name -> name.isNotBlank() } }
-                            .distinct()
-                            .take(6)
-                    }
+                    val clientOptions =
+                        remember(entries) {
+                            entries
+                                .mapNotNull { it.client.takeIf { name -> name.isNotBlank() } }
+                                .distinct()
+                                .take(6)
+                        }
                     LaunchedEffect(clientOptions) {
                         if (clientFilter != "all" && clientFilter !in clientOptions) {
                             clientFilter = "all"
                         }
                     }
-                    val filtered = entries.filter { entry ->
-                        val statusOk = when (statusFilter) {
-                            "blocked" -> entry.blocked
-                            "processed" -> !entry.blocked
-                            else -> true
+                    val filtered =
+                        entries.filter { entry ->
+                            val statusOk =
+                                when (statusFilter) {
+                                    "blocked" -> entry.blocked
+                                    "processed" -> !entry.blocked
+                                    else -> true
+                                }
+                            val clientOk = clientFilter == "all" || entry.client == clientFilter
+                            statusOk && clientOk
                         }
-                        val clientOk = clientFilter == "all" || entry.client == clientFilter
-                        statusOk && clientOk
-                    }
 
                     if (clientOptions.isNotEmpty()) {
                         ClientFilterRow(
                             options = clientOptions,
                             selected = clientFilter,
-                            onSelect = { clientFilter = it }
+                            onSelect = { clientFilter = it },
                         )
                         Spacer(modifier = Modifier.height(10.dp))
                     }
@@ -188,12 +203,12 @@ fun AdGuardHomeQueryLogScreen(
                     if (filtered.isEmpty()) {
                         AdGuardEmptyState(
                             text = stringResource(R.string.adguard_no_query_entries),
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier.fillMaxSize(),
                         )
                     } else {
                         LazyColumn(
                             contentPadding = PaddingValues(bottom = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             items(filtered, key = { it.id }) { entry ->
                                 QueryLogRow(entry = entry, onAllow = { viewModel.allowQuery(entry.domain) })
@@ -207,23 +222,39 @@ fun AdGuardHomeQueryLogScreen(
 }
 
 @Composable
-private fun QueryLogRow(entry: AdGuardQueryLogEntry, onAllow: () -> Unit) {
+private fun QueryLogRow(
+    entry: AdGuardQueryLogEntry,
+    onAllow: () -> Unit,
+) {
     val accent = if (entry.blocked) StatusRed else StatusGreen
 
     AdGuardGlassCard(shape = FieldShape) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             IconTile(if (entry.blocked) Icons.Default.Warning else Icons.Default.CheckCircle, tint = accent)
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(entry.domain, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(entry.client, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    entry.client,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 if (!entry.reason.isNullOrBlank()) {
-                    Text(entry.reason ?: "", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        entry.reason ?: "",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
             if (entry.blocked) {
@@ -237,21 +268,21 @@ private fun QueryLogRow(entry: AdGuardQueryLogEntry, onAllow: () -> Unit) {
 private fun ClientFilterRow(
     options: List<String>,
     selected: String,
-    onSelect: (String) -> Unit
+    onSelect: (String) -> Unit,
 ) {
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             FilterChip(
                 selected = selected == "all",
                 onClick = { onSelect("all") },
-                label = { Text(stringResource(R.string.adguard_all_clients)) }
+                label = { Text(stringResource(R.string.adguard_all_clients)) },
             )
         }
         items(options, key = { it }) { client ->
             FilterChip(
                 selected = selected == client,
                 onClick = { onSelect(client) },
-                label = { Text(client, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                label = { Text(client, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             )
         }
     }

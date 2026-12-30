@@ -1,6 +1,5 @@
 package com.homelab.app.ui.beszel
 
-import com.homelab.app.util.ResourceFormatters
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -30,14 +30,14 @@ import com.homelab.app.data.remote.dto.beszel.BeszelRecordStats
 import com.homelab.app.data.remote.dto.beszel.BeszelSmartDevice
 import com.homelab.app.ui.common.ErrorScreen
 import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.components.ServicePage
 import com.homelab.app.ui.theme.StatusBlue
 import com.homelab.app.ui.theme.StatusPurple
 import com.homelab.app.ui.theme.containerColor
 import com.homelab.app.ui.theme.primaryColor
-import com.homelab.app.ui.components.ServicePage
+import com.homelab.app.util.ResourceFormatters
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
-import androidx.compose.ui.graphics.Color
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,7 +45,7 @@ fun BeszelSystemDetailScreen(
     systemId: String,
     onNavigateBack: () -> Unit,
     onNavigateToContainers: () -> Unit = {},
-    viewModel: BeszelViewModel = hiltViewModel()
+    viewModel: BeszelViewModel = hiltViewModel(),
 ) {
     val systemDetailState by viewModel.systemDetailState.collectAsStateWithLifecycle()
     val detailUiModel by viewModel.systemDetailUiModel.collectAsStateWithLifecycle()
@@ -54,10 +54,11 @@ fun BeszelSystemDetailScreen(
         viewModel.fetchSystemDetail(systemId)
     }
 
-    val systemName = when (val state = systemDetailState) {
-        is UiState.Success -> state.data.name
-        else -> stringResource(R.string.beszel_system_details)
-    }
+    val systemName =
+        when (val state = systemDetailState) {
+            is UiState.Success -> state.data.name
+            else -> stringResource(R.string.beszel_system_details)
+        }
 
     ServicePage(
         ServiceType.BESZEL,
@@ -68,7 +69,7 @@ fun BeszelSystemDetailScreen(
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.back)
+                            contentDescription = stringResource(R.string.back),
                         )
                     }
                 },
@@ -76,17 +77,18 @@ fun BeszelSystemDetailScreen(
                     IconButton(onClick = { viewModel.fetchSystemDetail(systemId) }) {
                         Icon(
                             imageVector = Icons.Filled.Refresh,
-                            contentDescription = stringResource(R.string.refresh)
+                            contentDescription = stringResource(R.string.refresh),
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
-        }
+        },
     ) { paddingValues ->
         when (val state = systemDetailState) {
             is UiState.Idle,
-            is UiState.Loading -> {
+            is UiState.Loading,
+            -> {
                 LoadingScreen(Modifier.padding(paddingValues))
             }
 
@@ -94,7 +96,7 @@ fun BeszelSystemDetailScreen(
                 ErrorScreen(
                     message = state.message,
                     onRetry = { state.retryAction?.invoke() ?: viewModel.fetchSystemDetail(systemId) },
-                    modifier = Modifier.padding(paddingValues)
+                    modifier = Modifier.padding(paddingValues),
                 )
             }
 
@@ -103,7 +105,7 @@ fun BeszelSystemDetailScreen(
                     message = "",
                     onRetry = { viewModel.fetchSystemDetail(systemId) },
                     isOffline = true,
-                    modifier = Modifier.padding(paddingValues)
+                    modifier = Modifier.padding(paddingValues),
                 )
             }
 
@@ -120,7 +122,7 @@ fun BeszelSystemDetailScreen(
 private fun BeszelSystemDetailContent(
     model: BeszelSystemDetailUiModel,
     paddingValues: PaddingValues,
-    onNavigateToContainers: () -> Unit = {}
+    onNavigateToContainers: () -> Unit = {},
 ) {
     val info = model.system.info
     val expandedMetric = remember { mutableStateOf<ExtraMetricType?>(null) }
@@ -131,11 +133,12 @@ private fun BeszelSystemDetailContent(
     val gpuDetailsSelection = remember { mutableStateOf<GpuMetricSelection?>(null) }
 
     LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(paddingValues),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .padding(paddingValues),
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
             if (info != null || model.systemDetails != null) {
@@ -161,7 +164,7 @@ private fun BeszelSystemDetailContent(
                     memHistory = model.memoryHistoryPercent,
                     onCpuClick = { expandedResourceMetric.value = ResourceMetricType.CPU },
                     onMemClick = { expandedResourceMetric.value = ResourceMetricType.MEMORY },
-                    onDiskFsClick = { fs -> expandedDiskFs.value = fs }
+                    onDiskFsClick = { fs -> expandedDiskFs.value = fs },
                 )
             }
 
@@ -169,7 +172,7 @@ private fun BeszelSystemDetailContent(
                 item {
                     SmartDevicesSection(
                         devices = model.smartDevices,
-                        onDeviceClick = { device -> expandedSmartDevice.value = device }
+                        onDeviceClick = { device -> expandedSmartDevice.value = device },
                     )
                 }
             }
@@ -181,7 +184,7 @@ private fun BeszelSystemDetailContent(
                         hasNetwork = model.hasDockerNetwork,
                         onCpuClick = { expandedDockerMetric.value = DockerMetricType.CPU },
                         onMemoryClick = { expandedDockerMetric.value = DockerMetricType.MEMORY },
-                        onNetworkClick = { expandedDockerMetric.value = DockerMetricType.NETWORK }
+                        onNetworkClick = { expandedDockerMetric.value = DockerMetricType.NETWORK },
                     )
                 }
             }
@@ -203,14 +206,14 @@ private fun BeszelSystemDetailContent(
                     GpuMetricsSection(
                         latest = latestStats,
                         history = model.statsHistory,
-                        onGpuMetricClick = { selection -> gpuDetailsSelection.value = selection }
+                        onGpuMetricClick = { selection -> gpuDetailsSelection.value = selection },
                     )
                 }
                 item {
                     ExtraMetricsSectionHost(
                         latest = latestStats,
                         history = model.statsHistory,
-                        onMetricClick = { expandedMetric.value = it }
+                        onMetricClick = { expandedMetric.value = it },
                     )
                 }
             }
@@ -225,7 +228,7 @@ private fun BeszelSystemDetailContent(
         ExtraMetricDetailsSheet(
             metric = metric,
             history = model.statsHistory,
-            onDismiss = { expandedMetric.value = null }
+            onDismiss = { expandedMetric.value = null },
         )
     }
 
@@ -234,7 +237,7 @@ private fun BeszelSystemDetailContent(
             ResourceMetricType.CPU -> {
                 CpuDetailsSheet(
                     history = model.statsHistory,
-                    onDismiss = { expandedResourceMetric.value = null }
+                    onDismiss = { expandedResourceMetric.value = null },
                 )
             }
 
@@ -244,7 +247,7 @@ private fun BeszelSystemDetailContent(
                     data = model.memoryUsedHistoryGb,
                     accent = StatusPurple,
                     unitFormatter = { value -> formatGB(value) },
-                    onDismiss = { expandedResourceMetric.value = null }
+                    onDismiss = { expandedResourceMetric.value = null },
                 )
             }
         }
@@ -258,7 +261,7 @@ private fun BeszelSystemDetailContent(
                     data = model.dockerCpuHistoryPercent,
                     accent = ServiceType.BESZEL.primaryColor,
                     unitFormatter = { value -> ResourceFormatters.formatPercent(value) },
-                    onDismiss = { expandedDockerMetric.value = null }
+                    onDismiss = { expandedDockerMetric.value = null },
                 )
             }
 
@@ -268,7 +271,7 @@ private fun BeszelSystemDetailContent(
                     data = model.dockerMemoryUsedHistoryMb,
                     accent = StatusPurple,
                     unitFormatter = { value -> formatMB(value) },
-                    onDismiss = { expandedDockerMetric.value = null }
+                    onDismiss = { expandedDockerMetric.value = null },
                 )
             }
 
@@ -282,7 +285,7 @@ private fun BeszelSystemDetailContent(
                     unitFormatter = { value -> formatNetRateBytesPerSec(value) },
                     primaryLegend = stringResource(R.string.beszel_download),
                     secondaryLegend = stringResource(R.string.beszel_upload),
-                    onDismiss = { expandedDockerMetric.value = null }
+                    onDismiss = { expandedDockerMetric.value = null },
                 )
             }
         }
@@ -292,14 +295,14 @@ private fun BeszelSystemDetailContent(
         DiskFsDetailsSheet(
             drive = fs,
             history = model.statsHistory,
-            onDismiss = { expandedDiskFs.value = null }
+            onDismiss = { expandedDiskFs.value = null },
         )
     }
 
     expandedSmartDevice.value?.let { device ->
         SmartDetailsSheet(
             device = device,
-            onDismiss = { expandedSmartDevice.value = null }
+            onDismiss = { expandedSmartDevice.value = null },
         )
     }
 
@@ -308,7 +311,7 @@ private fun BeszelSystemDetailContent(
             metric = selection.metric,
             gpuKey = selection.gpuKey,
             history = model.statsHistory,
-            onDismiss = { gpuDetailsSelection.value = null }
+            onDismiss = { gpuDetailsSelection.value = null },
         )
     }
 }
@@ -317,11 +320,11 @@ private fun BeszelSystemDetailContent(
 private fun ExtraMetricsSectionHost(
     latest: BeszelRecordStats,
     history: List<BeszelRecordStats>,
-    onMetricClick: (ExtraMetricType) -> Unit
+    onMetricClick: (ExtraMetricType) -> Unit,
 ) {
     ExtraMetricsSection(
         latest = latest,
         history = history,
-        onMetricClick = onMetricClick
+        onMetricClick = onMetricClick,
     )
 }

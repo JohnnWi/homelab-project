@@ -6,11 +6,13 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class GlobalEventBus @Inject constructor() {
-    private val _authErrors = MutableSharedFlow<String>(extraBufferCapacity = 1)
-    val authErrors = _authErrors.asSharedFlow()
+class GlobalEventBus
+    @Inject
+    constructor() {
+        private val _authErrors = MutableSharedFlow<String>(extraBufferCapacity = 1)
+        val authErrors = _authErrors.asSharedFlow()
 
-    fun emitAuthError(instanceId: String) {
-        _authErrors.tryEmit(instanceId)
+        fun emitAuthError(instanceId: String) {
+            _authErrors.tryEmit(instanceId)
+        }
     }
-}

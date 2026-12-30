@@ -23,5 +23,5 @@ data class ServiceInstanceEntity(
     val password: String? = null,
     val proxmoxAuthMode: String? = null,
     val proxmoxRealm: String? = null,
-    val unifiAuthMode: String? = null
+    val unifiAuthMode: String? = null,
 )

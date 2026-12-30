@@ -5,7 +5,9 @@ import kotlinx.serialization.Serializable
 
 @Keep
 @Serializable
-enum class ServiceType(val displayName: String) {
+enum class ServiceType(
+    val displayName: String,
+) {
     PORTAINER("Portainer"),
     PIHOLE("Pi-hole"),
     ADGUARD_HOME("AdGuard Home"),
@@ -40,7 +42,10 @@ enum class ServiceType(val displayName: String) {
     TRUENAS("TrueNAS"),
     HOME_ASSISTANT("Home Assistant"),
     IMMICH("Immich"),
+    NAVIDROME("Navidrome"),
     MINIFLUX("Miniflux"),
+    CHANGEDETECTION("ChangeDetection"),
+    VIKUNJA("Vikunja"),
     LINKDING("Linkding"),
     GOTIFY("Gotify"),
     MEALIE("Mealie"),
@@ -50,20 +55,22 @@ enum class ServiceType(val displayName: String) {
     UNRAID("Unraid"),
     PTERODACTYL("Pterodactyl"),
     CALAGOPUS("Calagopus"),
-    UNKNOWN("Unknown");
+    UNKNOWN("Unknown"),
+    ;
 
     companion object {
-        val arrStackTypes: List<ServiceType> = listOf(
-            RADARR,
-            SONARR,
-            LIDARR,
-            QBITTORRENT,
-            JELLYSEERR,
-            PROWLARR,
-            BAZARR,
-            GLUETUN,
-            FLARESOLVERR
-        )
+        val arrStackTypes: List<ServiceType> =
+            listOf(
+                RADARR,
+                SONARR,
+                LIDARR,
+                QBITTORRENT,
+                JELLYSEERR,
+                PROWLARR,
+                BAZARR,
+                GLUETUN,
+                FLARESOLVERR,
+            )
 
         val homeTypes: List<ServiceType> = entries.filter { it != UNKNOWN && it !in arrStackTypes }
 
@@ -72,35 +79,42 @@ enum class ServiceType(val displayName: String) {
             val normalized = raw.trim().replace('-', '_').uppercase()
             return when (normalized) {
                 "LINUXUPDATE",
-                "LINUX_UPDATE" -> LINUX_UPDATE
+                "LINUX_UPDATE",
+                -> LINUX_UPDATE
                 "TECHNITIUM",
                 "TECHNITIUM_DNS",
-                "TECHNITIUMDNS" -> TECHNITIUM
+                "TECHNITIUMDNS",
+                -> TECHNITIUM
                 "PANGOLIN" -> PANGOLIN
                 "DOCKHAND" -> DOCKHAND
                 "DOCKMON" -> DOCKMON
                 "KOMODO" -> KOMODO
                 "MALTRAIL" -> MALTRAIL
                 "UPTIMEKUMA",
-                "UPTIME_KUMA" -> UPTIME_KUMA
+                "UPTIME_KUMA",
+                -> UPTIME_KUMA
                 "UBIQUITI",
                 "UBIQUITI_NETWORK",
                 "UNIFI",
-                "UNIFI_NETWORK" -> UNIFI_NETWORK
+                "UNIFI_NETWORK",
+                -> UNIFI_NETWORK
                 "CRAFTY",
-                "CRAFTY_CONTROLLER" -> CRAFTY_CONTROLLER
+                "CRAFTY_CONTROLLER",
+                -> CRAFTY_CONTROLLER
                 "HOMEASSISTANT", "HOME_ASSISTANT" -> HOME_ASSISTANT
                 "IMMICH" -> IMMICH
                 "PAPERLESS",
                 "PAPERLESS_NGX",
-                "PAPERLESSNGX" -> PAPERLESS
+                "PAPERLESSNGX",
+                -> PAPERLESS
                 "JELLYFIN" -> JELLYFIN
                 "UNRAID" -> UNRAID
                 "TRUENAS",
                 "TRUENAS_SCALE",
                 "TRUENASSCALE",
                 "TRUENAS_CORE",
-                "TRUENASCORE" -> TRUENAS
+                "TRUENASCORE",
+                -> TRUENAS
                 "PTERODACTYL" -> PTERODACTYL
                 "CALAGOPUS" -> CALAGOPUS
                 else -> entries.firstOrNull { it.name == normalized } ?: UNKNOWN

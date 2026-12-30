@@ -32,10 +32,11 @@ import com.homelab.app.util.UiState
 fun ProxmoxServicesScreen(
     node: String,
     onNavigateBack: () -> Unit,
-    viewModel: ProxmoxViewModel = hiltViewModel()
+    viewModel: ProxmoxViewModel = hiltViewModel(),
 ) {
     val nodeServicesState by viewModel.nodeServicesState.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.refreshingServices.collectAsStateWithLifecycle()
+
     fun refresh() = viewModel.fetchNodeServices(node)
 
     LaunchedEffect(node) { refresh() }
@@ -55,45 +56,48 @@ fun ProxmoxServicesScreen(
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
-        }
+        },
     ) { padding ->
         PullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = { refresh() },
-            modifier = Modifier.fillMaxSize().padding(padding)
+            modifier = Modifier.fillMaxSize().padding(padding),
         ) {
             when (val state = nodeServicesState) {
                 UiState.Idle, UiState.Loading -> LoadingScreen()
-                UiState.Offline -> ErrorScreen(
-                    message = stringResource(R.string.home_status_offline),
-                    onRetry = { refresh() }
-                )
-                is UiState.Error -> ErrorScreen(
-                    message = state.message,
-                    onRetry = state.retryAction ?: { refresh() }
-                )
-                is UiState.Success -> if (state.data.isEmpty()) {
-                    ProxmoxEmptyState(Icons.Default.Settings, stringResource(R.string.proxmox_no_services))
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(Spacing.l),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.s)
-                    ) {
-                        items(state.data, key = { it.service }) { service ->
-                            PanelCard {
-                                PanelRow(
-                                    title = service.name?.takeIf { it.isNotBlank() } ?: service.service,
-                                    detail = service.description,
-                                    modifier = Modifier.padding(horizontal = Spacing.l),
-                                    trailing = { ServiceStateBadge(service.state) }
-                                )
+                UiState.Offline ->
+                    ErrorScreen(
+                        message = stringResource(R.string.home_status_offline),
+                        onRetry = { refresh() },
+                    )
+                is UiState.Error ->
+                    ErrorScreen(
+                        message = state.message,
+                        onRetry = state.retryAction ?: { refresh() },
+                    )
+                is UiState.Success ->
+                    if (state.data.isEmpty()) {
+                        ProxmoxEmptyState(Icons.Default.Settings, stringResource(R.string.proxmox_no_services))
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(Spacing.l),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.s),
+                        ) {
+                            items(state.data, key = { it.service }) { service ->
+                                PanelCard {
+                                    PanelRow(
+                                        title = service.name?.takeIf { it.isNotBlank() } ?: service.service,
+                                        detail = service.description,
+                                        modifier = Modifier.padding(horizontal = Spacing.l),
+                                        trailing = { ServiceStateBadge(service.state) },
+                                    )
+                                }
                             }
                         }
                     }
-                }
             }
         }
     }
@@ -104,9 +108,10 @@ private fun ServiceStateBadge(state: String?) {
     when (state?.lowercase()) {
         "running" -> StatusBadge(StatusTone.Ok, stringResource(R.string.proxmox_running))
         "stopped" -> StatusBadge(StatusTone.Unknown, stringResource(R.string.proxmox_stopped))
-        else -> StatusBadge(
-            StatusTone.Unknown,
-            state?.takeIf { it.isNotBlank() } ?: stringResource(R.string.proxmox_unknown_status)
-        )
+        else ->
+            StatusBadge(
+                StatusTone.Unknown,
+                state?.takeIf { it.isNotBlank() } ?: stringResource(R.string.proxmox_unknown_status),
+            )
     }
 }

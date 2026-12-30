@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class CalagopusServerListResponse(
-    val servers: CalagopusServerPage
+    val servers: CalagopusServerPage,
 )
 
 @Serializable
@@ -15,7 +15,7 @@ data class CalagopusServerPage(
     val total: Int = 0,
     @SerialName("per_page") val perPage: Int = 0,
     val page: Int = 0,
-    val data: List<CalagopusServer>
+    val data: List<CalagopusServer>,
 )
 
 @Serializable
@@ -28,7 +28,7 @@ data class CalagopusServer(
     @SerialName("is_suspended") val isSuspended: Boolean = false,
     @SerialName("server_owner") val isOwner: Boolean = false,
     @SerialName("node") val nodeName: String? = null,
-    val limits: CalagopusLimits = CalagopusLimits()
+    val limits: CalagopusLimits = CalagopusLimits(),
 )
 
 @Serializable
@@ -36,14 +36,14 @@ data class CalagopusLimits(
     val memory: Int = 0,
     val disk: Int = 0,
     val cpu: Int = 0,
-    val swap: Int = 0
+    val swap: Int = 0,
 )
 
 // ---------- Resources ----------
 
 @Serializable
 data class CalagopusResourcesResponse(
-    val resources: CalagopusResources
+    val resources: CalagopusResources,
 )
 
 @Serializable
@@ -54,18 +54,18 @@ data class CalagopusResources(
     @SerialName("disk_bytes") val diskBytes: Long = 0,
     @SerialName("cpu_absolute") val cpuAbsolute: Double = 0.0,
     val uptime: Long = 0,
-    val network: CalagopusNetwork = CalagopusNetwork()
+    val network: CalagopusNetwork = CalagopusNetwork(),
 )
 
 @Serializable
 data class CalagopusNetwork(
     @SerialName("rx_bytes") val rxBytes: Long = 0,
-    @SerialName("tx_bytes") val txBytes: Long = 0
+    @SerialName("tx_bytes") val txBytes: Long = 0,
 )
 
 // ---------- Power Signal ----------
 
 @Serializable
 data class CalagopusPowerRequest(
-    val signal: String
+    val signal: String,
 )

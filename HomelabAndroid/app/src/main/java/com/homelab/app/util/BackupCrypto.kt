@@ -8,7 +8,6 @@ import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
 object BackupCrypto {
-
     // Constants
     private val MAGIC = byteArrayOf(0x48, 0x4C, 0x41, 0x42) // "HLAB"
     private const val FORMAT_VERSION: Byte = 1
@@ -21,13 +20,18 @@ object BackupCrypto {
 
     // Errors
     class InvalidFileFormatException : Exception("Invalid backup file format.")
+
     class UnsupportedVersionException : Exception("Unsupported backup file version.")
+
     class DecryptionFailedException : Exception("Decryption failed. Wrong password?")
 
     /**
      * Encrypts plaintext data with a password and returns the full .homelab binary payload.
      */
-    fun encrypt(data: ByteArray, password: String): ByteArray {
+    fun encrypt(
+        data: ByteArray,
+        password: String,
+    ): ByteArray {
         val salt = randomBytes(SALT_LENGTH)
         val nonce = randomBytes(NONCE_LENGTH)
         val key = deriveKey(password, salt)
@@ -56,7 +60,10 @@ object BackupCrypto {
     /**
      * Decrypts a .homelab binary payload with a password and returns the plaintext data.
      */
-    fun decrypt(data: ByteArray, password: String): ByteArray {
+    fun decrypt(
+        data: ByteArray,
+        password: String,
+    ): ByteArray {
         if (data.size <= HEADER_SIZE) {
             throw InvalidFileFormatException()
         }
@@ -97,7 +104,10 @@ object BackupCrypto {
         }
     }
 
-    private fun deriveKey(password: String, salt: ByteArray): SecretKeySpec {
+    private fun deriveKey(
+        password: String,
+        salt: ByteArray,
+    ): SecretKeySpec {
         val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
         val spec = PBEKeySpec(password.toCharArray(), salt, PBKDF2_ITERATIONS, KEY_LENGTH_BITS)
         val secret = factory.generateSecret(spec)

@@ -1,5 +1,6 @@
 package com.homelab.app.ui.adguard
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -23,14 +23,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberSwipeToDismissBoxState
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,23 +49,22 @@ import com.homelab.app.R
 import com.homelab.app.data.remote.dto.adguard.AdGuardRewriteEntry
 import com.homelab.app.ui.common.ErrorScreen
 import com.homelab.app.ui.common.LoadingScreen
+import com.homelab.app.ui.components.IconTile
+import com.homelab.app.ui.components.ServicePage
 import com.homelab.app.ui.theme.FieldShape
 import com.homelab.app.ui.theme.Spacing
 import com.homelab.app.ui.theme.StatusBlue
 import com.homelab.app.ui.theme.TileShape
 import com.homelab.app.ui.theme.color
 import com.homelab.app.ui.theme.containerColor
-import com.homelab.app.ui.components.IconTile
-import com.homelab.app.ui.components.ServicePage
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
-import androidx.compose.ui.graphics.Color
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdGuardHomeRewritesScreen(
     onNavigateBack: () -> Unit,
-    viewModel: AdGuardHomeViewModel = hiltViewModel()
+    viewModel: AdGuardHomeViewModel = hiltViewModel(),
 ) {
     val rewritesState by viewModel.rewritesState.collectAsStateWithLifecycle()
     val rewriteSettings by viewModel.rewriteSettings.collectAsStateWithLifecycle()
@@ -92,9 +92,9 @@ fun AdGuardHomeRewritesScreen(
                         Icon(Icons.Default.Add, contentDescription = stringResource(R.string.adguard_add_rewrite))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
-        }
+        },
     ) { paddingValues ->
         when (val state = rewritesState) {
             is UiState.Loading, is UiState.Idle -> {
@@ -104,31 +104,38 @@ fun AdGuardHomeRewritesScreen(
                 ErrorScreen(message = state.message, onRetry = { state.retryAction?.invoke() }, modifier = Modifier.padding(paddingValues))
             }
             is UiState.Offline -> {
-                ErrorScreen(message = "", onRetry = { viewModel.fetchRewrites() }, isOffline = true, modifier = Modifier.padding(paddingValues))
+                ErrorScreen(
+                    message = "",
+                    onRetry = { viewModel.fetchRewrites() },
+                    isOffline = true,
+                    modifier = Modifier.padding(paddingValues),
+                )
             }
             is UiState.Success -> {
                 val entries = state.data
                 LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(paddingValues)
-                        .padding(horizontal = 16.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(paddingValues)
+                            .padding(horizontal = 16.dp),
                     contentPadding = PaddingValues(top = Spacing.l, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     rewriteSettings?.let { settings ->
                         item {
                             RewriteSettingsCard(
                                 enabled = settings.enabled,
-                                onToggle = { viewModel.toggleRewriteSettings(it) }
+                                onToggle = { viewModel.toggleRewriteSettings(it) },
                             )
                         }
                     }
 
                     items(entries, key = { it.domain + it.answer }) { entry ->
                         val dismissState = rememberSwipeToDismissBoxState()
-                        val isActive = dismissState.currentValue != SwipeToDismissBoxValue.Settled ||
-                            dismissState.targetValue != SwipeToDismissBoxValue.Settled
+                        val isActive =
+                            dismissState.currentValue != SwipeToDismissBoxValue.Settled ||
+                                dismissState.targetValue != SwipeToDismissBoxValue.Settled
                         LaunchedEffect(dismissState.currentValue) {
                             if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart) {
                                 pendingDelete = entry
@@ -138,12 +145,12 @@ fun AdGuardHomeRewritesScreen(
                         SwipeToDismissBox(
                             state = dismissState,
                             backgroundContent = { AdGuardDeleteBackground(isActive = isActive) },
-                            enableDismissFromStartToEnd = false
+                            enableDismissFromStartToEnd = false,
                         ) {
                             RewriteRow(
                                 entry = entry,
                                 onEdit = { editingEntry = entry },
-                                onToggle = { enabled -> viewModel.updateRewrite(entry, entry.copy(enabled = enabled)) }
+                                onToggle = { enabled -> viewModel.updateRewrite(entry, entry.copy(enabled = enabled)) },
                             )
                         }
                     }
@@ -162,7 +169,7 @@ fun AdGuardHomeRewritesScreen(
             onSave = { domain, answer, enabled ->
                 viewModel.addRewrite(domain, answer, enabled)
                 showAddDialog = false
-            }
+            },
         )
     }
 
@@ -177,7 +184,7 @@ fun AdGuardHomeRewritesScreen(
             onSave = { domain, answer, enabled ->
                 viewModel.updateRewrite(entry, entry.copy(domain = domain, answer = answer, enabled = enabled))
                 editingEntry = null
-            }
+            },
         )
     }
 
@@ -194,20 +201,27 @@ fun AdGuardHomeRewritesScreen(
             },
             dismissButton = {
                 TextButton(onClick = { pendingDelete = null }) { Text(stringResource(R.string.cancel)) }
-            }
+            },
         )
     }
 }
 
 @Composable
-private fun RewriteSettingsCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
+private fun RewriteSettingsCard(
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit,
+) {
     AdGuardGlassCard(shape = FieldShape) {
         Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             IconTile(Icons.Default.Link, tint = StatusBlue)
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.adguard_rewrites_enabled), style = MaterialTheme.typography.titleSmall)
-                Text(stringResource(R.string.adguard_apply_rewrites), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.adguard_apply_rewrites),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             Switch(checked = enabled, onCheckedChange = onToggle)
         }
@@ -215,17 +229,28 @@ private fun RewriteSettingsCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
 }
 
 @Composable
-private fun RewriteRow(entry: AdGuardRewriteEntry, onEdit: () -> Unit, onToggle: (Boolean) -> Unit) {
+private fun RewriteRow(
+    entry: AdGuardRewriteEntry,
+    onEdit: () -> Unit,
+    onToggle: (Boolean) -> Unit,
+) {
     AdGuardGlassCard(shape = FieldShape) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f).clickable { onEdit() }) {
                 Text(entry.domain, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(entry.answer, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    entry.answer,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             Switch(checked = entry.enabled ?: true, onCheckedChange = onToggle)
         }
@@ -239,7 +264,7 @@ private fun RewriteEditDialog(
     initialAnswer: String,
     initialEnabled: Boolean,
     onDismiss: () -> Unit,
-    onSave: (String, String, Boolean) -> Unit
+    onSave: (String, String, Boolean) -> Unit,
 ) {
     var domain by remember { mutableStateOf(initialDomain) }
     var answer by remember { mutableStateOf(initialAnswer) }
@@ -255,14 +280,14 @@ private fun RewriteEditDialog(
                     onValueChange = { domain = it },
                     label = { Text(stringResource(R.string.adguard_domain)) },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = FieldShape
+                    shape = FieldShape,
                 )
                 OutlinedTextField(
                     value = answer,
                     onValueChange = { answer = it },
                     label = { Text(stringResource(R.string.adguard_answer)) },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = FieldShape
+                    shape = FieldShape,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Switch(checked = enabled, onCheckedChange = { enabled = it })
@@ -277,6 +302,6 @@ private fun RewriteEditDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-        }
+        },
     )
 }

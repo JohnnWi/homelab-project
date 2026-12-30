@@ -39,4 +39,3 @@ internal fun formatUptimeShort(seconds: Double): String {
     if (h > 0) return "${h}h ${m}m"
     return "${m}m"
 }
-

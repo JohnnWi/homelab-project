@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class PiHoleAuthMode {
     SESSION,
-    LEGACY
+    LEGACY,
 }
 
 @Serializable
@@ -27,22 +27,25 @@ data class ServiceInstance(
     val password: String? = null,
     val proxmoxAuthMode: String? = null,
     val proxmoxRealm: String? = null,
-    val unifiAuthMode: String? = null
+    val unifiAuthMode: String? = null,
 ) {
     val piHoleStoredSecret: String?
-        get() = when {
-            !piholePassword.isNullOrBlank() -> piholePassword
-            type == ServiceType.PIHOLE && !apiKey.isNullOrBlank() -> apiKey
-            else -> null
-        }
+        get() =
+            when {
+                !piholePassword.isNullOrBlank() -> piholePassword
+                type == ServiceType.PIHOLE && !apiKey.isNullOrBlank() -> apiKey
+                else -> null
+            }
 
-    fun updatingToken(token: String, authMode: PiHoleAuthMode? = piholeAuthMode): ServiceInstance {
-        return copy(
+    fun updatingToken(
+        token: String,
+        authMode: PiHoleAuthMode? = piholeAuthMode,
+    ): ServiceInstance =
+        copy(
             token = token,
             piholePassword = if (type == ServiceType.PIHOLE) piHoleStoredSecret else piholePassword,
-            piholeAuthMode = authMode
+            piholeAuthMode = authMode,
         )
-    }
 }
 
 @Serializable
@@ -57,19 +60,20 @@ data class ServiceConnection(
     val piholePassword: String? = null,
     val piholeAuthMode: PiHoleAuthMode? = null,
     val fallbackUrl: String? = null, // Secondary URL (usually External/Cloudlare)
-    val allowSelfSigned: Boolean = false
+    val allowSelfSigned: Boolean = false,
 ) {
     val id: String get() = type.name
 
     val piHoleStoredSecret: String?
-        get() = when {
-            !piholePassword.isNullOrBlank() -> piholePassword
-            type == ServiceType.PIHOLE && !apiKey.isNullOrBlank() -> apiKey
-            else -> null
-        }
+        get() =
+            when {
+                !piholePassword.isNullOrBlank() -> piholePassword
+                type == ServiceType.PIHOLE && !apiKey.isNullOrBlank() -> apiKey
+                else -> null
+            }
 
-    fun migratedInstance(id: String): ServiceInstance {
-        return ServiceInstance(
+    fun migratedInstance(id: String): ServiceInstance =
+        ServiceInstance(
             id = id,
             type = type,
             label = type.displayName,
@@ -82,7 +86,6 @@ data class ServiceConnection(
             piholePassword = if (type == ServiceType.PIHOLE) piHoleStoredSecret else piholePassword,
             piholeAuthMode = piholeAuthMode,
             fallbackUrl = fallbackUrl,
-            allowSelfSigned = allowSelfSigned
+            allowSelfSigned = allowSelfSigned,
         )
-    }
 }
