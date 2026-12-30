@@ -82,4 +82,27 @@ class AdGuardHomeRepositoryTest {
             val request = http.requests.single()
             assertEquals(null, request.url.queryParameter("response_status"))
         }
+
+    @Test
+    fun `getQueryLog does not count NotFiltered reasons as blocked` =
+        runTest {
+            http.enqueue(
+                """
+                {
+                  "data": [
+                    {"question": {"name": "a.example", "type": "A"}, "client": "192.0.2.10", "reason": "NotFilteredNotFound", "status": "NOERROR"},
+                    {"question": {"name": "b.example", "type": "A"}, "client": "192.0.2.10", "reason": "NotFilteredWhiteList", "status": "NOERROR"},
+                    {"question": {"name": "c.example", "type": "A"}, "client": "192.0.2.10", "reason": "Rewrite", "status": "NOERROR"},
+                    {"question": {"name": "d.example", "type": "A"}, "client": "192.0.2.10", "reason": "FilteredBlackList", "status": "NOERROR"},
+                    {"question": {"name": "e.example", "type": "A"}, "client": "192.0.2.10", "reason": "FilteredSafeBrowsing", "status": "NOERROR"}
+                  ]
+                }
+                """.trimIndent(),
+            )
+            val rows = repository.getQueryLog("lab")
+            assertEquals(
+                listOf(false, false, false, true, true),
+                rows.map { it.blocked },
+            )
+        }
 }

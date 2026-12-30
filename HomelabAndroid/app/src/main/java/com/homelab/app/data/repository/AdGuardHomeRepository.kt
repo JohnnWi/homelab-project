@@ -210,12 +210,25 @@ class AdGuardHomeRepository
                         "filtered",
                         "safe_search",
                     )
+            // AdGuard reports allowed queries with reasons such as
+            // "NotFilteredNotFound" / "NotFilteredWhiteList": they contain the
+            // substring "filtered" but must NOT count as blocked. Mirror the
+            // iOS prefix-based classification: only the "Filtered*" family
+            // (plus explicit blocked markers) counts as blocked.
             val blockedReason =
-                reason?.contains("blocked", ignoreCase = true) == true ||
-                    reason?.contains("filtered", ignoreCase = true) == true ||
-                    reason?.contains("safe browsing", ignoreCase = true) == true ||
-                    reason?.contains("parental", ignoreCase = true) == true ||
-                    reason?.contains("safe search", ignoreCase = true) == true
+                when {
+                    reason == null -> false
+                    reason.startsWith("NotFiltered", ignoreCase = true) -> false
+                    reason.startsWith("Rewrite", ignoreCase = true) -> false
+                    reason.startsWith("Filtered", ignoreCase = true) -> true
+                    else -> {
+                        val lower = reason.lowercase()
+                        lower.contains("block") ||
+                            lower.contains("denied") ||
+                            lower.contains("safebrowsing") ||
+                            lower.contains("parental")
+                    }
+                }
             val blocked = blockedStatus || blockedReason || item.clientInfo?.disallowed == true
             val id =
                 listOfNotNull(item.time, domain, clientDisplay).joinToString("|").ifBlank {
