@@ -4,13 +4,23 @@ Monitor and control 44 self-hosted services from your phone. Homelab Dashboard r
 
 **Website:** https://johnnwi.github.io/homelab-project/
 
-[Installation](#installation) · [Supported services](#supported-services) · [Support](#support)
+[Installation](#installation) · [Screenshots](#screenshots) · [Supported services](#supported-services) · [Support](#support)
 
 ## We are back
 
 After the project was archived in June 2026, development resumed with **1.7.0**. We redesigned both apps from the ground up, updated service integrations to match current APIs, and added controls for Home Assistant, Unraid, Jellyfin, and Paperless-ngx.
 
 Both apps follow a [shared design system](docs/design-system.md). Large figures stand out in flat panels separated by fine lines. A small dot marks normal operation. When something needs attention, an icon and a label explain the problem without relying on color alone.
+
+## Screenshots
+
+Real screens from the 1.7.0 Android app, shown in device frames (frames are presentation only — the captures inside are untouched). The frames are the author's own mockups: the iPhone frame comes from his ZoeWallet project, the Android frame (Pixel-style) from his personal site ciprianiandrea.com — see media-docs/frames/.
+
+| <img src="media-docs/screenshot-1.7.0/framed-iphone-zoe-onboarding.png" width="200" alt="Welcome screen in an iPhone frame"> | <img src="media-docs/screenshot-1.7.0/framed-android-zoe-home-dark.png" width="200" alt="Home screen, dark theme, in an Android frame"> | <img src="media-docs/screenshot-1.7.0/framed-iphone-zoe-home-light.png" width="200" alt="Home screen, light theme, in an iPhone frame"> | <img src="media-docs/screenshot-1.7.0/framed-android-zoe-settings-dark.png" width="200" alt="Settings with theme and app icon options, in an Android frame"> |
+
+Connecting a service: <img src="media-docs/screenshot-1.7.0/framed-android-zoe-connect-beszel.png" width="200" alt="Connect a Beszel instance, in an Android frame">
+
+Raw captures without frames: [onboarding](media-docs/screenshot-1.7.0/onboarding.png) · [home dark](media-docs/screenshot-1.7.0/home-dark.png) · [home light](media-docs/screenshot-1.7.0/home-light.png) · [settings](media-docs/screenshot-1.7.0/settings-dark.png) · [connect a service](media-docs/screenshot-1.7.0/connect-beszel.png)
 
 ## Installation
 
