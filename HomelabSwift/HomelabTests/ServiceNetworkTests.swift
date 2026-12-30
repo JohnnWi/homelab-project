@@ -2,11 +2,11 @@ import XCTest
 @testable import Homelab
 
 private final class FixtureProtocol: URLProtocol, @unchecked Sendable {
-    override class func canInit(with request: URLRequest) -> Bool {
+    override static func canInit(with request: URLRequest) -> Bool {
         request.url?.scheme == "homelabfixture"
     }
 
-    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
         guard let url = request.url else {
@@ -71,6 +71,13 @@ private final class FixtureProtocol: URLProtocol, @unchecked Sendable {
             return #"[{"id":1,"name":"Sonarr"}]"#
         case "/api/system/status":
             return #"{"data":{"bazarr_version":"1.5.0"}}"#
+        default:
+            return infrastructurePayload(path)
+        }
+    }
+
+    private func infrastructurePayload(_ path: String) -> String {
+        switch path {
         case "/v1/vpn/status":
             return #"{"status":"running"}"#
         case "/v1/publicip/ip":
@@ -99,12 +106,12 @@ final class ServiceNetworkTests: XCTestCase {
     private let base = "homelabfixture://server"
     private let engine = BaseNetworkEngine(serviceType: .radarr, instanceId: UUID())
 
-    override class func setUp() {
+    override static func setUp() {
         super.setUp()
         _ = URLProtocol.registerClass(FixtureProtocol.self)
     }
 
-    override class func tearDown() {
+    override static func tearDown() {
         URLProtocol.unregisterClass(FixtureProtocol.self)
         super.tearDown()
     }
