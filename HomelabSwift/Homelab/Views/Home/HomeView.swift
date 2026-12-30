@@ -251,6 +251,7 @@ struct HomeView: View {
         case .linkding:    LinkdingDashboard(instanceId: route.instanceId)
         case .audiobookshelf:    AudiobookshelfDashboard(instanceId: route.instanceId)
         case .miniflux:    MinifluxDashboard(instanceId: route.instanceId)
+        case .navidrome:    NavidromeDashboard(instanceId: route.instanceId)
         case .gotify:    GotifyDashboard(instanceId: route.instanceId)
         case .mealie:    MealieDashboard(instanceId: route.instanceId)
         case .jellyfin:          JellyfinDashboard(instanceId: route.instanceId)
@@ -524,6 +525,15 @@ struct HomeView: View {
                     label: String(format: localizer.t.minifluxSummary,
                                   Formatters.formatNumber(summary.feeds),
                                   Formatters.formatNumber(summary.unread))
+                )
+            case .navidrome:
+                guard let client = await servicesStore.navidromeClient(instanceId: instanceId) else { return nil }
+                let summary = try await client.getSummary()
+                return ServiceSummaryInfo(
+                    value: summary.username,
+                    label: String(format: localizer.t.navidromeSummary,
+                                  Formatters.formatNumber(summary.artists),
+                                  Formatters.formatNumber(summary.albums))
                 )
             case .gotify:
                 guard let client = await servicesStore.gotifyClient(instanceId: instanceId) else { return nil }

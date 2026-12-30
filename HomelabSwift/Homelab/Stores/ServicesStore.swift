@@ -38,6 +38,7 @@ private final class ServiceClientManager {
     private var linkdingClients: [UUID: LinkdingAPIClient] = [:]
     private var audiobookshelfClients: [UUID: AudiobookshelfAPIClient] = [:]
     private var minifluxClients: [UUID: MinifluxAPIClient] = [:]
+    private var navidromeClients: [UUID: NavidromeAPIClient] = [:]
     private var gotifyClients: [UUID: GotifyAPIClient] = [:]
     private var mealieClients: [UUID: MealieAPIClient] = [:]
     private var jellyfinClients: [UUID: JellyfinAPIClient] = [:]
@@ -349,6 +350,15 @@ private final class ServiceClientManager {
         return client
     }
 
+    func navidromeClient(id: UUID) -> NavidromeAPIClient {
+        if let client = navidromeClients[id] {
+            return client
+        }
+        let client = NavidromeAPIClient(instanceId: id)
+        navidromeClients[id] = client
+        return client
+    }
+
     func gotifyClient(id: UUID) -> GotifyAPIClient {
         if let client = gotifyClients[id] {
             return client
@@ -473,6 +483,8 @@ private final class ServiceClientManager {
             audiobookshelfClients.removeValue(forKey: id)
         case .miniflux:
             minifluxClients.removeValue(forKey: id)
+        case .navidrome:
+            navidromeClients.removeValue(forKey: id)
         case .gotify:
             gotifyClients.removeValue(forKey: id)
         case .mealie:
@@ -525,6 +537,7 @@ private final class ServiceClientManager {
         linkdingClients = linkdingClients.filter { knownInstanceIds.contains($0.key) }
         audiobookshelfClients = audiobookshelfClients.filter { knownInstanceIds.contains($0.key) }
         minifluxClients = minifluxClients.filter { knownInstanceIds.contains($0.key) }
+        navidromeClients = navidromeClients.filter { knownInstanceIds.contains($0.key) }
         gotifyClients = gotifyClients.filter { knownInstanceIds.contains($0.key) }
         mealieClients = mealieClients.filter { knownInstanceIds.contains($0.key) }
         jellyfinClients = jellyfinClients.filter { knownInstanceIds.contains($0.key) }
@@ -972,6 +985,11 @@ final class ServicesStore {
         return clientManager.minifluxClient(id: instance.id)
     }
 
+    func navidromeClient(instanceId: UUID) async -> NavidromeAPIClient? {
+        guard let instance = instancesById[instanceId], instance.type == .navidrome else { return nil }
+        return clientManager.navidromeClient(id: instance.id)
+    }
+
     func gotifyClient(instanceId: UUID) async -> GotifyAPIClient? {
         guard let instance = instancesById[instanceId], instance.type == .gotify else { return nil }
         return clientManager.gotifyClient(id: instance.id)
@@ -1082,6 +1100,8 @@ final class ServicesStore {
             ok = await clientManager.audiobookshelfClient(id: instanceId).ping()
         case .miniflux:
             ok = await clientManager.minifluxClient(id: instanceId).ping()
+        case .navidrome:
+            ok = await clientManager.navidromeClient(id: instanceId).ping()
         case .gotify:
             ok = await clientManager.gotifyClient(id: instanceId).ping()
         case .mealie:
@@ -1637,6 +1657,16 @@ final class ServicesStore {
             await client.configure(
                 url: instance.url,
                 token: instance.apiKey ?? "",
+                fallbackUrl: instance.fallbackUrl,
+                allowSelfSigned: instance.allowSelfSigned
+            )
+
+        case .navidrome:
+            let client = clientManager.navidromeClient(id: instance.id)
+            await client.configure(
+                url: instance.url,
+                username: instance.username ?? "",
+                password: instance.password ?? "",
                 fallbackUrl: instance.fallbackUrl,
                 allowSelfSigned: instance.allowSelfSigned
             )

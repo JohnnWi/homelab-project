@@ -48,6 +48,7 @@ struct ServiceLoginView: View {
             || serviceType == .craftyController
             || serviceType == .dockhand
             || serviceType == .maltrail
+            || serviceType == .navidrome
             || serviceType == .uptimeKuma
     }
 
@@ -444,6 +445,7 @@ struct ServiceLoginView: View {
         case .linkding:    return localizer.t.loginHintLinkding
         case .audiobookshelf:    return localizer.t.loginHintAudiobookshelf
         case .miniflux:    return localizer.t.loginHintMiniflux
+        case .navidrome:    return localizer.t.loginHintNavidrome
         case .gotify:    return localizer.t.loginHintGotify
         case .mealie:    return localizer.t.loginHintMealie
         case .jellyfin:          return localizer.t.loginHintJellyfin
@@ -815,6 +817,20 @@ struct ServiceLoginView: View {
                 apiKey: token,
                 fallbackUrl: fallbackUrl,
                 allowSelfSigned: allowSelfSigned
+            )
+
+        case .navidrome:
+            guard let user = normalizedOptional(username) ?? existingInstance?.username,
+                  let secret = password.isEmpty ? existingInstance?.password : password,
+                  !secret.isEmpty else { throw APIError.custom(localizer.t.navidromeMissing) }
+            let client = NavidromeAPIClient(instanceId: existingInstanceId ?? UUID())
+            await client.configure(url: url, username: user, password: secret,
+                                   fallbackUrl: fallbackUrl, allowSelfSigned: allowSelfSigned)
+            try await client.authenticate()
+            return ServiceInstance(
+                id: existingInstanceId ?? UUID(), type: .navidrome, label: label,
+                url: url, token: "", username: user, fallbackUrl: fallbackUrl,
+                allowSelfSigned: allowSelfSigned, password: secret
             )
 
         case .gotify:

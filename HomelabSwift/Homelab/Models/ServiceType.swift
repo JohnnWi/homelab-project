@@ -40,6 +40,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
     case linkding
     case audiobookshelf
     case miniflux
+    case navidrome
     case gotify
     case mealie
     case jellyfin
@@ -181,6 +182,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .linkding:     return "Linkding"
         case .audiobookshelf:     return "Audiobookshelf"
         case .miniflux:     return "Miniflux"
+        case .navidrome:     return "Navidrome"
         case .gotify:     return "Gotify"
         case .mealie:     return "Mealie"
         case .jellyfin:           return "Jellyfin"
@@ -230,6 +232,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .linkding:     return t.serviceLinkdingDesc
         case .audiobookshelf:     return t.serviceAudiobookshelfDesc
         case .miniflux:     return t.serviceMinifluxDesc
+        case .navidrome:     return t.navidromeLibrary
         case .gotify:     return t.serviceGotifyDesc
         case .mealie:     return t.serviceMealieDesc
         case .jellyfin:           return t.serviceJellyfinDesc
@@ -284,6 +287,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .linkding:     return "star"
         case .audiobookshelf:     return "headphones"
         case .miniflux:     return "dot.radiowaves.left.and.right"
+        case .navidrome:     return "music.note.list"
         case .gotify:     return "bell"
         case .mealie:     return "fork.knife"
         case .jellyfin:           return "play.rectangle.fill"
@@ -333,6 +337,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .linkding:     return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/linkding.png"
         case .audiobookshelf:     return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/audiobookshelf.png"
         case .miniflux:     return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/miniflux.png"
+        case .navidrome:     return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/navidrome.png"
         case .gotify:     return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/gotify.png"
         case .mealie:     return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/mealie.png"
         case .jellyfin:           return "https://cdn.jsdelivr.net/gh/selfhst/icons/png/jellyfin.png"
@@ -388,6 +393,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .linkding:     slug = "linkding"
         case .audiobookshelf:     slug = "audiobookshelf"
         case .miniflux:     slug = "miniflux"
+        case .navidrome:     slug = "navidrome"
         case .gotify:     slug = "gotify"
         case .mealie:     slug = "mealie"
         case .jellyfin:           slug = "jellyfin"
@@ -451,6 +457,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .linkding:     return "service-linkding"
         case .audiobookshelf:     return "service-audiobookshelf"
         case .miniflux:     return "service-miniflux"
+        case .navidrome:     return "service-navidrome"
         case .gotify:     return "service-gotify"
         case .mealie:     return "service-mealie"
         case .jellyfin:           return "service-jellyfin"
@@ -501,6 +508,7 @@ public enum ServiceType: String, CaseIterable, Identifiable, Codable, Hashable, 
         case .linkding:     return (0x5641A7, 0xB7ABFF)
         case .audiobookshelf:     return (0x874704, 0xFFC078)
         case .miniflux:     return (0x37474F, 0xB0BEC5)
+        case .navidrome:     return (0x167D98, 0x58CFEB)
         case .gotify:     return (0x12649A, 0x8ACBFF)
         case .mealie:     return (0x994600, 0xFFB36B)
         case .jellyfin:           return (0x00789F, 0x00A4DC)

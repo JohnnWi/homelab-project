@@ -1679,3 +1679,47 @@ extension ModelDecodingTests {
         XCTAssertEqual(try MinifluxAPIClient.endpoint(base: base, path: "feeds/counters").path, "/rss/sub/v1/feeds/counters")
     }
 }
+
+extension ModelDecodingTests {
+    private func navidrome(_ fields: String) throws -> NavidromeResponse {
+        try NavidromeResponse(Data(#"{"subsonic-response":{"status":"ok",\#(fields)}}"#.utf8))
+    }
+
+    func testNavidromeLibraryAndOptionalSongTotal() throws {
+        let response = try navidrome(#""artists":{"index":[{"artist":[{"albumCount":2}]},{"artist":[{"albumCount":"3"}]}]}"#)
+        let library = try response.library()
+        XCTAssertEqual(library.artists, 2)
+        XCTAssertEqual(library.albums, 5)
+        XCTAssertNil(response.songs())
+        XCTAssertEqual(try navidrome(#""searchResult3":{"totalHits":"0"}"#).songs(), 0)
+        XCTAssertNil(try navidrome(#""searchResult3":{"totalHits":-1}"#).songs())
+        XCTAssertThrowsError(try navidrome(#""artists":{"index":[{"artist":[{}]}]}"#).library())
+    }
+
+    func testNavidromeEnvelopeAndPanels() throws {
+        let failed = Data(#"{"subsonic-response":{"status":"failed","error":{"code":40}}}"#.utf8)
+        XCTAssertThrowsError(try NavidromeResponse(failed)) { error in
+            guard case APIError.unauthorized = error else { return XCTFail("Expected unauthorized") }
+        }
+        let response = try navidrome(#""version":"1.16.1","serverVersion":"0.55","nowPlaying":{}"#)
+        XCTAssertEqual(try response.server().serverVersion, "0.55")
+        XCTAssertTrue(try response.playing().isEmpty)
+        XCTAssertThrowsError(try response.recent())
+        let albums = try navidrome(#""albumList2":{"album":[{"name":"Example","year":2024}]}"#).recent()
+        XCTAssertEqual(albums.first?.year, "2024")
+    }
+
+    func testNavidromeBackupAndEndpoint() throws {
+        let instance = ServiceInstance(type: .navidrome, label: "Music", url: "https://example.org/music/",
+                                       username: "listener", allowSelfSigned: false, password: "secret")
+        let backup = instance.toBackupEntry(isPreferred: true)
+        XCTAssertEqual(backup.type, "navidrome")
+        let restored = try XCTUnwrap(backup.toServiceInstance())
+        XCTAssertEqual(restored.type, .navidrome)
+        XCTAssertEqual(restored.username, instance.username)
+        XCTAssertEqual(restored.password, instance.password)
+        let url = try NavidromeAPIClient.endpoint(base: instance.url + "?old=1#fragment", path: "ping",
+                                                  query: [URLQueryItem(name: "u", value: "a+b")])
+        XCTAssertEqual(url.absoluteString, "https://example.org/music/rest/ping.view?u=a%2Bb")
+    }
+}

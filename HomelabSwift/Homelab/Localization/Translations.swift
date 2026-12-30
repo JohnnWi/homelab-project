@@ -1446,6 +1446,21 @@ struct Translations {
     let audiobookshelfEmpty: String
     let audiobookshelfLimit: String
     let audiobookshelfSummary: String
+    let serviceNavidrome: String
+    let loginHintNavidrome: String
+    let navidromeInstance: String
+    let navidromeServer: String
+    let navidromeLibrary: String
+    let navidromeArtists: String
+    let navidromeAlbums: String
+    let navidromeSongs: String
+    let navidromeRecent: String
+    let navidromeEmpty: String
+    let navidromePlaying: String
+    let navidromeIdle: String
+    let navidromeAgo: String
+    let navidromeMissing: String
+    let navidromeSummary: String
     let serviceMinifluxDesc: String
     let loginHintMiniflux: String
     let minifluxFeeds: String
