@@ -78,8 +78,13 @@ jobs:
         if: always()
         continue-on-error: true
         run: |
-          xcrun xccov view --report --json "$RUNNER_TEMP/Homelab.xcresult" > "$GITHUB_WORKSPACE/coverage-ios.json"
-          ls -la "$GITHUB_WORKSPACE/coverage-ios.json"
+          # Codecov NON elabora il JSON di xccov: gli upload iOS finivano
+          # tutti in stato error con 0 file. L'export --archive da' i
+          # conteggi per riga: lo convertiamo in Cobertura XML (formato
+          # supportato) con tools/xccov-archive-to-cobertura.py.
+          xcrun xccov view --archive --json "$RUNNER_TEMP/Homelab.xcresult" > "$GITHUB_WORKSPACE/coverage-archive.json"
+          python3 "$GITHUB_WORKSPACE/tools/xccov-archive-to-cobertura.py" "$GITHUB_WORKSPACE/coverage-archive.json" "$GITHUB_WORKSPACE/coverage-ios.xml" "$GITHUB_WORKSPACE"
+          ls -la "$GITHUB_WORKSPACE/coverage-ios.xml"
 
       - name: Upload iOS coverage to Codecov (informational)
         if: always()
@@ -89,7 +94,7 @@ jobs:
           fail_ci_if_error: false
           disable_search: true
           flags: ios
-          files: coverage-ios.json
+          files: coverage-ios.xml
 
       - name: Upload test results
         if: always()
