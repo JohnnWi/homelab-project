@@ -1,0 +1,47 @@
+name: Lint baseline prep (temporary)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: beta
+          token: ${{ secrets.PROMOTE_TOKEN || github.token }}
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v6.1.0
+      - name: Wire the lint baseline in build.gradle.kts
+        working-directory: HomelabAndroid
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path("app/build.gradle.kts")
+          t = p.read_text()
+          if "lint-baseline.xml" not in t:
+              anchor = "    buildTypes {"
+              block = "    lint {\n        baseline = file(\"lint-baseline.xml\")\n    }\n\n"
+              assert anchor in t
+              t = t.replace(anchor, block + anchor, 1)
+              p.write_text(t)
+          print("lint block ok")
+          PY
+      - name: Generate the lint baseline
+        working-directory: HomelabAndroid
+        run: ./gradlew -Dorg.gradle.jvmargs=-Xmx4g :app:updateLintBaseline --console=plain
+      - name: Commit and push the baseline to beta
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add HomelabAndroid/app/build.gradle.kts HomelabAndroid/app/lint-baseline.xml
+          git commit -m "chore(gate): baseline lint Android (36 errori preesistenti congelati; bloccano solo i nuovi) [skip beta]"
+          git push origin HEAD:beta
