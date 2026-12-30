@@ -138,6 +138,6 @@ tasks.register<org.gradle.testing.jacoco.tasks.JacocoReport>("jacocoTestReport")
     }
     val buildDirFile = layout.buildDirectory.get().asFile
     sourceDirectories.setFrom(files("src/main/java"))
-    classDirectories.setFrom(files(java.io.File(buildDirFile, "tmp/kotlin-classes/debug")))
+    classDirectories.setFrom(files(File(buildDirFile, "tmp/kotlin-classes/debug")))
     executionData.setFrom(fileTree(buildDirFile) { include("**/testDebugUnitTest.exec") })
 }
