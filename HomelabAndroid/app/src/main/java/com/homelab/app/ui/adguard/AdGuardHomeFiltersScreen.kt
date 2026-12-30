@@ -335,9 +335,6 @@ private fun AddFilterSheet(
                 FilterPreset("Dan Pollock", "https://someonewhocares.org/hosts/hosts"),
                 FilterPreset("NoCoin", "https://raw.githubusercontent.com/hoshsadiq/adblock-nocoin-list/master/hosts.txt"),
                 FilterPreset("Phishing Army", "https://phishing.army/download/phishing_army_blocklist.txt"),
-                FilterPreset(
-                    "https://raw.githubusercontent.com/duckduckgo/tracker-radar/main/build-data/generated/hostnames/hosts.txt",
-                ),
             )
         }
 
