@@ -126,7 +126,7 @@ class MediaArrRepositoryTest {
                     fallbackUrl = "https://fallback.example.com/qbt",
                 )
 
-            assertEquals("abc123", sid)
+            assertEquals("SID=abc123", sid)
             assertEquals(listOf("primary.example.com", "fallback.example.com"), hosts)
         }
 
