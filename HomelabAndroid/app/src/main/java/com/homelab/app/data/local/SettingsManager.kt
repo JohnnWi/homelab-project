@@ -22,7 +22,6 @@ class SettingsManager
         private val json: Json,
     ) {
         private object Keys {
-            val INTERNAL_SSID = stringPreferencesKey("internal_ssid")
             val USE_BIOMETRICS = booleanPreferencesKey("use_biometrics")
             val SERVICE_INSTANCES_MIGRATED = booleanPreferencesKey("service_instances_v2_migrated")
 
@@ -31,7 +30,6 @@ class SettingsManager
             fun preferredInstanceKey(type: ServiceType) = stringPreferencesKey("preferred_instance_${type.name.lowercase()}")
         }
 
-        val internalSsid: Flow<String?> = dataStore.data.map { it[Keys.INTERNAL_SSID] }
         val useBiometrics: Flow<Boolean> = dataStore.data.map { it[Keys.USE_BIOMETRICS] ?: false }
         val serviceInstancesMigrated: Flow<Boolean> = dataStore.data.map { it[Keys.SERVICE_INSTANCES_MIGRATED] ?: false }
 
@@ -88,12 +86,6 @@ class SettingsManager
         suspend fun setServiceInstancesMigrated(migrated: Boolean) {
             dataStore.edit { prefs ->
                 prefs[Keys.SERVICE_INSTANCES_MIGRATED] = migrated
-            }
-        }
-
-        suspend fun setInternalSsid(ssid: String) {
-            dataStore.edit { prefs ->
-                prefs[Keys.INTERNAL_SSID] = ssid
             }
         }
 

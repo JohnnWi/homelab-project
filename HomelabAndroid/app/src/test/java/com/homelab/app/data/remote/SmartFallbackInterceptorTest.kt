@@ -1,7 +1,5 @@
 package com.homelab.app.data.remote
 
-import android.content.Context
-import com.homelab.app.data.local.SettingsManager
 import com.homelab.app.data.repository.ServiceInstancesRepository
 import com.homelab.app.domain.model.ServiceInstance
 import com.homelab.app.util.ServiceType
@@ -9,7 +7,6 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
-import kotlinx.coroutines.flow.flowOf
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Protocol
@@ -22,10 +19,8 @@ import org.junit.Test
 class SmartFallbackInterceptorTest {
     @Test
     fun `rewrites request using instance id even when service header is missing`() {
-        val context = mockk<Context>(relaxed = true)
-        val settingsManager = mockk<SettingsManager>()
         val instancesRepository = mockk<ServiceInstancesRepository>()
-        val interceptor = SmartFallbackInterceptor(context, settingsManager, instancesRepository)
+        val interceptor = SmartFallbackInterceptor(instancesRepository)
         val chain = mockk<Interceptor.Chain>()
         val capturedRequest = slot<Request>()
         val request =
@@ -35,7 +30,6 @@ class SmartFallbackInterceptorTest {
                 .header("X-Homelab-Instance-Id", "instance-9")
                 .build()
 
-        every { settingsManager.internalSsid } returns flowOf(null)
         coEvery { instancesRepository.getInstance("instance-9") } returns
             ServiceInstance(
                 id = "instance-9",
@@ -58,10 +52,8 @@ class SmartFallbackInterceptorTest {
 
     @Test
     fun `preserves fallback base path when routing external requests`() {
-        val context = mockk<Context>(relaxed = true)
-        val settingsManager = mockk<SettingsManager>()
         val instancesRepository = mockk<ServiceInstancesRepository>()
-        val interceptor = SmartFallbackInterceptor(context, settingsManager, instancesRepository)
+        val interceptor = SmartFallbackInterceptor(instancesRepository)
         val chain = mockk<Interceptor.Chain>()
         val capturedRequest = slot<Request>()
         val request =
@@ -71,7 +63,6 @@ class SmartFallbackInterceptorTest {
                 .header("X-Homelab-Instance-Id", "instance-servarr")
                 .build()
 
-        every { settingsManager.internalSsid } returns flowOf(null)
         coEvery { instancesRepository.getInstance("instance-servarr") } returns
             ServiceInstance(
                 id = "instance-servarr",
