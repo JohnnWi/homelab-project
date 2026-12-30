@@ -6,9 +6,9 @@ AuthorName: JohnnWi
 SourceCode: https://github.com/JohnnWi/homelab-project
 IssueTracker: https://github.com/JohnnWi/homelab-project/issues
 WebSite: https://github.com/JohnnWi/homelab-project
-Summary: Monitor and control 44 self-hosted services
+Summary: Monitor and control 47 self-hosted services
 Description: |-
-  Homelab Dashboard monitors and controls 44 self-hosted services from
+  Homelab Dashboard monitors and controls 47 self-hosted services from
   your phone: Proxmox, Portainer, Home Assistant, Unraid, Jellyfin,
   Immich, Paperless-ngx, the *arr suite, Pi-hole, AdGuard Home and many
   more.
