@@ -1,6 +1,6 @@
 {
-  "latest": "1.7.2-beta.3",
-  "changelog": "Beta build of Homelab Dashboard — **v1.7.2-beta.3**.\n\nAutomatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source.\n\nChanges since v1.7.2-beta.2:\n\n- chore(beta): v1.7.2-beta.3 (build 56)\n- fix(beta-release): il dispatch della regola di promozione non deve far fallire la pubblicazione finche auto-promote non e sul ramo di default [skip beta]\n- fix(ci): i job che chiamano workflow riutilizzabili concedono id-token: write (richiesto dagli upload Codecov OIDC, senza il run fallisce in avvio) [skip beta]\n- feat(impostazioni): il collegamento Telegram punta a t.me/andreacipcip",
-  "ios_url": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.2-beta.3/Homelab.ipa",
-  "android_url": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.2-beta.3/Homelab.apk"
+  "latest": "1.7.3-beta.2",
+  "changelog": "Beta build of Homelab Dashboard — **v1.7.3-beta.2**.\n\nAutomatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source.\n\nChanges since v1.7.3-beta.1:\n\n- chore(beta): v1.7.3-beta.2 (build 59)\n- ci(release): automatic single retry of the iOS build job when the macOS runner cancels it",
+  "ios_url": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.3-beta.2/Homelab.ipa",
+  "android_url": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.3-beta.2/Homelab.apk"
 }
