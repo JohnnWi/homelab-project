@@ -764,6 +764,8 @@
 				C5E7FEDA4EE94332B6DBC281 /* NavidromeModels.swift */,
 			);
 			path = Navidrome;
+			sourceTree = "<group>";
+		};
 		F556401C94834C5480C08B9A /* ChangeDetection */ = {
 			isa = PBXGroup;
 			children = (
@@ -1097,6 +1099,8 @@
 				5C393294348C4B1696F75DED /* NavidromeDashboard.swift */,
 			);
 			path = Navidrome;
+			sourceTree = "<group>";
+		};
 		174206B98F0E4F9B99E138B7 /* ChangeDetection */ = {
 			isa = PBXGroup;
 			children = (
@@ -1507,6 +1511,8 @@
 				8617DBD31C3A46E781CD2F79 /* NavidromeAPIClient.swift */,
 			);
 			path = Navidrome;
+			sourceTree = "<group>";
+		};
 		00A09B8CF030449CBE205D39 /* ChangeDetection */ = {
 			isa = PBXGroup;
 			children = (
