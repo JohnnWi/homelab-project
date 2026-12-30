@@ -14,6 +14,9 @@ jobs:
   ios-test:
     runs-on: macos-26
     timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write # OIDC per upload Codecov senza token (solo informativo)
     steps:
       - uses: actions/checkout@v5
 
@@ -67,6 +70,26 @@ jobs:
           # errSecMissingEntitlement e l app resta sulla schermata di
           # blocco (isPinSet e fail-closed): i test UI non possono
           # superare l onboarding. Nel simulatore la firma ad-hoc basta.
+
+      # Copertura Codecov - SOLO informativa: export e upload non
+      # devono mai far fallire il job (continue-on-error sullo export,
+      # fail_ci_if_error: false sull'upload).
+      - name: Export coverage report (informational)
+        if: always()
+        continue-on-error: true
+        run: |
+          xcrun xccov view --report --json "$RUNNER_TEMP/Homelab.xcresult" > "$GITHUB_WORKSPACE/coverage-ios.json"
+          ls -la "$GITHUB_WORKSPACE/coverage-ios.json"
+
+      - name: Upload iOS coverage to Codecov (informational)
+        if: always()
+        uses: codecov/codecov-action@v5
+        with:
+          use_oidc: true
+          fail_ci_if_error: false
+          disable_search: true
+          flags: ios
+          files: coverage-ios.json
 
       - name: Upload test results
         if: always()
