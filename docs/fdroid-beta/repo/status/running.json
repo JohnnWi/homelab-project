@@ -1,0 +1,35 @@
+{
+  "/etc/issue.net": "Ubuntu 26.04.1 LTS",
+  "antiFeatures": {},
+  "apksigner": "/usr/local/lib/android/sdk/build-tools/37.0.0/apksigner",
+  "archivePolicy0": [],
+  "commandLine": [
+    "/home/runner/work/_temp/fdroid-venv/bin/fdroid update",
+    "--pretty"
+  ],
+  "disabled": [],
+  "endTimestamp": 1798600246687,
+  "failedBuilds": {},
+  "jarsigner": "/usr/bin/jarsigner",
+  "keytool": "/usr/bin/keytool",
+  "needsUpdate": [
+    "com.homelab.app"
+  ],
+  "noPackages": [
+    "com.homelab.app"
+  ],
+  "noUpdateCheck": [
+    "com.homelab.app"
+  ],
+  "stages": {
+    "delete_disabled_builds": 1798600239581,
+    "index.make repo": 1798600243852,
+    "prepare_apps repo": 1798600243851,
+    "process_apks": 1798600239582,
+    "read_added_date_from_all_apks": 1798600243851,
+    "remove_apks": 1798600243851,
+    "scan_repo_files": 1798600243850
+  },
+  "startTimestamp": 1798600239000,
+  "subcommand": "update"
+}
