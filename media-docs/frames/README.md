@@ -19,9 +19,15 @@ The framed screenshots in `media-docs/screenshot-1.7.0/` (`framed-iphone-zoe-*.p
   side keys on the right). ZoeWallet had no Android frame, so this is the
   fallback the author indicated.
 
-Fitting rule: the real captures (720×1280) are letterboxed **by width** into
-the taller screen areas; the bars are filled by extending the captures' own
-edge rows. No part of a capture is cropped, stretched or otherwise modified.
+Fitting rule (updated 2026-12-30): the captures are the tall Redroid captures
+(768×1648, app v1.7.0) in this folder. Android frame: COVER anchored at the
+top, symmetric side crop ≤2% — the Android status bar and gesture pill belong
+to that frame and stay. iPhone frame: the capture is first cropped **below
+the Android status bar and above the Android system navigation area**, so
+only the app area is used; it is scaled by width and the safe-area zones
+behind the Dynamic Island and the home indicator are filled by extending the
+app's own edge rows. No Android status or navigation element ever appears
+inside the iPhone frame, and no app content is cut.
 
 The video presentation work should use these same framed PNGs
 (`media-docs/screenshot-1.7.0/framed-*-zoe-*.png`).
