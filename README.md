@@ -14,11 +14,9 @@ Both apps follow a [shared design system](docs/design-system.md). Large figures 
 
 Real screens from the 1.7.0 Android app, shown in device frames (frames are presentation only — the captures inside are untouched). The frames are the author's own mockups: the iPhone frame comes from his ZoeWallet project, the Android frame (Pixel-style) from his personal site ciprianiandrea.com — see media-docs/frames/.
 
-| <img src="media-docs/screenshot-1.7.0/framed-iphone-zoe-onboarding.png" width="200" alt="Welcome screen in an iPhone frame"> | <img src="media-docs/screenshot-1.7.0/framed-android-zoe-home-dark.png" width="200" alt="Home screen, dark theme, in an Android frame"> | <img src="media-docs/screenshot-1.7.0/framed-iphone-zoe-home-light.png" width="200" alt="Home screen, light theme, in an iPhone frame"> | <img src="media-docs/screenshot-1.7.0/framed-android-zoe-settings-dark.png" width="200" alt="Settings with theme and app icon options, in an Android frame"> |
+| <img src="media-docs/screenshot-1.7.0/framed-android-zoe-home-dark.png" width="200" alt="Home screen, dark theme, in an Android frame"> | <img src="media-docs/screenshot-1.7.0/framed-iphone-zoe-home-light.png" width="200" alt="Home screen, light theme, in an iPhone frame"> |
 
-Connecting a service: <img src="media-docs/screenshot-1.7.0/framed-android-zoe-connect-beszel.png" width="200" alt="Connect a Beszel instance, in an Android frame">
-
-Raw captures without frames: [onboarding](media-docs/screenshot-1.7.0/onboarding.png) · [home dark](media-docs/screenshot-1.7.0/home-dark.png) · [home light](media-docs/screenshot-1.7.0/home-light.png) · [settings](media-docs/screenshot-1.7.0/settings-dark.png) · [connect a service](media-docs/screenshot-1.7.0/connect-beszel.png)
+Raw captures without frames: [home dark](media-docs/screenshot-1.7.0/home-dark.png) · [home light](media-docs/screenshot-1.7.0/home-light.png)
 
 ## Installation
 
