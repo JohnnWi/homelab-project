@@ -131,7 +131,9 @@ actor AdGuardHomeAPIClient {
         // No legacy retry: an error from the server (for example HTTP 400)
         // surfaces to the caller instead of silently returning unfiltered
         // results through the removed response_status parameter.
-        let data = try await engine.requestData(baseURL: baseURL, fallbackURL: fallbackURL, path: path, headers: authHeaders())
+        let data = try await engine.requestData(
+            baseURL: baseURL, fallbackURL: fallbackURL, path: path, headers: authHeaders()
+        )
         let root = try JSONSerialization.jsonObject(with: data)
         let (entries, total, page, pages, oldest) = parseQueryLogPayload(root)
         return AdGuardQueryLogPage(items: entries, total: total, page: page, pages: pages, oldest: oldest)
