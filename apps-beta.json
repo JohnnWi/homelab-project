@@ -27,6 +27,15 @@
       ],
       "versions": [
         {
+          "version": "1.7.3-beta.12",
+          "buildVersion": "69",
+          "date": "2026-12-30",
+          "localizedDescription": "Beta build of Homelab Dashboard — **v1.7.3-beta.12**.\n\nAutomatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source.\n\nChanges since v1.7.3-beta.11:\n\n- chore(beta): v1.7.3-beta.12 (build 69)\n- chore(ios): refresh SwiftLint baseline counts for AdGuardHomeFiltersView\n- fix(adguard): remove orphaned DuckDuckGo preset URL lines\n- fix(adguard): repair dead filter preset URLs, remove dead presets\n",
+          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.3-beta.12/Homelab.ipa",
+          "size": 31955720,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.7.3-beta.2",
           "buildVersion": "59",
           "date": "2026-12-30",
@@ -127,6 +136,16 @@
     }
   ],
   "news": [
+    {
+      "title": "[Beta] v1.7.3-beta.12 — Beta build of Homelab Dashboard — **v1.7.3-beta.12**.",
+      "identifier": "beta-release-1.7.3-beta.12",
+      "caption": "Beta build of Homelab Dashboard — **v1.7.3-beta.12**. Automatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source. Changes since v1.7.3-beta.11:",
+      "date": "2026-12-30",
+      "tintColor": "#E8912D",
+      "notify": false,
+      "url": "https://github.com/JohnnWi/homelab-project/releases/tag/v1.7.3-beta.12",
+      "appID": "homelab.foreverhomelab"
+    },
     {
       "title": "[Beta] v1.7.3-beta.2 — Beta build of Homelab Dashboard — **v1.7.3-beta.2**.",
       "identifier": "beta-release-1.7.3-beta.2",
