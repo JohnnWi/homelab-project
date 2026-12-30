@@ -103,6 +103,23 @@ jobs:
           name: Homelab-test-results
           path: ${{ runner.temp }}/Homelab.xcresult
 
+      # Export the screenshot attachments as plain PNG files so the
+      # marketing screenshots can be refreshed without a Mac at hand.
+      - name: Export screenshot attachments
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/screenshots"
+          xcrun xcresulttool export attachments             --path "$RUNNER_TEMP/Homelab.xcresult"             --output-path "$RUNNER_TEMP/screenshots" || true
+          find "$RUNNER_TEMP/screenshots" -type f | head -50
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Homelab-screenshots
+          path: ${{ runner.temp }}/screenshots
+          if-no-files-found: ignore
+
       - name: Export coverage report (informational only, never blocks)
         if: always()
         working-directory: HomelabSwift
