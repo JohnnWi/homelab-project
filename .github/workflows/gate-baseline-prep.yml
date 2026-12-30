@@ -5,6 +5,8 @@ name: Gate baseline prep (temporary)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [feat/auto-promote-rule]
 
 permissions:
   contents: read
