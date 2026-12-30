@@ -31,6 +31,7 @@ import com.homelab.app.data.repository.HomeAssistantRepository
 import com.homelab.app.data.repository.ImmichRepository
 import com.homelab.app.data.repository.NavidromeRepository
 import com.homelab.app.data.repository.MinifluxRepository
+import com.homelab.app.data.repository.ChangeDetectionRepository
 import com.homelab.app.data.repository.VikunjaRepository
 import com.homelab.app.data.repository.LinkdingRepository
 import com.homelab.app.data.repository.GotifyRepository
@@ -92,6 +93,7 @@ class ServiceLoginViewModel @Inject constructor(
     private val immichRepository: ImmichRepository,
     private val navidromeRepository: NavidromeRepository,
     private val minifluxRepository: MinifluxRepository,
+    private val changeDetectionRepository: ChangeDetectionRepository,
     private val vikunjaRepository: VikunjaRepository,
     private val linkdingRepository: LinkdingRepository,
     private val gotifyRepository: GotifyRepository,
@@ -736,6 +738,24 @@ class ServiceLoginViewModel @Inject constructor(
                         ServiceType.MINIFLUX -> {
                             require(trimmedApiKey.isNotBlank()) { context.getString(R.string.login_error_api_key_required) }
                             minifluxRepository.authenticate(
+                                url = cleanUrl,
+                                apiKey = trimmedApiKey,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned
+                            )
+                            ServiceInstance(
+                                id = instanceId,
+                                type = serviceType,
+                                label = normalizedLabel,
+                                url = cleanUrl,
+                                apiKey = trimmedApiKey,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned
+                            )
+                        }
+                        ServiceType.CHANGEDETECTION -> {
+                            require(trimmedApiKey.isNotBlank()) { context.getString(R.string.login_error_api_key_required) }
+                            changeDetectionRepository.authenticate(
                                 url = cleanUrl,
                                 apiKey = trimmedApiKey,
                                 fallbackUrl = cleanFallbackUrl,

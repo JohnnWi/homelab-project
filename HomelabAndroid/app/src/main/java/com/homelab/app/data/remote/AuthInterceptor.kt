@@ -461,6 +461,9 @@ class AuthInterceptor @Inject constructor(
                     }
                 }
             }
+            ServiceType.CHANGEDETECTION -> {
+                instance.apiKey?.let { builder.header("x-api-key", it) }
+            }
             ServiceType.HEALTHCHECKS -> {
                 if (!instance.apiKey.isNullOrBlank()) {
                     builder.addHeader("X-Api-Key", instance.apiKey)

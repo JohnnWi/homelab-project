@@ -93,6 +93,7 @@ private fun dashboardRoute(type: ServiceType, instanceId: String): String {
         ServiceType.IMMICH -> "immich/$instanceId/dashboard"
         ServiceType.NAVIDROME -> "navidrome/$instanceId/dashboard"
         ServiceType.MINIFLUX -> "miniflux/$instanceId/dashboard"
+        ServiceType.CHANGEDETECTION -> "changedetection/$instanceId/dashboard"
         ServiceType.VIKUNJA -> "vikunja/$instanceId/dashboard"
         ServiceType.LINKDING -> "linkding/$instanceId/dashboard"
         ServiceType.GOTIFY -> "gotify/$instanceId/dashboard"
@@ -1095,6 +1096,22 @@ fun AppNavigation() {
                         if (newInstanceId != instanceId) {
                             navController.navigate(dashboardRoute(ServiceType.MINIFLUX, newInstanceId)) {
                                 popUpTo("miniflux/$instanceId/dashboard") { inclusive = true }
+                            }
+                        }
+                    }
+                )
+            }
+            composable(
+                route = "changedetection/{instanceId}/dashboard",
+                arguments = listOf(androidx.navigation.navArgument("instanceId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val instanceId = backStackEntry.arguments?.getString("instanceId") ?: return@composable
+                com.homelab.app.ui.changedetection.ChangeDetectionDashboardScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToInstance = { newInstanceId ->
+                        if (newInstanceId != instanceId) {
+                            navController.navigate(dashboardRoute(ServiceType.CHANGEDETECTION, newInstanceId)) {
+                                popUpTo("changedetection/$instanceId/dashboard") { inclusive = true }
                             }
                         }
                     }

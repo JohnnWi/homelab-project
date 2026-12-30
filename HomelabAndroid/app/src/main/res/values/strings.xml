@@ -2212,4 +2212,21 @@
     <string name="vikunja_project">Project</string>
     <string name="vikunja_title">Title</string>
     <string name="vikunja_priority">Priority %1$d</string>
+    <string name="service_changedetection">ChangeDetection</string>
+    <string name="login_hint_changedetection">changedetection.io → Settings → API</string>
+    <string name="changedetection_summary">Monitored sites %1$s\nErrors %2$s</string>
+    <string name="changedetection_instance">ChangeDetection instance</string>
+    <string name="changedetection_version">Version</string>
+    <string name="changedetection_sites">Monitored sites</string>
+    <string name="changedetection_queue">Queue</string>
+    <string name="changedetection_checked">Last checked</string>
+    <string name="changedetection_changed">Last change</string>
+    <string name="changedetection_error">Error</string>
+    <string name="changedetection_paused">Paused</string>
+    <string name="changedetection_recheck">Recheck now</string>
+    <string name="changedetection_pause">Pause</string>
+    <string name="changedetection_resume">Resume</string>
+    <string name="changedetection_empty">No monitored sites</string>
+    <string name="changedetection_queued">Check queued</string>
+    <string name="changedetection_updated">Watch updated</string>
 </resources>

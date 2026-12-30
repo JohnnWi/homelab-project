@@ -1,6 +1,7 @@
 package com.homelab.app.ui.theme
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Download
@@ -77,6 +78,7 @@ private fun ServiceType.brandColor(dark: Boolean): Color = when (this) {
     ServiceType.IMMICH -> if (dark) Color(0xFFADCBFA) else Color(0xFF4250AF)
     ServiceType.NAVIDROME -> if (dark) Color(0xFFCE93D8) else Color(0xFF7B1FA2)
     ServiceType.MINIFLUX -> if (dark) Color(0xFFB0BEC5) else Color(0xFF37474F)
+    ServiceType.CHANGEDETECTION -> if (dark) Color(0xFF94DBCC) else Color(0xFF006B60)
     ServiceType.VIKUNJA -> if (dark) Color(0xFF89D4FF) else Color(0xFF00669A)
     ServiceType.LINKDING -> if (dark) Color(0xFFB7ABFF) else Color(0xFF5641A7)
     ServiceType.GOTIFY -> if (dark) Color(0xFF8ACBFF) else Color(0xFF12649A)
@@ -161,6 +163,7 @@ val ServiceType.iconUrl: String
         ServiceType.IMMICH -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/immich.png"
         ServiceType.NAVIDROME -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/navidrome.png"
         ServiceType.MINIFLUX -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/miniflux.png"
+        ServiceType.CHANGEDETECTION -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/changedetection.png"
         ServiceType.VIKUNJA -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/vikunja.png"
         ServiceType.LINKDING -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/linkding.png"
         ServiceType.GOTIFY -> "https://cdn.jsdelivr.net/gh/selfhst/icons/png/gotify.png"
@@ -269,6 +272,7 @@ val ServiceType.fallbackIcon: ImageVector
         ServiceType.IMMICH -> Icons.Default.PhotoLibrary
         ServiceType.NAVIDROME -> Icons.Default.MusicNote
         ServiceType.MINIFLUX -> Icons.Default.Source
+        ServiceType.CHANGEDETECTION -> Icons.Default.Visibility
         ServiceType.VIKUNJA -> Icons.Default.CheckCircle
         ServiceType.LINKDING -> Icons.Default.Star
         ServiceType.GOTIFY -> Icons.Default.Notifications

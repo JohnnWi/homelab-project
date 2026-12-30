@@ -640,6 +640,7 @@ private fun backupServiceDisplayName(type: ServiceType): String {
         ServiceType.IMMICH -> stringResource(R.string.service_immich)
         ServiceType.NAVIDROME -> stringResource(R.string.service_navidrome)
         ServiceType.MINIFLUX -> stringResource(R.string.service_miniflux)
+        ServiceType.CHANGEDETECTION -> stringResource(R.string.service_changedetection)
         ServiceType.VIKUNJA -> stringResource(R.string.service_vikunja)
         ServiceType.LINKDING -> stringResource(R.string.service_linkding)
         ServiceType.GOTIFY -> stringResource(R.string.service_gotify)

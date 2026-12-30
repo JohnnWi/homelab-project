@@ -253,6 +253,7 @@ fun ServiceLoginScreen(
                 ServiceType.IMMICH -> stringResource(R.string.login_hint_immich)
                 ServiceType.NAVIDROME -> stringResource(R.string.login_hint_navidrome)
                 ServiceType.MINIFLUX -> stringResource(R.string.login_hint_miniflux)
+                ServiceType.CHANGEDETECTION -> stringResource(R.string.login_hint_changedetection)
                 ServiceType.VIKUNJA -> stringResource(R.string.login_hint_vikunja)
                 ServiceType.LINKDING -> stringResource(R.string.login_hint_linkding)
                 ServiceType.GOTIFY -> stringResource(R.string.login_hint_gotify)
@@ -411,6 +412,7 @@ fun ServiceLoginScreen(
                 serviceType == ServiceType.HOME_ASSISTANT ||
                 serviceType == ServiceType.IMMICH ||
                 serviceType == ServiceType.MINIFLUX ||
+                serviceType == ServiceType.CHANGEDETECTION ||
                 serviceType == ServiceType.VIKUNJA ||
                 serviceType == ServiceType.LINKDING ||
                 serviceType == ServiceType.GOTIFY ||
@@ -429,6 +431,7 @@ fun ServiceLoginScreen(
                         when (serviceType) {
                             ServiceType.HOME_ASSISTANT -> R.string.ha_token
                             ServiceType.LINKDING -> R.string.linkding_token
+                            ServiceType.CHANGEDETECTION -> R.string.login_api_key_label
                             ServiceType.VIKUNJA -> R.string.vikunja_token
                             ServiceType.GOTIFY -> R.string.gotify_token
                             ServiceType.MEALIE -> R.string.mealie_token

@@ -96,6 +96,7 @@ object BackupServiceTypeMapper {
             ServiceType.IMMICH -> "immich"
             ServiceType.NAVIDROME -> "navidrome"
             ServiceType.MINIFLUX -> "miniflux"
+            ServiceType.CHANGEDETECTION -> "changedetection"
             ServiceType.VIKUNJA -> "vikunja"
             ServiceType.LINKDING -> "linkding"
             ServiceType.GOTIFY -> "gotify"
@@ -149,6 +150,7 @@ object BackupServiceTypeMapper {
             "immich" -> ServiceType.IMMICH
             "navidrome" -> ServiceType.NAVIDROME
             "miniflux" -> ServiceType.MINIFLUX
+            "changedetection" -> ServiceType.CHANGEDETECTION
             "vikunja" -> ServiceType.VIKUNJA
             "linkding" -> ServiceType.LINKDING
             "gotify" -> ServiceType.GOTIFY

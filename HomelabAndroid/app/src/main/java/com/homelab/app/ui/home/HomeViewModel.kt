@@ -31,6 +31,7 @@ import com.homelab.app.data.repository.HomeAssistantRepository
 import com.homelab.app.data.repository.ImmichRepository
 import com.homelab.app.data.repository.NavidromeRepository
 import com.homelab.app.data.repository.MinifluxRepository
+import com.homelab.app.data.repository.ChangeDetectionRepository
 import com.homelab.app.data.repository.VikunjaRepository
 import com.homelab.app.data.repository.LinkdingRepository
 import com.homelab.app.data.repository.GotifyRepository
@@ -89,6 +90,7 @@ class HomeViewModel @Inject constructor(
     private val immichRepository: ImmichRepository,
     private val navidromeRepository: NavidromeRepository,
     private val minifluxRepository: MinifluxRepository,
+    private val changeDetectionRepository: ChangeDetectionRepository,
     private val vikunjaRepository: VikunjaRepository,
     private val linkdingRepository: LinkdingRepository,
     private val gotifyRepository: GotifyRepository,
@@ -413,6 +415,11 @@ class HomeViewModel @Inject constructor(
                 val data = minifluxRepository.getSummary(instanceId)
                 val numbers = java.text.NumberFormat.getIntegerInstance()
                 InstanceSummary(data.username, numbers.format(data.feeds), numbers.format(data.unread))
+            }
+            ServiceType.CHANGEDETECTION -> {
+                val data = changeDetectionRepository.getSummary(instanceId)
+                val numbers = java.text.NumberFormat.getIntegerInstance()
+                InstanceSummary(data.info.version, numbers.format(data.count), numbers.format(data.errorCount))
             }
             ServiceType.VIKUNJA -> {
                 val data = vikunjaRepository.getSummary(instanceId)

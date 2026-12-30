@@ -140,6 +140,7 @@ class ServicesRepository @Inject constructor(
                     ServiceType.IMMICH -> listOf("/api/server/ping", "")
                     ServiceType.NAVIDROME -> listOf("")
                     ServiceType.MINIFLUX -> listOf("")
+                    ServiceType.CHANGEDETECTION -> listOf("/api/v1/systeminfo")
                     ServiceType.VIKUNJA -> listOf("/api/v1/info")
                     ServiceType.LINKDING -> listOf("")
                     ServiceType.GOTIFY -> listOf("")
@@ -166,7 +167,9 @@ class ServicesRepository @Inject constructor(
                                 .url(baseUrl + path)
                                 .addHeader("X-Homelab-Instance-Id", instance.id)
                                 .build()
-                        ).execute().use { true }
+                        ).execute().use { response ->
+                            instance.type != ServiceType.CHANGEDETECTION || response.code == 200
+                        }
                     }.getOrDefault(false)
                 }
             }

@@ -2205,4 +2205,21 @@
     <string name="vikunja_project">Progetto</string>
     <string name="vikunja_title">Titolo</string>
     <string name="vikunja_priority">Priorità %1$d</string>
+    <string name="service_changedetection">ChangeDetection</string>
+    <string name="login_hint_changedetection">changedetection.io → Impostazioni → API</string>
+    <string name="changedetection_summary">Siti sorvegliati %1$s\nErrori %2$s</string>
+    <string name="changedetection_instance">Istanza ChangeDetection</string>
+    <string name="changedetection_version">Versione</string>
+    <string name="changedetection_sites">Siti sorvegliati</string>
+    <string name="changedetection_queue">Coda</string>
+    <string name="changedetection_checked">Ultimo controllo</string>
+    <string name="changedetection_changed">Ultimo cambiamento</string>
+    <string name="changedetection_error">Errore</string>
+    <string name="changedetection_paused">In pausa</string>
+    <string name="changedetection_recheck">Ricontrolla ora</string>
+    <string name="changedetection_pause">Pausa</string>
+    <string name="changedetection_resume">Riprendi</string>
+    <string name="changedetection_empty">Nessun sito sorvegliato</string>
+    <string name="changedetection_queued">Controllo accodato</string>
+    <string name="changedetection_updated">Monitoraggio aggiornato</string>
 </resources>
