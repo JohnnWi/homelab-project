@@ -53,6 +53,8 @@ fun ServiceIcon(
             com.homelab.app.R.drawable.service_navidrome
         } else if (type == ServiceType.MINIFLUX) {
             com.homelab.app.R.drawable.service_miniflux
+        } else if (type == ServiceType.VIKUNJA) {
+            com.homelab.app.R.drawable.service_vikunja
         } else if (type == ServiceType.LINKDING) {
             com.homelab.app.R.drawable.service_linkding
         } else if (type == ServiceType.GOTIFY) {

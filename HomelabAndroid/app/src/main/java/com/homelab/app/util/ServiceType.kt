@@ -42,6 +42,7 @@ enum class ServiceType(val displayName: String) {
     IMMICH("Immich"),
     NAVIDROME("Navidrome"),
     MINIFLUX("Miniflux"),
+    VIKUNJA("Vikunja"),
     LINKDING("Linkding"),
     GOTIFY("Gotify"),
     MEALIE("Mealie"),

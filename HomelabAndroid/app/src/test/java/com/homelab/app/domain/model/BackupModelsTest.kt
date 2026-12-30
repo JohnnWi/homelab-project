@@ -173,6 +173,30 @@ class BackupModelsTest {
     }
 
     @Test
+    fun `vikunja credentials and connection settings survive backup`() {
+        val entry = BackupServiceEntry(
+            type = "vikunja",
+            label = "Vikunja",
+            url = "https://primary.invalid/prefix",
+            apiKey = "test-token",
+            fallbackUrl = "https://fallback.invalid/prefix",
+            allowSelfSigned = true,
+            isPreferred = true
+        )
+        val instance = requireNotNull(entry.toServiceInstance())
+        assertEquals(ServiceType.VIKUNJA, instance.type)
+        listOf("VIKUNJA", "vikunja").forEach {
+            assertEquals(ServiceType.VIKUNJA, ServiceType.fromStoredName(it))
+        }
+        val restored = instance.toBackupEntry(isPreferred = true)
+        assertEquals(entry.type, restored.type)
+        assertEquals(entry.url, restored.url)
+        assertEquals(entry.fallbackUrl, restored.fallbackUrl)
+        assertEquals(entry.apiKey, restored.apiKey)
+        assertEquals(entry.allowSelfSigned, restored.allowSelfSigned)
+    }
+
+    @Test
     fun `linkding credentials and connection settings survive backup`() {
         val entry = BackupServiceEntry(
             type = "linkding",

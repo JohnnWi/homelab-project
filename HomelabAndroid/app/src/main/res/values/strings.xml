@@ -2198,4 +2198,18 @@
     <string name="navidrome_ago">%1$d min ago</string>
     <string name="navidrome_missing">Navidrome is not configured</string>
     <string name="navidrome_summary">Artists %1$s\nAlbums %2$s</string>
+    <string name="service_vikunja">Vikunja</string>
+    <string name="login_hint_vikunja">Vikunja → Settings → API Tokens. Grant Projects and Tasks permissions.</string>
+    <string name="vikunja_summary">Projects %1$s\nOpen tasks %2$s</string>
+    <string name="vikunja_permissions">Insufficient permissions. Grant Projects and Tasks permissions.</string>
+    <string name="vikunja_token">API token</string>
+    <string name="vikunja_instance">Vikunja instance</string>
+    <string name="vikunja_version">Version</string>
+    <string name="vikunja_projects">Projects</string>
+    <string name="vikunja_open">Open tasks</string>
+    <string name="vikunja_empty">No open tasks</string>
+    <string name="vikunja_add">Add task</string>
+    <string name="vikunja_project">Project</string>
+    <string name="vikunja_title">Title</string>
+    <string name="vikunja_priority">Priority %1$d</string>
 </resources>

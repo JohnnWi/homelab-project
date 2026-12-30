@@ -140,6 +140,7 @@ class ServicesRepository @Inject constructor(
                     ServiceType.IMMICH -> listOf("/api/server/ping", "")
                     ServiceType.NAVIDROME -> listOf("")
                     ServiceType.MINIFLUX -> listOf("")
+                    ServiceType.VIKUNJA -> listOf("/api/v1/info")
                     ServiceType.LINKDING -> listOf("")
                     ServiceType.GOTIFY -> listOf("")
                     ServiceType.MEALIE -> listOf("")

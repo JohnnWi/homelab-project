@@ -2191,4 +2191,18 @@
     <string name="navidrome_ago">Il y a %1$d min</string>
     <string name="navidrome_missing">Navidrome non configuré</string>
     <string name="navidrome_summary">Artistes %1$s\nAlbums %2$s</string>
+    <string name="service_vikunja">Vikunja</string>
+    <string name="login_hint_vikunja">Vikunja → Paramètres → API Tokens. Accordez les autorisations Projects et Tasks.</string>
+    <string name="vikunja_summary">Projets %1$s\nTâches ouvertes %2$s</string>
+    <string name="vikunja_permissions">Autorisations insuffisantes. Accordez les autorisations Projects et Tasks.</string>
+    <string name="vikunja_token">Jeton API</string>
+    <string name="vikunja_instance">Instance Vikunja</string>
+    <string name="vikunja_version">Version</string>
+    <string name="vikunja_projects">Projets</string>
+    <string name="vikunja_open">Tâches ouvertes</string>
+    <string name="vikunja_empty">Aucune tâche ouverte</string>
+    <string name="vikunja_add">Ajouter une tâche</string>
+    <string name="vikunja_project">Projet</string>
+    <string name="vikunja_title">Titre</string>
+    <string name="vikunja_priority">Priorité %1$d</string>
 </resources>

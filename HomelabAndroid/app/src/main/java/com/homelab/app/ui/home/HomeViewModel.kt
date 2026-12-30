@@ -31,6 +31,7 @@ import com.homelab.app.data.repository.HomeAssistantRepository
 import com.homelab.app.data.repository.ImmichRepository
 import com.homelab.app.data.repository.NavidromeRepository
 import com.homelab.app.data.repository.MinifluxRepository
+import com.homelab.app.data.repository.VikunjaRepository
 import com.homelab.app.data.repository.LinkdingRepository
 import com.homelab.app.data.repository.GotifyRepository
 import com.homelab.app.data.repository.MealieRepository
@@ -88,6 +89,7 @@ class HomeViewModel @Inject constructor(
     private val immichRepository: ImmichRepository,
     private val navidromeRepository: NavidromeRepository,
     private val minifluxRepository: MinifluxRepository,
+    private val vikunjaRepository: VikunjaRepository,
     private val linkdingRepository: LinkdingRepository,
     private val gotifyRepository: GotifyRepository,
     private val mealieRepository: MealieRepository,
@@ -411,6 +413,12 @@ class HomeViewModel @Inject constructor(
                 val data = minifluxRepository.getSummary(instanceId)
                 val numbers = java.text.NumberFormat.getIntegerInstance()
                 InstanceSummary(data.username, numbers.format(data.feeds), numbers.format(data.unread))
+            }
+            ServiceType.VIKUNJA -> {
+                val data = vikunjaRepository.getSummary(instanceId)
+                val numbers = java.text.NumberFormat.getIntegerInstance()
+                if (data.forbidden) InstanceSummary(data.version, null, "")
+                else InstanceSummary(data.version, numbers.format(data.projects.size), numbers.format(data.openCount))
             }
             ServiceType.LINKDING -> {
                 val data = linkdingRepository.getSummary(instanceId)
