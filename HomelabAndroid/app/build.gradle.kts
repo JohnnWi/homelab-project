@@ -19,8 +19,8 @@ android {
         applicationId = "com.homelab.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 69
-        versionName = "1.7.3-beta.12"
+        versionCode = 70
+        versionName = "1.7.3-beta.13"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         
         vectorDrawables {
