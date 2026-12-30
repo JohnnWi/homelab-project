@@ -1,6 +1,6 @@
 {
-  "latest": "1.7.3-beta.2",
-  "changelog": "Beta build of Homelab Dashboard — **v1.7.3-beta.2**.\n\nAutomatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source.\n\nChanges since v1.7.3-beta.1:\n\n- chore(beta): v1.7.3-beta.2 (build 59)\n- ci(release): automatic single retry of the iOS build job when the macOS runner cancels it",
-  "ios_url": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.3-beta.2/Homelab.ipa",
-  "android_url": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.3-beta.2/Homelab.apk"
+  "latest": "1.7.3-beta.14",
+  "changelog": "Beta build of Homelab Dashboard — **v1.7.3-beta.14**.\n\nAutomatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source.\n\nChanges since v1.7.3-beta.13:\n\n- chore(beta): v1.7.3-beta.14 (build 71)\n- ci: retrigger checks\n- fix(ios): realign SwiftLint baseline for AdGuardHomeAPIClient\n- AdGuard Home 1.x: remove the removed response_status fallback",
+  "ios_url": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.3-beta.14/Homelab.ipa",
+  "android_url": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.3-beta.14/Homelab.apk"
 }
