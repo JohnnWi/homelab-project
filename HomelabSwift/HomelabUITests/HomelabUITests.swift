@@ -41,6 +41,11 @@ final class HomelabUITests: XCTestCase {
         add(attachment)
     }
 
+    private func settle(_ seconds: TimeInterval = 1.0) {
+        let exp = XCTestExpectation(description: "settle")
+        _ = XCTWaiter.wait(for: [exp], timeout: seconds)
+    }
+
     func testOnboardingLandsOnHomeWithScreenshot() {
         launchAndCompleteOnboarding()
         screenshot("Home")
@@ -62,5 +67,42 @@ final class HomelabUITests: XCTestCase {
         tap(app.buttons["Configured Services"])
         XCTAssertTrue(app.navigationBars["Configured Services"].waitForExistence(timeout: 10))
         screenshot("Configured Services")
+    }
+
+    /// Full marketing screenshot set from a fresh launch, in one flow:
+    /// Welcome (before Continue), Home in the light theme, Settings and
+    /// Home in the dark theme. Restores the Auto theme at the end so the
+    /// other tests keep the default appearance.
+    func testMarketingScreenshots() {
+        continueAfterFailure = false
+        app.launchArguments = [
+            "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+            "-homelab_has_completed_onboarding", "NO"
+        ]
+        app.launch()
+        screenshot("Welcome")
+        tap(app.buttons["Continue"])
+        tap(app.buttons["No, skip for now"])
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10))
+        waitForSelection(app.tabBars.buttons["Home"])
+        screenshot("HomeLight")
+
+        selectTab("Settings")
+        let dark = app.buttons["Dark"]
+        if !dark.waitForExistence(timeout: 5) {
+            app.swipeUp()
+        }
+        tap(dark)
+        settle()
+        screenshot("SettingsDark")
+        selectTab("Home")
+        settle()
+        screenshot("HomeDark")
+
+        selectTab("Settings")
+        let auto = app.buttons["Auto"]
+        if auto.waitForExistence(timeout: 5) {
+            auto.tap()
+        }
     }
 }
