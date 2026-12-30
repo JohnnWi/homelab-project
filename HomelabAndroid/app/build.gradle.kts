@@ -48,6 +48,15 @@ android {
     }
 }
 
+// Kotlin 2.5.0 emette metadata 2.5.0; il compilatore Hilt 2.61 porta
+// kotlin-metadata-jvm fermo al supporto 2.4.0 e hiltJavaCompile fallisce.
+// Forziamo la libreria metadata alla stessa versione del compilatore Kotlin.
+configurations.configureEach {
+    resolutionStrategy {
+        force("org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0")
+    }
+}
+
 dependencies {
     // Compose BOM
     val composeBom = platform("androidx.compose:compose-bom:2026.12.00")
