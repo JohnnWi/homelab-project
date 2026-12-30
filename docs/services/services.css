@@ -60,7 +60,7 @@ footer a{color:var(--text);padding:10px 0;text-decoration-color:var(--outline)}
 .toc{border:solid var(--line);border-width:1px 0;padding:12px 0;font-size:15px}
 .toc ul{list-style:none;display:flex;flex-wrap:wrap;gap:0 20px}
 .toc a{display:block;padding:8px 0;color:var(--muted);text-decoration:none}
-.body{min-width:0;max-width:820px}
+.body{min-width:0;overflow-wrap:anywhere;max-width:820px}
 .body section+section{margin-top:56px}
 .body h2+*{margin-top:16px}
 .body h3{margin-top:28px}
