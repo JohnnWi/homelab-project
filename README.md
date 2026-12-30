@@ -16,11 +16,11 @@ Both apps follow a [shared design system](docs/design-system.md). Large figures 
 
 ## Screenshots
 
-Real screens from the 1.7.0 Android app, shown in device frames (frames are presentation only — the captures inside are untouched). The frames are the author's own mockups: the iPhone frame comes from his ZoeWallet project, the Android frame (Pixel-style) from his personal site ciprianiandrea.com — see media-docs/frames/.
+Real screens from the apps, shown in device frames (frames are presentation only — the captures inside are untouched): the Android frame holds the Android app (1.7.0), the iPhone frame the iOS app (1.7.3 beta, captured in CI). The frames are the author's own mockups: the iPhone frame comes from his ZoeWallet project, the Android frame (Pixel-style) from his personal site ciprianiandrea.com — see media-docs/frames/.
 
 | <img src="media-docs/screenshot-1.7.0/framed-android-zoe-home-dark.png" width="200" alt="Home screen, dark theme, in an Android frame"> | <img src="media-docs/screenshot-1.7.0/framed-iphone-zoe-home-light.png" width="200" alt="Home screen, light theme, in an iPhone frame"> |
 
-Raw captures without frames: [home dark](media-docs/screenshot-1.7.0/home-dark.png) · [home light](media-docs/screenshot-1.7.0/home-light.png)
+Raw captures without frames: [home dark (Android)](media-docs/screenshot-1.7.0/home-dark.png) · [home light (iOS)](media-docs/screenshot-1.7.0/home-light-ios.png)
 
 ## Installation
 
