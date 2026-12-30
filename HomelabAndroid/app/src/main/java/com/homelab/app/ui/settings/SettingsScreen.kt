@@ -730,7 +730,7 @@ fun SettingsScreen(
                     ContactChip(
                         label = stringResource(R.string.settings_contact_telegram),
                         iconUrl = "https://cdn.jsdelivr.net/gh/selfhst/icons/png/telegram.png",
-                        onClick = { uriHandler.openUri("https://t.me/finalyxre") },
+                        onClick = { uriHandler.openUri("https://t.me/andreacipcip") },
                         modifier = Modifier.weight(1f),
                     )
                     ContactChip(
