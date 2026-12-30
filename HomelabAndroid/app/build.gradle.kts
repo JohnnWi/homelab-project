@@ -19,8 +19,8 @@ android {
         applicationId = "com.homelab.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 67
-        versionName = "1.7.3-beta.10"
+        versionCode = 70
+        versionName = "1.7.3-beta.13"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         
         vectorDrawables {
@@ -119,6 +119,7 @@ dependencies {
     implementation("com.github.jeziellago:compose-markdown:0.7.3")
 
     // Testing
+    testImplementation("org.json:json:20250517")
     testImplementation("junit:junit:4.13.2")
     testImplementation("io.mockk:mockk:1.14.13")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
