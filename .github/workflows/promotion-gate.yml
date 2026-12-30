@@ -220,6 +220,9 @@ jobs:
   ios:
     name: iOS (build, unit and UI tests, SwiftLint)
     if: github.event_name != 'pull_request' || github.head_ref == 'beta'
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/ios-tests.yml
 
   site-check:
