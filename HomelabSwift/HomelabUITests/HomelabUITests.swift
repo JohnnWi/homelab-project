@@ -16,6 +16,7 @@ final class HomelabUITests: XCTestCase {
         tap(app.buttons["No, skip for now"])
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10))
         waitForSelection(app.tabBars.buttons["Home"])
+        dismissUpdatePopupIfPresent()
     }
 
     private func tap(_ element: XCUIElement) {
@@ -44,6 +45,18 @@ final class HomelabUITests: XCTestCase {
     private func settle(_ seconds: TimeInterval = 1.0) {
         let exp = XCTestExpectation(description: "settle")
         _ = XCTWaiter.wait(for: [exp], timeout: seconds)
+    }
+
+    /// The update popup can appear over Home once the launch update check
+    /// completes; while it is up it covers the tab bar and the content.
+    /// Give the check a moment to finish, then dismiss the popup if present.
+    private func dismissUpdatePopupIfPresent() {
+        settle(2)
+        let close = app.buttons["Close"]
+        if close.exists {
+            close.tap()
+            settle()
+        }
     }
 
     func testOnboardingLandsOnHomeWithScreenshot() {
@@ -85,8 +98,10 @@ final class HomelabUITests: XCTestCase {
         tap(app.buttons["No, skip for now"])
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10))
         waitForSelection(app.tabBars.buttons["Home"])
+        dismissUpdatePopupIfPresent()
         screenshot("HomeLight")
 
+        dismissUpdatePopupIfPresent()
         selectTab("Settings")
         let dark = app.buttons["Dark"]
         if !dark.waitForExistence(timeout: 5) {
