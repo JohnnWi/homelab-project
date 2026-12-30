@@ -75,20 +75,7 @@ struct HomeView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                LazyVStack(spacing: AppTheme.gridSpacing) {
-                    headerSection
-                    if !instanceTones.isEmpty {
-                        InstancesOverview(tones: instanceTones, t: localizer.translations)
-                    }
-                    if (hasUnreachableService || servicesStore.isTailscaleConnected) && !suppressTailscaleSection {
-                        tailscaleSection
-                    }
-                    serviceGrid
-                    footerSection
-                }
-                .padding(.horizontal, AppTheme.padding)
-            }
+            homeScrollView
             .background(AppTheme.background)
             .navigationBarHidden(true)
             .sheet(item: $showLogin) { type in
@@ -130,6 +117,23 @@ struct HomeView: View {
         }
     }
 
+    private var homeScrollView: some View {
+        ScrollView {
+            LazyVStack(spacing: AppTheme.gridSpacing) {
+                headerSection
+                if !instanceTones.isEmpty {
+                    InstancesOverview(tones: instanceTones)
+                }
+                if (hasUnreachableService || servicesStore.isTailscaleConnected) && !suppressTailscaleSection {
+                    tailscaleSection
+                }
+                serviceGrid
+                footerSection
+            }
+            .padding(.horizontal, AppTheme.padding)
+        }
+    }
+
     private var headerSection: some View {
         HStack {
             Text(localizer.t.launcherTitle)
@@ -158,7 +162,7 @@ struct HomeView: View {
     /// How many instances answer, and where the ones that do not are in the list below.
 
     private var tailscaleSection: some View {
-        TailscaleCard(isConnected: servicesStore.isTailscaleConnected, t: localizer.translations)
+        TailscaleCard(isConnected: servicesStore.isTailscaleConnected)
     }
 
     @ViewBuilder
@@ -173,8 +177,7 @@ struct HomeView: View {
                             reachable: servicesStore.reachability(for: entry.instance.id),
                             isPinging: servicesStore.isPinging(instanceId: entry.instance.id),
                             summary: summaryData[entry.instance.id],
-                            isSummaryLoading: summaryData[entry.instance.id] == nil && summaryLoading,
-                            t: localizer.translations
+                            isSummaryLoading: summaryData[entry.instance.id] == nil && summaryLoading
                         ) {
                             Task { await servicesStore.checkReachability(for: entry.instance.id) }
                         }
@@ -706,16 +709,16 @@ extension StatusTone {
 /// How many instances answer, and where the ones that do not are in the list below.
 struct InstancesOverview: View {
     let tones: [StatusTone]
-    let t: Translations
+    @Environment(Localizer.self) private var localizer
 
     var body: some View {
         let online = tones.filter { $0 == .ok }.count
-        let offlineLabel = "\(tones.filter { $0 == .error }.count) \(t.statusUnreachable)"
-        let pendingLabel = "\(tones.filter { $0 == .unknown }.count) \(t.statusVerifying)"
+        let offlineLabel = "\(tones.filter { $0 == .error }.count) \(localizer.t.statusUnreachable)"
+        let pendingLabel = "\(tones.filter { $0 == .unknown }.count) \(localizer.t.statusVerifying)"
         let hasOffline = tones.contains(.error)
         let hasPending = tones.contains(.unknown)
         let description = [
-            "\(online) \(t.statusOnline)",
+            "\(online) \(localizer.t.statusOnline)",
             hasOffline ? offlineLabel : nil,
             hasPending ? pendingLabel : nil
         ].compactMap { $0 }.joined(separator: ", ")
@@ -729,7 +732,7 @@ struct InstancesOverview: View {
                 Text("/ \(tones.count)")
                     .font(.title2.weight(.semibold).monospacedDigit())
                     .foregroundStyle(AppTheme.textMuted)
-                Text(t.statusOnline)
+                Text(localizer.t.statusOnline)
                     .font(.subheadline)
                     .foregroundStyle(AppTheme.textMuted)
                     .lineLimit(1)
@@ -756,7 +759,7 @@ struct InstancesOverview: View {
 struct TailscaleCard: View {
     @Environment(\.colorScheme) private var colorScheme
     let isConnected: Bool
-    let t: Translations
+    @Environment(Localizer.self) private var localizer
 
     // The regular logo is black and would disappear on a dark tile.
     private var iconURL: URL? {
@@ -775,8 +778,8 @@ struct TailscaleCard: View {
             }
         } label: {
             PanelRow(
-                title: isConnected ? t.tailscaleConnected : t.tailscaleOpen,
-                detail: isConnected ? t.tailscaleSecure : t.tailscaleOpenDesc
+                title: isConnected ? localizer.t.tailscaleConnected : localizer.t.tailscaleOpen,
+                detail: isConnected ? localizer.t.tailscaleSecure : localizer.t.tailscaleOpenDesc
             ) {
                 AsyncImage(url: iconURL) { phase in
                     if case .success(let image) = phase {
@@ -795,9 +798,9 @@ struct TailscaleCard: View {
                 .accessibilityHidden(true)
             } trailing: {
                 if isConnected {
-                    StatusDot(tone: .ok, label: t.statusOnline)
+                    StatusDot(tone: .ok, label: localizer.t.statusOnline)
                 } else {
-                    Tag(t.tailscaleBadge)
+                    Tag(localizer.t.tailscaleBadge)
                 }
             }
             .padding(.horizontal, AppTheme.innerPadding)
@@ -891,7 +894,7 @@ private struct InstanceCard: View {
     let isPinging: Bool
     let summary: ServiceSummaryInfo?
     let isSummaryLoading: Bool
-    let t: Translations
+    @Environment(Localizer.self) private var localizer
     let onRefresh: () -> Void
 
     var body: some View {
@@ -942,11 +945,11 @@ private struct InstanceCard: View {
             // The target is larger than the drawing: keep the symbol on the corner of the card.
             .padding(.top, -10)
             .padding(.trailing, -10)
-            .accessibilityLabel(t.refresh)
+            .accessibilityLabel(localizer.t.refresh)
         } else {
             StatusDot(
                 tone: reachable == true ? .ok : .unknown,
-                label: reachable == true ? t.statusOnline : t.statusVerifying
+                label: reachable == true ? localizer.t.statusOnline : localizer.t.statusVerifying
             )
             .padding(4)
         }
@@ -955,7 +958,7 @@ private struct InstanceCard: View {
     @ViewBuilder
     private var figures: some View {
         if reachable == false {
-            ToneBadge(tone: .error, label: t.statusUnreachable)
+            ToneBadge(tone: .error, label: localizer.t.statusUnreachable)
         } else if let summary {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
@@ -985,7 +988,7 @@ private struct InstanceCard: View {
                     .frame(width: 96)
             }
         } else {
-            Text(t.statusOnline)
+            Text(localizer.t.statusOnline)
                 .font(.caption)
                 .foregroundStyle(AppTheme.textMuted)
         }
