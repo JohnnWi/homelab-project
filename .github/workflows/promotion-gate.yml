@@ -113,8 +113,20 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6.1.0
 
-      - name: Release build, full unit tests, JaCoCo coverage
-        run: ./gradlew :app:assembleRelease :app:testDebugUnitTest :app:jacocoTestReport --console=plain
+      # Due invocazioni separate: compilare Release e Debug nella stessa
+      # sessione Gradle manda in OutOfMemory il compilatore Kotlin sul
+      # grande when del registro servizi (visto al primo giro del portale).
+      # CI compila solo Debug e beta-release solo Release: qui facciamo
+      # entrambe, ma una per volta, con heap allargato.
+      - name: Release build
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g"
+        run: ./gradlew :app:assembleRelease --console=plain
+
+      - name: Full unit tests and JaCoCo coverage
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g"
+        run: ./gradlew :app:testDebugUnitTest :app:jacocoTestReport --console=plain
 
       - name: Coverage summary (informational only, never blocks)
         if: always()
