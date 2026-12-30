@@ -1,6 +1,6 @@
 # Homelab Dashboard
 
-Monitor and control 45 self-hosted services from your phone. Homelab Dashboard runs natively on iPhone with SwiftUI and on Android with Jetpack Compose.
+Monitor and control 47 self-hosted services from your phone. Homelab Dashboard runs natively on iPhone with SwiftUI and on Android with Jetpack Compose.
 
 [Installation](#installation) · [Supported services](#supported-services) · [Support](#support)
 
@@ -62,13 +62,14 @@ Both repos carry the same signed APK published on
 
 ## Supported services
 
-The table lists all **45 services**. The controls column shows examples of actions you can take with the appropriate permissions.
+The table lists all **47 services**. The controls column shows examples of actions you can take with the appropriate permissions.
 
 | Service | What you can see | Controls |
 | --- | --- | --- |
 | AdGuard Home | DNS queries, filtering statistics, and blocked services | Toggle protection, edit rules, and manage DNS rewrites |
 | Audiobookshelf | Libraries, item counts, recently added titles, and in-progress listening | Read-only |
 | Bazarr | Missing subtitle counts, health warnings, and scheduled tasks | Search and download subtitles, run tasks, and manage the blacklist |
+| ChangeDetection | Watched pages, last check and last change times, and check errors | Recheck now, pause and resume watches |
 | Beszel | System metrics, disk health, and container logs | Read-only |
 | Calagopus | Game server status and resource usage | Start, stop, or restart servers |
 | Crafty Controller | Minecraft server statistics and logs | Control server power and send console commands |
@@ -110,6 +111,7 @@ The table lists all **45 services**. The controls column shows examples of actio
 | Ubiquiti Network (UniFi) | Network devices and connected clients | Authorize guest access |
 | Unraid | Array status, parity checks, containers, and virtual machines | Start or stop containers, VMs, and the array, and control parity checks |
 | Uptime Kuma | Monitor status and uptime metrics | Read-only |
+| Vikunja | Projects and open tasks with due dates and priorities | Add tasks and mark them done |
 | Wakapi | Daily coding activity and time summaries | Read-only |
 
 ## Support
