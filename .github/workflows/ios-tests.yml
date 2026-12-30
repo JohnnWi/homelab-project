@@ -46,11 +46,17 @@ jobs:
       - name: Run unit and UI tests
         working-directory: HomelabSwift
         run: |
+          # Destinazione per UDID: il nome del simulatore cambia tra le
+          # immagini dei runner (iPhone 16 su alcune, 17 su altre) e la
+          # destinazione per nome fallisce quando il modello non c'e'.
+          SIM_UDID=$(xcrun simctl list devices available | grep -m1 -E "iPhone [0-9]" | sed -E "s/.*\(([0-9A-Fa-f-]+)\).*/\1/")
+          echo "Simulatore scelto: $SIM_UDID"
+          test -n "$SIM_UDID"
           xcodebuild test \
             -project Homelab.xcodeproj \
             -scheme Homelab \
             -configuration Debug \
-            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -destination "platform=iOS Simulator,id=$SIM_UDID" \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             -enableCodeCoverage YES \
             -resultBundlePath "$RUNNER_TEMP/Homelab.xcresult" \
