@@ -1,6 +1,6 @@
 {
-  "latest": "1.7.1-beta.4",
-  "changelog": "Beta build of Homelab Dashboard — **v1.7.1-beta.4**.\n\nAutomatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source.\n\nChanges since v1.7.1-beta.3:\n\n- chore(beta): v1.7.1-beta.4 (build 44)\n- fix(android): ripristina proguard-rules.pro (mancante)",
-  "ios_url": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.1-beta.4/Homelab.ipa",
-  "android_url": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.1-beta.4/Homelab.apk"
+  "latest": "1.7.1-beta.5",
+  "changelog": "Beta build of Homelab Dashboard — **v1.7.1-beta.5**.\n\nAutomatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source.\n\nChanges since v1.7.1-beta.4:\n\n- chore(beta): v1.7.1-beta.5 (build 45)\n- docs: screenshot veri della 1.7.0 e sezione Screenshots nel README",
+  "ios_url": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.1-beta.5/Homelab.ipa",
+  "android_url": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.1-beta.5/Homelab.apk"
 }
