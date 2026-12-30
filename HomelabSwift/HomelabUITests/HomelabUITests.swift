@@ -103,7 +103,16 @@ final class HomelabUITests: XCTestCase {
 
         dismissUpdatePopupIfPresent()
         selectTab("Settings")
-        let dark = app.buttons["Dark"]
+        // Hide the "new version" banner so the capture shows the settings
+        // themselves, not update noise.
+        let dismissBanner = app.buttons["Dismiss"]
+        if dismissBanner.waitForExistence(timeout: 3) {
+            dismissBanner.tap()
+            settle()
+        }
+        // Scope to the theme segmented control: the app-icon picker below
+        // also has a "Dark" button, so a plain buttons["Dark"] is ambiguous.
+        let dark = app.segmentedControls.buttons["Dark"]
         if !dark.waitForExistence(timeout: 5) {
             app.swipeUp()
         }
@@ -115,7 +124,7 @@ final class HomelabUITests: XCTestCase {
         screenshot("HomeDark")
 
         selectTab("Settings")
-        let auto = app.buttons["Auto"]
+        let auto = app.segmentedControls.buttons["Auto"]
         if auto.waitForExistence(timeout: 5) {
             auto.tap()
         }
