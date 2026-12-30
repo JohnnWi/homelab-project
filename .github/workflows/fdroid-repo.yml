@@ -125,7 +125,7 @@ jobs:
             printf 'keystore: %s/fdroid.keystore\n' "$RUNNER_TEMP"
             printf 'keystorepass: "%s"\n' "$FDROID_KS_PASS"
             printf 'keypass: "%s"\n' "$FDROID_KEY_PASS"
-            printf 'keyalias: %s\n' "${FDROID_ALIAS:-fdroid}"
+            printf 'repo_keyalias: %s\n' "${FDROID_ALIAS:-fdroid}"
           } > "$WORK/config.yml"
           cd "$WORK"
           fdroid update --pretty
