@@ -1,0 +1,1160 @@
+[
+  {
+    "slug": "adguard-home",
+    "name": "AdGuard Home",
+    "icon": "adguard-home.png",
+    "summary": "DNS queries, filtering statistics, and blocked services.",
+    "see": [
+      "DNS queries",
+      "Filtering statistics",
+      "Blocked services"
+    ],
+    "readOnly": false,
+    "controls": [
+      "Toggle protection",
+      "Edit rules",
+      "Manage DNS rewrites"
+    ],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "audiobookshelf",
+    "name": "Audiobookshelf",
+    "icon": "audiobookshelf.png",
+    "summary": "Libraries, item counts, recently added titles, and in-progress listening.",
+    "see": [
+      "Libraries",
+      "Item counts",
+      "Recently added titles",
+      "In-progress listening"
+    ],
+    "readOnly": true,
+    "controls": [],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "bazarr",
+    "name": "Bazarr",
+    "icon": "bazarr.png",
+    "summary": "Missing subtitle counts, health warnings, and scheduled tasks.",
+    "see": [
+      "Missing subtitle counts",
+      "Health warnings",
+      "Scheduled tasks"
+    ],
+    "readOnly": false,
+    "controls": [
+      "Search and download subtitles",
+      "Run tasks",
+      "Manage the blacklist"
+    ],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "changedetection",
+    "name": "ChangeDetection",
+    "icon": "changedetection.png",
+    "summary": "Watched pages, last check and last change times, and check errors.",
+    "see": [
+      "Watched pages",
+      "Last check and last change times",
+      "Check errors"
+    ],
+    "readOnly": false,
+    "controls": [
+      "Recheck now",
+      "Pause and resume watches"
+    ],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "beszel",
+    "name": "Beszel",
+    "icon": "beszel.png",
+    "summary": "System metrics, disk health, and container logs.",
+    "see": [
+      "System metrics",
+      "Disk health",
+      "Container logs"
+    ],
+    "readOnly": true,
+    "controls": [],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "calagopus",
+    "name": "Calagopus",
+    "icon": "calagopus.png",
+    "summary": "Game server status and resource usage.",
+    "see": [
+      "Game server status",
+      "Resource usage"
+    ],
+    "readOnly": false,
+    "controls": [
+      "Start, stop, or restart servers"
+    ],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "crafty-controller",
+    "name": "Crafty Controller",
+    "icon": "crafty-controller.png",
+    "summary": "Minecraft server statistics and logs.",
+    "see": [
+      "Minecraft server statistics and logs"
+    ],
+    "readOnly": false,
+    "controls": [
+      "Control server power",
+      "Send console commands"
+    ],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "dockhand",
+    "name": "Dockhand",
+    "icon": "dockhand.png",
+    "summary": "Containers, stacks, and schedules.",
+    "see": [
+      "Containers",
+      "Stacks",
+      "Schedules"
+    ],
+    "readOnly": false,
+    "controls": [
+      "Control containers and stacks",
+      "Edit Compose files"
+    ],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "dockmon",
+    "name": "DockMon",
+    "icon": "dockmon.png",
+    "summary": "Docker hosts, containers, and logs.",
+    "see": [
+      "Docker hosts",
+      "Containers",
+      "Logs"
+    ],
+    "readOnly": false,
+    "controls": [
+      "Restart or update containers"
+    ],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "flaresolverr",
+    "name": "FlareSolverr",
+    "icon": "flaresolverr.png",
+    "summary": "Service health and browser sessions.",
+    "see": [
+      "Service health",
+      "Browser sessions"
+    ],
+    "readOnly": false,
+    "controls": [
+      "Create or close sessions"
+    ],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "gitea",
+    "name": "Gitea",
+    "icon": "gitea.png",
+    "summary": "Repositories, files, commits, issues, and notifications.",
+    "see": [
+      "Repositories",
+      "Files",
+      "Commits",
+      "Issues",
+      "Notifications"
+    ],
+    "readOnly": true,
+    "controls": [],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "gluetun",
+    "name": "Gluetun",
+    "icon": "gluetun.png",
+    "summary": "VPN connection status.",
+    "see": [
+      "VPN connection status"
+    ],
+    "readOnly": false,
+    "controls": [
+      "Restart the VPN"
+    ],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "gotify",
+    "name": "Gotify",
+    "icon": "gotify.png",
+    "summary": "Server health and version, applications, clients, and recent push messages.",
+    "see": [
+      "Server health and version",
+      "Applications",
+      "Clients",
+      "Recent push messages"
+    ],
+    "readOnly": true,
+    "controls": [],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "healthchecks",
+    "name": "Healthchecks",
+    "icon": "healthchecks.png",
+    "summary": "Check status, ping history, and state changes.",
+    "see": [
+      "Check status",
+      "Ping history",
+      "State changes"
+    ],
+    "readOnly": false,
+    "controls": [
+      "Create, edit, pause, or resume checks"
+    ],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "home-assistant",
+    "name": "Home Assistant",
+    "icon": "home-assistant.png",
+    "summary": "Entity states.",
+    "see": [
+      "Entity states"
+    ],
+    "readOnly": false,
+    "controls": [
+      "Switch entities on or off",
+      "Activate scenes",
+      "Run automations or scripts"
+    ],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "immich",
+    "name": "Immich",
+    "icon": "immich.png",
+    "summary": "Photo and video counts, albums, and storage usage.",
+    "see": [
+      "Photo and video counts",
+      "Albums",
+      "Storage usage"
+    ],
+    "readOnly": true,
+    "controls": [],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "jellyfin",
+    "name": "Jellyfin",
+    "icon": "jellyfin.png",
+    "summary": "Active playback sessions and library information.",
+    "see": [
+      "Active playback sessions",
+      "Library information"
+    ],
+    "readOnly": false,
+    "controls": [
+      "Pause, resume, or stop playback",
+      "Start a library scan"
+    ],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "jellyseerr",
+    "name": "Jellyseerr",
+    "icon": "jellyseerr.png",
+    "summary": "Media requests and their status.",
+    "see": [
+      "Media requests and their status"
+    ],
+    "readOnly": false,
+    "controls": [
+      "Request titles",
+      "Approve or decline requests"
+    ],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "jellystat",
+    "name": "Jellystat",
+    "icon": "jellystat.png",
+    "summary": "Viewing activity and watch statistics.",
+    "see": [
+      "Viewing activity",
+      "Watch statistics"
+    ],
+    "readOnly": true,
+    "controls": [],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "komodo",
+    "name": "Komodo",
+    "icon": "komodo.png",
+    "summary": "Stack status and deployment details.",
+    "see": [
+      "Stack status",
+      "Deployment details"
+    ],
+    "readOnly": false,
+    "controls": [
+      "Run stack actions"
+    ],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "lidarr",
+    "name": "Lidarr",
+    "icon": "lidarr.png",
+    "summary": "Music library, download queue, and history.",
+    "see": [
+      "Music library",
+      "Download queue",
+      "History"
+    ],
+    "readOnly": false,
+    "controls": [
+      "Add artists",
+      "Search for missing albums"
+    ],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "linkding",
+    "name": "Linkding",
+    "icon": "linkding.png",
+    "summary": "Bookmarks, archived bookmarks, and tags.",
+    "see": [
+      "Bookmarks",
+      "Archived bookmarks",
+      "Tags"
+    ],
+    "readOnly": true,
+    "controls": [],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "linux-update-dashboard",
+    "name": "Linux Update",
+    "icon": "linux-update-dashboard.png",
+    "summary": "Available package updates by host.",
+    "see": [
+      "Available package updates by host"
+    ],
+    "readOnly": false,
+    "controls": [
+      "Check for updates",
+      "Upgrade packages",
+      "Reboot hosts"
+    ],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "maltrail",
+    "name": "Maltrail",
+    "icon": "maltrail.png",
+    "summary": "Threat counts and detection events.",
+    "see": [
+      "Threat counts",
+      "Detection events"
+    ],
+    "readOnly": true,
+    "controls": [],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "mealie",
+    "name": "Mealie",
+    "icon": "mealie.png",
+    "summary": "Recipe statistics, recent recipes, and today's meal plan.",
+    "see": [
+      "Recipe statistics",
+      "Recent recipes",
+      "Today's meal plan"
+    ],
+    "readOnly": true,
+    "controls": [],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "miniflux",
+    "name": "Miniflux",
+    "icon": "miniflux.png",
+    "summary": "Feeds, categories, read/unread totals, and the latest unread entries.",
+    "see": [
+      "Feeds",
+      "Categories",
+      "Read/unread totals",
+      "The latest unread entries"
+    ],
+    "readOnly": true,
+    "controls": [],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "navidrome",
+    "name": "Navidrome",
+    "icon": "navidrome.png",
+    "summary": "Library statistics (artists and albums), recently added albums, and what is playing now.",
+    "see": [
+      "Library statistics (artists and albums)",
+      "Recently added albums",
+      "What is playing now"
+    ],
+    "readOnly": true,
+    "controls": [],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "nginx-proxy-manager",
+    "name": "Nginx Proxy Manager",
+    "icon": "nginx-proxy-manager.png",
+    "summary": "Proxy hosts, streams, certificates, and audit logs.",
+    "see": [
+      "Proxy hosts",
+      "Streams",
+      "Certificates",
+      "Audit logs"
+    ],
+    "readOnly": false,
+    "controls": [
+      "Edit hosts",
+      "Manage access lists",
+      "Renew certificates"
+    ],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "pangolin",
+    "name": "Pangolin",
+    "icon": "pangolin.png",
+    "summary": "Organizations, sites, resources, and targets.",
+    "see": [
+      "Organizations",
+      "Sites",
+      "Resources",
+      "Targets"
+    ],
+    "readOnly": false,
+    "controls": [
+      "Create or edit resources and targets"
+    ],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "paperless-ngx",
+    "name": "Paperless-ngx",
+    "icon": "paperless-ngx.png",
+    "summary": "Documents and their metadata.",
+    "see": [
+      "Documents and their metadata"
+    ],
+    "readOnly": false,
+    "controls": [
+      "Assign metadata",
+      "Reprocess documents"
+    ],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "patchmon",
+    "name": "PatchMon",
+    "icon": "patchmon.png",
+    "summary": "Host inventory, installed packages, and reports.",
+    "see": [
+      "Host inventory",
+      "Installed packages",
+      "Reports"
+    ],
+    "readOnly": false,
+    "controls": [
+      "Remove hosts from PatchMon"
+    ],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "pi-hole",
+    "name": "Pi-hole",
+    "icon": "pi-hole.png",
+    "summary": "DNS query history, top clients, and blocked domains.",
+    "see": [
+      "DNS query history",
+      "Top clients",
+      "Blocked domains"
+    ],
+    "readOnly": false,
+    "controls": [
+      "Toggle blocking",
+      "Edit domain lists"
+    ],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "plex",
+    "name": "Plex",
+    "icon": "plex.png",
+    "summary": "Libraries, active streams, recent additions, and watch history.",
+    "see": [
+      "Libraries",
+      "Active streams",
+      "Recent additions",
+      "Watch history"
+    ],
+    "readOnly": true,
+    "controls": [],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "portainer",
+    "name": "Portainer",
+    "icon": "portainer.png",
+    "summary": "Container statistics, logs, and stack files.",
+    "see": [
+      "Container statistics",
+      "Logs",
+      "Stack files"
+    ],
+    "readOnly": false,
+    "controls": [
+      "Start, stop, or restart containers",
+      "Edit stacks"
+    ],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "prowlarr",
+    "name": "Prowlarr",
+    "icon": "prowlarr.png",
+    "summary": "Indexer health and search results.",
+    "see": [
+      "Indexer health",
+      "Search results"
+    ],
+    "readOnly": false,
+    "controls": [
+      "Test indexers",
+      "Sync connected apps"
+    ],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "proxmox",
+    "name": "Proxmox VE",
+    "icon": "proxmox.png",
+    "summary": "Nodes, virtual machines, LXC containers, storage, and tasks.",
+    "see": [
+      "Nodes",
+      "Virtual machines",
+      "LXC containers",
+      "Storage",
+      "Tasks"
+    ],
+    "readOnly": false,
+    "controls": [
+      "Control guest power",
+      "Manage snapshots",
+      "Trigger backups"
+    ],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "pterodactyl",
+    "name": "Pterodactyl",
+    "icon": "pterodactyl.png",
+    "summary": "Game server status and resource usage.",
+    "see": [
+      "Game server status",
+      "Resource usage"
+    ],
+    "readOnly": false,
+    "controls": [
+      "Start, stop, or restart servers"
+    ],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "qbittorrent",
+    "name": "qBittorrent",
+    "icon": "qbittorrent.png",
+    "summary": "Torrent progress and transfer speeds.",
+    "see": [
+      "Torrent progress",
+      "Transfer speeds"
+    ],
+    "readOnly": false,
+    "controls": [
+      "Pause, resume, recheck, or delete torrents"
+    ],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "radarr",
+    "name": "Radarr",
+    "icon": "radarr.png",
+    "summary": "Movie library, download queue, and history.",
+    "see": [
+      "Movie library",
+      "Download queue",
+      "History"
+    ],
+    "readOnly": false,
+    "controls": [
+      "Add movies",
+      "Search for missing titles"
+    ],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "sonarr",
+    "name": "Sonarr",
+    "icon": "sonarr.png",
+    "summary": "Series, download queue, and history.",
+    "see": [
+      "Series",
+      "Download queue",
+      "History"
+    ],
+    "readOnly": false,
+    "controls": [
+      "Add shows",
+      "Search for missing episodes"
+    ],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "technitium",
+    "name": "Technitium DNS",
+    "icon": "technitium.png",
+    "summary": "DNS traffic and blocking status.",
+    "see": [
+      "DNS traffic",
+      "Blocking status"
+    ],
+    "readOnly": false,
+    "controls": [
+      "Toggle blocking",
+      "Update blocklists",
+      "Block domains"
+    ],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "truenas-scale",
+    "name": "TrueNAS",
+    "icon": "truenas-scale.png",
+    "summary": "Storage pools, disks, alerts, and running services.",
+    "see": [
+      "Storage pools",
+      "Disks",
+      "Alerts",
+      "Running services"
+    ],
+    "readOnly": true,
+    "controls": [],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "ubiquiti-unifi",
+    "name": "Ubiquiti Network (UniFi)",
+    "icon": "ubiquiti-unifi.png",
+    "summary": "Network devices and connected clients.",
+    "see": [
+      "Network devices",
+      "Connected clients"
+    ],
+    "readOnly": false,
+    "controls": [
+      "Authorize guest access"
+    ],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "unraid",
+    "name": "Unraid",
+    "icon": "unraid.png",
+    "summary": "Array status, parity checks, containers, and virtual machines.",
+    "see": [
+      "Array status",
+      "Parity checks",
+      "Containers",
+      "Virtual machines"
+    ],
+    "readOnly": false,
+    "controls": [
+      "Start or stop containers, VMs, and the array",
+      "Control parity checks"
+    ],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "uptime-kuma",
+    "name": "Uptime Kuma",
+    "icon": "uptime-kuma.png",
+    "summary": "Monitor status and uptime metrics.",
+    "see": [
+      "Monitor status",
+      "Uptime metrics"
+    ],
+    "readOnly": true,
+    "controls": [],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "vikunja",
+    "name": "Vikunja",
+    "icon": "vikunja.png",
+    "summary": "Projects and open tasks with due dates and priorities.",
+    "see": [
+      "Projects",
+      "Open tasks with due dates and priorities"
+    ],
+    "readOnly": false,
+    "controls": [
+      "Add tasks and mark them done"
+    ],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  },
+  {
+    "slug": "wakapi",
+    "name": "Wakapi",
+    "icon": "wakapi.png",
+    "summary": "Daily coding activity and time summaries.",
+    "see": [
+      "Daily coding activity",
+      "Time summaries"
+    ],
+    "readOnly": true,
+    "controls": [],
+    "apiOverview": null,
+    "endpoints": [],
+    "auth": null,
+    "dataShown": [],
+    "writes": [],
+    "edgeCases": [],
+    "requirements": [],
+    "versions": null,
+    "platformNotes": null,
+    "limits": []
+  }
+]
