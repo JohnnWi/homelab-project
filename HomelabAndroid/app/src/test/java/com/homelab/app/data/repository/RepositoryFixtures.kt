@@ -15,19 +15,23 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 internal class RepositoryFixtures {
     val json = Json { ignoreUnknownKeys = true }
     val requests = mutableListOf<Request>()
-    private val responses = ArrayDeque<Pair<Int, String>>()
+    private val responses = ArrayDeque<() -> Pair<Int, String>>()
     private val mediaType = "application/json".toMediaType()
 
     fun enqueue(body: String, status: Int = 200) {
-        responses.addLast(status to body)
+        responses.addLast { status to body }
     }
 
-    private val client =
+    fun enqueueDisconnect() {
+        responses.addLast { throw java.io.IOException("offline") }
+    }
+
+    val client =
         OkHttpClient.Builder()
             .addInterceptor { chain ->
                 val request = chain.request()
                 requests.add(request)
-                val (status, body) = responses.removeFirst()
+                val (status, body) = responses.removeFirst()()
                 Response.Builder()
                     .request(request)
                     .protocol(Protocol.HTTP_1_1)
