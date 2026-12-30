@@ -19,7 +19,7 @@
     "endpoints": [
       "GET /control/status — server status and protection state (also the login validation call)",
       "GET /control/stats — DNS statistics, optionally with an interval parameter",
-      "GET /control/querylog — query log entries (limit, search, reason/response_status, offset parameters)",
+      "GET /control/querylog — query log entries (limit, search, reason, offset parameters)",
       "GET /control/filtering/status — filtering status, user rules and filter lists",
       "POST /control/filtering/set_rules — replace user filtering rules",
       "POST /control/filtering/add_url — add a filter list URL",
@@ -93,10 +93,10 @@
     "edgeCases": [
       {
         "case": "Query-log filter on newer servers",
-        "behavior": "UI filter names are mapped to exact server reason enum values (e.g. FilteredBlackList); if the server answers HTTP 400, the request is retried once with the legacy response_status parameter"
+        "behavior": "UI filter names are mapped to exact server reason enum values (e.g. FilteredBlackList). A server error (for example HTTP 400) is surfaced to the user: there is no legacy retry, because the old response_status parameter was removed upstream in AdGuard Home v1.0.0 and is ignored by 1.x servers, which would have shown unfiltered results as filtered"
       },
       {
-        "case": "Query-log filter on servers older than v0.107.76",
+        "case": "Query-log filter on servers older than v0.107.77",
         "behavior": "The reason parameter is ignored by the server, so filtering effectively falls back to client-side UI filtering"
       },
       {
@@ -113,12 +113,13 @@
       "A username and password for the AdGuard Home web interface"
     ],
     "versions": [
+      "AdGuard Home v1.0.3 (verified on 2026-12-30 against the official OpenAPI specification and the 1.x changelog: every endpoint and field the app uses is unchanged; the only adaptation needed was removing the query-log response_status fallback, dropped in PR #128)",
       "AdGuard Home v0.107.79",
-      "Query-log reason parameter: current since v0.107.76, replacing the deprecated response_status"
+      "Query-log reason parameter: current since v0.107.77, replacing the response_status parameter removed upstream in v1.0.0"
     ],
     "platformNotes": null,
     "limits": [
-      "Note: very old servers that silently ignore the reason parameter do not trigger the HTTP 400 legacy fallback, so filtered query-log results rely on client-side filtering there",
+      "Note: very old servers (older than v0.107.77) silently ignore the reason parameter, so filtered query-log results rely on client-side filtering there",
       "Filtering on/off and per-client settings are not exposed in the app"
     ]
   },

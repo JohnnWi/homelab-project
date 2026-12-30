@@ -49,7 +49,7 @@
 <ul class="rows">
 <li><div class="call"><b>GET</b><code>/control/status</code></div><p>server status and protection state (also the login validation call)</p></li>
 <li><div class="call"><b>GET</b><code>/control/stats</code></div><p>DNS statistics, optionally with an interval parameter</p></li>
-<li><div class="call"><b>GET</b><code>/control/querylog</code></div><p>query log entries (limit, search, reason/response_status, offset parameters)</p></li>
+<li><div class="call"><b>GET</b><code>/control/querylog</code></div><p>query log entries (limit, search, reason, offset parameters)</p></li>
 <li><div class="call"><b>GET</b><code>/control/filtering/status</code></div><p>filtering status, user rules and filter lists</p></li>
 <li><div class="call"><b>POST</b><code>/control/filtering/set_rules</code></div><p>replace user filtering rules</p></li>
 <li><div class="call"><b>POST</b><code>/control/filtering/add_url</code></div><p>add a filter list URL</p></li>
@@ -108,8 +108,8 @@
 <section id="edge-cases">
 <h2>Edge cases</h2>
 <dl class="rows">
-<div><dt>Query-log filter on newer servers</dt><dd>UI filter names are mapped to exact server reason enum values (e.g. FilteredBlackList); if the server answers HTTP 400, the request is retried once with the legacy response_status parameter</dd></div>
-<div><dt>Query-log filter on servers older than v0.107.76</dt><dd>The reason parameter is ignored by the server, so filtering effectively falls back to client-side UI filtering</dd></div>
+<div><dt>Query-log filter on newer servers</dt><dd>UI filter names are mapped to exact server reason enum values (e.g. FilteredBlackList). A server error (for example HTTP 400) is surfaced to the user: there is no legacy retry, because the old response_status parameter was removed upstream in AdGuard Home v1.0.0 and is ignored by 1.x servers, which would have shown unfiltered results as filtered</dd></div>
+<div><dt>Query-log filter on servers older than v0.107.77</dt><dd>The reason parameter is ignored by the server, so filtering effectively falls back to client-side UI filtering</dd></div>
 <div><dt>Partial query-log fields</dt><dd>Entries are mapped defensively: missing question name falls back to the rule, missing client info falls back to the client IP string, and blocked state is derived from status, reason or client disallowed flag</dd></div>
 <div><dt>Empty query log</dt><dd>The repository accepts either the data or items array of the response, whichever is present/non-empty</dd></div>
 </dl>
@@ -122,14 +122,15 @@
 </ul>
 <h3>Supported versions</h3>
 <ul class="list">
+<li>AdGuard Home v1.0.3 (verified on 2026-12-30 against the official OpenAPI specification and the 1.x changelog: every endpoint and field the app uses is unchanged; the only adaptation needed was removing the query-log response_status fallback, dropped in PR #128)</li>
 <li>AdGuard Home v0.107.79</li>
-<li>Query-log reason parameter: current since v0.107.76, replacing the deprecated response_status</li>
+<li>Query-log reason parameter: current since v0.107.77, replacing the response_status parameter removed upstream in v1.0.0</li>
 </ul>
 </section>
 <section id="limits">
 <h2>Known limits</h2>
 <ul class="list">
-<li>Note: very old servers that silently ignore the reason parameter do not trigger the HTTP 400 legacy fallback, so filtered query-log results rely on client-side filtering there</li>
+<li>Note: very old servers (older than v0.107.77) silently ignore the reason parameter, so filtered query-log results rely on client-side filtering there</li>
 <li>Filtering on/off and per-client settings are not exposed in the app</li>
 </ul>
 </section>
