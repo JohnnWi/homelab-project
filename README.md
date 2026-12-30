@@ -1,6 +1,6 @@
 # Homelab Dashboard
 
-Monitor and control 44 self-hosted services from your phone. Homelab Dashboard runs natively on iPhone with SwiftUI and on Android with Jetpack Compose.
+Monitor and control 45 self-hosted services from your phone. Homelab Dashboard runs natively on iPhone with SwiftUI and on Android with Jetpack Compose.
 
 [Installation](#installation) · [Supported services](#supported-services) · [Support](#support)
 
@@ -62,7 +62,7 @@ Both repos carry the same signed APK published on
 
 ## Supported services
 
-The table lists all **44 services**. The controls column shows examples of actions you can take with the appropriate permissions.
+The table lists all **45 services**. The controls column shows examples of actions you can take with the appropriate permissions.
 
 | Service | What you can see | Controls |
 | --- | --- | --- |
@@ -91,6 +91,7 @@ The table lists all **44 services**. The controls column shows examples of actio
 | Maltrail | Threat counts and detection events | Read-only |
 | Mealie | Recipe statistics, recent recipes, and today's meal plan | Read-only |
 | Miniflux | Feeds, categories, read/unread totals, and the latest unread entries | Read-only |
+| Navidrome | Library statistics (artists and albums), recently added albums, and what is playing now | Read-only |
 | Nginx Proxy Manager | Proxy hosts, streams, certificates, and audit logs | Edit hosts, manage access lists, and renew certificates |
 | Pangolin | Organizations, sites, resources, and targets | Create or edit resources and targets |
 | Paperless-ngx | Documents and their metadata | Assign metadata and reprocess documents |
