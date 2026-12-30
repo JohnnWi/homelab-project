@@ -90,7 +90,8 @@ jobs:
           # aapt arriva dall'Android SDK preinstallato nel runner
           AAPT_DIR="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)"
           echo "${AAPT_DIR%/}" >> "$GITHUB_PATH"
-          fdroid --version
+          # GITHUB_PATH vale solo dagli step successivi: qui percorso pieno
+          "$RUNNER_TEMP/fdroid-venv/bin/fdroid" --version
 
       - name: Decode repo keystore
         env:
@@ -124,7 +125,7 @@ jobs:
             printf 'keystore: %s/fdroid.keystore\n' "$RUNNER_TEMP"
             printf 'keystorepass: "%s"\n' "$FDROID_KS_PASS"
             printf 'keypass: "%s"\n' "$FDROID_KEY_PASS"
-            printf 'keyalias: %s\n' "${FDROID_ALIAS:-fdroid}"
+            printf 'repo_keyalias: %s\n' "${FDROID_ALIAS:-fdroid}"
           } > "$WORK/config.yml"
           cd "$WORK"
           fdroid update --pretty
