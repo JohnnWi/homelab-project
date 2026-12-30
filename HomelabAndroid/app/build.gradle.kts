@@ -142,6 +142,14 @@ tasks.register<org.gradle.testing.jacoco.tasks.JacocoReport>("jacocoTestReport")
     }
     val buildDirFile = layout.buildDirectory.get().asFile
     sourceDirectories.setFrom(files("src/main/java"))
-    classDirectories.setFrom(files(File(buildDirFile, "tmp/kotlin-classes/debug")))
+    // AGP con Kotlin integrato: le classi debug stanno negli intermediates
+    // (built_in_kotlinc + javac), NON piu in tmp/kotlin-classes (vuota).
+    // Col vecchio percorso il report JaCoCo usciva vuoto (solo sessioninfo)
+    // e Codecov lo rifiutava in elaborazione (stato error, 0 file).
+    classDirectories.setFrom(files(
+        File(buildDirFile, "intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes"),
+        File(buildDirFile, "intermediates/javac/debug/compileDebugJavaWithJavac/classes"),
+        File(buildDirFile, "tmp/kotlin-classes/debug")
+    ))
     executionData.setFrom(fileTree(buildDirFile) { include("**/testDebugUnitTest.exec") })
 }
