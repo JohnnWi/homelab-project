@@ -62,6 +62,16 @@ h1{font-size:clamp(46px,6.3vw,80px);line-height:.98;font-weight:700;letter-spaci
 /* Screens: one panel, split into the two themes */
 .themes{display:grid;grid-template-columns:1fr 2fr;margin-top:48px;border:1px solid var(--line);border-radius:20px;overflow:hidden}
 .side{padding:32px 24px 36px;display:flex;justify-content:center;gap:12px;background:var(--panel)}
+/* Desktop: the three figures form a single centred row. The two .side
+   wrappers are display:contents here so their figures lay out as one
+   group: with the 1fr/2fr split each side centred on its own, leaving
+   the first phone 30px from the panel edge, the third 53px, and gaps
+   of 81px/12px between the phones. */
+@media (min-width:761px){
+  .themes{display:flex;justify-content:center;align-items:flex-start;gap:24px;padding:32px 24px 36px;background:var(--panel)}
+  .side{display:contents}
+  .themes figure{flex:0 1 320px;min-width:0}
+}
 .side.light{background:var(--panel);color:var(--text)}
 .side figure{flex:0 1 320px;min-width:0}
 figcaption{padding:4px 24px 0;font-size:15px;line-height:1.45;color:var(--muted)}
