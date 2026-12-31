@@ -1,6 +1,6 @@
 {
-  "latest": "1.7.3-beta.18",
-  "changelog": "Beta build of Homelab Dashboard — **v1.7.3-beta.18**.\n\nAutomatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source.\n\nChanges since v1.7.3-beta.17:\n\n- chore(beta): v1.7.3-beta.18 (build 75)\n- fix: reduce iOS Home stack usage at launch (#144)",
-  "ios_url": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.3-beta.18/Homelab.ipa",
-  "android_url": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.3-beta.18/Homelab.apk"
+  "latest": "1.7.3-beta.19",
+  "changelog": "Beta build of Homelab Dashboard — **v1.7.3-beta.19**.\n\nAutomatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source.\n\nChanges since v1.7.3-beta.18:\n\n- chore(beta): v1.7.3-beta.19 (build 76)\n- test: cover four Android media dashboards and restore AdGuard test compilation (#147)",
+  "ios_url": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.3-beta.19/Homelab.ipa",
+  "android_url": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.3-beta.19/Homelab.apk"
 }
