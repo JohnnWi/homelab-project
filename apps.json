@@ -27,6 +27,15 @@
       ],
       "versions": [
         {
+          "version": "1.7.4",
+          "buildVersion": "82",
+          "date": "2026-12-31",
+          "localizedDescription": "Homelab Dashboard **v1.7.4** is out.\n\nThis stable release gathers **13 beta releases** published since v1.7.2 (v1.7.3-beta.2, v1.7.3-beta.5, v1.7.3-beta.8, v1.7.3-beta.12, v1.7.3-beta.14, v1.7.3-beta.15, v1.7.3-beta.17, v1.7.3-beta.18, v1.7.3-beta.19, v1.7.3-beta.20, v1.7.3-beta.21, v1.7.4-beta.1, v1.7.4-beta.2), promoted automatically after the full promotion gate passed.\n**Early promotion - confirmed-fix fast lane:** Fix for issue #129 (iOS app crash on launch, stack overflow in HomeView) confirmed working by the reporter Daniel-Cloud23 on 2026-12-31.\n\n\n### v1.7.3-beta.2\n\n- chore(beta): v1.7.3-beta.2 (build 59)\n- ci(release): automatic single retry of the iOS build job when the macOS runner cancels it\n\n### v1.7.3-beta.5\n\n- chore(beta): v1.7.3-beta.5 (build 62)\n- fix(coverage): add the xccov-archive to Cobertura converter (missing from the first commit)\n- fix(coverage): iOS report converted from xccov archive JSON to Cobertura XML for Codecov\n\n### v1.7.3-beta.8\n\n- chore(beta): v1.7.3-beta.8 (build 65)\n- test: cover Wakapi fallback and summary caching\n- test: cover Plex library totals and size failures\n- test: verify UniFi and Uptime Kuma monitoring summaries\n- test: cover Pi-hole and Technitium DNS responses\n- test: cover PatchMon and Pterodactyl with shared HTTP fixtures\n\n### v1.7.3-beta.12\n\n- chore(beta): v1.7.3-beta.12 (build 69)\n- chore(ios): refresh SwiftLint baseline counts for AdGuardHomeFiltersView\n- fix(adguard): remove orphaned DuckDuckGo preset URL lines\n- fix(adguard): repair dead filter preset URLs, remove dead presets\n\n### v1.7.3-beta.14\n\n- chore(beta): v1.7.3-beta.14 (build 71)\n- ci: retrigger checks\n- fix(ios): realign SwiftLint baseline for AdGuardHomeAPIClient\n- AdGuard Home 1.x: remove the removed response_status fallback\n\n### v1.7.3-beta.15\n\n- chore(beta): v1.7.3-beta.15 (build 72)\n- fix(adguard): classify query log blocked state by reason prefix\n\n### v1.7.3-beta.17\n\n- chore(beta): v1.7.3-beta.17 (build 74)\n- fix(android): map every repository auth failure to the credentials error\n\n### v1.7.3-beta.18\n\n- chore(beta): v1.7.3-beta.18 (build 75)\n- fix: reduce iOS Home stack usage at launch (#144)\n\n### v1.7.3-beta.19\n\n- chore(beta): v1.7.3-beta.19 (build 76)\n- test: cover four Android media dashboards and restore AdGuard test compilation (#147)\n\n### v1.7.3-beta.20\n\n- chore(beta): v1.7.3-beta.20 (build 77)\n- fix: use the first valid size fields for Android Arr queue progress (#150)\n\n### v1.7.3-beta.21\n\n- chore(beta): v1.7.3-beta.21 (build 78)\n- Android: expand repository coverage and preserve empty Maltrail event lists (#153)\n\n### v1.7.4-beta.1\n\n- chore(beta): v1.7.4-beta.1 (build 80)\n- style(android): ktlint-format the new repository tests and suppress the Composable naming rule on EditFilterDialog (#158)\n- chore(release): v1.7.3 (build 79)\n\n### v1.7.4-beta.2\n\n- chore(beta): v1.7.4-beta.2 (build 81)\n- fix(android): resolve the promotion gate detekt findings in code (#161)\n",
+          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.4/Homelab.ipa",
+          "size": 31634686,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.7.2",
           "buildVersion": "57",
           "date": "2026-12-30",
@@ -351,6 +360,16 @@
     }
   ],
   "news": [
+    {
+      "title": "v1.7.4 — Homelab Dashboard **v1.7.4** is out.",
+      "identifier": "release-1.7.4",
+      "caption": "Homelab Dashboard **v1.7.4** is out. This stable release gathers **13 beta releases** published since v1.7.2 (v1.7.3-beta.2, v1.7.3-beta.5, v1.7.3-beta.8, v1.7.3-beta.12, v1.7.3-beta.14, v1.7.3-beta.15, v1.7.3-beta.17, v1.7.3-beta.18, v1.7.3-beta.19, v1.7.3-beta.20, v1.7.3-beta.21, v1.7.4-beta.1, v1.7.4-beta.2), promoted automatically after the full promotion gate passed. **Early promotion - confirmed-fix fast lane:** Fix for issue #129 (iOS app crash on launch, stack overflow in HomeView) confirmed working by the reporter Daniel-Cloud23 on 2026-12-31.",
+      "date": "2026-12-31",
+      "tintColor": "#4A90D9",
+      "notify": true,
+      "url": "https://github.com/JohnnWi/homelab-project/releases/tag/v1.7.4",
+      "appID": "homelab.foreverhomelab"
+    },
     {
       "title": "v1.7.2 — Homelab Dashboard **v1.7.2** is out.",
       "identifier": "release-1.7.2",
