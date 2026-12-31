@@ -30,7 +30,7 @@
           "version": "1.7.5-beta.3",
           "buildVersion": "85",
           "date": "2026-12-31",
-          "localizedDescription": "Beta build of Homelab Dashboard — **v1.7.5-beta.3**.\n\nAutomatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source.\n\nChanges since v1.7.5-beta.2:\n\n- chore(beta): v1.7.5-beta.3 (build 85)\n- docs: avviso agli utenti sul nuovo identificativo dell app\n- chore(fdroid): metadati rinominati io.github.johnnwi.homelab e potatura dei pacchetti senza metadati\n- feat!: nuovo identificativo app io.github.johnnwi.homelab (Android e iOS)\n",
+          "localizedDescription": "> **New app identifier — action required**\n>\n> This is the first build published as **io.github.johnnwi.homelab** — previously `com.homelab.app` on Android and `homelab.foreverhomelab` on iOS — so the app is no longer confused with the original upstream project.\n>\n> If you used the old app, install this one and uninstall the old: it appears as a separate app and settings do not carry over (on Android a reinstall was already required since 1.7.0 for the new signing key).\n\nBeta build of Homelab Dashboard — **v1.7.5-beta.3**.\n\nAutomatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source.\n\nChanges since v1.7.5-beta.2:\n\n- chore(beta): v1.7.5-beta.3 (build 85)\n- docs: avviso agli utenti sul nuovo identificativo dell app\n- chore(fdroid): metadati rinominati io.github.johnnwi.homelab e potatura dei pacchetti senza metadati\n- feat!: nuovo identificativo app io.github.johnnwi.homelab (Android e iOS)\n",
           "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.5-beta.3/Homelab.ipa",
           "size": 31640949,
           "minOSVersion": "26.0"
@@ -209,9 +209,9 @@
   ],
   "news": [
     {
-      "title": "[Beta] v1.7.5-beta.3 — Beta build of Homelab Dashboard — **v1.7.5-beta.3**.",
+      "title": "[Beta] v1.7.5-beta.3 — > **New app identifier — action required**",
       "identifier": "beta-release-1.7.5-beta.3",
-      "caption": "Beta build of Homelab Dashboard — **v1.7.5-beta.3**. Automatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source. Changes since v1.7.5-beta.2:",
+      "caption": "> **New app identifier — action required** > > This is the first build published as **io.github.johnnwi.homelab** — previously `com.homelab.app` on Android and `homelab.foreverhomelab` on iOS — so the app is no longer confused with the original upstream project.",
       "date": "2026-12-31",
       "tintColor": "#E8912D",
       "notify": false,
