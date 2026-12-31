@@ -422,10 +422,10 @@ final class SettingsStore {
         let right = parseVersion(rhs)
         let count = max(left.base.count, right.base.count)
         for index in 0..<count {
-            let l = index < left.base.count ? left.base[index] : 0
-            let r = index < right.base.count ? right.base[index] : 0
-            if l != r {
-                return l < r ? .orderedAscending : .orderedDescending
+            let leftValue = index < left.base.count ? left.base[index] : 0
+            let rightValue = index < right.base.count ? right.base[index] : 0
+            if leftValue != rightValue {
+                return leftValue < rightValue ? .orderedAscending : .orderedDescending
             }
         }
         // Same base version: the stable release is newer than any of its
@@ -444,14 +444,14 @@ final class SettingsStore {
     private func parseVersion(_ version: String) -> (base: [Int], beta: Int) {
         let halves = version.split(separator: "-", maxSplits: 1)
         guard let basePart = halves.first else {
-            return ([], Int.max)
+            return (base: [], beta: Int.max)
         }
         let base = basePart.split(separator: ".").map { Int($0) ?? 0 }
         guard halves.count > 1, halves[1].hasPrefix("beta") else {
-            return (base, Int.max)
+            return (base: base, beta: Int.max)
         }
         let number = halves[1].dropFirst("beta.".count)
-        return (base, Int(number) ?? 0)
+        return (base: base, beta: Int(number) ?? 0)
     }
 
     private func applyAppIcon(_ icon: AppIconOption) async throws {
