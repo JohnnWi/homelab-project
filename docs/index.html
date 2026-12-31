@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Homelab Dashboard: 44 self-hosted services on your phone</title>
-<meta name="description" content="Monitor and control 44 self-hosted services from your phone. Native on iPhone with SwiftUI and on Android with Jetpack Compose.">
+<title>Homelab Dashboard: 47 self-hosted services on your phone</title>
+<meta name="description" content="Monitor and control 47 self-hosted services from your phone. Native on iPhone with SwiftUI and on Android with Jetpack Compose.">
 <meta name="theme-color" content="#0B1215">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Homelab Dashboard">
-<meta property="og:description" content="Monitor and control 44 self-hosted services from your phone.">
+<meta property="og:description" content="Monitor and control 47 self-hosted services from your phone.">
 <meta property="og:url" content="https://johnnwi.github.io/homelab-project/">
 <meta property="og:image" content="https://johnnwi.github.io/homelab-project/assets/app-icon.png">
 <link rel="canonical" href="https://johnnwi.github.io/homelab-project/">
@@ -62,6 +62,16 @@ h1{font-size:clamp(46px,6.3vw,80px);line-height:.98;font-weight:700;letter-spaci
 /* Screens: one panel, split into the two themes */
 .themes{display:grid;grid-template-columns:1fr 2fr;margin-top:48px;border:1px solid var(--line);border-radius:20px;overflow:hidden}
 .side{padding:32px 24px 36px;display:flex;justify-content:center;gap:12px;background:var(--panel)}
+/* Desktop: the three figures form a single centred row. The two .side
+   wrappers are display:contents here so their figures lay out as one
+   group: with the 1fr/2fr split each side centred on its own, leaving
+   the first phone 30px from the panel edge, the third 53px, and gaps
+   of 81px/12px between the phones. */
+@media (min-width:761px){
+  .themes{display:flex;justify-content:center;align-items:flex-start;gap:24px;padding:32px 24px 36px;background:var(--panel)}
+  .side{display:contents}
+  .themes figure{flex:0 1 320px;min-width:0}
+}
 .side.light{background:var(--panel);color:var(--text)}
 .side figure{flex:0 1 320px;min-width:0}
 figcaption{padding:4px 24px 0;font-size:15px;line-height:1.45;color:var(--muted)}
@@ -194,7 +204,7 @@ footer a{color:var(--text);padding:10px 0;text-decoration-color:var(--outline)}
   <div class="wrap hero">
     <div>
       <h1>Homelab Dashboard</h1>
-      <p class="lead">Monitor and control 44 self-hosted services from your phone.</p>
+      <p class="lead">Monitor and control 47 self-hosted services from your phone.</p>
       <div class="cta">
         <a class="btn" href="https://github.com/JohnnWi/homelab-project/releases/latest">Download latest release</a>
         <a class="btn quiet" href="https://github.com/JohnnWi/homelab-project">View the code</a>
@@ -234,7 +244,7 @@ footer a{color:var(--text);padding:10px 0;text-decoration-color:var(--outline)}
   <section class="wrap" id="services">
     <div class="head">
       <div>
-        <h2>44 services, 30 with controls</h2>
+        <h2>47 services, 30 with controls</h2>
         <p class="intro">Most let you act, not just look: restart a container, pause a torrent, approve a media request. What you can do depends on the permissions you grant.</p>
       </div>
       <div class="seg" role="group" aria-label="Filter services">
@@ -340,6 +350,7 @@ footer a{color:var(--text);padding:10px 0;text-decoration-color:var(--outline)}
     <span>Homelab Dashboard</span>
     <a href="https://t.me/andreacipcip">Telegram @andreacipcip</a>
     <a href="https://github.com/JohnnWi/homelab-project">GitHub</a>
+    <a href="services/">Service docs</a>
     <a href="support.html">Support</a>
     <a href="privacy.html">Privacy</a>
   </div>
