@@ -246,9 +246,10 @@ struct MediaDashboardView: View {
                     headerSection
 
                     if !connectedEntries.isEmpty {
-                        InstancesOverview(
-                            tones: connectedEntries.map { StatusTone(reachable: servicesStore.reachability(for: $0.instance.id)) }
-                        )
+                        let tones = connectedEntries.map { entry in
+                            StatusTone(reachable: servicesStore.reachability(for: entry.instance.id))
+                        }
+                        InstancesOverview(tones: tones)
                     }
 
                     if !hasDismissedTutorial {

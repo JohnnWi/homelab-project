@@ -8,7 +8,6 @@ struct HomeView: View {
 
     @State private var showLogin: ServiceType? = nil
     @State private var showingServiceOrder = false
-
     // Summary data (integrated into cards), keyed by instance UUID
     @State private var summaryData: [UUID: ServiceSummaryInfo] = [:]
     @State private var summaryLoading = false
@@ -78,9 +77,7 @@ struct HomeView: View {
             homeScrollView
             .background(AppTheme.background)
             .navigationBarHidden(true)
-            .sheet(item: $showLogin) { type in
-                ServiceLoginView(serviceType: type)
-            }
+            .sheet(item: $showLogin) { ServiceLoginView(serviceType: $0) }
             .sheet(isPresented: $showingServiceOrder) {
                 ServiceOrderSheet(services: ServiceType.homeServices)
             }
