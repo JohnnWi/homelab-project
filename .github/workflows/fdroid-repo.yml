@@ -142,10 +142,19 @@ jobs:
           else
             echo "::warning::aapt non trovato: potatura dei pacchetti saltata"
           fi
+          # Icona del repo: quella dell'app del canale. Senza repo_icon,
+          # fdroidserver genera un QR dell'indirizzo come segnaposto: e'
+          # il QR che il client F-Droid mostra come miniatura del repo.
+          if [ "$CHANNEL" = "fdroid-beta" ]; then
+            REPO_ICON="metadata/io.github.johnnwi.homelab/en-US/icon.png"
+          else
+            REPO_ICON="metadata/com.homelab.app/en-US/icon.png"
+          fi
           {
             printf 'repo_url: https://johnnwi.github.io/homelab-project/%s/repo\n' "$CHANNEL"
             printf 'repo_name: Homelab Dashboard (%s)\n' "$CHANNEL"
             printf 'repo_description: Personal F-Droid repo for Homelab Dashboard, updated automatically at every GitHub release.\n'
+            printf 'repo_icon: %s\n' "$REPO_ICON"
             printf 'keystore: %s/fdroid.keystore\n' "$RUNNER_TEMP"
             printf 'keystorepass: "%s"\n' "$FDROID_KS_PASS"
             printf 'keypass: "%s"\n' "$FDROID_KEY_PASS"
