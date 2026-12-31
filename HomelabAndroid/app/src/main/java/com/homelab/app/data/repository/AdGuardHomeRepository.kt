@@ -3,37 +3,16 @@ package com.homelab.app.data.repository
 import com.homelab.app.data.remote.api.AdGuardHomeApi
 import com.homelab.app.data.remote.dto.adguard.*
 import com.homelab.app.domain.model.ServiceInstance
-import retrofit2.HttpException
-import retrofit2.Retrofit
-import retrofit2.http.GET
-import retrofit2.http.Header
-import retrofit2.http.Query
 import javax.inject.Inject
 import javax.inject.Singleton
-
-// The shared AdGuardHomeApi accepts only a single reason.
-private interface AdGuardQueryLogApi {
-    @GET("control/querylog")
-    suspend fun getQueryLog(
-        @Header("X-Homelab-Service") service: String = "AdGuardHome",
-        @Header("X-Homelab-Instance-Id") instanceId: String,
-        @Query("limit") limit: Int,
-        @Query("search") search: String?,
-        @Query("reason") reasons: List<String>,
-        @Query("offset") offset: Int?,
-    ): AdGuardQueryLogResponse
-}
 
 @Singleton
 class AdGuardHomeRepository
     @Inject
     constructor(
         private val api: AdGuardHomeApi,
-        retrofit: Retrofit,
         private val serviceInstancesRepository: ServiceInstancesRepository,
     ) {
-        private val queryLogApi = retrofit.create(AdGuardQueryLogApi::class.java)
-
         suspend fun authenticate(
             url: String,
             username: String,
@@ -104,25 +83,14 @@ class AdGuardHomeRepository
                     else -> emptyList()
                 }
 
-            suspend fun legacyRequest() =
+            val response =
                 api.getQueryLog(
                     instanceId = instanceId,
                     limit = limit,
                     search = search,
-                    legacyStatus = filter,
+                    reasons = reasons,
                     offset = offset,
                 )
-            val response =
-                if (reasons.isEmpty()) {
-                    legacyRequest()
-                } else {
-                    try {
-                        queryLogApi.getQueryLog(instanceId = instanceId, limit = limit, search = search, reasons = reasons, offset = offset)
-                    } catch (error: HttpException) {
-                        if (error.code() != 400) throw error
-                        legacyRequest()
-                    }
-                }
             val raw = if (response.data.isNotEmpty()) response.data else response.items
             return raw.map { mapQueryEntry(it) }
         }
@@ -249,12 +217,25 @@ class AdGuardHomeRepository
                         "filtered",
                         "safe_search",
                     )
+            // AdGuard reports allowed queries with reasons such as
+            // "NotFilteredNotFound" / "NotFilteredWhiteList": they contain the
+            // substring "filtered" but must NOT count as blocked. Mirror the
+            // iOS prefix-based classification: only the "Filtered*" family
+            // (plus explicit blocked markers) counts as blocked.
             val blockedReason =
-                reason?.contains("blocked", ignoreCase = true) == true ||
-                    reason?.contains("filtered", ignoreCase = true) == true ||
-                    reason?.contains("safe browsing", ignoreCase = true) == true ||
-                    reason?.contains("parental", ignoreCase = true) == true ||
-                    reason?.contains("safe search", ignoreCase = true) == true
+                when {
+                    reason == null -> false
+                    reason.startsWith("NotFiltered", ignoreCase = true) -> false
+                    reason.startsWith("Rewrite", ignoreCase = true) -> false
+                    reason.startsWith("Filtered", ignoreCase = true) -> true
+                    else -> {
+                        val lower = reason.lowercase()
+                        lower.contains("block") ||
+                            lower.contains("denied") ||
+                            lower.contains("safebrowsing") ||
+                            lower.contains("parental")
+                    }
+                }
             val blocked = blockedStatus || blockedReason || item.clientInfo?.disallowed == true
             val id =
                 listOfNotNull(item.time, domain, clientDisplay).joinToString("|").ifBlank {

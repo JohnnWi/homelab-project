@@ -2105,13 +2105,13 @@ class MediaArrRepository
                         sequenceOf(
                             row.optLong("size", -1).takeIf { it > 0 },
                             row.optLong("totalSize", -1).takeIf { it > 0 },
-                        ).firstOrNull()
+                        ).firstOrNull { it != null }
                     val remainingSize =
                         sequenceOf(
                             row.optLong("sizeleft", -1).takeIf { it >= 0 },
                             row.optLong("sizeLeft", -1).takeIf { it >= 0 },
                             row.optLong("remainingSize", -1).takeIf { it >= 0 },
-                        ).firstOrNull()
+                        ).firstOrNull { it != null }
                     val downloadedSize =
                         if (totalSize != null && remainingSize != null) {
                             (totalSize - remainingSize).coerceAtLeast(0L)

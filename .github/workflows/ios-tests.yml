@@ -78,8 +78,13 @@ jobs:
         if: always()
         continue-on-error: true
         run: |
-          xcrun xccov view --report --json "$RUNNER_TEMP/Homelab.xcresult" > "$GITHUB_WORKSPACE/coverage-ios.json"
-          ls -la "$GITHUB_WORKSPACE/coverage-ios.json"
+          # Codecov NON elabora il JSON di xccov: gli upload iOS finivano
+          # tutti in stato error con 0 file. L'export --archive da' i
+          # conteggi per riga: lo convertiamo in Cobertura XML (formato
+          # supportato) con tools/xccov-archive-to-cobertura.py.
+          xcrun xccov view --archive --json "$RUNNER_TEMP/Homelab.xcresult" > "$GITHUB_WORKSPACE/coverage-archive.json"
+          python3 "$GITHUB_WORKSPACE/tools/xccov-archive-to-cobertura.py" "$GITHUB_WORKSPACE/coverage-archive.json" "$GITHUB_WORKSPACE/coverage-ios.xml" "$GITHUB_WORKSPACE"
+          ls -la "$GITHUB_WORKSPACE/coverage-ios.xml"
 
       - name: Upload iOS coverage to Codecov (informational)
         if: always()
@@ -89,7 +94,7 @@ jobs:
           fail_ci_if_error: false
           disable_search: true
           flags: ios
-          files: coverage-ios.json
+          files: coverage-ios.xml
 
       - name: Upload test results
         if: always()
@@ -97,6 +102,23 @@ jobs:
         with:
           name: Homelab-test-results
           path: ${{ runner.temp }}/Homelab.xcresult
+
+      # Export the screenshot attachments as plain PNG files so the
+      # marketing screenshots can be refreshed without a Mac at hand.
+      - name: Export screenshot attachments
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/screenshots"
+          xcrun xcresulttool export attachments             --path "$RUNNER_TEMP/Homelab.xcresult"             --output-path "$RUNNER_TEMP/screenshots" || true
+          find "$RUNNER_TEMP/screenshots" -type f | head -50
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Homelab-screenshots
+          path: ${{ runner.temp }}/screenshots
+          if-no-files-found: ignore
 
       - name: Export coverage report (informational only, never blocks)
         if: always()

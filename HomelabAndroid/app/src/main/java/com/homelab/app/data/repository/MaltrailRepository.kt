@@ -289,13 +289,12 @@ class MaltrailRepository
         }
 
         private fun parseEvents(raw: String): List<MaltrailEvent> {
-            val jsonEvents = runCatching { parseEvents(Json.parseToJsonElement(raw)) }.getOrDefault(emptyList())
-            return jsonEvents.ifEmpty { parseTextEvents(raw) }
-        }
-
-        private fun parseEvents(element: JsonElement): List<MaltrailEvent> =
-            extractObjectArray(element, "events", "data", "items", "results").mapIndexed { index, obj ->
-                val raw = obj.toFlatStringMap()
+            val rows =
+                runCatching { Json.parseToJsonElement(raw) }
+                    .getOrNull()
+                    ?.let { extractObjectArray(it, "events", "data", "items", "results") }
+            return rows?.mapIndexed { index, obj ->
+                val fields = obj.toFlatStringMap()
                 val timestamp = obj.stringOrNull("timestamp", "time", "datetime", "date")
                 val source = obj.stringOrNull("src_ip", "source_ip", "source", "src", "client", "ip")
                 val destination = obj.stringOrNull("dst_ip", "destination_ip", "destination", "dst", "server", "host")
@@ -316,9 +315,10 @@ class MaltrailRepository
                     severity = severity,
                     sensor = sensor,
                     info = info,
-                    rawFields = raw,
+                    rawFields = fields,
                 )
-            }
+            } ?: parseTextEvents(raw)
+        }
 
         private fun parseTextEvents(raw: String): List<MaltrailEvent> {
             return raw
@@ -428,29 +428,50 @@ class MaltrailRepository
             }
         }
 
+        // A recognized empty array means no findings. Only unrecognized payloads need the text parser.
         private fun extractObjectArray(
             element: JsonElement,
             vararg keys: String,
-        ): List<JsonObject> {
+        ): List<JsonObject>? =
             when (element) {
-                is JsonArray -> return element.mapNotNull { it as? JsonObject }
-                is JsonObject -> {
-                    for (key in keys) {
-                        when (val candidate = element[key]) {
-                            is JsonArray -> return candidate.mapNotNull { it as? JsonObject }
-                            is JsonObject -> {
-                                val nested = extractObjectArray(candidate, *keys)
-                                if (nested.isNotEmpty()) return nested
-                            }
-                            else -> Unit
+                is JsonArray -> {
+                    val rows = element.mapNotNull { it as? JsonObject }
+                    rows.takeIf { element.isEmpty() || it.isNotEmpty() }
+                }
+                is JsonObject -> extractFromObject(element, *keys)
+                else -> null
+            }
+
+        // Key lookup order matters: an array candidate resolves the search at once (even
+        // when it holds no objects), an object candidate only when it yields rows.
+        private fun extractFromObject(
+            element: JsonObject,
+            vararg keys: String,
+        ): List<JsonObject>? {
+            var result: List<JsonObject>? = null
+            var resolved = false
+            for (key in keys) {
+                if (resolved) break
+                when (val candidate = element[key]) {
+                    is JsonArray -> {
+                        result = extractObjectArray(candidate, *keys)
+                        resolved = true
+                    }
+                    is JsonObject -> {
+                        val nested = extractObjectArray(candidate, *keys)
+                        if (nested != null) {
+                            result = nested
+                            resolved = true
                         }
                     }
-                    val objectValues = element.values.mapNotNull { it as? JsonObject }
-                    if (objectValues.isNotEmpty() && objectValues.size == element.size) return objectValues
+                    else -> Unit
                 }
-                else -> Unit
             }
-            return emptyList()
+            if (!resolved) {
+                val objectValues = element.values.mapNotNull { it as? JsonObject }
+                if (objectValues.isNotEmpty() && objectValues.size == element.size) result = objectValues
+            }
+            return result
         }
 
         private fun JsonElement.intValueOrNull(): Int? =

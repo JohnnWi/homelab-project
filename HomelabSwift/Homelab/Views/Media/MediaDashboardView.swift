@@ -246,10 +246,10 @@ struct MediaDashboardView: View {
                     headerSection
 
                     if !connectedEntries.isEmpty {
-                        InstancesOverview(
-                            tones: connectedEntries.map { StatusTone(reachable: servicesStore.reachability(for: $0.instance.id)) },
-                            t: localizer.translations
-                        )
+                        let tones = connectedEntries.map { entry in
+                            StatusTone(reachable: servicesStore.reachability(for: entry.instance.id))
+                        }
+                        InstancesOverview(tones: tones)
                     }
 
                     if !hasDismissedTutorial {
@@ -342,7 +342,7 @@ struct MediaDashboardView: View {
     }
 
     private var tailscaleSection: some View {
-        TailscaleCard(isConnected: servicesStore.isTailscaleConnected, t: localizer.translations)
+        TailscaleCard(isConnected: servicesStore.isTailscaleConnected)
     }
 
     private var tutorialSection: some View {

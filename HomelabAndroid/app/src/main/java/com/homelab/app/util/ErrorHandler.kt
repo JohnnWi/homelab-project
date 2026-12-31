@@ -72,9 +72,16 @@ object ErrorHandler {
             is IllegalStateException -> {
                 val msg = error.message.orEmpty()
                 when {
-                    msg == "Healthchecks authentication failed" ||
-                        msg == "Linux Update authentication failed" ||
-                        msg == "Pangolin authentication failed" ||
+                    // Repositories report a rejected login with an
+                    // IllegalStateException whose message ends in
+                    // "authentication failed" (optionally with a trailing
+                    // period). Match the pattern instead of listing every
+                    // service: the list previously covered only Healthchecks,
+                    // Linux Update and Pangolin, so the same failure in
+                    // Dockhand, DockMon, Jellystat, Komodo, Plex, Technitium,
+                    // qBittorrent or Uptime Kuma leaked the raw English
+                    // sentence instead of the localized credentials error.
+                    msg.trimEnd().trimEnd('.').endsWith("authentication failed", ignoreCase = true) ||
                         msg.startsWith("401:") || msg.startsWith("403:") ->
                         context.getString(R.string.error_invalid_credentials)
                     else -> error.localizedMessage ?: context.getString(R.string.error_unknown)

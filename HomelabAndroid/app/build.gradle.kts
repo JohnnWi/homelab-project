@@ -19,8 +19,8 @@ android {
         applicationId = "com.homelab.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 57
-        versionName = "1.7.2"
+        versionCode = 81
+        versionName = "1.7.4-beta.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         
         vectorDrawables {
@@ -119,6 +119,7 @@ dependencies {
     implementation("com.github.jeziellago:compose-markdown:0.7.3")
 
     // Testing
+    testImplementation("org.json:json:20250517")
     testImplementation("junit:junit:4.13.2")
     testImplementation("io.mockk:mockk:1.14.13")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
@@ -142,6 +143,14 @@ tasks.register<org.gradle.testing.jacoco.tasks.JacocoReport>("jacocoTestReport")
     }
     val buildDirFile = layout.buildDirectory.get().asFile
     sourceDirectories.setFrom(files("src/main/java"))
-    classDirectories.setFrom(files(File(buildDirFile, "tmp/kotlin-classes/debug")))
+    // AGP con Kotlin integrato: le classi debug stanno negli intermediates
+    // (built_in_kotlinc + javac), NON piu in tmp/kotlin-classes (vuota).
+    // Col vecchio percorso il report JaCoCo usciva vuoto (solo sessioninfo)
+    // e Codecov lo rifiutava in elaborazione (stato error, 0 file).
+    classDirectories.setFrom(files(
+        File(buildDirFile, "intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes"),
+        File(buildDirFile, "intermediates/javac/debug/compileDebugJavaWithJavac/classes"),
+        File(buildDirFile, "tmp/kotlin-classes/debug")
+    ))
     executionData.setFrom(fileTree(buildDirFile) { include("**/testDebugUnitTest.exec") })
 }

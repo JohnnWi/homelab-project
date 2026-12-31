@@ -52,14 +52,17 @@ interface AdGuardHomeApi {
         @Body request: AdGuardProtectionRequest,
     )
 
+    // Retrofit endpoint: every parameter mirrors one part of the querylog request
+    // (headers and query params) and needs its own annotation, so the parameters
+    // cannot be grouped into a single config object.
+    @Suppress("LongParameterList")
     @GET("control/querylog")
     suspend fun getQueryLog(
         @Header("X-Homelab-Service") service: String = "AdGuardHome",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Query("limit") limit: Int = 200,
         @Query("search") search: String? = null,
-        @Query("reason") reason: String? = null,
-        @Query("response_status") legacyStatus: String? = null,
+        @Query("reason") reasons: List<String> = emptyList(),
         @Query("offset") offset: Int? = null,
     ): AdGuardQueryLogResponse
 
