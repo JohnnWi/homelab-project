@@ -102,7 +102,10 @@ jobs:
 
       - name: Ensure release binaries are not tracked
         run: |
-          tracked="$(git ls-files '*.ipa' '*.apk' '*.aab')"
+          # Eccezione: gli APK degli archivi F-Droid personali in docs/
+          # DEVONO essere tracciati (GitHub Pages li serve da li, vedi
+          # .gitignore). Il divieto resta per ogni altro binario.
+          tracked="$(git ls-files '*.ipa' '*.apk' '*.aab' | grep -v -e '^docs/fdroid/repo/' -e '^docs/fdroid-beta/repo/' || true)"
           if [ -n "$tracked" ]; then
             echo "Release binaries must not be committed:"
             echo "$tracked"
