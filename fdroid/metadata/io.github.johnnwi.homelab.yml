@@ -1,11 +1,7 @@
 # Metadati F-Droid di Homelab Dashboard — fonte unica per i testi del repo
 # F-Droid (Summary e Description qui sotto; il conteggio dei servizi va
 # tenuto allineato al registro servizi, come da regola del progetto).
-<<<<<<<< HEAD:fdroid/metadata/io.github.johnnwi.homelab.yml
 # Icona ufficiale dell app: io.github.johnnwi.homelab/en-US/icon.png in questa
-========
-# Icona ufficiale dell app: com.homelab.app/en-US/icon.png in questa
->>>>>>>> origin/main:fdroid/metadata/com.homelab.app.yml
 # stessa cartella metadata (copia di media-docs/app-icon.png): fdroidserver
 # la pubblica nell indice al posto del segnaposto generico, perche dagli
 # APK con icona adattiva non riesce a estrarla da solo.
