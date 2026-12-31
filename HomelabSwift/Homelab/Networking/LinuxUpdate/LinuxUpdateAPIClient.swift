@@ -934,7 +934,12 @@ actor DockhandAPIClient {
                 throw APIError.custom("Two-factor authentication code required")
             }
 
-            let second = try await postLogin(baseURL: baseURL, username: cleanUser, password: cleanPassword, mfaToken: cleanCode)
+            let second = try await postLogin(
+                baseURL: baseURL,
+                username: cleanUser,
+                password: cleanPassword,
+                mfaToken: cleanCode
+            )
             if let cookie = second.sessionCookie,
                try await canAccessDashboard(baseURL: baseURL, cookie: cookie) {
                 return cookie
@@ -951,7 +956,12 @@ actor DockhandAPIClient {
         throw APIError.custom(first.serverError ?? "Dockhand authentication failed")
     }
 
-    private func postLogin(baseURL: String, username: String, password: String, mfaToken: String?) async throws -> DockhandLoginResult {
+    private func postLogin(
+        baseURL: String,
+        username: String,
+        password: String,
+        mfaToken: String?
+    ) async throws -> DockhandLoginResult {
         var payload: [String: String] = [
             "username": username,
             "password": password,
