@@ -1,6 +1,6 @@
 {
   "repo": {
-    "timestamp": 1798707275000,
+    "timestamp": 1798739598000,
     "version": 20002,
     "name": "Homelab Dashboard (fdroid-beta)",
     "icon": "icon.png",
@@ -18,29 +18,30 @@
         "Internet",
         "System"
       ],
-      "suggestedVersionCode": "80",
-      "description": "Homelab Dashboard monitors and controls 47 self-hosted services from\nyour phone: Proxmox, Portainer, Home Assistant, Unraid, Jellyfin,\nImmich, Paperless-ngx, the *arr suite, Pi-hole, AdGuard Home and many\nmore.\n\nNative app with a shared design system on Android and iOS. This\nF-Droid repository is the project's personal, self-hosted repo: it is\nupdated automatically at every GitHub release and carries the same\nsigned APK published on the release page.",
+      "suggestedVersionCode": "88",
+      "description": "Homelab Dashboard monitors and controls 47 self-hosted services from\nyour phone: Proxmox, Portainer, Home Assistant, Unraid, Jellyfin,\nImmich, Paperless-ngx, the *arr suite, Pi-hole, AdGuard Home and many\nmore.\n\nNative app with a shared design system on Android and iOS. This\nF-Droid repository is the project's personal, self-hosted repo: it is\nupdated automatically at every GitHub release and carries the same\nsigned APK published on the release page.\n\nNew identifier: from version 1.7.5 the app is published as\nio.github.johnnwi.homelab (previously com.homelab.app), to set it\napart from the original upstream project. If you used the old app,\ninstall this one and uninstall the old one: settings do not carry\nover.",
       "issueTracker": "https://github.com/JohnnWi/homelab-project/issues",
       "license": "Apache-2.0",
       "sourceCode": "https://github.com/JohnnWi/homelab-project",
       "summary": "Monitor and control 47 self-hosted services",
       "webSite": "https://github.com/JohnnWi/homelab-project",
-      "added": 1798600243000,
-      "packageName": "com.homelab.app",
-      "lastUpdated": 1798600243000,
+      "added": 1798724724000,
+      "packageName": "io.github.johnnwi.homelab",
+      "lastUpdated": 1798724724000,
       "localized": {
         "en-US": {
+          "icon": "icon_z-BSVaVVVQgDGgLpQnoQmwM7totKnAGBwR4VqBT1Crg=.png",
           "name": "Homelab"
         }
       }
     }
   ],
   "packages": {
-    "com.homelab.app": [
+    "io.github.johnnwi.homelab": [
       {
-        "added": 1798600243000,
+        "added": 1798724724000,
         "apkName": "Homelab.apk",
-        "hash": "2a891014831b3ca7b94484038ccafcf511bffffc293f5aac649f5a22f6b23d97",
+        "hash": "9a1ca568a9e7dc0b0cd42232e7b88c7e84315c878b56522217f644c338b9db63",
         "hashType": "sha256",
         "minSdkVersion": 26,
         "nativecode": [
@@ -49,10 +50,10 @@
           "x86",
           "x86_64"
         ],
-        "packageName": "com.homelab.app",
+        "packageName": "io.github.johnnwi.homelab",
         "sig": "c58f0537c5c7fc5d79059a186d95d143",
         "signer": "d719fee8757f5ce28b5de2727c29c15f839b3e14c0d06e3de306143dd7f15baf",
-        "size": 11512211,
+        "size": 11623083,
         "targetSdkVersion": 36,
         "uses-permission": [
           [
@@ -84,12 +85,12 @@
             null
           ],
           [
-            "com.homelab.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+            "io.github.johnnwi.homelab.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
             null
           ]
         ],
-        "versionCode": 80,
-        "versionName": "1.7.4-beta.1"
+        "versionCode": 88,
+        "versionName": "1.7.5-beta.6"
       }
     ]
   }

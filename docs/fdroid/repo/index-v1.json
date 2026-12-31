@@ -1,6 +1,6 @@
 {
   "repo": {
-    "timestamp": 1798639468000,
+    "timestamp": 1798739554000,
     "version": 20002,
     "name": "Homelab Dashboard (fdroid)",
     "icon": "icon.png",
@@ -18,18 +18,19 @@
         "Internet",
         "System"
       ],
-      "suggestedVersionCode": "57",
-      "description": "Homelab Dashboard monitors and controls 44 self-hosted services from\nyour phone: Proxmox, Portainer, Home Assistant, Unraid, Jellyfin,\nImmich, Paperless-ngx, the *arr suite, Pi-hole, AdGuard Home and many\nmore.\n\nNative app with a shared design system on Android and iOS. This\nF-Droid repository is the project's personal, self-hosted repo: it is\nupdated automatically at every GitHub release and carries the same\nsigned APK published on the release page.",
+      "suggestedVersionCode": "82",
+      "description": "Homelab Dashboard monitors and controls 47 self-hosted services from\nyour phone: Proxmox, Portainer, Home Assistant, Unraid, Jellyfin,\nImmich, Paperless-ngx, the *arr suite, Pi-hole, AdGuard Home and many\nmore.\n\nNative app with a shared design system on Android and iOS. This\nF-Droid repository is the project's personal, self-hosted repo: it is\nupdated automatically at every GitHub release and carries the same\nsigned APK published on the release page.",
       "issueTracker": "https://github.com/JohnnWi/homelab-project/issues",
       "license": "Apache-2.0",
       "sourceCode": "https://github.com/JohnnWi/homelab-project",
-      "summary": "Monitor and control 44 self-hosted services",
+      "summary": "Monitor and control 47 self-hosted services",
       "webSite": "https://github.com/JohnnWi/homelab-project",
       "added": 1798600187000,
       "packageName": "com.homelab.app",
       "lastUpdated": 1798600187000,
       "localized": {
         "en-US": {
+          "icon": "icon_z-BSVaVVVQgDGgLpQnoQmwM7totKnAGBwR4VqBT1Crg=.png",
           "name": "Homelab"
         }
       }
@@ -40,7 +41,7 @@
       {
         "added": 1798600187000,
         "apkName": "Homelab.apk",
-        "hash": "dee99df0bc6a1a8811bdf87b38a30e033fabc0ba23ef7f735442d9b97b1e12a1",
+        "hash": "9faac77ad0bd9c0b388a15b4a09d9cbac5a7025093eebed6fd9e655f1ed251a7",
         "hashType": "sha256",
         "minSdkVersion": 26,
         "nativecode": [
@@ -61,10 +62,6 @@
           ],
           [
             "android.permission.ACCESS_NETWORK_STATE",
-            null
-          ],
-          [
-            "android.permission.ACCESS_WIFI_STATE",
             null
           ],
           [
@@ -92,8 +89,8 @@
             null
           ]
         ],
-        "versionCode": 57,
-        "versionName": "1.7.2"
+        "versionCode": 82,
+        "versionName": "1.7.4"
       }
     ]
   }
