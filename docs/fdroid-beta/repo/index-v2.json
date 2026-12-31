@@ -14,7 +14,7 @@
       }
     },
     "address": "https://johnnwi.github.io/homelab-project/fdroid-beta/repo",
-    "timestamp": 1798724727000,
+    "timestamp": 1798729488000,
     "categories": {
       "Internet": {
         "name": {
@@ -61,11 +61,11 @@
         "preferredSigner": "d719fee8757f5ce28b5de2727c29c15f839b3e14c0d06e3de306143dd7f15baf"
       },
       "versions": {
-        "c7ac913ee88feea41ad1593676d1e87165bff842dc9e57996ab8a8c7f9db0420": {
+        "85557d63fe9d621337bef64038b4ee3f7040463c200c7c389435e0ce93d36420": {
           "added": 1798724724000,
           "file": {
             "name": "/Homelab.apk",
-            "sha256": "c7ac913ee88feea41ad1593676d1e87165bff842dc9e57996ab8a8c7f9db0420",
+            "sha256": "85557d63fe9d621337bef64038b4ee3f7040463c200c7c389435e0ce93d36420",
             "size": 11623083
           },
           "manifest": {
@@ -75,8 +75,8 @@
               "x86",
               "x86_64"
             ],
-            "versionName": "1.7.5-beta.3",
-            "versionCode": 85,
+            "versionName": "1.7.5-beta.5",
+            "versionCode": 87,
             "usesSdk": {
               "minSdkVersion": 26,
               "targetSdkVersion": 36
