@@ -21,6 +21,12 @@
 #   4. Nella source beta la dedup è per (version, buildVersion): due beta
 #      con la stessa base ma build diversa devono coesistere. Sul canale
 #      stabile resta la dedup storica per sola version.
+#   5. Identità dell'app letta dall'IPA: a ogni aggiornamento la source
+#      adotta il CFBundleIdentifier reale dell'IPA pubblicato; se
+#      l'identificativo cambia (rinomina del 2026-12-31 in
+#      io.github.johnnwi.homelab), le versioni della vecchia identità
+#      vengono rimosse dalla source, che riparte dalla build con la
+#      nuova identità.
 #
 # I file delle source vivono su `main` (URL raw stabili):
 #   stabile: https://raw.githubusercontent.com/JohnnWi/homelab-project/main/apps.json
@@ -137,11 +143,13 @@ jobs:
 
           print(json.dumps({
               "buildVersion": str(info["CFBundleVersion"]),
+              "bundleId": str(info["CFBundleIdentifier"]),
               "minOSVersion": str(info.get("MinimumOSVersion", "18.0")),
           }))
           PY
           )
           BUILD_VERSION=$(echo "$APP_METADATA" | jq -r '.buildVersion')
+          BUNDLE_ID=$(echo "$APP_METADATA" | jq -r '.bundleId')
           MIN_OS_VERSION=$(echo "$APP_METADATA" | jq -r '.minOSVersion')
 
           # Create new version entry
@@ -163,15 +171,18 @@ jobs:
               minOSVersion: $min_os
             }')
 
-          # Remove any existing entry with the same version, then prepend the new one
-          jq --argjson new_ver "$NEW_VERSION" \
-            '.apps[0].versions = [$new_ver] + [.apps[0].versions[] | select(.version != $new_ver.version)]' \
+          # Remove any existing entry with the same version, then prepend the new one.
+          # Identity sync: the source adopts the bundle identifier read from the
+          # IPA; if it changed (app rename), versions of the old identity drop out.
+          jq --argjson new_ver "$NEW_VERSION" --arg bid "$BUNDLE_ID" \
+            '.apps[0].versions = (if .apps[0].bundleIdentifier != $bid then [$new_ver] else [$new_ver] + [.apps[0].versions[] | select(.version != $new_ver.version)] end) | .apps[0].bundleIdentifier = $bid' \
             apps.json > apps_tmp.json && mv apps_tmp.json apps.json
 
           # Add news entry — skip markdown header lines, use first real content line as title
           CLEAN_TITLE=$(echo "$RELEASE_BODY" | grep -v '^\s*#' | grep -v '^\s*$' | head -1)
           CLEAN_CAPTION=$(echo "$RELEASE_BODY" | grep -v '^\s*#' | grep -v '^\s*$' | head -3 | tr '\n' ' ' | sed 's/  */ /g' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
           NEW_NEWS=$(jq -n \
+            --arg appid "$BUNDLE_ID" \
             --arg title "$RELEASE_TAG — $CLEAN_TITLE" \
             --arg id "release-$VERSION" \
             --arg caption "$CLEAN_CAPTION" \
@@ -185,7 +196,7 @@ jobs:
               tintColor: "#4A90D9",
               notify: true,
               url: $url,
-              appID: "homelab.foreverhomelab"
+              appID: $appid
             }')
 
           jq --argjson new_news "$NEW_NEWS" \
@@ -313,11 +324,13 @@ jobs:
 
           print(json.dumps({
               "buildVersion": str(info["CFBundleVersion"]),
+              "bundleId": str(info["CFBundleIdentifier"]),
               "minOSVersion": str(info.get("MinimumOSVersion", "18.0")),
           }))
           PY
           )
           BUILD_VERSION=$(echo "$APP_METADATA" | jq -r '.buildVersion')
+          BUNDLE_ID=$(echo "$APP_METADATA" | jq -r '.bundleId')
           MIN_OS_VERSION=$(echo "$APP_METADATA" | jq -r '.minOSVersion')
 
           NEW_VERSION=$(jq -n \
@@ -340,13 +353,14 @@ jobs:
 
           # Dedup by (version, buildVersion) — two betas can share the base
           # version — then prepend and keep only the newest 30 entries
-          jq --argjson new_ver "$NEW_VERSION" \
-            '.apps[0].versions = ([$new_ver] + [.apps[0].versions[] | select(.version != $new_ver.version or .buildVersion != $new_ver.buildVersion)])[0:30]' \
+          jq --argjson new_ver "$NEW_VERSION" --arg bid "$BUNDLE_ID" \
+            '.apps[0].versions = ((if .apps[0].bundleIdentifier != $bid then [$new_ver] else [$new_ver] + [.apps[0].versions[] | select(.version != $new_ver.version or .buildVersion != $new_ver.buildVersion)] end)[0:30]) | .apps[0].bundleIdentifier = $bid' \
             apps-beta.json > apps_beta_tmp.json && mv apps_beta_tmp.json apps-beta.json
 
           CLEAN_TITLE=$(echo "$RELEASE_BODY" | grep -v '^\s*#' | grep -v '^\s*$' | head -1)
           CLEAN_CAPTION=$(echo "$RELEASE_BODY" | grep -v '^\s*#' | grep -v '^\s*$' | head -3 | tr '\n' ' ' | sed 's/  */ /g' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
           NEW_NEWS=$(jq -n \
+            --arg appid "$BUNDLE_ID" \
             --arg title "[Beta] $RELEASE_TAG — $CLEAN_TITLE" \
             --arg id "beta-release-$VERSION" \
             --arg caption "$CLEAN_CAPTION" \
@@ -360,7 +374,7 @@ jobs:
               tintColor: "#E8912D",
               notify: false,
               url: $url,
-              appID: "homelab.foreverhomelab"
+              appID: $appid
             }')
 
           jq --argjson new_news "$NEW_NEWS" \
