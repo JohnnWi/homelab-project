@@ -107,6 +107,8 @@ final class HomelabUITests: XCTestCase {
         // themselves, not update noise.
         let dismissBanner = app.buttons["Dismiss"]
         if dismissBanner.waitForExistence(timeout: 3) {
+            // The async update check can present the popup over the banner after leaving Home.
+            dismissUpdatePopupIfPresent()
             dismissBanner.tap()
             settle()
         }
@@ -116,7 +118,9 @@ final class HomelabUITests: XCTestCase {
         if !dark.waitForExistence(timeout: 5) {
             app.swipeUp()
         }
+        dismissUpdatePopupIfPresent()
         tap(dark)
+        XCTAssertTrue(dark.wait(for: \.isSelected, toEqual: true, timeout: 10))
         settle()
         screenshot("SettingsDark")
         selectTab("Home")
