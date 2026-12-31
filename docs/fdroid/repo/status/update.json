@@ -8,7 +8,7 @@
     "--pretty"
   ],
   "disabled": [],
-  "endTimestamp": 1798753894111,
+  "endTimestamp": 1798754937571,
   "failedBuilds": {},
   "jarsigner": "/usr/bin/jarsigner",
   "keytool": "/usr/bin/keytool",
@@ -25,14 +25,14 @@
     "io.github.johnnwi.homelab"
   ],
   "stages": {
-    "delete_disabled_builds": 1798753888963,
-    "index.make repo": 1798753891476,
-    "prepare_apps repo": 1798753891472,
-    "process_apks": 1798753888963,
-    "read_added_date_from_all_apks": 1798753891472,
-    "remove_apks": 1798753891472,
-    "scan_repo_files": 1798753891471
+    "delete_disabled_builds": 1798754931565,
+    "index.make repo": 1798754934722,
+    "prepare_apps repo": 1798754932642,
+    "process_apks": 1798754931566,
+    "read_added_date_from_all_apks": 1798754932642,
+    "remove_apks": 1798754932641,
+    "scan_repo_files": 1798754932641
   },
-  "startTimestamp": 1798753888000,
+  "startTimestamp": 1798754931000,
   "subcommand": "update"
 }
