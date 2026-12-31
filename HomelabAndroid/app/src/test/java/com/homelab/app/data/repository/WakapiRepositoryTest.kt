@@ -19,7 +19,13 @@ class WakapiRepositoryTest {
             assertEquals(91.5, result.languages?.single()?.totalSeconds)
             assertEquals(null, result.projects)
             assertEquals(result, repository.getSummary("lab"))
-            assertEquals(2, http.requests.map { it.url.encodedPath }.distinct().size)
+            assertEquals(
+                2,
+                http.requests
+                    .map { it.url.encodedPath }
+                    .distinct()
+                    .size,
+            )
             assertEquals(2, http.requests.size)
         }
 
@@ -28,7 +34,14 @@ class WakapiRepositoryTest {
         runTest {
             http.enqueue("""{"projects":[{"name":"Home"}]}""")
             http.enqueue("""{"projects":[]}""")
-            assertEquals("Home", repository.getSummary("lab").projects?.single()?.name)
+            assertEquals(
+                "Home",
+                repository
+                    .getSummary("lab")
+                    .projects
+                    ?.single()
+                    ?.name,
+            )
             repository.getSummary("lab", forceRefresh = true)
             assertEquals(0, repository.getSummary("lab").projects?.size)
         }

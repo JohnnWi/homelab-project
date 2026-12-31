@@ -5,10 +5,10 @@ import com.homelab.app.domain.model.ServiceInstance
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
-import java.io.IOException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.io.IOException
 
 class UnifiRepositoryTest {
     private val http = RepositoryFixtures()
