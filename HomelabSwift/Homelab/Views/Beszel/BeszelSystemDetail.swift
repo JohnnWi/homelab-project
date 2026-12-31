@@ -227,15 +227,42 @@ struct BeszelSystemDetail: View {
 
     // MARK: - Header Card
 
+    private func statusTone(_ system: BeszelSystem) -> StatusTone {
+        switch system.systemStatus {
+        case .up: .ok
+        case .down: .error
+        case .paused, .pending, .unknown: .unknown
+        }
+    }
+
+    private func statusLabel(_ system: BeszelSystem) -> String {
+        switch system.systemStatus {
+        case .up: localizer.t.beszelUp
+        case .down: localizer.t.beszelDown
+        case .paused: localizer.t.beszelPaused
+        case .pending: localizer.t.beszelPending
+        case .unknown: system.status
+        }
+    }
+
     private func headerCard(_ system: BeszelSystem) -> some View {
-        let isUp = system.isOnline
-        return PanelRow(
-            title: system.name,
-            detail: system.port.map { "\(system.host):\($0)" } ?? system.host
-        ) {
-            IconTile(icon: "server.rack", tint: ServiceType.beszel.colors.primary, size: 48)
-        } trailing: {
-            ToneBadge(tone: isUp ? .ok : .error, label: isUp ? localizer.t.beszelUp : localizer.t.beszelDown)
+        VStack(alignment: .leading, spacing: 6) {
+            PanelRow(
+                title: system.name,
+                detail: system.port.map { "\(system.host):\($0)" } ?? system.host
+            ) {
+                IconTile(icon: "server.rack", tint: ServiceType.beszel.colors.primary, size: 48)
+            } trailing: {
+                ToneBadge(tone: statusTone(system), label: statusLabel(system))
+            }
+            Text(String(format: localizer.t.beszelStatusRawFormat, system.status))
+                .font(.caption2)
+                .foregroundStyle(AppTheme.textMuted)
+            if let updated = system.updated, !updated.isEmpty {
+                Text(String(format: localizer.t.beszelLastUpdateFormat, Formatters.formatDate(updated)))
+                    .font(.caption2)
+                    .foregroundStyle(AppTheme.textMuted)
+            }
         }
         .padding(.horizontal, AppTheme.padding)
         .padding(.vertical, AppTheme.tileSpacing)
@@ -245,7 +272,6 @@ struct BeszelSystemDetail: View {
     // MARK: - Combined Header + System Info
 
     private func combinedHeaderCard(_ system: BeszelSystem, info: BeszelSystemInfo) -> some View {
-        let isUp = system.isOnline
         let osDisplay = firstNonEmpty(systemDetails?.osName, info.os)
         let kernelDisplay = firstNonEmpty(systemDetails?.kernel, info.k)
         let hostnameDisplay = firstNonEmpty(systemDetails?.hostname, info.h)
@@ -278,7 +304,7 @@ struct BeszelSystemDetail: View {
 
                 Spacer()
 
-                ToneBadge(tone: isUp ? .ok : .error, label: isUp ? localizer.t.beszelUp : localizer.t.beszelDown)
+                ToneBadge(tone: statusTone(system), label: statusLabel(system))
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 14)

@@ -51,7 +51,16 @@ struct BeszelDashboard: View {
         .navigationDestination(for: BeszelSystemRoute.self) { route in
             BeszelSystemDetail(instanceId: route.instanceId, systemId: route.systemId)
         }
-        .task(id: selectedInstanceId) { await fetchSystems() }
+        .task(id: selectedInstanceId) {
+            await fetchSystems()
+            // Auto-refresh every 60s while the screen is visible (task is
+            // cancelled when the view disappears).
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(60))
+                if Task.isCancelled { break }
+                await refreshSystems()
+            }
+        }
     }
 
     private func selectInstance(_ id: UUID) {
@@ -63,13 +72,19 @@ struct BeszelDashboard: View {
     // MARK: - Overview Card
 
     private var overviewCard: some View {
-        let onlineCount = systems.filter(\.isOnline).count
+        let offlineCount = systems.filter(\.isOffline).count
         return InstancesSummary(
             label: localizer.t.beszelSystems,
-            tones: systems.map { $0.isOnline ? .ok : .error },
+            tones: systems.map { system in
+                switch system.systemStatus {
+                case .up: .ok
+                case .down: .error
+                case .paused, .pending, .unknown: .unknown
+                }
+            },
             okLabel: localizer.t.beszelUp,
-            problems: onlineCount < systems.count
-                ? [(.error, "\(systems.count - onlineCount) \(localizer.t.beszelDown)")]
+            problems: offlineCount > 0
+                ? [(.error, "\(offlineCount) \(localizer.t.beszelDown)")]
                 : []
         )
     }
@@ -98,6 +113,15 @@ struct BeszelDashboard: View {
             state = .error(.custom(error.localizedDescription))
         }
     }
+
+    /// Silent periodic refresh: on failure the last good data stays on screen.
+    private func refreshSystems() async {
+        guard let client = await servicesStore.beszelClient(instanceId: selectedInstanceId) else { return }
+        if let response = try? await client.getSystems() {
+            systems = response.items
+            state = .loaded(())
+        }
+    }
 }
 
 private struct BeszelSystemRoute: Hashable {
@@ -115,6 +139,24 @@ private struct SystemCard: View {
     private var info: BeszelSystemInfo { system.info ?? .empty }
     private var isUp: Bool { system.isOnline }
 
+    private var statusTone: StatusTone {
+        switch system.systemStatus {
+        case .up: .ok
+        case .down: .error
+        case .paused, .pending, .unknown: .unknown
+        }
+    }
+
+    private var statusLabel: String {
+        switch system.systemStatus {
+        case .up: t.beszelUp
+        case .down: t.beszelDown
+        case .paused: t.beszelPaused
+        case .pending: t.beszelPending
+        case .unknown: system.status
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.innerPadding) {
             PanelRow(
@@ -129,7 +171,7 @@ private struct SystemCard: View {
                         .foregroundStyle(AppTheme.textMuted)
                         .lineLimit(1)
                 }
-                StatusMark(tone: isUp ? .ok : .error, label: isUp ? t.beszelUp : t.beszelDown)
+                StatusMark(tone: statusTone, label: statusLabel)
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(AppTheme.textMuted)
