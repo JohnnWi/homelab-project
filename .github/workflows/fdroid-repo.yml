@@ -17,7 +17,7 @@
 # La chiave dell'indice e' DIVERSA dalla chiave di firma dell'app:
 # serve solo a firmare l'indice del repo F-Droid.
 #
-# Metadati dell'app: fdroid/metadata/com.homelab.app.yml nel repository.
+# Metadati dell'app: fdroid/metadata/io.github.johnnwi.homelab.yml nel repository.
 # Dettagli e limiti noti: ~/reborn/flusso-canali/FLUSSO-FDROID.md
 
 name: F-Droid repo
@@ -117,6 +117,30 @@ jobs:
           # restano nell'indice (fdroid update le mantiene).
           if [ -d "docs/$CHANNEL/repo" ]; then
             cp -r "docs/$CHANNEL/repo/." "$WORK/repo/"
+          fi
+          # Potatura dei pacchetti senza metadati: l'archivio porta solo i
+          # pacchetti presenti in fdroid/metadata. Con la rinomina
+          # dell'identificativo (io.github.johnnwi.homelab, 2026-12-31) gli
+          # APK del vecchio pacchetto escono dall'indice alla prima
+          # esecuzione con i metadati rinominati, invece di restare
+          # pubblicati per sempre accanto al nuovo pacchetto.
+          META_PKGS=$( { ls "$WORK/metadata"/*.yml 2>/dev/null | xargs -r -n1 basename | sed 's/\.yml$//'; ls -d "$WORK/metadata"/*/ 2>/dev/null | xargs -r -n1 basename; } | sort -u )
+          AAPT_BIN="$(command -v aapt || true)"
+          if [ -z "$AAPT_BIN" ]; then
+            AAPT_BIN="$(ls "$ANDROID_HOME"/build-tools/*/aapt 2>/dev/null | sort -V | tail -1)"
+          fi
+          if [ -n "$AAPT_BIN" ]; then
+            for APK_FILE in "$WORK"/repo/*.apk; do
+              [ -e "$APK_FILE" ] || continue
+              APK_PKG="$("$AAPT_BIN" dump badging "$APK_FILE" 2>/dev/null | sed -n "s/^package: name='\([^']*\)'.*/\1/p")"
+              if [ -n "$APK_PKG" ] && ! printf '%s\n' "$META_PKGS" | grep -qx "$APK_PKG"; then
+                echo "Potatura: $APK_PKG non ha metadati, rimuovo $(basename "$APK_FILE")"
+                rm -f "$APK_FILE"
+                rm -rf "$WORK/repo/$APK_PKG"
+              fi
+            done
+          else
+            echo "::warning::aapt non trovato: potatura dei pacchetti saltata"
           fi
           {
             printf 'repo_url: https://johnnwi.github.io/homelab-project/%s/repo\n' "$CHANNEL"
