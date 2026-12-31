@@ -1,7 +1,7 @@
 # Metadati F-Droid di Homelab Dashboard — fonte unica per i testi del repo
 # F-Droid (Summary e Description qui sotto; il conteggio dei servizi va
 # tenuto allineato al registro servizi, come da regola del progetto).
-# Icona ufficiale dell app: com.homelab.app/en-US/icon.png in questa
+# Icona ufficiale dell app: io.github.johnnwi.homelab/en-US/icon.png in questa
 # stessa cartella metadata (copia di media-docs/app-icon.png): fdroidserver
 # la pubblica nell indice al posto del segnaposto generico, perche dagli
 # APK con icona adattiva non riesce a estrarla da solo.
@@ -24,3 +24,9 @@ Description: |-
   F-Droid repository is the project's personal, self-hosted repo: it is
   updated automatically at every GitHub release and carries the same
   signed APK published on the release page.
+
+  New identifier: from version 1.7.5 the app is published as
+  io.github.johnnwi.homelab (previously com.homelab.app), to set it
+  apart from the original upstream project. If you used the old app,
+  install this one and uninstall the old one: settings do not carry
+  over.

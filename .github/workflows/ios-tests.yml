@@ -32,7 +32,7 @@ jobs:
           mkdir -p Config
           cat > Config/Signing.xcconfig <<'EOF_CONFIG'
           DEVELOPMENT_TEAM =
-          PRODUCT_BUNDLE_IDENTIFIER = homelab.foreverhomelab
+          PRODUCT_BUNDLE_IDENTIFIER = io.github.johnnwi.homelab
           EOF_CONFIG
 
       - name: Regenerate project

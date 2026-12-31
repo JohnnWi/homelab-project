@@ -16,7 +16,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.homelab.app"
+        applicationId = "io.github.johnnwi.homelab"
         minSdk = 26
         targetSdk = 36
         versionCode = 84

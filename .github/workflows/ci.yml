@@ -142,7 +142,7 @@ jobs:
           mkdir -p Config
           cat > Config/Signing.xcconfig <<'EOF'
           DEVELOPMENT_TEAM =
-          PRODUCT_BUNDLE_IDENTIFIER = homelab.foreverhomelab
+          PRODUCT_BUNDLE_IDENTIFIER = io.github.johnnwi.homelab
           EOF
 
       - name: Compile iOS app without signing

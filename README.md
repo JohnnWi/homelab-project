@@ -24,6 +24,13 @@ Raw captures without frames: [home dark (Android)](media-docs/screenshot-1.7.0/h
 
 ## Installation
 
+> [!IMPORTANT]
+> **The app has a new identifier.** From version 1.7.5 the app is published as
+> `io.github.johnnwi.homelab` (previously `com.homelab.app` on Android and
+> `homelab.foreverhomelab` on iOS), so it is no longer confused with the
+> original upstream project. If you used the old app, install the new one and
+> uninstall the old: settings and saved instances do not carry over.
+
 ### iPhone only · iOS 26+
 
 1. Open **AltStore Classic / SideStore** and go to **Sources**.
