@@ -137,7 +137,11 @@ jobs:
         env:
           CHANNEL: ${{ steps.rel.outputs.channel }}
           TAG: ${{ steps.rel.outputs.tag }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # PR creata con il token del proprietario (PROMOTE_TOKEN): cosi
+          # l evento pull_request fa partire la CI da solo e il merge
+          # automatico si completa senza chiusure/riaperture a mano.
+          # Col solo GITHUB_TOKEN la PR restava senza controlli.
+          GH_TOKEN: ${{ secrets.PROMOTE_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
