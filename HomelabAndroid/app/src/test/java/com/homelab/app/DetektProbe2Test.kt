@@ -6,7 +6,7 @@ import org.junit.Test
 class DetektProbe2Test {
     @Test
     fun probeLineBreaksDetektMaxLineLengthOnly() {
-        val message = "detekt-probe: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        val message = "detekt-probe: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
         assertTrue(message.isNotEmpty())
     }
 }
