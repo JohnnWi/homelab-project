@@ -239,4 +239,253 @@ class LargeRepositoryHttpTest {
         assertEquals(1.0, requireNotNull(items.getValue("Complete").progress), 0.001)
         assertEquals(null, items.getValue("Unknown").progress)
     }
+
+    @Test
+    fun dockhandRestartPollsUntilNestedFailure() = kotlinx.coroutines.test.runTest {
+        http.enqueue("""{"job_id":"j1"}""")
+        http.enqueue("""{"status":"running"}""")
+        http.enqueue("""{"result":{"status":"FAILED","error":"busy"},"message":"finished"}""")
+
+        val result = dock.runContainerAction("lab", " 7 ", "demo", DockhandContainerAction.RESTART)
+        assertEquals(DockhandActionResult(false, "busy"), result)
+        assertEquals(listOf("/api/containers/demo/restart", "/api/jobs/j1", "/api/jobs/j1"), http.requests.map { it.url.encodedPath })
+        assertEquals("7", http.requests.first().url.queryParameter("env"))
+    }
+
+    @Test
+    fun dockhandStartOmitsWildcardAndReturnsJobOutput() = runBlocking {
+        http.enqueue("""{"jobId":"j2"}""")
+        http.enqueue("""{"status":"completed","result":{"output":"started"}}""")
+
+        val result = dock.runContainerAction("lab", "ALL", "demo", DockhandContainerAction.START)
+        assertEquals(DockhandActionResult(true, "started"), result)
+        assertEquals("POST", http.requests.first().method)
+        assertEquals(null, http.requests.first().url.queryParameter("env"))
+    }
+
+    @Test
+    fun dockhandStopDistinguishesDenialFromTransportFailure() = runBlocking {
+        http.enqueue("""{"success":false,"error":"denied"}""")
+        http.enqueue("{}", 409)
+
+        suspend fun stop() = dock.runContainerAction("lab", null, "demo", DockhandContainerAction.STOP)
+        assertEquals(DockhandActionResult(false, "denied"), stop())
+        val error = runCatching { stop() }.exceptionOrNull()
+        assertEquals(409, (error as HttpException).code())
+        assertEquals(2, http.requests.size)
+    }
+
+    @Test
+    fun jellyseerrSeparatesPageCountsFromTotalAndNormalizesStatus() = runBlocking {
+        http.enqueue("""{"version":"1","commitTag":"demo","appData":{"dbType":"sqlite"}}""")
+        http.enqueue(
+            """{"totalResults":60,"results":[
+                {"id":1,"status":1,"media":{"title":"First"},"requestedBy":{"displayName":"Guest"}},
+                {"id":2,"status":"APPROVED","media":{"name":"Second"}},
+                {"id":3,"status":5,"media":{"title":"Third"}}
+            ]}""",
+        )
+
+        val data = dashboard(ServiceType.JELLYSEERR)
+        assertEquals(mapOf("Requests" to "60", "Pending" to "1", "Approved" to "1", "Available" to "1"), data.metrics.associate { it.label to it.value })
+        assertEquals(listOf("First", "Second", "Third"), data.highlights)
+        assertEquals("Guest", data.jellyseerrRequests.single { it.isPending }.requestedBy)
+        assertTrue(MediaArrAction.JELLYSEERR_APPROVE_PENDING in data.actions)
+    }
+
+    @Test
+    fun flaresolverrUsesSessionVersionAndIgnoresBlankIds() = runBlocking {
+        http.enqueue("""{"status":"ok","version":"old","msg":"ready"}""")
+        http.enqueue("""{"version":"new","sessions":["demo"," "]}""")
+
+        val data = dashboard(ServiceType.FLARESOLVERR)
+        assertEquals("new", data.version)
+        assertEquals("1", data.metrics.single { it.label == "Sessions" }.value)
+        assertEquals("ready", data.metrics.single { it.label == "Message" }.value)
+        assertEquals("POST", http.requests.last().method)
+        assertEquals("/v1", http.requests.last().url.encodedPath)
+    }
+
+    @Test
+    fun unifiGuestAuthorizationEscapesIdsAndEnforcesMinimumDuration() = runBlocking {
+        http.enqueue("{}")
+        unifi.authorizeGuest("lab", "site/a", "guest", 0)
+
+        val request = http.requests.single()
+        assertTrue(request.url.encodedPath.endsWith("/sites/site%2Fa/clients/guest/actions"))
+        val buffer = okio.Buffer()
+        requireNotNull(request.body).writeTo(buffer)
+        val payload = org.json.JSONObject(buffer.readUtf8())
+        assertEquals("AUTHORIZE_GUEST_ACCESS", payload.getString("action"))
+        assertEquals(1, payload.getInt("timeLimitMinutes"))
+    }
+
+    @Test
+    fun sonarrMapsSeriesMetadataAndNestedEpisodeCounts() = runBlocking {
+        http.enqueue("""{"version":"4"}""")
+        http.enqueue(
+            """[{"id":7,"sortTitle":"Orbit","year":2024,"network":"Demo","tvdbId":17,
+                "monitored":true,"seasonCount":1,"runtime":30,"genres":["Drama"],
+                "statistics":{"episodeCount":6,"episodeFileCount":6}}]""",
+        )
+        http.enqueue("""{"records":[]}""")
+        http.enqueue("""{"records":[]}""")
+        http.enqueue("[]")
+        http.enqueue("[]")
+
+        val item = dashboard(ServiceType.SONARR).libraryItems.single()
+        assertEquals("series-7", item.id)
+        assertEquals("Orbit", item.title)
+        assertEquals("2024 • Demo", item.subtitle)
+        assertEquals("https://thetvdb.com/dereferrer/series/17", item.detailsUrl)
+    }
+
+    @Test
+    fun unifiSiteSelectionKeepsOnlyAssociatedResources() {
+        val dashboard = unifi.demoDashboard()
+        assertTrue(dashboard.sites.size > 1)
+        assertTrue(dashboard.devices.isNotEmpty())
+        dashboard.sites.forEach { site ->
+            val scoped = dashboard.scoped(site.id)
+            assertEquals(listOf(site), scoped.sites)
+            assertEquals(dashboard.devices.filter { it.siteId == site.id }, scoped.devices)
+            assertEquals(dashboard.clients.filter { it.siteId == site.id }, scoped.clients)
+            assertEquals(dashboard.networks.filter { it.siteId == site.id }, scoped.networks)
+            assertTrue(scoped.hosts.all { it.id == site.hostId || it.model == site.hostId })
+        }
+        assertEquals(dashboard, dashboard.scoped(" "))
+        assertTrue(dashboard.scoped("unknown").devices.isEmpty())
+    }
+
+    private fun dockDashboard(stats: String?): DockhandRepository {
+        val routes = mapOf(
+            "/api/environments" to """[{"id":"7","name":"Demo"}]""",
+            "/api/containers" to """[{"id":"a","name":"web","state":"running"},{"id":"b","name":"db","state":"exited"}]""",
+            "/api/stacks" to """[{"id":"stack","name":"project","status":"running"}]""",
+            "/api/images" to """[{"id":"i","name":"image"}]""",
+            "/api/volumes" to """[{"id":"v","name":"volume"}]""",
+            "/api/networks" to """[{"id":"n","name":"network"}]""",
+            "/api/activity" to """[{"id":"event","action":"start","target":"web"}]""",
+            "/api/schedules" to """[{"id":"job","name":"backup","enabled":true}]""",
+            "/api/dashboard/stats" to stats,
+        )
+        val routed = RepositoryFixtures(routes)
+        return DockhandRepository(routed.retrofit.create(DockhandApi::class.java), routed.tls, instances)
+    }
+
+    @Test
+    fun dockhandSynthesizesStatsWhenStatsEndpointFails() = runBlocking {
+        val data = dockDashboard(null).getDashboard("lab", "7")
+        assertEquals(2, data.stats.totalContainers)
+        assertEquals(1, data.stats.runningContainers)
+        assertEquals(1, data.stats.issueContainers)
+        assertEquals(1, data.stats.stoppedContainers)
+        assertEquals("project", data.stacks.single().name)
+        assertEquals("start", data.activity.single().action)
+        assertTrue(data.schedules.single().enabled)
+        assertEquals(listOf(1, 1, 1), listOf(data.stats.images, data.stats.volumes, data.stats.networks))
+    }
+
+    @Test
+    fun dockhandMergesExplicitStatsWithResourceCounts() = runBlocking {
+        val data = dockDashboard("""{"stats":{"total_containers":"8","running":6}}""").getDashboard("lab", "7")
+        assertEquals(8, data.stats.totalContainers)
+        assertEquals(6, data.stats.runningContainers)
+        assertEquals(1, data.stats.stacks)
+        assertEquals("Demo", data.environments.single().name)
+        assertTrue(data.containers.all { it.environmentId == "7" })
+    }
+
+    private suspend fun preview(type: ServiceType, fixtures: RepositoryFixtures = http): Map<String, String> {
+        val services = storedService(type, base)
+        val selector = TlsClientSelector(services, fixtures.client, fixtures.client)
+        return MediaArrRepository(services, selector).loadCardPreview("lab").metrics.associate { it.label to it.value }
+    }
+
+    @Test
+    fun arrPreviewsUsePagedTotalsAndServiceSpecificApiVersions() = runBlocking {
+        for ((type, version) in listOf(ServiceType.SONARR to "v3", ServiceType.RADARR to "v3", ServiceType.LIDARR to "v1")) {
+            val fixtures = RepositoryFixtures(
+                mapOf(
+                    "/api/$version/system/status" to """{"version":"4","branch":"main"}""",
+                    "/api/$version/queue" to """{"totalRecords":12,"records":[{}]}""",
+                    "/api/$version/health" to "[{}]",
+                    "/api/$version/calendar" to "[{},{}]",
+                ),
+            )
+            assertEquals(mapOf("Download" to "12", "Health" to "1", "Upcoming" to "2"), preview(type, fixtures))
+        }
+    }
+
+    @Test
+    fun prowlarrPreviewCombinesHealthAndIndexerIssues() = runBlocking {
+        http.enqueue("""{"version":"2","branch":"main"}""")
+        http.enqueue("""[{"status":"down"},{"status":"ok"}]""")
+        http.enqueue("[{},{}]")
+        http.enqueue("[{}]")
+        assertEquals(mapOf("Indexers" to "2", "Apps" to "1", "Issues" to "3"), preview(ServiceType.PROWLARR))
+    }
+
+    @Test
+    fun jellyseerrPreviewCountsPendingAndAvailableOnCurrentPage() = runBlocking {
+        http.enqueue("""{"version":"1"}""")
+        http.enqueue("""{"totalResults":20,"results":[{"status":"pending"},{"status":5},{"status":1}]}""")
+        assertEquals(mapOf("Requests" to "20", "Pending" to "2", "Available" to "1"), preview(ServiceType.JELLYSEERR))
+    }
+
+    @Test
+    fun unifiSiteManagerPreservesWanPeriodContextWhenHostsFail() = runBlocking {
+        val fixtures = RepositoryFixtures(
+            mapOf(
+                "/v1/sites" to """{"data":[{"siteId":"s","meta":{"desc":"Demo"}}]}""",
+                "/v1/hosts" to null,
+                "/v1/devices" to """{"data":[]}""",
+                "/ea/isp-metrics/5m" to """{"data":[{"siteId":"s","hostId":"h","periods":[
+                    {"metricTime":"t1","data":{"wan":{"download_kbps":2500,"upload_kbps":750}}},
+                    {"metricTime":"t2","latency":12}
+                ]}]}""",
+            ),
+        )
+        val services = storedService(ServiceType.UNIFI_NETWORK, "https://api.ui.com")
+        val repo = UnifiRepository(fixtures.retrofit.create(UnifiApi::class.java), services)
+        val data = repo.getDashboard("lab").scoped("s")
+        assertTrue(data.hosts.isEmpty())
+        assertEquals("Demo", data.sites.single().name)
+        assertEquals(listOf("t1", "t2"), data.ispMetrics.map { it.timestamp })
+        val first = data.ispMetrics.first()
+        assertEquals("h", first.hostId)
+        assertEquals(2.5, requireNotNull(first.downloadMbps), 0.001)
+        assertEquals(0.75, requireNotNull(first.uploadMbps), 0.001)
+        assertEquals(12.0, requireNotNull(data.ispMetrics.last().latencyMs), 0.001)
+    }
+
+    @Test
+    fun bazarrPreviewFallsBackToHealthOnlyWithoutBadges() = runBlocking {
+        for (badges in listOf("{}", """{"wanted":4,"unknown":9}""")) {
+            http.enqueue("{}")
+            http.enqueue(badges)
+            http.enqueue("""{"data":[{"message":"warning"}]}""")
+        }
+        assertEquals(mapOf("Health" to "1"), preview(ServiceType.BAZARR))
+        assertEquals(mapOf("Wanted" to "4"), preview(ServiceType.BAZARR))
+    }
+
+    @Test
+    fun gluetunPreviewPrefersStructuredAddressAndFiltersPorts() = runBlocking {
+        http.enqueue("""{"openvpn":{"status":"running"},"vpn":{"provider":"Demo"}}""")
+        http.enqueue("""{"ip":"192.0.2.3"}""")
+        http.enqueue("192.0.2.4")
+        http.enqueue("""{"ports":[0,8080]}""")
+        val metrics = preview(ServiceType.GLUETUN)
+        assertEquals("running", metrics["Status"])
+        assertEquals("192.0.2.3", metrics["Public IP"])
+        assertEquals("8080", metrics["Forwarded Port"])
+    }
+
+    @Test
+    fun flaresolverrPreviewCountsActiveSessions() = runBlocking {
+        http.enqueue("""{"status":"ok","version":"1"}""")
+        http.enqueue("""{"sessions":["a","b"]}""")
+        assertEquals(mapOf("Sessions" to "2", "Status" to "ok"), preview(ServiceType.FLARESOLVERR))
+    }
 }
