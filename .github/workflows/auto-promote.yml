@@ -15,6 +15,15 @@
 #   - il contatore si azzera da solo: dopo la stabile, le beta precedenti
 #     sono tutte più vecchie di lei e non contano più.
 #
+# Corsia rapida: con un dispatch manuale che indica il MOTIVO
+# (input fast_lane_reason) basta UNA beta dalla ultima stabile: la
+# regola 3 beta + 24 ore resta la via normale, ma una correzione di un
+# difetto segnalato da un utente e CONFERMATA dal segnalatore (o
+# verificata dal vivo) non deve aspettare un giorno per arrivare a chi
+# usa la stabile. Il portale rafforzato resta obbligatorio e invariato;
+# il motivo viene registrato nel riepilogo del run e nelle note della
+# release stabile.
+#
 # Come parte: (a) alla fine di ogni pubblicazione beta (beta-release.yml
 # lo avvia via dispatch — gli eventi del GITHUB_TOKEN non fanno partire
 # altri workflow, quindi il dispatch è esplicito, come nel resto del
@@ -33,6 +42,11 @@ name: Auto-promote beta to stable
 
 on:
   workflow_dispatch:
+    inputs:
+      fast_lane_reason:
+        description: "Corsia rapida: motivo della promozione anticipata (es. correzione confermata dal segnalatore). Se valorizzato, basta 1 beta; il portale resta obbligatorio."
+        required: false
+        type: string
   schedule:
     - cron: "23 8 * * *"
 
@@ -60,6 +74,8 @@ jobs:
     steps:
       - name: Evaluate the promotion rule
         id: eval
+        env:
+          FAST_LANE_REASON: ${{ inputs.fast_lane_reason }}
         run: |
           python3 - <<'PY'
           import json
@@ -99,10 +115,13 @@ jobs:
                   age_hours = (datetime.now(timezone.utc) - pub).total_seconds() / 3600.0
               threshold = int(os.environ["PROMOTE_AFTER_BETAS"])
               min_age = float(os.environ["MIN_LAST_BETA_AGE_HOURS"])
-              ready = count >= threshold and age_hours >= min_age
+              fast_lane_reason = os.environ.get("FAST_LANE_REASON", "").strip()
+              fast_lane = bool(fast_lane_reason) and count >= 1
+              ready = (count >= threshold and age_hours >= min_age) or fast_lane
               print(f"Last stable: {last_stable['tag_name']} ({last_stable['published_at']})")
               print(f"Betas since: {count} (threshold {threshold}); latest: {latest_beta or '-'}; age of latest: {age_hours:.1f}h (minimum {min_age}h)")
               print(f"Stable base version for this block: {base or '-'}")
+              print(f"Fast lane: {'yes - ' + fast_lane_reason if fast_lane else 'no'}")
               print(f"Ready to promote: {ready}")
           with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
               fh.write(f"ready={'true' if ready else 'false'}\n")
@@ -118,7 +137,7 @@ jobs:
 
       - name: Rule not met — nothing to do
         if: steps.eval.outputs.ready != 'true'
-        run: echo "Promotion rule not met (count or 24h soak). Exiting cleanly; the next beta publication or the daily check will re-evaluate."
+        run: echo "Promotion rule not met (count or 24h soak, no fast-lane reason). Exiting cleanly; the next beta publication, the daily check, or a manual dispatch with a fast_lane_reason will re-evaluate."
 
       - name: Prepare the promotion PR (promote.yml)
         id: promote
@@ -222,6 +241,7 @@ jobs:
         if: steps.eval.outputs.ready == 'true'
         env:
           VERSION: ${{ steps.eval.outputs.base }}
+          FAST_LANE_REASON: ${{ inputs.fast_lane_reason }}
         run: |
           python3 - <<'PY'
           import json
@@ -232,6 +252,7 @@ jobs:
 
           version = os.environ["VERSION"]
           tag = f"v{version}"
+          fast_lane_reason = os.environ.get("FAST_LANE_REASON", "").strip()
 
           def gh(*args, input_text=None):
               out = subprocess.run(["gh"] + list(args), capture_output=True, text=True, input=input_text)
@@ -281,6 +302,9 @@ jobs:
               )
           else:
               notes.append("This stable release gathers the beta releases of its cycle.")
+          if fast_lane_reason:
+              notes.append(f"**Early promotion - confirmed-fix fast lane:** {fast_lane_reason}")
+              notes.append("")
           notes.append("")
           for beta in since:
               notes.append(f"### {beta['tag_name']}")
