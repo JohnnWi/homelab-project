@@ -1,0 +1,26 @@
+# Metadati F-Droid di Homelab Dashboard — fonte unica per i testi del repo
+# F-Droid (Summary e Description qui sotto; il conteggio dei servizi va
+# tenuto allineato al registro servizi, come da regola del progetto).
+# Icona ufficiale dell app: com.homelab.app/en-US/icon.png in questa
+# stessa cartella metadata (copia di media-docs/app-icon.png): fdroidserver
+# la pubblica nell indice al posto del segnaposto generico, perche dagli
+# APK con icona adattiva non riesce a estrarla da solo.
+Categories:
+  - Internet
+  - System
+License: Apache-2.0
+AuthorName: JohnnWi
+SourceCode: https://github.com/JohnnWi/homelab-project
+IssueTracker: https://github.com/JohnnWi/homelab-project/issues
+WebSite: https://github.com/JohnnWi/homelab-project
+Summary: Monitor and control 47 self-hosted services
+Description: |-
+  Homelab Dashboard monitors and controls 47 self-hosted services from
+  your phone: Proxmox, Portainer, Home Assistant, Unraid, Jellyfin,
+  Immich, Paperless-ngx, the *arr suite, Pi-hole, AdGuard Home and many
+  more.
+
+  Native app with a shared design system on Android and iOS. This
+  F-Droid repository is the project's personal, self-hosted repo: it is
+  updated automatically at every GitHub release and carries the same
+  signed APK published on the release page.

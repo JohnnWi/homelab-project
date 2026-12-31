@@ -9,12 +9,12 @@
     "icon": {
       "en-US": {
         "name": "/icons/icon.png",
-        "sha256": "6ae6eb07f99f8feee41503c3f11c4c5129877f9104202991ca34dff69b0335de",
-        "size": 816
+        "sha256": "5982dc1e9d96e3ca915b78f70aa891e30e001d3fa940c15ebd69643222a6a815",
+        "size": 1426524
       }
     },
     "address": "https://johnnwi.github.io/homelab-project/fdroid/repo",
-    "timestamp": 1798639468000,
+    "timestamp": 1798739554000,
     "categories": {
       "Internet": {
         "name": {
@@ -46,19 +46,26 @@
           "en-US": "Homelab"
         },
         "summary": {
-          "en-US": "Monitor and control 44 self-hosted services"
+          "en-US": "Monitor and control 47 self-hosted services"
         },
         "description": {
-          "en-US": "Homelab Dashboard monitors and controls 44 self-hosted services from\nyour phone: Proxmox, Portainer, Home Assistant, Unraid, Jellyfin,\nImmich, Paperless-ngx, the *arr suite, Pi-hole, AdGuard Home and many\nmore.\n\nNative app with a shared design system on Android and iOS. This\nF-Droid repository is the project's personal, self-hosted repo: it is\nupdated automatically at every GitHub release and carries the same\nsigned APK published on the release page."
+          "en-US": "Homelab Dashboard monitors and controls 47 self-hosted services from\nyour phone: Proxmox, Portainer, Home Assistant, Unraid, Jellyfin,\nImmich, Paperless-ngx, the *arr suite, Pi-hole, AdGuard Home and many\nmore.\n\nNative app with a shared design system on Android and iOS. This\nF-Droid repository is the project's personal, self-hosted repo: it is\nupdated automatically at every GitHub release and carries the same\nsigned APK published on the release page."
+        },
+        "icon": {
+          "en-US": {
+            "name": "/com.homelab.app/en-US/icon_z-BSVaVVVQgDGgLpQnoQmwM7totKnAGBwR4VqBT1Crg=.png",
+            "sha256": "cfe05255a5555508031a02e9427a109b033bb68b4a9c0181c11e15a814f50ab8",
+            "size": 1400651
+          }
         },
         "preferredSigner": "d719fee8757f5ce28b5de2727c29c15f839b3e14c0d06e3de306143dd7f15baf"
       },
       "versions": {
-        "dee99df0bc6a1a8811bdf87b38a30e033fabc0ba23ef7f735442d9b97b1e12a1": {
+        "9faac77ad0bd9c0b388a15b4a09d9cbac5a7025093eebed6fd9e655f1ed251a7": {
           "added": 1798600187000,
           "file": {
             "name": "/Homelab.apk",
-            "sha256": "dee99df0bc6a1a8811bdf87b38a30e033fabc0ba23ef7f735442d9b97b1e12a1",
+            "sha256": "9faac77ad0bd9c0b388a15b4a09d9cbac5a7025093eebed6fd9e655f1ed251a7",
             "size": 11512211
           },
           "manifest": {
@@ -68,8 +75,8 @@
               "x86",
               "x86_64"
             ],
-            "versionName": "1.7.2",
-            "versionCode": 57,
+            "versionName": "1.7.4",
+            "versionCode": 82,
             "usesSdk": {
               "minSdkVersion": 26,
               "targetSdkVersion": 36
@@ -85,9 +92,6 @@
               },
               {
                 "name": "android.permission.ACCESS_NETWORK_STATE"
-              },
-              {
-                "name": "android.permission.ACCESS_WIFI_STATE"
               },
               {
                 "name": "android.permission.CHANGE_WIFI_MULTICAST_STATE"
