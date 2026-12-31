@@ -12,13 +12,18 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 
-internal class RepositoryFixtures(private val routes: Map<String, String?> = emptyMap()) {
+internal class RepositoryFixtures(
+    private val routes: Map<String, String?> = emptyMap(),
+) {
     val json = Json { ignoreUnknownKeys = true }
     val requests = mutableListOf<Request>()
     private val responses = ArrayDeque<() -> Pair<Int, String>>()
     private val mediaType = "application/json".toMediaType()
 
-    fun enqueue(body: String, status: Int = 200) {
+    fun enqueue(
+        body: String,
+        status: Int = 200,
+    ) {
         responses.addLast { status to body }
     }
 
@@ -27,7 +32,8 @@ internal class RepositoryFixtures(private val routes: Map<String, String?> = emp
     }
 
     val client =
-        OkHttpClient.Builder()
+        OkHttpClient
+            .Builder()
             .addInterceptor { chain ->
                 val request = chain.request()
                 synchronized(requests) { requests.add(request) }
@@ -38,7 +44,8 @@ internal class RepositoryFixtures(private val routes: Map<String, String?> = emp
                         val payload = routes.getValue(request.url.encodedPath)
                         if (payload == null) 503 to "{}" else 200 to payload
                     }
-                Response.Builder()
+                Response
+                    .Builder()
                     .request(request)
                     .protocol(Protocol.HTTP_1_1)
                     .code(status)
@@ -48,7 +55,8 @@ internal class RepositoryFixtures(private val routes: Map<String, String?> = emp
             }.build()
 
     val retrofit: Retrofit =
-        Retrofit.Builder()
+        Retrofit
+            .Builder()
             .baseUrl("https://lab.invalid/")
             .client(client)
             .addConverterFactory(json.asConverterFactory(mediaType))

@@ -27,7 +27,13 @@ class PatchmonRepositoryTest {
         runTest {
             http.enqueue("""{"hosts":[],"total":0}""")
             assertEquals(0, repository.getHosts("lab", " ").hosts.size)
-            assertEquals(null, http.requests.single().url.queryParameter("hostgroup"))
+            assertEquals(
+                null,
+                http.requests
+                    .single()
+                    .url
+                    .queryParameter("hostgroup"),
+            )
         }
 
     @Test

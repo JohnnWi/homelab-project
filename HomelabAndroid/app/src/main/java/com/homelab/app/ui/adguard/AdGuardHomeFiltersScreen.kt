@@ -415,6 +415,7 @@ private fun AddFilterSheet(
 }
 
 @Composable
+@Suppress("ktlint:standard:function-naming")
 private fun EditFilterDialog(
     filter: AdGuardFilter,
     whitelist: Boolean,

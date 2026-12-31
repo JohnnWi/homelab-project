@@ -27,7 +27,13 @@ class TechnitiumRepositoryTest {
         runTest {
             http.enqueue("""{"status":"ok","response":{"stats":{"totalQueries":135,"totalBlocked":12,"totalClients":4}}}""")
             assertEquals(TechnitiumOverview(135, 12, 4, 0), repository.getOverview("lab"))
-            assertEquals("key", http.requests.single().url.queryParameter("token"))
+            assertEquals(
+                "key",
+                http.requests
+                    .single()
+                    .url
+                    .queryParameter("token"),
+            )
         }
 
     @Test

@@ -3,19 +3,18 @@ package com.homelab.app.data.repository
 import com.homelab.app.data.remote.api.PlexApi
 import io.mockk.coEvery
 import io.mockk.mockk
-import java.io.IOException
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.io.IOException
 
 class PlexRepositoryTest {
     private val http = RepositoryFixtures()
     private val api = mockk<PlexApi>()
     private val repository = PlexRepository(api, http.tls)
 
-    private fun container(fields: String) =
-        http.json.parseToJsonElement("""{"MediaContainer":{$fields}}""").jsonObject
+    private fun container(fields: String) = http.json.parseToJsonElement("""{"MediaContainer":{$fields}}""").jsonObject
 
     init {
         val empty = container(""""Metadata":[]""")
