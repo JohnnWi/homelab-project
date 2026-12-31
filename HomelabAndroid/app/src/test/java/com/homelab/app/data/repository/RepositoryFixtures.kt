@@ -17,14 +17,21 @@ internal class RepositoryFixtures(
 ) {
     val json = Json { ignoreUnknownKeys = true }
     val requests = mutableListOf<Request>()
-    private val responses = ArrayDeque<() -> Pair<Int, String>>()
+    private val responses = ArrayDeque<() -> FixtureResponse>()
     private val mediaType = "application/json".toMediaType()
+
+    private data class FixtureResponse(
+        val status: Int,
+        val body: String,
+        val headers: List<Pair<String, String>> = emptyList(),
+    )
 
     fun enqueue(
         body: String,
         status: Int = 200,
+        headers: List<Pair<String, String>> = emptyList(),
     ) {
-        responses.addLast { status to body }
+        responses.addLast { FixtureResponse(status, body, headers) }
     }
 
     fun enqueueDisconnect() {
@@ -37,20 +44,21 @@ internal class RepositoryFixtures(
             .addInterceptor { chain ->
                 val request = chain.request()
                 synchronized(requests) { requests.add(request) }
-                val (status, body) =
+                val fixture =
                     if (routes.isEmpty()) {
                         responses.removeFirst()()
                     } else {
                         val payload = routes.getValue(request.url.encodedPath)
-                        if (payload == null) 503 to "{}" else 200 to payload
+                        if (payload == null) FixtureResponse(503, "{}") else FixtureResponse(200, payload)
                     }
                 Response
                     .Builder()
                     .request(request)
                     .protocol(Protocol.HTTP_1_1)
-                    .code(status)
+                    .code(fixture.status)
                     .message("Fixture")
-                    .body(body.toResponseBody(mediaType))
+                    .apply { fixture.headers.forEach { (name, value) -> addHeader(name, value) } }
+                    .body(fixture.body.toResponseBody(mediaType))
                     .build()
             }.build()
 

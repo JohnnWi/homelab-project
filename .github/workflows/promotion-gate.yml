@@ -25,9 +25,23 @@
 #
 # Perché l'aggregatore: GitHub conta i job saltati come superati, quindi
 # il job `promotion-gate` verifica ESPLICITAMENTE il risultato di ogni
-# job da cui dipende e fallisce se uno non è "success". Per le PR che
-# non sono promozioni (es. i bot dei canali) i job pesanti non si
-# applicano e l'aggregatore passa: il flusso dei bot non si rompe.
+# job da cui dipende e fallisce se uno non è "success".
+#
+# Anti-vuoto (riorganizzazione 31/12/2026): in origine l'aggregatore
+# lasciava passare qualsiasi PR con testa diversa da `beta`, e i job
+# pesanti giravano solo per le teste `beta`. Risultato: anche le PR di
+# promozione vere preparate su rami `chore/release-*` ottenevano un
+# portale verde a vuoto (tutti i job saltati). Ora i job pesanti girano per
+# TUTTE le teste non-bot (condizioni dei job e regola dell'aggregatore
+# coincidono: correzione del 2026-12-31, prima le condizioni erano
+# limitate a `beta` e `chore/release-*` mentre l'aggregatore esigeva
+# comunque il successo, rendendo non unibili le PR ordinarie verso
+# main), e l'unico passaggio a vuoto ammesso è quello, esplicito e
+# limitato per prefisso, delle PR dei bot dei canali
+# (`bot/altstore-*`, `bot/fdroid-*`): aggiornano dati delle
+# source su main, non codice, e il contesto richiesto dalla protezione
+# di main deve poter passare per non rompere il flusso dei canali.
+# Per ogni altra PR verso main uno skipped fa fallire il portale.
 #
 # Nessun servizio esterno, niente CircleCI: tutto nelle Actions del repo.
 name: Promotion gate
@@ -48,7 +62,7 @@ concurrency:
 jobs:
   version-consistency:
     name: Version consistency
-    if: github.event_name != 'pull_request' || github.head_ref == 'beta'
+    if: github.event_name != 'pull_request' || !(startsWith(github.head_ref, 'bot/altstore-') || startsWith(github.head_ref, 'bot/fdroid-'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -100,7 +114,7 @@ jobs:
 
   android:
     name: Android (release build, tests, ktlint, detekt, lint)
-    if: github.event_name != 'pull_request' || github.head_ref == 'beta'
+    if: github.event_name != 'pull_request' || !(startsWith(github.head_ref, 'bot/altstore-') || startsWith(github.head_ref, 'bot/fdroid-'))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:
@@ -222,7 +236,7 @@ jobs:
 
   ios:
     name: iOS (build, unit and UI tests, SwiftLint)
-    if: github.event_name != 'pull_request' || github.head_ref == 'beta'
+    if: github.event_name != 'pull_request' || !(startsWith(github.head_ref, 'bot/altstore-') || startsWith(github.head_ref, 'bot/fdroid-'))
     permissions:
       contents: read
       id-token: write
@@ -230,7 +244,7 @@ jobs:
 
   site-check:
     name: Site check (JSON validity, internal links)
-    if: github.event_name != 'pull_request' || github.head_ref == 'beta'
+    if: github.event_name != 'pull_request' || !(startsWith(github.head_ref, 'bot/altstore-') || startsWith(github.head_ref, 'bot/fdroid-'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -282,7 +296,7 @@ jobs:
 
   dependency-review:
     name: Dependency review (blocks on high severity)
-    if: github.event_name == 'pull_request' && github.head_ref == 'beta'
+    if: github.event_name == 'pull_request' && !(startsWith(github.head_ref, 'bot/altstore-') || startsWith(github.head_ref, 'bot/fdroid-'))
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -312,10 +326,21 @@ jobs:
           R_SITE: ${{ needs.site-check.result }}
           R_DEP: ${{ needs.dependency-review.result }}
         run: |
-          if [ "$EVENT" = "pull_request" ] && [ "$HEAD_REF" != "beta" ]; then
-            echo "Not a beta -> main promotion: the heavy gate jobs do not apply to this PR."
-            echo "version-consistency=$R_CONSISTENCY android=$R_ANDROID ios=$R_IOS site-check=$R_SITE dependency-review=$R_DEP (skipped by design)"
-            exit 0
+          # Anti-vuoto (31/12/2026): l'unico passaggio a vuoto ammesso e
+          # quello delle PR dei bot dei canali (source AltStore / repo
+          # F-Droid su main: dati, non codice; i job pesanti non si
+          # applicano per disegno e il contesto richiesto su main deve
+          # poter passare). Per OGNI altra PR verso main — beta,
+          # chore/release-* o qualsiasi altro ramo — i job sostanziali
+          # devono risultare "success": uno skipped fa fallire il portale.
+          if [ "$EVENT" = "pull_request" ]; then
+            case "$HEAD_REF" in
+              bot/altstore-*|bot/fdroid-*)
+                echo "Channel bot PR ($HEAD_REF): source-data update for main; heavy gate jobs do not apply by design (channel exemption)."
+                echo "version-consistency=$R_CONSISTENCY android=$R_ANDROID ios=$R_IOS site-check=$R_SITE dependency-review=$R_DEP (skipped by design, channel bot)"
+                exit 0
+                ;;
+            esac
           fi
           fail=0
           for pair in "version-consistency:$R_CONSISTENCY" "android:$R_ANDROID" "ios:$R_IOS" "site-check:$R_SITE"; do

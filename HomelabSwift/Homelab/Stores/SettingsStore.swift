@@ -130,7 +130,13 @@ final class SettingsStore {
         static let checkForUpdatesEnabled = "homelab_check_updates_enabled"
     }
 
-    private static let updateFeedURL = URL(string: "https://raw.githubusercontent.com/JohnnWi/homelab-project/main/app-version.json")
+    /// Update feed of this build's own channel: beta builds read the beta
+    /// feed, stable builds the stable one (same schema, fork's repo).
+    private static var updateFeedURL: URL? {
+        let current = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        let file = current.contains("-beta") ? "app-version-beta.json" : "app-version.json"
+        return URL(string: "https://raw.githubusercontent.com/JohnnWi/homelab-project/main/\(file)")
+    }
     private static let defaultUpdatePage = "https://github.com/JohnnWi/homelab-project/releases"
     private static let updateCheckInterval: TimeInterval = 15 * 60
 
@@ -412,17 +418,40 @@ final class SettingsStore {
     }
 
     private func compareVersions(_ lhs: String, _ rhs: String) -> ComparisonResult {
-        let left = lhs.split(separator: ".").map { Int($0) ?? 0 }
-        let right = rhs.split(separator: ".").map { Int($0) ?? 0 }
-        let count = max(left.count, right.count)
+        let left = parseVersion(lhs)
+        let right = parseVersion(rhs)
+        let count = max(left.base.count, right.base.count)
         for index in 0..<count {
-            let l = index < left.count ? left[index] : 0
-            let r = index < right.count ? right[index] : 0
-            if l != r {
-                return l < r ? .orderedAscending : .orderedDescending
+            let leftValue = index < left.base.count ? left.base[index] : 0
+            let rightValue = index < right.base.count ? right.base[index] : 0
+            if leftValue != rightValue {
+                return leftValue < rightValue ? .orderedAscending : .orderedDescending
             }
         }
-        return .orderedSame
+        // Same base version: the stable release is newer than any of its
+        // betas; between two betas the higher beta number wins. (Before
+        // this fix "1.7.5-beta.1" parsed as [1, 7, 0, 1] and a beta build
+        // was offered the older 1.7.4 stable as an update.)
+        if left.beta == right.beta {
+            return .orderedSame
+        }
+        return left.beta < right.beta ? .orderedAscending : .orderedDescending
+    }
+
+    /// Splits "1.7.5-beta.1" into base [1, 7, 5] and beta number 1.
+    /// A version without the suffix is stable and counts as Int.max,
+    /// so it sorts after every beta of the same base version.
+    private func parseVersion(_ version: String) -> (base: [Int], beta: Int) {
+        let halves = version.split(separator: "-", maxSplits: 1)
+        guard let basePart = halves.first else {
+            return (base: [], beta: Int.max)
+        }
+        let base = basePart.split(separator: ".").map { Int($0) ?? 0 }
+        guard halves.count > 1, halves[1].hasPrefix("beta") else {
+            return (base: base, beta: Int.max)
+        }
+        let number = halves[1].dropFirst("beta.".count)
+        return (base: base, beta: Int(number) ?? 0)
     }
 
     private func applyAppIcon(_ icon: AppIconOption) async throws {

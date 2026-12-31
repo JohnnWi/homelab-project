@@ -7,7 +7,9 @@
 #      questa CI come GATE — se un job qui sotto è rosso, la release non
 #      viene pubblicata.
 #   3. Trigger `workflow_dispatch` per lanci manuali di controllo.
-# I tre job sono invariati rispetto alla versione storica.
+# I tre job storici sono invariati; dal 31/12/2026 si aggiunge il job
+# android-static-analysis (ktlint + detekt) attivo sulle PR verso beta:
+# shift-left dei controlli del portale, vedi il job in fondo al file.
 #
 # Nota: i push fatti dal github-actions[bot] con il GITHUB_TOKEN (commit di
 # bump su beta, aggiornamenti delle source AltStore su main) NON fanno
@@ -143,7 +145,7 @@ jobs:
           mkdir -p Config
           cat > Config/Signing.xcconfig <<'EOF'
           DEVELOPMENT_TEAM =
-          PRODUCT_BUNDLE_IDENTIFIER = homelab.foreverhomelab
+          PRODUCT_BUNDLE_IDENTIFIER = io.github.johnnwi.homelab
           EOF
 
       - name: Compile iOS app without signing
@@ -156,3 +158,45 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/homelab-ios-dd" \
             CODE_SIGNING_ALLOWED=NO
+
+  # Analisi statica Android (ktlint + detekt) — shift-left del portale:
+  # gli stessi controlli che il promotion-gate esegue al momento della
+  # promozione girano già sulle PR verso beta, così i problemi si vedono
+  # dove nascono e la beta resta sempre "pronta da promuovere".
+  # Comandi e versioni identici al portale (ktlint 1.7.1, detekt-cli
+  # 1.23.8, baseline committate: bloccano solo i problemi NUOVI).
+  # Riorganizzazione flusso 31/12/2026 (decisione delegata da Andrea).
+  android-static-analysis:
+    name: Android static analysis (ktlint + detekt)
+    if: github.event_name == 'pull_request' && github.base_ref == 'beta'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: HomelabAndroid
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Download ktlint and detekt CLIs
+        run: |
+          mkdir -p "$RUNNER_TEMP/tools"
+          curl -sL -o "$RUNNER_TEMP/tools/ktlint" https://github.com/pinterest/ktlint/releases/download/1.7.1/ktlint
+          chmod +x "$RUNNER_TEMP/tools/ktlint"
+          curl -sL -o "$RUNNER_TEMP/tools/detekt.zip" https://github.com/detekt/detekt/releases/download/v1.23.8/detekt-cli-1.23.8.zip
+          cd "$RUNNER_TEMP/tools" && unzip -q detekt.zip
+
+      - name: ktlint (baseline committed — only new violations block)
+        run: |
+          "$RUNNER_TEMP/tools/ktlint" --baseline=ktlint-baseline.xml "app/src/**/*.kt"
+
+      - name: detekt (baseline committed — only new findings block)
+        run: |
+          "$RUNNER_TEMP/tools/detekt-cli-1.23.8/bin/detekt-cli" \
+            --input app/src \
+            --build-upon-default-config \
+            --baseline detekt-baseline.xml

@@ -16,11 +16,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.homelab.app"
+        applicationId = "io.github.johnnwi.homelab"
         minSdk = 26
         targetSdk = 36
-        versionCode = 82
-        versionName = "1.7.4"
+        versionCode = 92
+        versionName = "1.7.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         
         vectorDrawables {
