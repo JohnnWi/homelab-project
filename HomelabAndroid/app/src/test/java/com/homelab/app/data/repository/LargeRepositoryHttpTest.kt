@@ -214,4 +214,29 @@ class LargeRepositoryHttpTest {
         assertEquals("Imported", data.recentHistoryItems.single().subtitle)
         assertEquals(listOf("Warning"), data.warnings)
     }
+
+    @Test
+    fun lidarrUsesFirstValidQueueSizes() = runBlocking {
+        http.enqueue("""{"version":"2"}""")
+        http.enqueue("[]")
+        http.enqueue(
+            """
+            {"records":[
+                {"title":"Alternate","totalSize":100,"remainingSize":25},
+                {"title":"Primary","size":100,"sizeleft":60,"totalSize":200,"remainingSize":0},
+                {"title":"Complete","size":100,"sizeleft":-1,"sizeLeft":0},
+                {"title":"Unknown","size":0,"sizeleft":0}
+            ]}
+            """.trimIndent(),
+        )
+        http.enqueue("[]")
+        http.enqueue("[]")
+        http.enqueue("[]")
+
+        val items = dashboard(ServiceType.LIDARR).downloadItems.associateBy { it.title }
+        assertEquals(0.75, requireNotNull(items.getValue("Alternate").progress), 0.001)
+        assertEquals(0.4, requireNotNull(items.getValue("Primary").progress), 0.001)
+        assertEquals(1.0, requireNotNull(items.getValue("Complete").progress), 0.001)
+        assertEquals(null, items.getValue("Unknown").progress)
+    }
 }
