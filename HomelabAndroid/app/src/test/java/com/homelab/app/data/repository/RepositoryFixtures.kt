@@ -12,7 +12,7 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 
-internal class RepositoryFixtures {
+internal class RepositoryFixtures(private val routes: Map<String, String?> = emptyMap()) {
     val json = Json { ignoreUnknownKeys = true }
     val requests = mutableListOf<Request>()
     private val responses = ArrayDeque<() -> Pair<Int, String>>()
@@ -30,8 +30,14 @@ internal class RepositoryFixtures {
         OkHttpClient.Builder()
             .addInterceptor { chain ->
                 val request = chain.request()
-                requests.add(request)
-                val (status, body) = responses.removeFirst()()
+                synchronized(requests) { requests.add(request) }
+                val (status, body) =
+                    if (routes.isEmpty()) {
+                        responses.removeFirst()()
+                    } else {
+                        val payload = routes.getValue(request.url.encodedPath)
+                        if (payload == null) 503 to "{}" else 200 to payload
+                    }
                 Response.Builder()
                     .request(request)
                     .protocol(Protocol.HTTP_1_1)
