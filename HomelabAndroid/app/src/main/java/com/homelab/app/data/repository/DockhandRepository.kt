@@ -784,94 +784,121 @@ class DockhandRepository
                     throw IllegalStateException("Username and password are required when Dockhand authentication is enabled")
                 }
 
-                val loginPaths = listOf("/api/auth/login", "/api/auth/local/login", "/api/login")
-                val payloads = buildLoginPayloads(username = username, password = password, mfaCode = mfaCode)
+                // Dockhand's real login contract (POST /api/auth/login) is a two-step
+                // flow: credentials first, then — only when the server answers
+                // {requiresMfa:true} — a single second request carrying the TOTP code
+                // as mfaToken. Never spray guessed payloads at it: Dockhand records
+                // failed logins and locks the account after repeated failures.
+                val first =
+                    postLogin(
+                        baseUrl = baseUrl,
+                        username = username,
+                        password = password,
+                        mfaToken = null,
+                        allowSelfSigned = allowSelfSigned,
+                    )
 
-                var mfaRequired = false
-                var localLoginDisabled = false
-                var lastBody = ""
+                first.sessionCookie?.let { cookie ->
+                    if (canAccessDashboard(baseUrl, cookie, allowSelfSigned = allowSelfSigned)) {
+                        return@withContext cookie
+                    }
+                    throw IllegalStateException(first.displayError())
+                }
 
-                for (path in loginPaths) {
-                    for (payload in payloads) {
-                        val response = postJson(baseUrl, path, payload, allowSelfSigned = allowSelfSigned)
-                        val body = response.body?.string().orEmpty()
-                        lastBody = body.ifBlank { lastBody }
-                        val lowered = body.lowercase()
+                if (first.requiresMfa) {
+                    val code = mfaCode.trim()
+                    if (code.isBlank()) {
+                        throw IllegalStateException("Two-factor authentication code required")
+                    }
 
-                        if (response.code == 403 && lowered.contains("local login")) {
-                            localLoginDisabled = true
-                        }
+                    val second =
+                        postLogin(
+                            baseUrl = baseUrl,
+                            username = username,
+                            password = password,
+                            mfaToken = code,
+                            allowSelfSigned = allowSelfSigned,
+                        )
 
-                        if (lowered.contains("mfa") || lowered.contains("2fa") || lowered.contains("totp") ||
-                            lowered.contains("backup code")
-                        ) {
-                            mfaRequired = true
-                        }
-
-                        if (response.isSuccessful) {
-                            val cookie = extractCookieHeader(response)
-                            response.close()
-
-                            if (cookie.isNotBlank()) {
-                                if (canAccessDashboard(baseUrl, cookie, allowSelfSigned = allowSelfSigned)) {
-                                    return@withContext cookie
-                                }
-                            } else if (canAccessDashboard(baseUrl, cookie = null, allowSelfSigned = allowSelfSigned)) {
-                                // Authentication can be disabled.
-                                return@withContext ""
-                            }
-                        } else {
-                            response.close()
+                    second.sessionCookie?.let { cookie ->
+                        if (canAccessDashboard(baseUrl, cookie, allowSelfSigned = allowSelfSigned)) {
+                            return@withContext cookie
                         }
                     }
+                    throw IllegalStateException(second.displayError())
                 }
 
-                if (localLoginDisabled) {
-                    throw IllegalStateException("Local login is disabled on this Dockhand instance")
-                }
-                if (mfaRequired && mfaCode.isBlank()) {
-                    throw IllegalStateException("Two-factor authentication code required")
+                if (first.isSuccessful &&
+                    canAccessDashboard(baseUrl, cookie = null, allowSelfSigned = allowSelfSigned)
+                ) {
+                    // Authentication can be disabled.
+                    return@withContext ""
                 }
 
-                val normalized = lastBody.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }
-                throw IllegalStateException(normalized?.take(200) ?: "Dockhand authentication failed")
+                throw IllegalStateException(first.displayError())
             }
 
-        private fun buildLoginPayloads(
+        private fun postLogin(
+            baseUrl: String,
             username: String,
             password: String,
-            mfaCode: String,
-        ): List<String> {
-            val codeFragment =
-                if (mfaCode.isNotBlank()) {
-                    listOf(
-                        "\"mfaToken\":\"${escapeJson(mfaCode)}\"",
-                        "\"code\":\"${escapeJson(mfaCode)}\"",
-                        "\"totp\":\"${escapeJson(mfaCode)}\"",
-                        "\"otp\":\"${escapeJson(mfaCode)}\"",
-                    )
-                } else {
-                    emptyList()
+            mfaToken: String?,
+            allowSelfSigned: Boolean,
+        ): DockhandLoginResult {
+            val payload =
+                buildString {
+                    append("{\"username\":\"")
+                    append(escapeJson(username))
+                    append("\",\"password\":\"")
+                    append(escapeJson(password))
+                    append("\",\"provider\":\"local\"")
+                    if (mfaToken != null) {
+                        append(",\"mfaToken\":\"")
+                        append(escapeJson(mfaToken))
+                        append("\"")
+                    }
+                    append("}")
                 }
 
-            val base =
-                listOf(
-                    "{\"username\":\"${escapeJson(username)}\",\"password\":\"${escapeJson(password)}\"}",
-                    "{\"identity\":\"${escapeJson(username)}\",\"secret\":\"${escapeJson(password)}\"}",
-                    "{\"email\":\"${escapeJson(username)}\",\"password\":\"${escapeJson(password)}\"}",
+            val response = postJson(baseUrl, "/api/auth/login", payload, allowSelfSigned = allowSelfSigned)
+            return response.use {
+                val body = it.body?.string().orEmpty()
+                val json = runCatching { Json.parseToJsonElement(body) as? JsonObject }.getOrNull()
+                val serverMessage =
+                    when {
+                        it.code == 403 && body.contains("local login", ignoreCase = true) ->
+                            "Local login is disabled on this Dockhand instance"
+                        else -> json?.string("error") ?: json?.string("message")
+                    }
+                DockhandLoginResult(
+                    isSuccessful = it.isSuccessful,
+                    sessionCookie = extractSessionCookie(it),
+                    requiresMfa = json?.boolean("requiresMfa") == true,
+                    serverMessage = serverMessage,
+                    rawBody = body,
                 )
-
-            if (codeFragment.isEmpty()) {
-                return base
             }
+        }
 
-            val withCode = mutableListOf<String>()
-            for (raw in base) {
-                for (code in codeFragment) {
-                    withCode += raw.dropLast(1) + ",$code}"
-                }
+        private data class DockhandLoginResult(
+            val isSuccessful: Boolean,
+            val sessionCookie: String?,
+            val requiresMfa: Boolean,
+            val serverMessage: String?,
+            val rawBody: String,
+        ) {
+            fun displayError(): String =
+                serverMessage
+                    ?: rawBody
+                        .lineSequence()
+                        .map { line -> line.trim() }
+                        .firstOrNull { line -> line.isNotEmpty() }
+                        ?.take(MAX_ERROR_LENGTH)
+                    ?: "Dockhand authentication failed"
+
+            private companion object {
+                const val MAX_ERROR_LENGTH = 200
             }
-            return withCode + base
         }
 
         private fun postJson(
@@ -936,13 +963,18 @@ class DockhandRepository
             }.getOrDefault(false)
         }
 
-        private fun extractCookieHeader(response: Response): String {
+        private fun extractSessionCookie(response: Response): String? {
             val cookies =
                 response
                     .headers("Set-Cookie")
                     .mapNotNull { raw -> raw.substringBefore(';').trim().takeIf { it.contains('=') } }
                     .distinct()
-            return cookies.joinToString("; ")
+            if (cookies.isEmpty()) return null
+            // Prefer Dockhand's own session cookie when the server sets several;
+            // the dashboard check afterwards is what actually validates the session.
+            val session = cookies.filter { it.startsWith("dockhand_session=") }
+            val others = cookies.filterNot { it.startsWith("dockhand_session=") }
+            return (session + others).joinToString("; ")
         }
 
         private suspend fun resolveActionResult(
