@@ -27,6 +27,15 @@
       ],
       "versions": [
         {
+          "version": "1.7.6-beta.2",
+          "buildVersion": "93",
+          "date": "2026-12-31",
+          "localizedDescription": "Beta build of Homelab Dashboard — **v1.7.6-beta.2**.\n\nAutomatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source.\n\nChanges since v1.7.5:\n\n- chore(beta): v1.7.6-beta.2 (build 93)\n- fdroid: update fdroid-beta repo for v1.7.6-beta.1\n- fdroid: update fdroid repo for v1.7.5\n- fix(fdroid): la semina non deve sovrascrivere lo APK della release in lavorazione\n- fdroid: update fdroid repo for v1.7.5\n- Update AltStore sources for v1.7.5\n- fix(fdroid): rimuovi i marcatori di conflitto dai metadati io.github.johnnwi.homelab\n- Update AltStore sources for v1.7.5\n- chore(swiftlint): conteggi UniFiDashboard corretti (1211 righe, span 1036)\n- chore(unifi-ios): righe accorciate e baseline SwiftLint allineata\n- fix(unifi-ios): rimuovi la demo e dichiara gli errori parziali\n- fix(unifi-android): rimuovi la demo e dichiara gli errori parziali\n",
+          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.6-beta.2/Homelab.ipa",
+          "size": 31618437,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.7.6-beta.1",
           "buildVersion": "91",
           "date": "2026-12-31",
@@ -82,6 +91,16 @@
     }
   ],
   "news": [
+    {
+      "title": "[Beta] v1.7.6-beta.2 — Beta build of Homelab Dashboard — **v1.7.6-beta.2**.",
+      "identifier": "beta-release-1.7.6-beta.2",
+      "caption": "Beta build of Homelab Dashboard — **v1.7.6-beta.2**. Automatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source. Changes since v1.7.5:",
+      "date": "2026-12-31",
+      "tintColor": "#E8912D",
+      "notify": false,
+      "url": "https://github.com/JohnnWi/homelab-project/releases/tag/v1.7.6-beta.2",
+      "appID": "io.github.johnnwi.homelab"
+    },
     {
       "title": "[Beta] v1.7.6-beta.1 — Beta build of Homelab Dashboard — **v1.7.6-beta.1**.",
       "identifier": "beta-release-1.7.6-beta.1",
