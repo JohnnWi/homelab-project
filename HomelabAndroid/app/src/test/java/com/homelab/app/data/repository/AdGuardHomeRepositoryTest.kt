@@ -84,7 +84,7 @@ class AdGuardHomeRepositoryTest {
         }
 
     @Test
-    fun `getQueryLog does not count NotFiltered reasons as blocked` =
+    fun `getQueryLog does not count NotFiltered reasons as blocked`() =
         runTest {
             http.enqueue(
                 """
