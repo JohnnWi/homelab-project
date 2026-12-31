@@ -7,6 +7,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 
@@ -22,6 +23,13 @@ class UnifiRepositoryTest {
         every { instance.apiKey } returns "key"
         coEvery { instances.getInstance("lab") } returns instance
         coEvery { api.getJson(any(), bypass = "true", apiKey = "key") } throws IOException("timeout")
+
+        val local = mockk<ServiceInstance>()
+        every { local.id } returns "local"
+        every { local.url } returns "https://192.168.1.1"
+        every { local.apiKey } returns "key"
+        coEvery { instances.getInstance("local") } returns local
+        coEvery { api.getJson(any(), instanceId = "local") } throws IOException("timeout")
     }
 
     private fun sites(payload: String) {
@@ -61,5 +69,72 @@ class UnifiRepositoryTest {
             val summary = repository.getSummary("lab")
             assertEquals(0, summary.sites)
             assertEquals(0, summary.totalDevices)
+        }
+
+    @Test
+    fun `site manager section failures are declared as partial errors`() =
+        runTest {
+            sites("""{"data":[{"siteId":"a","statistics":{"counts":{"devices":6}}}]}""")
+            val data = repository.getDashboard("lab")
+            assertEquals(1, data.sites.size)
+            assertEquals(
+                listOf(
+                    UnifiRepository.SECTION_HOSTS,
+                    UnifiRepository.SECTION_DEVICES,
+                    UnifiRepository.SECTION_ISP_METRICS,
+                ),
+                data.partialErrors,
+            )
+        }
+
+    @Test
+    fun `site manager single section failure is declared on its own`() =
+        runTest {
+            sites("""{"data":[{"siteId":"a"}]}""")
+            coEvery {
+                api.getJson(match { it.contains("/v1/hosts?") }, bypass = "true", apiKey = "key")
+            } returns http.json.parseToJsonElement("""{"data":[]}""")
+            coEvery {
+                api.getJson(match { it.contains("/v1/devices?") }, bypass = "true", apiKey = "key")
+            } returns http.json.parseToJsonElement("""{"data":[]}""")
+            val data = repository.getDashboard("lab")
+            assertEquals(listOf(UnifiRepository.SECTION_ISP_METRICS), data.partialErrors)
+        }
+
+    private fun localJson(
+        suffix: String,
+        payload: String,
+    ) {
+        coEvery {
+            api.getJson(match { it.endsWith(suffix) }, instanceId = "local")
+        } returns http.json.parseToJsonElement(payload)
+    }
+
+    private fun localSites() {
+        localJson("/sites", """{"data":[{"id":"s1","name":"Home"}]}""")
+    }
+
+    @Test
+    fun `local section failure is declared as partial error and keeps other sections`() =
+        runTest {
+            localSites()
+            localJson(
+                "/clients",
+                """{"data":[{"id":"c1","name":"Phone","mac":"00:11:22:33:44:55"}]}""",
+            )
+            localJson("/networks", """{"data":[{"id":"n1","name":"LAN"}]}""")
+            val data = repository.getDashboard("local")
+            assertEquals(listOf(UnifiRepository.SECTION_DEVICES), data.partialErrors)
+            assertEquals(0, data.devices.size)
+            assertEquals(1, data.clients.size)
+            assertEquals(1, data.networks.size)
+        }
+
+    @Test
+    fun `local total section failure throws instead of showing empty data`() =
+        runTest {
+            localSites()
+            val result = runCatching { repository.getDashboard("local") }
+            assertTrue(result.isFailure)
         }
 }

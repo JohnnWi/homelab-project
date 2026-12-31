@@ -20,7 +20,6 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.net.URI
-import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -146,6 +145,8 @@ data class UnifiDashboardData(
     val clients: List<UnifiClient>,
     val networks: List<UnifiNetwork>,
     val ispMetrics: List<UnifiIspMetric>,
+    /** Sections that failed to load, identified by key ("hosts", "devices", "clients", "networks", "ispMetrics"). */
+    val partialErrors: List<String> = emptyList(),
 ) {
     val onlineDeviceCount: Int get() = devices.count { it.online }
     val offlineDeviceCount: Int get() = devices.count { !it.online }
@@ -275,314 +276,16 @@ class UnifiRepository
             }
         }
 
-        fun demoDashboard(): UnifiDashboardData {
-            val sites =
-                listOf(
-                    UnifiSite(
-                        id = "casa",
-                        name = "Casa",
-                        hostId = "host1",
-                        timezone = "Europe/Rome",
-                        gatewayMac = "78:45:58:aa:bb:01",
-                        deviceCount = 8,
-                        clientCount = 42,
-                        health = "attention",
-                    ),
-                    UnifiSite(
-                        id = "studio",
-                        name = "Studio",
-                        hostId = "host2",
-                        timezone = "Europe/Rome",
-                        gatewayMac = "78:45:58:aa:bb:11",
-                        deviceCount = 5,
-                        clientCount = 17,
-                        health = "online",
-                    ),
-                )
-            val devices =
-                listOf(
-                    demoDevice(
-                        "d1",
-                        "casa",
-                        "UDM-Pro",
-                        "UDM-Pro",
-                        "UDM",
-                        "192.168.1.1",
-                        true,
-                        false,
-                        5_242_880.0,
-                        1_441_792.0,
-                        21.0,
-                        48.0,
-                        53.0,
-                        42,
-                        demoPorts("WAN", 2500, 5_242_880.0, 1_441_792.0),
-                    ),
-                    demoDevice(
-                        "d2",
-                        "casa",
-                        "USW-24-PoE",
-                        "USW-24-PoE",
-                        "USW",
-                        "192.168.1.2",
-                        true,
-                        false,
-                        1_572_864.0,
-                        786_432.0,
-                        ports =
-                            demoPorts("Uplink", 1000, 1_572_864.0, 786_432.0) + demoPoePort(5, "PoE Cam", 6.4),
-                    ),
-                    demoDevice(
-                        "d3",
-                        "casa",
-                        "UAP Soggiorno",
-                        "UAP-AC-Pro",
-                        "UAP",
-                        "192.168.1.3",
-                        true,
-                        true,
-                        786_432.0,
-                        655_360.0,
-                        temperature = 47.0,
-                        clients = 19,
-                        radios = demoRadios(),
-                    ),
-                    demoDevice(
-                        "d4",
-                        "casa",
-                        "UAP Studio",
-                        "U7-Pro",
-                        "UAP",
-                        "192.168.1.4",
-                        true,
-                        true,
-                        917_504.0,
-                        524_288.0,
-                        clients = 12,
-                        radios = demoRadios(),
-                    ),
-                    demoDevice(
-                        "d5",
-                        "casa",
-                        "USW-Flex Mini",
-                        "USW-Flex-Mini",
-                        "USW",
-                        "192.168.1.6",
-                        true,
-                        false,
-                        32_768.0,
-                        16_384.0,
-                        ports = demoPorts("Uplink", 1000, 32_768.0, 16_384.0),
-                    ),
-                    demoDevice(
-                        "d6",
-                        "casa",
-                        "UAP Cantina",
-                        "UAP-AC-Lite",
-                        "UAP",
-                        "192.168.1.7",
-                        false,
-                        false,
-                        0.0,
-                        0.0,
-                        clients = 0,
-                        radios = demoRadios(),
-                    ),
-                    demoDevice(
-                        "d7",
-                        "studio",
-                        "UXG-Max",
-                        "UXG-Max",
-                        "GATEWAY",
-                        "10.1.0.1",
-                        true,
-                        false,
-                        1_048_576.0,
-                        524_288.0,
-                        17.0,
-                        39.0,
-                        49.0,
-                        ports = demoPorts("WAN", 1000, 1_048_576.0, 524_288.0),
-                    ),
-                    demoDevice(
-                        "d8",
-                        "studio",
-                        "USW-Lite-16-PoE",
-                        "USW-Lite-16-PoE",
-                        "USW",
-                        "10.1.0.2",
-                        true,
-                        false,
-                        524_288.0,
-                        262_144.0,
-                        ports =
-                            demoPorts("Uplink", 1000, 524_288.0, 262_144.0) + demoPoePort(4, "Camera", 7.8),
-                    ),
-                    demoDevice(
-                        "d9",
-                        "studio",
-                        "U7 Wall Studio",
-                        "U7-Wall",
-                        "UAP",
-                        "10.1.0.3",
-                        true,
-                        false,
-                        393_216.0,
-                        327_680.0,
-                        clients = 6,
-                        radios = demoRadios(),
-                    ),
-                )
-            val clients =
-                listOf(
-                    demoClient(
-                        "c1",
-                        "casa",
-                        "MacBook Pro Andrea",
-                        "192.168.1.101",
-                        "WIRELESS",
-                        "LAN",
-                        "UAP Soggiorno",
-                        -53,
-                        98.0,
-                        3_254_512_640.0,
-                        982_345_678.0,
-                        65_536.0,
-                        131_072.0,
-                        true,
-                    ),
-                    demoClient(
-                        "c2",
-                        "casa",
-                        "iPhone Andrea",
-                        "192.168.1.102",
-                        "WIRELESS",
-                        "LAN",
-                        "UAP Studio",
-                        -61,
-                        95.0,
-                        445_123_456.0,
-                        123_456_789.0,
-                        32_768.0,
-                        49_152.0,
-                        true,
-                    ),
-                    demoClient(
-                        "c3",
-                        "casa",
-                        "TV Samsung",
-                        "192.168.1.104",
-                        "WIRED",
-                        "LAN",
-                        null,
-                        null,
-                        null,
-                        8_765_432_100.0,
-                        123_456.0,
-                        null,
-                        null,
-                        true,
-                    ),
-                    demoClient(
-                        "c4",
-                        "casa",
-                        "NAS Synology DS923+",
-                        "192.168.1.105",
-                        "WIRED",
-                        "LAN",
-                        null,
-                        null,
-                        null,
-                        15_234_567_890.0,
-                        9_876_543_210.0,
-                        524_288.0,
-                        458_752.0,
-                        true,
-                    ),
-                    demoClient(
-                        "c5",
-                        "studio",
-                        "Meeting Room Display",
-                        "10.1.0.21",
-                        "WIRELESS",
-                        "Office",
-                        "U7 Wall Studio",
-                        -47,
-                        99.0,
-                        12_345_678.0,
-                        3_456_789.0,
-                        16_384.0,
-                        8_192.0,
-                        true,
-                    ),
-                    demoClient(
-                        "c6",
-                        "studio",
-                        "Door Controller",
-                        "10.1.0.20",
-                        "WIRED",
-                        "Office",
-                        null,
-                        null,
-                        null,
-                        987_654_321.0,
-                        456_789_012.0,
-                        null,
-                        null,
-                        true,
-                    ),
-                    demoClient(
-                        "c7",
-                        "casa",
-                        "iPhone Marco",
-                        "192.168.100.1",
-                        "GUEST",
-                        "Guest",
-                        "UAP Soggiorno",
-                        -67,
-                        88.0,
-                        45_678_901.0,
-                        12_345_678.0,
-                        null,
-                        null,
-                        false,
-                    ),
-                )
-            val networks =
-                listOf(
-                    UnifiNetwork("n1", "casa", "LAN", "corporate", "192.168.1.0/24", null),
-                    UnifiNetwork("n2", "casa", "IoT", "corporate", "10.0.10.0/24", 10),
-                    UnifiNetwork("n3", "casa", "Ospiti", "guest", "192.168.100.0/24", 100),
-                    UnifiNetwork("n4", "studio", "Office", "corporate", "10.1.0.0/24", null),
-                    UnifiNetwork("n5", "studio", "Devices", "corporate", "10.1.20.0/24", 20),
-                )
-            return UnifiDashboardData(
-                authMode = UnifiAuthMode.LOCAL_NETWORK,
-                sites = sites,
-                hosts =
-                    listOf(
-                        UnifiHost("host1", "UDM-Pro Casa", "UDM-Pro", "192.168.1.1", "3.2.12", "connected"),
-                        UnifiHost("host2", "UXG Max Studio", "UXG-Max", "10.1.0.1", "4.1.3", "connected"),
-                    ),
-                devices = devices,
-                clients = clients,
-                networks = networks,
-                ispMetrics = demoIspMetrics("casa", "host1", 235.0, 89.0) + demoIspMetrics("studio", "host2", 126.0, 54.0),
-            )
-        }
-
         private suspend fun getSiteManagerDashboard(instance: ServiceInstance): UnifiDashboardData =
             coroutineScope {
                 val sitesDeferred = async { fetchSiteManagerPaged(instance, "/v1/sites?pageSize=100").mapNotNull(::parseSite) }
                 val hostsDeferred =
                     async {
                         runCatching { fetchSiteManagerPaged(instance, "/v1/hosts?pageSize=100").mapNotNull(::parseHost) }
-                            .getOrDefault(emptyList())
                     }
                 val devicesDeferred =
                     async {
                         runCatching { fetchSiteManagerPaged(instance, "/v1/devices?pageSize=100").mapNotNull(::parseDevice) }
-                            .getOrDefault(emptyList())
                     }
                 val ispDeferred =
                     async {
@@ -594,19 +297,43 @@ class UnifiRepository
                                     apiKey = instance.apiKey,
                                 ).objectArray()
                                 .flatMap(::parseIspMetricSeries)
-                        }.getOrDefault(emptyList())
+                        }
+                    }
+
+                val partialErrors = mutableListOf<String>()
+                val hosts =
+                    hostsDeferred.await().getOrElse {
+                        partialErrors += SECTION_HOSTS
+                        emptyList()
+                    }
+                val devices =
+                    devicesDeferred.await().getOrElse {
+                        partialErrors += SECTION_DEVICES
+                        emptyList()
+                    }
+                val ispMetrics =
+                    ispDeferred.await().getOrElse {
+                        partialErrors += SECTION_ISP_METRICS
+                        emptyList()
                     }
 
                 UnifiDashboardData(
                     authMode = UnifiAuthMode.SITE_MANAGER,
                     sites = sitesDeferred.await(),
-                    hosts = hostsDeferred.await(),
-                    devices = devicesDeferred.await(),
+                    hosts = hosts,
+                    devices = devices,
                     clients = emptyList(),
                     networks = emptyList(),
-                    ispMetrics = ispDeferred.await(),
+                    ispMetrics = ispMetrics,
+                    partialErrors = partialErrors,
                 )
             }
+
+        private data class LocalSitePayload(
+            val devices: Result<List<UnifiDevice>>,
+            val clients: Result<List<UnifiClient>>,
+            val networks: Result<List<UnifiNetwork>>,
+        )
 
         private suspend fun getLocalDashboard(instance: ServiceInstance): UnifiDashboardData {
             val sites = getLocalJson(instance.id, "sites").objectArray().mapNotNull(::parseSite)
@@ -624,32 +351,48 @@ class UnifiRepository
                                             getLocalJson(instance.id, "$sitePath/devices")
                                                 .objectArray()
                                                 .mapNotNull { parseDevice(it, fallbackSiteId = site.id) }
-                                        }.getOrDefault(emptyList())
+                                        }
                                     val clients =
                                         runCatching {
                                             getLocalJson(instance.id, "$sitePath/clients")
                                                 .objectArray()
                                                 .mapNotNull { parseClient(it, fallbackSiteId = site.id) }
-                                        }.getOrDefault(emptyList())
+                                        }
                                     val networks =
                                         runCatching {
                                             getLocalJson(instance.id, "$sitePath/networks")
                                                 .objectArray()
                                                 .mapNotNull { parseNetwork(it, fallbackSiteId = site.id) }
-                                        }.getOrDefault(emptyList())
-                                    Triple(devices, clients, networks)
+                                        }
+                                    LocalSitePayload(devices = devices, clients = clients, networks = networks)
                                 }
                             }
                         }.awaitAll()
+
+                val partialErrors =
+                    buildList {
+                        if (sitePayloads.any { it.devices.isFailure }) add(SECTION_DEVICES)
+                        if (sitePayloads.any { it.clients.isFailure }) add(SECTION_CLIENTS)
+                        if (sitePayloads.any { it.networks.isFailure }) add(SECTION_NETWORKS)
+                    }
+                val everyFetchFailed =
+                    sitePayloads.isNotEmpty() &&
+                        sitePayloads.all { payload ->
+                            payload.devices.isFailure && payload.clients.isFailure && payload.networks.isFailure
+                        }
+                if (everyFetchFailed) {
+                    error("UniFi site data could not be loaded.")
+                }
 
                 UnifiDashboardData(
                     authMode = UnifiAuthMode.LOCAL_NETWORK,
                     sites = sites,
                     hosts = emptyList(),
-                    devices = sitePayloads.flatMap { it.first },
-                    clients = sitePayloads.flatMap { it.second },
-                    networks = sitePayloads.flatMap { it.third },
+                    devices = sitePayloads.flatMap { it.devices.getOrDefault(emptyList()) },
+                    clients = sitePayloads.flatMap { it.clients.getOrDefault(emptyList()) },
+                    networks = sitePayloads.flatMap { it.networks.getOrDefault(emptyList()) },
                     ispMetrics = emptyList(),
+                    partialErrors = partialErrors,
                 )
             }
         }
@@ -975,126 +718,15 @@ class UnifiRepository
 
         private fun String.encodeQuery(): String = java.net.URLEncoder.encode(this, Charsets.UTF_8.name())
 
-        private fun demoDevice(
-            id: String,
-            siteId: String,
-            name: String,
-            model: String,
-            type: String,
-            ip: String,
-            online: Boolean,
-            upgradeable: Boolean,
-            rx: Double,
-            tx: Double,
-            cpu: Double? = null,
-            memory: Double? = null,
-            temperature: Double? = null,
-            clients: Int? = null,
-            ports: List<UnifiPort> = emptyList(),
-            radios: List<UnifiRadio> = emptyList(),
-        ) = UnifiDevice(
-            id = id,
-            siteId = siteId,
-            name = name,
-            model = model,
-            type = type,
-            macAddress = "78:45:58:aa:bb:${id.removePrefix("d").padStart(2, '0')}",
-            ipAddress = ip,
-            firmware = if (type == "UAP") "7.0.10" else "6.6.61",
-            serial = "UNIFI-${id.uppercase()}",
-            online = online,
-            upgradeable = upgradeable,
-            rxBps = rx,
-            txBps = tx,
-            cpuPercent = cpu,
-            memoryPercent = memory,
-            temperatureCelsius = temperature,
-            connectedClients = clients,
-            ports = ports,
-            radios = radios,
-            uplinkName = ports.firstOrNull { it.uplink }?.name,
-        )
+        companion object {
+            const val SECTION_HOSTS = "hosts"
+            const val SECTION_DEVICES = "devices"
+            const val SECTION_CLIENTS = "clients"
+            const val SECTION_NETWORKS = "networks"
+            const val SECTION_ISP_METRICS = "ispMetrics"
 
-        private fun demoClient(
-            id: String,
-            siteId: String,
-            name: String,
-            ip: String,
-            type: String,
-            network: String,
-            ap: String?,
-            signal: Int?,
-            experience: Double?,
-            rxBytes: Double,
-            txBytes: Double,
-            rxBps: Double?,
-            txBps: Double?,
-            authorized: Boolean,
-        ) = UnifiClient(
-            id = id,
-            siteId = siteId,
-            name = name,
-            macAddress = "a4:83:e7:${id.removePrefix("c").padStart(2, '0')}:10:20",
-            ipAddress = ip,
-            type = type,
-            networkName = network,
-            accessPointName = ap,
-            signalDbm = signal,
-            experiencePercent = experience,
-            rxBytes = rxBytes,
-            txBytes = txBytes,
-            rxBps = rxBps,
-            txBps = txBps,
-            connectedSeconds = 3_600,
-            authorized = authorized,
-        )
-
-        private fun demoPorts(
-            name: String,
-            speed: Int,
-            rx: Double,
-            tx: Double,
-        ): List<UnifiPort> =
-            listOf(
-                UnifiPort(1, name, speed, true, false, null, rx, tx, null, true),
-                UnifiPort(2, "LAN", 1000, true, false, null, rx / 2, tx / 2, null, false),
-            )
-
-        private fun demoPoePort(
-            number: Int,
-            name: String,
-            watts: Double,
-        ): UnifiPort = UnifiPort(number, name, 1000, true, true, watts, 196_608.0, 98_304.0, null, false)
-
-        private fun demoRadios(): List<UnifiRadio> =
-            listOf(
-                UnifiRadio("5 GHz", 44, "5G", "80 MHz", "Auto", 36.0),
-                UnifiRadio("2.4 GHz", 1, "2G", "20 MHz", "Auto", 24.0),
-            )
-
-        private fun demoIspMetrics(
-            siteId: String,
-            hostId: String,
-            downloadBase: Double,
-            uploadBase: Double,
-        ): List<UnifiIspMetric> =
-            (0 until 96).map { index ->
-                val spike = index % 23 == 0
-                UnifiIspMetric(
-                    siteId = siteId,
-                    hostId = hostId,
-                    timestamp = Instant.now().minusSeconds(((96 - index) * 15 * 60).toLong()).toString(),
-                    latencyMs = if (spike) 52.0 else 10.0 + (index % 9),
-                    packetLossPercent = if (spike) 1.2 else 0.0,
-                    downloadMbps = downloadBase + ((index * 7) % 42),
-                    uploadMbps = uploadBase + ((index * 5) % 24),
-                    uptimePercent = if (siteId == "casa") 99.97 else 100.0,
-                )
-            }
-
-        private companion object {
-            const val SITE_MANAGER_BASE = "https://api.ui.com"
-            const val MAX_LOCAL_SITE_FETCH_CONCURRENCY = 4
+            private const val SITE_MANAGER_BASE = "https://api.ui.com"
+            private const val MAX_LOCAL_SITE_FETCH_CONCURRENCY = 4
         }
     }
 

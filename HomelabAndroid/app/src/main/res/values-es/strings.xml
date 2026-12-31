@@ -64,6 +64,7 @@
     <string name="unifi_no_devices_for_site">No se devolvieron dispositivos UniFi para este sitio.</string>
     <string name="unifi_no_clients">No se devolvieron clientes UniFi para este filtro.</string>
     <string name="unifi_offline_message">Ubiquiti Network está sin conexión.</string>
+    <string name="unifi_partial_error">Algunas secciones no se pudieron cargar: %1$s. Los datos mostrados están incompletos.</string>
     <string name="unifi_radios">Radios</string>
     <string name="unifi_site_manager">Site Manager</string>
     <string name="unifi_local_network">Red local</string>
@@ -80,8 +81,6 @@
     <string name="unifi_firmware">Firmware</string>
     <string name="unifi_serial">Serie</string>
     <string name="unifi_uplink">Uplink</string>
-    <string name="unifi_open_demo">Abrir demo</string>
-    <string name="unifi_demo_info">Los datos demo son solo locales. No se realiza ninguna llamada a la API UniFi.</string>
     <string name="unifi_guest_authorized">Invitado autorizado</string>
     <string name="unifi_guest_unauthorized">No autorizado</string>
     <string name="unifi_guest">Autorizar invitado</string>

@@ -412,9 +412,74 @@ class LargeRepositoryHttpTest {
             assertEquals("https://thetvdb.com/dereferrer/series/17", item.detailsUrl)
         }
 
+    private fun unifiDevice(
+        id: String,
+        siteId: String,
+    ): UnifiDevice =
+        UnifiDevice(
+            id = id,
+            siteId = siteId,
+            name = id,
+            model = null,
+            type = "UAP",
+            macAddress = null,
+            ipAddress = null,
+            firmware = null,
+            serial = null,
+            online = true,
+            upgradeable = false,
+            rxBps = null,
+            txBps = null,
+            cpuPercent = null,
+            memoryPercent = null,
+            temperatureCelsius = null,
+            connectedClients = null,
+            ports = emptyList(),
+            radios = emptyList(),
+            uplinkName = null,
+        )
+
+    private fun unifiClient(
+        id: String,
+        siteId: String,
+    ): UnifiClient =
+        UnifiClient(
+            id = id,
+            siteId = siteId,
+            name = id,
+            macAddress = null,
+            ipAddress = null,
+            type = null,
+            networkName = null,
+            accessPointName = null,
+            signalDbm = null,
+            experiencePercent = null,
+            rxBytes = null,
+            txBytes = null,
+            rxBps = null,
+            txBps = null,
+            connectedSeconds = null,
+            authorized = null,
+        )
+
     @Test
     fun unifiSiteSelectionKeepsOnlyAssociatedResources() {
-        val dashboard = unifi.demoDashboard()
+        val siteA = UnifiSite("a", "A", "host-a", null, null, 1, 1, null)
+        val siteB = UnifiSite("b", "B", "host-b", null, null, 1, 0, null)
+        val dashboard =
+            UnifiDashboardData(
+                authMode = UnifiAuthMode.LOCAL_NETWORK,
+                sites = listOf(siteA, siteB),
+                hosts =
+                    listOf(
+                        UnifiHost("host-a", "Host A", null, null, null, null),
+                        UnifiHost("host-b", "Host B", null, null, null, null),
+                    ),
+                devices = listOf(unifiDevice("d1", "a"), unifiDevice("d2", "b")),
+                clients = listOf(unifiClient("c1", "a")),
+                networks = listOf(UnifiNetwork("n1", "a", "LAN", null, null, null)),
+                ispMetrics = emptyList(),
+            )
         assertTrue(dashboard.sites.size > 1)
         assertTrue(dashboard.devices.isNotEmpty())
         dashboard.sites.forEach { site ->
