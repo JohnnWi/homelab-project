@@ -14,7 +14,107 @@
       }
     },
     "address": "https://johnnwi.github.io/homelab-project/fdroid-beta/repo",
-    "timestamp": 1798722536000
+    "timestamp": 1798724727000,
+    "categories": {
+      "Internet": {
+        "name": {
+          "en-US": "Internet"
+        }
+      },
+      "System": {
+        "name": {
+          "en-US": "System"
+        }
+      }
+    }
   },
-  "packages": {}
+  "packages": {
+    "io.github.johnnwi.homelab": {
+      "metadata": {
+        "added": 1798724724000,
+        "categories": [
+          "Internet",
+          "System"
+        ],
+        "issueTracker": "https://github.com/JohnnWi/homelab-project/issues",
+        "lastUpdated": 1798724724000,
+        "license": "Apache-2.0",
+        "sourceCode": "https://github.com/JohnnWi/homelab-project",
+        "webSite": "https://github.com/JohnnWi/homelab-project",
+        "authorName": "JohnnWi",
+        "name": {
+          "en-US": "Homelab"
+        },
+        "summary": {
+          "en-US": "Monitor and control 47 self-hosted services"
+        },
+        "description": {
+          "en-US": "Homelab Dashboard monitors and controls 47 self-hosted services from\nyour phone: Proxmox, Portainer, Home Assistant, Unraid, Jellyfin,\nImmich, Paperless-ngx, the *arr suite, Pi-hole, AdGuard Home and many\nmore.\n\nNative app with a shared design system on Android and iOS. This\nF-Droid repository is the project's personal, self-hosted repo: it is\nupdated automatically at every GitHub release and carries the same\nsigned APK published on the release page.\n\nNew identifier: from version 1.7.5 the app is published as\nio.github.johnnwi.homelab (previously com.homelab.app), to set it\napart from the original upstream project. If you used the old app,\ninstall this one and uninstall the old one: settings do not carry\nover."
+        },
+        "icon": {
+          "en-US": {
+            "name": "/io.github.johnnwi.homelab/en-US/icon_z-BSVaVVVQgDGgLpQnoQmwM7totKnAGBwR4VqBT1Crg=.png",
+            "sha256": "cfe05255a5555508031a02e9427a109b033bb68b4a9c0181c11e15a814f50ab8",
+            "size": 1400651
+          }
+        },
+        "preferredSigner": "d719fee8757f5ce28b5de2727c29c15f839b3e14c0d06e3de306143dd7f15baf"
+      },
+      "versions": {
+        "c7ac913ee88feea41ad1593676d1e87165bff842dc9e57996ab8a8c7f9db0420": {
+          "added": 1798724724000,
+          "file": {
+            "name": "/Homelab.apk",
+            "sha256": "c7ac913ee88feea41ad1593676d1e87165bff842dc9e57996ab8a8c7f9db0420",
+            "size": 11623083
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a",
+              "x86",
+              "x86_64"
+            ],
+            "versionName": "1.7.5-beta.3",
+            "versionCode": 85,
+            "usesSdk": {
+              "minSdkVersion": 26,
+              "targetSdkVersion": 36
+            },
+            "signer": {
+              "sha256": [
+                "d719fee8757f5ce28b5de2727c29c15f839b3e14c0d06e3de306143dd7f15baf"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "android.permission.CHANGE_WIFI_MULTICAST_STATE"
+              },
+              {
+                "name": "android.permission.NEARBY_WIFI_DEVICES"
+              },
+              {
+                "name": "android.permission.USE_BIOMETRIC"
+              },
+              {
+                "name": "android.permission.POST_NOTIFICATIONS"
+              },
+              {
+                "name": "android.permission.USE_FINGERPRINT"
+              },
+              {
+                "name": "io.github.johnnwi.homelab.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
 }
