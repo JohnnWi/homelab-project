@@ -142,19 +142,25 @@ jobs:
           else
             echo "::warning::aapt non trovato: potatura dei pacchetti saltata"
           fi
-          # Icona del repo: quella dell'app del canale. Senza repo_icon,
-          # fdroidserver genera un QR dell'indirizzo come segnaposto: e'
-          # il QR che il client F-Droid mostra come miniatura del repo.
+          # Icona del repo = icona dell'app del canale. fdroidserver
+          # dichiara repo_icon "icon.png": la legge da repo/icons/icon.png
+          # per l'indice v2 e, a fine build, la copia da ./icon.png nella
+          # cartella di lavoro; se quel file manca genera un QR
+          # dell'indirizzo come segnaposto (era il QR che il client
+          # mostrava come miniatura del repo). Mettiamo l'icona dell'app
+          # in entrambe le posizioni prima di generare l'indice.
           if [ "$CHANNEL" = "fdroid-beta" ]; then
-            REPO_ICON="metadata/io.github.johnnwi.homelab/en-US/icon.png"
+            ICON_SRC="metadata/io.github.johnnwi.homelab/en-US/icon.png"
           else
-            REPO_ICON="metadata/com.homelab.app/en-US/icon.png"
+            ICON_SRC="metadata/com.homelab.app/en-US/icon.png"
           fi
+          mkdir -p "$WORK/repo/icons"
+          cp "$WORK/$ICON_SRC" "$WORK/repo/icons/icon.png"
+          cp "$WORK/$ICON_SRC" "$WORK/icon.png"
           {
             printf 'repo_url: https://johnnwi.github.io/homelab-project/%s/repo\n' "$CHANNEL"
             printf 'repo_name: Homelab Dashboard (%s)\n' "$CHANNEL"
             printf 'repo_description: Personal F-Droid repo for Homelab Dashboard, updated automatically at every GitHub release.\n'
-            printf 'repo_icon: %s\n' "$REPO_ICON"
             printf 'keystore: %s/fdroid.keystore\n' "$RUNNER_TEMP"
             printf 'keystorepass: "%s"\n' "$FDROID_KS_PASS"
             printf 'keypass: "%s"\n' "$FDROID_KEY_PASS"
