@@ -27,6 +27,15 @@
       ],
       "versions": [
         {
+          "version": "1.7.3-beta.20",
+          "buildVersion": "77",
+          "date": "2026-12-31",
+          "localizedDescription": "Beta build of Homelab Dashboard — **v1.7.3-beta.20**.\n\nAutomatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source.\n\nChanges since v1.7.3-beta.19:\n\n- chore(beta): v1.7.3-beta.20 (build 77)\n- fix: use the first valid size fields for Android Arr queue progress (#150)\n",
+          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.3-beta.20/Homelab.ipa",
+          "size": 31634695,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.7.3-beta.19",
           "buildVersion": "76",
           "date": "2026-12-31",
@@ -154,6 +163,16 @@
     }
   ],
   "news": [
+    {
+      "title": "[Beta] v1.7.3-beta.20 — Beta build of Homelab Dashboard — **v1.7.3-beta.20**.",
+      "identifier": "beta-release-1.7.3-beta.20",
+      "caption": "Beta build of Homelab Dashboard — **v1.7.3-beta.20**. Automatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source. Changes since v1.7.3-beta.19:",
+      "date": "2026-12-31",
+      "tintColor": "#E8912D",
+      "notify": false,
+      "url": "https://github.com/JohnnWi/homelab-project/releases/tag/v1.7.3-beta.20",
+      "appID": "homelab.foreverhomelab"
+    },
     {
       "title": "[Beta] v1.7.3-beta.19 — Beta build of Homelab Dashboard — **v1.7.3-beta.19**.",
       "identifier": "beta-release-1.7.3-beta.19",
