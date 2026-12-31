@@ -27,6 +27,15 @@
       ],
       "versions": [
         {
+          "version": "1.7.5-beta.2",
+          "buildVersion": "84",
+          "date": "2026-12-31",
+          "localizedDescription": "Beta build of Homelab Dashboard — **v1.7.5-beta.2**.\n\nAutomatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source.\n\nChanges since v1.7.5-beta.1:\n\n- chore(beta): v1.7.5-beta.2 (build 84)\n- fix(android): add legacy bitmap launcher icons so F-Droid can extract the real app icon\n- docs(altstore): align the app description to the canonical 47-services text\n- docs(landing): add ChangeDetection, Navidrome and Vikunja to the services grid (44 -> 47)\n- chore(ios): keep the SwiftLint baseline edit surgical (restore original formatting)\n- fix(ios): rename short vars in version compare, refresh SwiftLint baseline counts for SettingsStore\n- fix(update-check): beta builds read the beta feed and compare versions correctly\n- fdroid: official app icon in repo metadata (localized graphics) + metadata source note\n- Promotion gate: anti-vuoto — full gate for beta and chore/release-* heads, channel-bot exemption only\n- CI: run ktlint and detekt on pull requests to beta (shift-left of the promotion gate)\n",
+          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.5-beta.2/Homelab.ipa",
+          "size": 31640941,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.7.5-beta.1",
           "buildVersion": "83",
           "date": "2026-12-31",
@@ -199,6 +208,16 @@
     }
   ],
   "news": [
+    {
+      "title": "[Beta] v1.7.5-beta.2 — Beta build of Homelab Dashboard — **v1.7.5-beta.2**.",
+      "identifier": "beta-release-1.7.5-beta.2",
+      "caption": "Beta build of Homelab Dashboard — **v1.7.5-beta.2**. Automatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source. Changes since v1.7.5-beta.1:",
+      "date": "2026-12-31",
+      "tintColor": "#E8912D",
+      "notify": false,
+      "url": "https://github.com/JohnnWi/homelab-project/releases/tag/v1.7.5-beta.2",
+      "appID": "homelab.foreverhomelab"
+    },
     {
       "title": "[Beta] v1.7.5-beta.1 — Beta build of Homelab Dashboard — **v1.7.5-beta.1**.",
       "identifier": "beta-release-1.7.5-beta.1",
