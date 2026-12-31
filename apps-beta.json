@@ -27,6 +27,15 @@
       ],
       "versions": [
         {
+          "version": "1.7.5-beta.6",
+          "buildVersion": "88",
+          "date": "2026-12-31",
+          "localizedDescription": "Beta build of Homelab Dashboard — **v1.7.5-beta.6**.\n\nAutomatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source.\n\nChanges since v1.7.5-beta.5:\n\n- chore(beta): v1.7.5-beta.6 (build 88)\n- feat(flussi): release-retry, ritentativo automatico dei rilasci morti per cancellazione runner\n",
+          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.5-beta.6/Homelab.ipa",
+          "size": 31640949,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.7.5-beta.3",
           "buildVersion": "85",
           "date": "2026-12-31",
@@ -46,6 +55,16 @@
     }
   ],
   "news": [
+    {
+      "title": "[Beta] v1.7.5-beta.6 — Beta build of Homelab Dashboard — **v1.7.5-beta.6**.",
+      "identifier": "beta-release-1.7.5-beta.6",
+      "caption": "Beta build of Homelab Dashboard — **v1.7.5-beta.6**. Automatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source. Changes since v1.7.5-beta.5:",
+      "date": "2026-12-31",
+      "tintColor": "#E8912D",
+      "notify": false,
+      "url": "https://github.com/JohnnWi/homelab-project/releases/tag/v1.7.5-beta.6",
+      "appID": "io.github.johnnwi.homelab"
+    },
     {
       "title": "[Beta] v1.7.5-beta.3 — > **New app identifier — action required**",
       "identifier": "beta-release-1.7.5-beta.3",
