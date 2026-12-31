@@ -25,7 +25,10 @@ class TechnitiumRepositoryTest {
     @Test
     fun `overview uses saved API key and defaults absent counters`() =
         runTest {
-            http.enqueue("""{"status":"ok","response":{"stats":{"totalQueries":135,"totalBlocked":12,"totalClients":4}}}""")
+            http.enqueue(
+                """{"status":"ok","response":{"stats":{"totalQueries":135,"totalBlocked":12,""" +
+                    """"totalClients":4}}}""",
+            )
             assertEquals(TechnitiumOverview(135, 12, 4, 0), repository.getOverview("lab"))
             assertEquals(
                 "key",

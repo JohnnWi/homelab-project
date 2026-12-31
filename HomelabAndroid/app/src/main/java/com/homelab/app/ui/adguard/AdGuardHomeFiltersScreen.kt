@@ -328,9 +328,18 @@ private fun AddFilterSheet(
                 FilterPreset("uBlock Filters", "https://filters.adtidy.org/extension/ublock/filters/2.txt"),
                 FilterPreset("uBlock Privacy", "https://filters.adtidy.org/extension/ublock/filters/3.txt"),
                 FilterPreset("uBlock Badware", "https://ublockorigin.github.io/uAssets/filters/badware.txt"),
-                FilterPreset("Peter Lowe", "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext"),
-                FilterPreset("HaGeZi Multi PRO", "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/pro.txt"),
-                FilterPreset("HaGeZi Light", "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/light.txt"),
+                FilterPreset(
+                    "Peter Lowe",
+                    "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext",
+                ),
+                FilterPreset(
+                    "HaGeZi Multi PRO",
+                    "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/pro.txt",
+                ),
+                FilterPreset(
+                    "HaGeZi Light",
+                    "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/light.txt",
+                ),
                 FilterPreset("1Hosts (Lite)", "https://badmojr.github.io/1Hosts/Lite/hosts.txt"),
                 FilterPreset("Dan Pollock", "https://someonewhocares.org/hosts/hosts"),
                 FilterPreset("NoCoin", "https://raw.githubusercontent.com/hoshsadiq/adblock-nocoin-list/master/hosts.txt"),
@@ -415,7 +424,7 @@ private fun AddFilterSheet(
 }
 
 @Composable
-@Suppress("ktlint:standard:function-naming")
+@Suppress("ktlint:standard:function-naming", "FunctionNaming")
 private fun EditFilterDialog(
     filter: AdGuardFilter,
     whitelist: Boolean,

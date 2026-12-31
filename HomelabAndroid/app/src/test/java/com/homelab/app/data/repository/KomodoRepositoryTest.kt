@@ -58,7 +58,10 @@ class KomodoRepositoryTest {
     fun `version probe maps an invalid secret to a credential error`() =
         runTest {
             http.enqueue("""{"error":"Unauthorized"}""", 401)
-            val error = runCatching { repository.authenticate("https://lab.invalid", "key", " secret ") }.exceptionOrNull()
+            val error =
+                runCatching {
+                    repository.authenticate("https://lab.invalid", "key", " secret ")
+                }.exceptionOrNull()
             assertEquals("Invalid Komodo API credentials.", error?.message)
             assertEquals("secret", http.requests.single().header("X-Api-Secret"))
         }
