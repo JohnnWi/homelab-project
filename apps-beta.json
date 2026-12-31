@@ -27,6 +27,15 @@
       ],
       "versions": [
         {
+          "version": "1.7.5-beta.7",
+          "buildVersion": "89",
+          "date": "2026-12-31",
+          "localizedDescription": "Beta build of Homelab Dashboard — **v1.7.5-beta.7**.\n\nAutomatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source.\n\nChanges since v1.7.5-beta.6:\n\n- chore(beta): v1.7.5-beta.7 (build 89)\n- fix(dockhand): extractSessionCookie preferisce ma non richiede dockhand_session\n- fix(swiftlint): baseline aggiornata per LinuxUpdateAPIClient dopo la riscrittura Dockhand\n- fix(dockhand): login MFA a due passi secondo il contratto vero di Dockhand\n",
+          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.5-beta.7/Homelab.ipa",
+          "size": 31632820,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.7.5-beta.6",
           "buildVersion": "88",
           "date": "2026-12-31",
@@ -64,6 +73,16 @@
     }
   ],
   "news": [
+    {
+      "title": "[Beta] v1.7.5-beta.7 — Beta build of Homelab Dashboard — **v1.7.5-beta.7**.",
+      "identifier": "beta-release-1.7.5-beta.7",
+      "caption": "Beta build of Homelab Dashboard — **v1.7.5-beta.7**. Automatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source. Changes since v1.7.5-beta.6:",
+      "date": "2026-12-31",
+      "tintColor": "#E8912D",
+      "notify": false,
+      "url": "https://github.com/JohnnWi/homelab-project/releases/tag/v1.7.5-beta.7",
+      "appID": "io.github.johnnwi.homelab"
+    },
     {
       "title": "[Beta] v1.7.5-beta.6 — Beta build of Homelab Dashboard — **v1.7.5-beta.6**.",
       "identifier": "beta-release-1.7.5-beta.6",
