@@ -31,10 +31,14 @@
 # lasciava passare qualsiasi PR con testa diversa da `beta`, e i job
 # pesanti giravano solo per le teste `beta`. Risultato: anche le PR di
 # promozione vere preparate su rami `chore/release-*` ottenevano un
-# portale verde a vuoto (tutti i job saltati). Ora i job pesanti girano
-# per le teste `beta` e `chore/release-*`, e l'unico passaggio a vuoto
-# ammesso è quello, esplicito e limitato per prefisso, delle PR dei bot
-# dei canali (`bot/altstore-*`, `bot/fdroid-*`): aggiornano dati delle
+# portale verde a vuoto (tutti i job saltati). Ora i job pesanti girano per
+# TUTTE le teste non-bot (condizioni dei job e regola dell'aggregatore
+# coincidono: correzione del 2026-12-31, prima le condizioni erano
+# limitate a `beta` e `chore/release-*` mentre l'aggregatore esigeva
+# comunque il successo, rendendo non unibili le PR ordinarie verso
+# main), e l'unico passaggio a vuoto ammesso è quello, esplicito e
+# limitato per prefisso, delle PR dei bot dei canali
+# (`bot/altstore-*`, `bot/fdroid-*`): aggiornano dati delle
 # source su main, non codice, e il contesto richiesto dalla protezione
 # di main deve poter passare per non rompere il flusso dei canali.
 # Per ogni altra PR verso main uno skipped fa fallire il portale.
@@ -58,7 +62,7 @@ concurrency:
 jobs:
   version-consistency:
     name: Version consistency
-    if: github.event_name != 'pull_request' || github.head_ref == 'beta' || startsWith(github.head_ref, 'chore/release-')
+    if: github.event_name != 'pull_request' || !(startsWith(github.head_ref, 'bot/altstore-') || startsWith(github.head_ref, 'bot/fdroid-'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -107,7 +111,7 @@ jobs:
 
   android:
     name: Android (release build, tests, ktlint, detekt, lint)
-    if: github.event_name != 'pull_request' || github.head_ref == 'beta' || startsWith(github.head_ref, 'chore/release-')
+    if: github.event_name != 'pull_request' || !(startsWith(github.head_ref, 'bot/altstore-') || startsWith(github.head_ref, 'bot/fdroid-'))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:
@@ -229,7 +233,7 @@ jobs:
 
   ios:
     name: iOS (build, unit and UI tests, SwiftLint)
-    if: github.event_name != 'pull_request' || github.head_ref == 'beta' || startsWith(github.head_ref, 'chore/release-')
+    if: github.event_name != 'pull_request' || !(startsWith(github.head_ref, 'bot/altstore-') || startsWith(github.head_ref, 'bot/fdroid-'))
     permissions:
       contents: read
       id-token: write
@@ -237,7 +241,7 @@ jobs:
 
   site-check:
     name: Site check (JSON validity, internal links)
-    if: github.event_name != 'pull_request' || github.head_ref == 'beta' || startsWith(github.head_ref, 'chore/release-')
+    if: github.event_name != 'pull_request' || !(startsWith(github.head_ref, 'bot/altstore-') || startsWith(github.head_ref, 'bot/fdroid-'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -289,7 +293,7 @@ jobs:
 
   dependency-review:
     name: Dependency review (blocks on high severity)
-    if: github.event_name == 'pull_request' && (github.head_ref == 'beta' || startsWith(github.head_ref, 'chore/release-'))
+    if: github.event_name == 'pull_request' && !(startsWith(github.head_ref, 'bot/altstore-') || startsWith(github.head_ref, 'bot/fdroid-'))
     runs-on: ubuntu-latest
     permissions:
       contents: read
