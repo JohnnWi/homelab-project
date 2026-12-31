@@ -494,9 +494,12 @@ class LargeRepositoryHttpTest {
         assertTrue(dashboard.scoped("unknown").devices.isEmpty())
     }
 
-    private fun dockDashboard(stats: String?): DockhandRepository {
+    private fun dockDashboard(
+        stats: String?,
+        brokenRoutes: Set<String> = emptySet(),
+    ): DockhandRepository {
         val routes =
-            mapOf(
+            mapOf<String, String?>(
                 "/api/environments" to """[{"id":"7","name":"Demo"}]""",
                 "/api/containers" to
                     """[{"id":"a","name":"web","state":"running"},{"id":"b","name":"db","state":"exited"}]""",
@@ -507,7 +510,7 @@ class LargeRepositoryHttpTest {
                 "/api/activity" to """[{"id":"event","action":"start","target":"web"}]""",
                 "/api/schedules" to """[{"id":"job","name":"backup","enabled":true}]""",
                 "/api/dashboard/stats" to stats,
-            )
+            ).mapValues { (path, body) -> if (path in brokenRoutes) null else body }
         val routed = RepositoryFixtures(routes)
         return DockhandRepository(routed.retrofit.create(DockhandApi::class.java), routed.tls, instances)
     }
@@ -535,6 +538,26 @@ class LargeRepositoryHttpTest {
             assertEquals(1, data.stats.stacks)
             assertEquals("Demo", data.environments.single().name)
             assertTrue(data.containers.all { it.environmentId == "7" })
+        }
+
+    @Test
+    fun dockhandDeclaresPartialErrorsForFailedSections() =
+        runBlocking {
+            val data =
+                dockDashboard(null, brokenRoutes = setOf("/api/stacks", "/api/activity"))
+                    .getDashboard("lab", "7")
+            assertEquals(listOf("stacks", "activity"), data.partialErrors)
+            assertTrue(data.stacks.isEmpty())
+            assertTrue(data.activity.isEmpty())
+            assertEquals(2, data.containers.size)
+            assertEquals(1, data.images.size)
+        }
+
+    @Test
+    fun dockhandDeclaresNoPartialErrorsWhenAllSectionsLoad() =
+        runBlocking {
+            val data = dockDashboard(null).getDashboard("lab", "7")
+            assertTrue(data.partialErrors.isEmpty())
         }
 
     private suspend fun preview(

@@ -27,6 +27,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import retrofit2.HttpException
+import java.util.Collections
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -122,6 +123,21 @@ data class DockhandStats(
     val networks: Int,
 )
 
+/** Section keys reported in [DockhandDashboardData.partialErrors] when a section fails to load. */
+object DockhandSections {
+    const val ENVIRONMENTS = "environments"
+    const val CONTAINERS = "containers"
+    const val STACKS = "stacks"
+    const val IMAGES = "images"
+    const val VOLUMES = "volumes"
+    const val NETWORKS = "networks"
+    const val ACTIVITY = "activity"
+    const val SCHEDULES = "schedules"
+
+    val ORDERED =
+        listOf(ENVIRONMENTS, CONTAINERS, STACKS, IMAGES, VOLUMES, NETWORKS, ACTIVITY, SCHEDULES)
+}
+
 data class DockhandDashboardData(
     val stats: DockhandStats,
     val environments: List<DockhandEnvironment>,
@@ -132,6 +148,7 @@ data class DockhandDashboardData(
     val networks: List<DockhandResourceItem>,
     val activity: List<DockhandActivityItem>,
     val schedules: List<DockhandScheduleItem>,
+    val partialErrors: List<String> = emptyList(),
 )
 
 data class DockhandContainerDetail(
@@ -216,10 +233,12 @@ class DockhandRepository
         ): DockhandDashboardData =
             coroutineScope {
                 val normalizedEnv = normalizeEnvironmentId(env)
+                val failures = Collections.synchronizedSet(linkedSetOf<String>())
                 val environments =
                     runCatching {
                         parseEnvironments(api.getEnvironments(instanceId = instanceId))
-                    }.getOrDefault(emptyList())
+                    }.onFailure { failures += DockhandSections.ENVIRONMENTS }
+                        .getOrDefault(emptyList())
                 val scopes = resolveScopes(env = normalizedEnv, environments = environments)
                 val fallbackScopes =
                     if (normalizedEnv.isNullOrBlank()) {
@@ -228,8 +247,8 @@ class DockhandRepository
                         emptyList()
                     }
 
-                val containersDeferred = async { loadContainers(instanceId, scopes, fallbackScopes) }
-                val stacksDeferred = async { loadStacks(instanceId, scopes, fallbackScopes) }
+                val containersDeferred = async { loadContainers(instanceId, scopes, fallbackScopes, failures) }
+                val stacksDeferred = async { loadStacks(instanceId, scopes, fallbackScopes, failures) }
                 val imagesDeferred =
                     async {
                         loadResources(
@@ -257,14 +276,17 @@ class DockhandRepository
                             kind = "network",
                         ) { envId -> api.getNetworks(instanceId = instanceId, env = envId) }
                     }
-                val activityDeferred = async { loadActivity(instanceId, scopes, fallbackScopes) }
-                val schedulesDeferred = async { loadSchedules(instanceId, scopes, fallbackScopes) }
+                val activityDeferred = async { loadActivity(instanceId, scopes, fallbackScopes, failures) }
+                val schedulesDeferred = async { loadSchedules(instanceId, scopes, fallbackScopes, failures) }
 
                 val containers = containersDeferred.await()
                 val stacks = stacksDeferred.await()
-                val images = imagesDeferred.await()
-                val volumes = volumesDeferred.await()
-                val networks = networksDeferred.await()
+                val (images, imagesFailed) = imagesDeferred.await()
+                if (imagesFailed) failures += DockhandSections.IMAGES
+                val (volumes, volumesFailed) = volumesDeferred.await()
+                if (volumesFailed) failures += DockhandSections.VOLUMES
+                val (networks, networksFailed) = networksDeferred.await()
+                if (networksFailed) failures += DockhandSections.NETWORKS
                 val activity = activityDeferred.await()
                 val schedules = schedulesDeferred.await()
 
@@ -308,6 +330,7 @@ class DockhandRepository
                     networks = networks,
                     activity = activity,
                     schedules = schedules,
+                    partialErrors = DockhandSections.ORDERED.filter { it in failures },
                 )
             }
 
@@ -367,6 +390,7 @@ class DockhandRepository
             instanceId: String,
             scopes: List<String?>,
             fallbackScopes: List<String?> = emptyList(),
+            failures: MutableSet<String> = mutableSetOf(),
         ): List<DockhandContainer> {
             val merged = linkedMapOf<String, DockhandContainer>()
             var lastError: Throwable? = null
@@ -395,6 +419,9 @@ class DockhandRepository
             if (merged.isEmpty() && lastError != null) {
                 throw lastError ?: IllegalStateException("Dockhand containers request failed")
             }
+            if (lastError != null) {
+                failures += DockhandSections.CONTAINERS
+            }
             return merged.values.sortedBy { it.name.lowercase() }
         }
 
@@ -402,13 +429,15 @@ class DockhandRepository
             instanceId: String,
             scopes: List<String?>,
             fallbackScopes: List<String?> = emptyList(),
+            failures: MutableSet<String> = mutableSetOf(),
         ): List<DockhandStack> {
             val merged = linkedMapOf<String, DockhandStack>()
             for (scope in scopes) {
                 val items =
                     runCatching {
                         parseStacks(api.getStacks(instanceId = instanceId, env = scope), scope)
-                    }.getOrDefault(emptyList())
+                    }.onFailure { failures += DockhandSections.STACKS }
+                        .getOrDefault(emptyList())
                 items.forEach { merged["${it.environmentId.orEmpty()}|${it.id}"] = it }
             }
             if (merged.isEmpty() && fallbackScopes.isNotEmpty()) {
@@ -416,26 +445,30 @@ class DockhandRepository
                     val fallback =
                         runCatching {
                             parseStacks(api.getStacks(instanceId = instanceId, env = scope), scope)
-                        }.getOrDefault(emptyList())
+                        }.onFailure { failures += DockhandSections.STACKS }
+                            .getOrDefault(emptyList())
                     fallback.forEach { merged["${it.environmentId.orEmpty()}|${it.id}"] = it }
                 }
             }
             return merged.values.sortedBy { it.name.lowercase() }
         }
 
+        /** Returns the merged items and whether any request for them failed. */
         private suspend fun loadResources(
             instanceId: String,
             scopes: List<String?>,
             fallbackScopes: List<String?> = emptyList(),
             kind: String,
             request: suspend (String?) -> JsonElement,
-        ): List<DockhandResourceItem> {
+        ): Pair<List<DockhandResourceItem>, Boolean> {
+            var hadFailure = false
             val merged = linkedMapOf<String, DockhandResourceItem>()
             for (scope in scopes) {
                 val items =
                     runCatching {
                         parseResources(request(scope), kind = kind, environmentId = scope)
-                    }.getOrDefault(emptyList())
+                    }.onFailure { hadFailure = true }
+                        .getOrDefault(emptyList())
                 items.forEach { merged[it.id] = it }
             }
             if (merged.isEmpty() && fallbackScopes.isNotEmpty()) {
@@ -443,31 +476,35 @@ class DockhandRepository
                     val fallback =
                         runCatching {
                             parseResources(request(scope), kind = kind, environmentId = scope)
-                        }.getOrDefault(emptyList())
+                        }.onFailure { hadFailure = true }
+                            .getOrDefault(emptyList())
                     fallback.forEach { merged[it.id] = it }
                 }
             }
-            return merged.values.toList()
+            return merged.values.toList() to hadFailure
         }
 
         private suspend fun loadActivity(
             instanceId: String,
             scopes: List<String?>,
             fallbackScopes: List<String?> = emptyList(),
+            failures: MutableSet<String> = mutableSetOf(),
         ): List<DockhandActivityItem> {
             val all = mutableListOf<DockhandActivityItem>()
             for (scope in scopes) {
                 all +=
                     runCatching {
                         parseActivity(api.getActivity(instanceId = instanceId, env = scope))
-                    }.getOrDefault(emptyList())
+                    }.onFailure { failures += DockhandSections.ACTIVITY }
+                        .getOrDefault(emptyList())
             }
             if (all.isEmpty() && fallbackScopes.isNotEmpty()) {
                 for (scope in fallbackScopes) {
                     all +=
                         runCatching {
                             parseActivity(api.getActivity(instanceId = instanceId, env = scope))
-                        }.getOrDefault(emptyList())
+                        }.onFailure { failures += DockhandSections.ACTIVITY }
+                            .getOrDefault(emptyList())
                 }
             }
             return all
@@ -480,13 +517,15 @@ class DockhandRepository
             instanceId: String,
             scopes: List<String?>,
             fallbackScopes: List<String?> = emptyList(),
+            failures: MutableSet<String> = mutableSetOf(),
         ): List<DockhandScheduleItem> {
             val merged = linkedMapOf<String, DockhandScheduleItem>()
             for (scope in scopes) {
                 val items =
                     runCatching {
                         parseSchedules(api.getSchedules(instanceId = instanceId, env = scope), scope)
-                    }.getOrDefault(emptyList())
+                    }.onFailure { failures += DockhandSections.SCHEDULES }
+                        .getOrDefault(emptyList())
                 items.forEach { merged["${it.environmentId.orEmpty()}|${it.id}"] = it }
             }
             if (merged.isEmpty() && fallbackScopes.isNotEmpty()) {
@@ -494,7 +533,8 @@ class DockhandRepository
                     val fallback =
                         runCatching {
                             parseSchedules(api.getSchedules(instanceId = instanceId, env = scope), scope)
-                        }.getOrDefault(emptyList())
+                        }.onFailure { failures += DockhandSections.SCHEDULES }
+                            .getOrDefault(emptyList())
                     fallback.forEach { merged["${it.environmentId.orEmpty()}|${it.id}"] = it }
                 }
             }

@@ -406,6 +406,7 @@
     <string name="dockhand_instance_label">Dockhand instance</string>
     <string name="dockhand_environments">Environments</string>
     <string name="dockhand_containers">Containers</string>
+    <string name="dockhand_partial_error">Some sections could not be loaded: %1$s. The data shown is incomplete.</string>
     <string name="dockhand_stacks">Stacks</string>
     <string name="dockhand_images">Images</string>
     <string name="dockhand_volumes">Volumes</string>
