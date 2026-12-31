@@ -113,10 +113,23 @@ jobs:
         run: |
           WORK="$RUNNER_TEMP/fdroid-work"
           cp -r fdroid/metadata "$WORK/metadata"
+          # L'APK della release in lavorazione e' gia' in $WORK/repo
+          # (passo Download) e ha lo stesso nome file dell'APK gia'
+          # pubblicato (Homelab.apk): la semina lo sovrascriverebbe con
+          # la versione precedente e l'indice resterebbe fermo alla
+          # release vecchia (visto il 31/12/2026: stabile v1.7.5 e beta
+          # dopo la beta.6). Lo si mette da parte e lo si ripristina
+          # subito dopo la semina.
+          if [ -f "$WORK/repo/Homelab.apk" ]; then
+            mv "$WORK/repo/Homelab.apk" "$WORK/release.apk"
+          fi
           # Semina con l'archivio gia' pubblicato: le versioni precedenti
           # restano nell'indice (fdroid update le mantiene).
           if [ -d "docs/$CHANNEL/repo" ]; then
             cp -r "docs/$CHANNEL/repo/." "$WORK/repo/"
+          fi
+          if [ -f "$WORK/release.apk" ]; then
+            mv "$WORK/release.apk" "$WORK/repo/Homelab.apk"
           fi
           # Potatura dei pacchetti senza metadati: l'archivio porta solo i
           # pacchetti presenti in fdroid/metadata. Con la rinomina
@@ -152,7 +165,7 @@ jobs:
           if [ "$CHANNEL" = "fdroid-beta" ]; then
             ICON_SRC="metadata/io.github.johnnwi.homelab/en-US/icon.png"
           else
-            ICON_SRC="metadata/com.homelab.app/en-US/icon.png"
+            ICON_SRC="metadata/io.github.johnnwi.homelab/en-US/icon.png"
           fi
           mkdir -p "$WORK/repo/icons"
           cp "$WORK/$ICON_SRC" "$WORK/repo/icons/icon.png"
