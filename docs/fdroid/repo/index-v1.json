@@ -1,6 +1,6 @@
 {
   "repo": {
-    "timestamp": 1798715766000,
+    "timestamp": 1798734135000,
     "version": 20002,
     "name": "Homelab Dashboard (fdroid)",
     "icon": "icon.png",
@@ -30,6 +30,7 @@
       "lastUpdated": 1798600187000,
       "localized": {
         "en-US": {
+          "icon": "icon_z-BSVaVVVQgDGgLpQnoQmwM7totKnAGBwR4VqBT1Crg=.png",
           "name": "Homelab"
         }
       }
