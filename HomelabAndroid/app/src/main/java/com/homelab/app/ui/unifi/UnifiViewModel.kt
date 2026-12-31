@@ -42,9 +42,6 @@ class UnifiViewModel
         private val _selectedSiteId = MutableStateFlow<String?>(null)
         val selectedSiteId: StateFlow<String?> = _selectedSiteId.asStateFlow()
 
-        private val _isDemo = MutableStateFlow(false)
-        val isDemo: StateFlow<Boolean> = _isDemo.asStateFlow()
-
         private val _actionMessage = MutableStateFlow<String?>(null)
         val actionMessage: StateFlow<String?> = _actionMessage.asStateFlow()
 
@@ -61,16 +58,11 @@ class UnifiViewModel
             if (_isRefreshing.value) return
             viewModelScope.launch {
                 if (_isRefreshing.value) return@launch
-                if (_isDemo.value && !forceLoading) {
-                    _uiState.value = UiState.Success(repository.demoDashboard())
-                    return@launch
-                }
                 if (forceLoading || _uiState.value !is UiState.Success) {
                     _uiState.value = UiState.Loading
                 }
                 _isRefreshing.value = true
                 try {
-                    _isDemo.value = false
                     val data = repository.getDashboard(instanceId)
                     _uiState.value = UiState.Success(data)
                     if (_selectedSiteId.value != null && data.sites.none { it.id == _selectedSiteId.value }) {
@@ -93,34 +85,14 @@ class UnifiViewModel
             _selectedSiteId.value = siteId
         }
 
-        fun openDemo() {
-            _selectedSiteId.value = null
-            _actionMessage.value = null
-            _isDemo.value = true
-            _uiState.value = UiState.Success(repository.demoDashboard())
-        }
-
         fun authorizeGuest(
             siteId: String,
             clientId: String,
         ) {
             viewModelScope.launch {
                 try {
-                    if (_isDemo.value) {
-                        val current = (_uiState.value as? UiState.Success)?.data ?: return@launch
-                        _uiState.value =
-                            UiState.Success(
-                                current.copy(
-                                    clients =
-                                        current.clients.map { client ->
-                                            if (client.id == clientId) client.copy(authorized = true) else client
-                                        },
-                                ),
-                            )
-                    } else {
-                        repository.authorizeGuest(instanceId, siteId, clientId)
-                        fetchDashboard(forceLoading = false)
-                    }
+                    repository.authorizeGuest(instanceId, siteId, clientId)
+                    fetchDashboard(forceLoading = false)
                     _actionMessage.value = context.getString(com.homelab.app.R.string.unifi_guest_authorized)
                 } catch (error: Exception) {
                     _actionMessage.value = ErrorHandler.getMessage(context, error)

@@ -49,7 +49,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -83,6 +82,7 @@ import com.homelab.app.data.repository.UnifiIspMetric
 import com.homelab.app.data.repository.UnifiNetwork
 import com.homelab.app.data.repository.UnifiPort
 import com.homelab.app.data.repository.UnifiRadio
+import com.homelab.app.data.repository.UnifiRepository
 import com.homelab.app.data.repository.UnifiSite
 import com.homelab.app.ui.common.ErrorScreen
 import com.homelab.app.ui.common.LoadingScreen
@@ -126,7 +126,6 @@ fun UnifiDashboardScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
-    val isDemo by viewModel.isDemo.collectAsStateWithLifecycle()
     val actionMessage by viewModel.actionMessage.collectAsStateWithLifecycle()
     val instances by viewModel.instances.collectAsStateWithLifecycle()
     val selectedSiteId by viewModel.selectedSiteId.collectAsStateWithLifecycle()
@@ -149,9 +148,6 @@ fun UnifiDashboardScreen(
                     }
                 },
                 actions = {
-                    TextButton(onClick = { viewModel.openDemo() }) {
-                        Text(stringResource(R.string.unifi_open_demo))
-                    }
                     IconButton(onClick = { viewModel.fetchDashboard() }, enabled = !isRefreshing) {
                         Icon(Icons.Default.Refresh, contentDescription = "Refresh")
                     }
@@ -205,8 +201,10 @@ fun UnifiDashboardScreen(
                         }
                         UnifiHero(data = scoped, allSites = state.data.sites)
                     }
-                    if (isDemo) {
-                        item { Notice(StatusTone.Info, stringResource(R.string.unifi_demo_info)) }
+                    if (state.data.partialErrors.isNotEmpty()) {
+                        item {
+                            Notice(StatusTone.Warning, unifiPartialErrorMessage(state.data.partialErrors))
+                        }
                     }
                     actionMessage?.let { message ->
                         item { Notice(StatusTone.Info, message) }
@@ -309,6 +307,22 @@ fun UnifiDashboardScreen(
             )
         }
     }
+}
+
+@Composable
+private fun unifiPartialErrorMessage(sections: List<String>): String {
+    val labels =
+        sections.map { section ->
+            when (section) {
+                UnifiRepository.SECTION_HOSTS -> stringResource(R.string.unifi_hosts)
+                UnifiRepository.SECTION_DEVICES -> stringResource(R.string.unifi_devices)
+                UnifiRepository.SECTION_CLIENTS -> stringResource(R.string.unifi_clients)
+                UnifiRepository.SECTION_NETWORKS -> stringResource(R.string.unifi_networks)
+                UnifiRepository.SECTION_ISP_METRICS -> stringResource(R.string.unifi_internet_activity)
+                else -> section
+            }
+        }
+    return stringResource(R.string.unifi_partial_error, labels.joinToString(", "))
 }
 
 @Composable
