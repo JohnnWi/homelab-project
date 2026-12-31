@@ -151,7 +151,7 @@ extension Translations {
         unifiNoClients: "Aucun client signalé",
         unifiGuestAuthorizedFormat: "%@ autorisé",
         unifiUnauthorizedGuestsFormat: "%d invités non autorisés",
-        unifiPartialErrorFormat: "Certaines sections n'ont pas pu être chargées : %@. Les données affichées sont incomplètes.",
+        unifiPartialErrorFormat: "Certaines sections n'ont pas pu être chargées : %@. Données incomplètes.",
         unifiGuestAuthorizationFailed: "Échec de l'autorisation invité",
         unifiAllSites: "Tous les sites",
         unifiSiteDistribution: "Répartition des sites",

@@ -196,7 +196,8 @@ struct UniFiDashboard: View {
 
     @ViewBuilder
     private func alertsRow(_ data: UniFiDashboardData) -> some View {
-        if !data.partialErrors.isEmpty || data.pendingUpdates > 0 || data.criticalAlerts > 0 || data.unauthorizedGuests > 0 {
+        if !data.partialErrors.isEmpty || data.pendingUpdates > 0
+            || data.criticalAlerts > 0 || data.unauthorizedGuests > 0 {
             VStack(alignment: .leading, spacing: AppTheme.tileSpacing) {
                 if !data.partialErrors.isEmpty {
                     Notice(
