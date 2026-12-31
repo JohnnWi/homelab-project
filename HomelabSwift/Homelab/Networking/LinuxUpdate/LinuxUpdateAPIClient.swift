@@ -896,9 +896,17 @@ actor DockhandAPIClient {
         return try await resolveActionResult(data: data, label: label)
     }
 
+    private struct DockhandLoginResult {
+        let statusCode: Int
+        let sessionCookie: String?
+        let requiresMfa: Bool
+        let serverError: String?
+    }
+
     private func authenticateAgainst(baseURL: String, username: String, password: String, mfaCode: String) async throws -> String {
         let cleanUser = username.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanPassword = password
+        let cleanCode = mfaCode.trimmingCharacters(in: .whitespacesAndNewlines)
 
         if cleanUser.isEmpty && cleanPassword.isEmpty {
             if try await canAccessDashboard(baseURL: baseURL, cookie: nil) {
@@ -907,50 +915,74 @@ actor DockhandAPIClient {
             throw APIError.custom("Username and password are required")
         }
 
-        let paths = ["/api/auth/login", "/api/auth/local/login", "/api/login"]
-        let payloads = Self.loginPayloads(username: cleanUser, password: cleanPassword, mfaCode: mfaCode)
+        // Dockhand's real login contract (POST /api/auth/login) is a two-step
+        // flow: credentials first, then — only when the server answers
+        // {requiresMfa:true} — a single second request carrying the TOTP code
+        // as mfaToken. Never spray guessed payloads at it: Dockhand records
+        // failed logins and locks the account after repeated failures.
+        let first = try await postLogin(baseURL: baseURL, username: cleanUser, password: cleanPassword, mfaToken: nil)
 
-        var mfaRequired = false
-        var localLoginDisabled = false
-        var lastBody = ""
-
-        for path in paths {
-            for payload in payloads {
-                let (data, response) = try await performAuthRequest(urlString: baseURL + path, body: payload)
-                let body = String(data: data, encoding: .utf8) ?? ""
-                if !body.isEmpty { lastBody = body }
-                let lowered = body.lowercased()
-
-                if response.statusCode == 403, lowered.contains("local login") {
-                    localLoginDisabled = true
-                }
-                if lowered.contains("mfa") || lowered.contains("2fa") || lowered.contains("totp") || lowered.contains("backup code") {
-                    mfaRequired = true
-                }
-
-                if (200...299).contains(response.statusCode) {
-                    let cookie = extractCookie(from: response)
-                    if !cookie.isEmpty {
-                        if try await canAccessDashboard(baseURL: baseURL, cookie: cookie) {
-                            return cookie
-                        }
-                    } else if try await canAccessDashboard(baseURL: baseURL, cookie: nil) {
-                        return ""
-                    }
-                }
+        if let cookie = first.sessionCookie {
+            if try await canAccessDashboard(baseURL: baseURL, cookie: cookie) {
+                return cookie
             }
+            throw APIError.custom(first.serverError ?? "Dockhand authentication failed")
         }
 
-        if localLoginDisabled {
-            throw APIError.custom("Local login is disabled on this Dockhand instance")
+        if first.requiresMfa {
+            guard !cleanCode.isEmpty else {
+                throw APIError.custom("Two-factor authentication code required")
+            }
+
+            let second = try await postLogin(baseURL: baseURL, username: cleanUser, password: cleanPassword, mfaToken: cleanCode)
+            if let cookie = second.sessionCookie,
+               try await canAccessDashboard(baseURL: baseURL, cookie: cookie) {
+                return cookie
+            }
+            throw APIError.custom(second.serverError ?? "Dockhand authentication failed")
         }
 
-        if mfaRequired && mfaCode.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            throw APIError.custom("Two-factor authentication code required")
+        if (200...299).contains(first.statusCode),
+           try await canAccessDashboard(baseURL: baseURL, cookie: nil) {
+            // Authentication can be disabled.
+            return ""
         }
 
-        let message = lastBody.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty }
-        throw APIError.custom(message.map { String($0) } ?? "Dockhand authentication failed")
+        throw APIError.custom(first.serverError ?? "Dockhand authentication failed")
+    }
+
+    private func postLogin(baseURL: String, username: String, password: String, mfaToken: String?) async throws -> DockhandLoginResult {
+        var payload: [String: String] = [
+            "username": username,
+            "password": password,
+            "provider": "local"
+        ]
+        if let mfaToken {
+            payload["mfaToken"] = mfaToken
+        }
+        let body = try JSONSerialization.data(withJSONObject: payload)
+        let (data, response) = try await performAuthRequest(urlString: baseURL + "/api/auth/login", body: body)
+        let json = DockhandJSON.object(from: data)
+        let bodyText = String(data: data, encoding: .utf8) ?? ""
+
+        var serverError = DockhandJSON.string(json?["error"]) ?? DockhandJSON.string(json?["message"])
+        if response.statusCode == 403, bodyText.lowercased().contains("local login") {
+            serverError = "Local login is disabled on this Dockhand instance"
+        }
+        if serverError == nil {
+            serverError = bodyText
+                .split(separator: "\n")
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .first { !$0.isEmpty }
+                .map { String($0.prefix(200)) }
+        }
+
+        return DockhandLoginResult(
+            statusCode: response.statusCode,
+            sessionCookie: extractSessionCookie(from: response),
+            requiresMfa: DockhandJSON.bool(json?["requiresMfa"]) == true,
+            serverError: serverError
+        )
     }
 
     private func performAuthRequest(urlString: String, body: Data) async throws -> (Data, HTTPURLResponse) {
@@ -971,18 +1003,26 @@ actor DockhandAPIClient {
         return (data, http)
     }
 
-    private func extractCookie(from response: HTTPURLResponse) -> String {
-        let headers = response.value(forHTTPHeaderField: "Set-Cookie") ?? ""
-        guard !headers.isEmpty else { return "" }
+    private func extractSessionCookie(from response: HTTPURLResponse) -> String? {
+        guard let url = response.url else { return nil }
 
-        let cookies = headers
-            .components(separatedBy: ",")
-            .flatMap { $0.components(separatedBy: ";") }
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { $0.contains("=") }
-            .filter { !$0.lowercased().hasPrefix("path=") && !$0.lowercased().hasPrefix("expires=") && !$0.lowercased().hasPrefix("max-age=") && !$0.lowercased().hasPrefix("httponly") && !$0.lowercased().hasPrefix("secure") && !$0.lowercased().hasPrefix("samesite") }
+        var fields: [String: String] = [:]
+        for (key, value) in response.allHeaderFields {
+            if let key = key as? String, let value = value as? String {
+                fields[key] = value
+            }
+        }
+        // HTTPCookie parses Set-Cookie properly; splitting the raw header on
+        // commas corrupts it, because Expires dates contain commas.
+        let cookies = HTTPCookie.cookies(withResponseHeaderFields: fields, for: url)
 
-        return Array(Set(cookies)).joined(separator: "; ")
+        // The login only counts when Dockhand issued its session cookie; any
+        // other cookie the server sets is kept, but after the session one.
+        guard let session = cookies.first(where: { $0.name == "dockhand_session" }) else {
+            return nil
+        }
+        let others = cookies.filter { $0.name != "dockhand_session" }
+        return ([session] + others).map { "\($0.name)=\($0.value)" }.joined(separator: "; ")
     }
 
     private func canAccessDashboard(baseURL: String, cookie: String?) async throws -> Bool {
@@ -1835,25 +1875,6 @@ actor DockhandAPIClient {
         }
     }
 
-    private static func loginPayloads(username: String, password: String, mfaCode: String) -> [Data] {
-        let cleanCode = mfaCode.trimmingCharacters(in: .whitespacesAndNewlines)
-        var payloads: [[String: String]] = [
-            ["username": username, "password": password],
-            ["identity": username, "secret": password],
-            ["email": username, "password": password]
-        ]
-
-        if !cleanCode.isEmpty {
-            payloads += [
-                ["username": username, "password": password, "mfaToken": cleanCode],
-                ["username": username, "password": password, "code": cleanCode],
-                ["username": username, "password": password, "totp": cleanCode],
-                ["username": username, "password": password, "otp": cleanCode]
-            ]
-        }
-
-        return payloads.compactMap { try? JSONSerialization.data(withJSONObject: $0) }
-    }
 }
 
 enum DockhandJSON {
