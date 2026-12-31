@@ -969,10 +969,10 @@ class DockhandRepository
                     .headers("Set-Cookie")
                     .mapNotNull { raw -> raw.substringBefore(';').trim().takeIf { it.contains('=') } }
                     .distinct()
-            // The login only counts when Dockhand issued its session cookie; any
-            // other cookie the server sets is kept, but after the session one.
+            if (cookies.isEmpty()) return null
+            // Prefer Dockhand's own session cookie when the server sets several;
+            // the dashboard check afterwards is what actually validates the session.
             val session = cookies.filter { it.startsWith("dockhand_session=") }
-            if (session.isEmpty()) return null
             val others = cookies.filterNot { it.startsWith("dockhand_session=") }
             return (session + others).joinToString("; ")
         }
