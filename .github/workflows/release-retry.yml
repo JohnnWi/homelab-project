@@ -1,0 +1,78 @@
+# Release retry — cane da guardia dei rilasci (2026-12-31)
+#
+# Problema osservato il 2026-12-31 (giornata di congestione dei runner
+# macOS di GitHub): i job macOS che restano in coda circa 15 minuti
+# vengono CANCELLATI da GitHub senza eseguire un solo step. E successo
+# alla gate CI della beta.4 (iOS compile) e alla build IPA della
+# beta.5: in entrambi i casi il rilascio e morto e il tag e rimasto
+# non pubblicato, in attesa di un intervento manuale. Il retry in-job
+# della build IPA non scatta in questo scenario: quando il job a monte
+# viene cancellato in coda, il job dipendente viene saltato anche con
+# la condizione always() sulla cancellazione (osservato dal vivo sul
+# run 52981348308).
+#
+# Questo workflow e la rete di sicurezza a livello di flusso: quando
+# un run di "Beta release" o "Stable release" FALLISCE e tra i suoi
+# job ce n'e uno CANCELLATO (firma della cancellazione da coda/runner,
+# non un errore del codice), rilancia UNA volta lo stesso workflow
+# sullo stesso tag. Limiti anti-ciclo:
+#   - solo run al primo tentativo (run_attempt == 1);
+#   - solo run partiti da un tag (head_branch = tag): e il percorso
+#     automatico bump -> tag -> release che deve scorrere da solo;
+#     i run avviati a mano da un ramo hanno gia un umano nel giro;
+#   - al massimo 2 run con lo stesso tag tra i recenti (originale +
+#     questo singolo ritentativo): oltre, si ferma e lascia traccia.
+# Un fallimento SENZA job cancellati e un errore vero: non si tocca.
+
+name: Release retry
+
+on:
+  workflow_run:
+    workflows: ["Beta release", "Stable release"]
+    types: [completed]
+
+permissions:
+  actions: write # dispatch del workflow di release
+  contents: read
+
+concurrency:
+  group: release-retry
+  cancel-in-progress: false
+
+jobs:
+  retry:
+    name: Re-dispatch a runner-cancelled release
+    if: ${{ github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt == 1 }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ secrets.PROMOTE_TOKEN }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      WF_NAME: ${{ github.event.workflow_run.name }}
+      HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+    steps:
+      - name: Inspect the failed run and re-dispatch once
+        run: |
+          set -euo pipefail
+          case "$HEAD_BRANCH" in
+            v*) TAG="$HEAD_BRANCH" ;;
+            *) echo "Head '$HEAD_BRANCH' is not a tag: manual run, a human is already in the loop. Nothing to do."; exit 0 ;;
+          esac
+          HAS_CANCELLED="$(gh api "repos/${{ github.repository }}/actions/runs/$RUN_ID/jobs" --jq '[.jobs[].conclusion] | contains(["cancelled"])')"
+          if [ "$HAS_CANCELLED" != "true" ]; then
+            echo "No cancelled job in run $RUN_ID: this is a real failure, not runner starvation. Not retrying."
+            exit 0
+          fi
+          case "$WF_NAME" in
+            "Beta release") FILE="beta-release.yml" ;;
+            "Stable release") FILE="stable-release.yml" ;;
+            *) echo "Unexpected workflow '$WF_NAME'. Nothing to do."; exit 0 ;;
+          esac
+          RECENT="$(gh api "repos/${{ github.repository }}/actions/workflows/$FILE/runs?per_page=20" --jq "[.workflow_runs[] | select(.head_branch == \"$TAG\")] | length")"
+          if [ "$RECENT" -ge 2 ]; then
+            echo "::warning::Already $RECENT runs for $TAG among recent runs: not retrying again. Human check needed."
+            exit 0
+          fi
+          echo "Run $RUN_ID ($WF_NAME, $TAG) died with a cancelled job (runner starvation signature). Re-dispatching $FILE for $TAG."
+          gh workflow run "$FILE" --repo "${{ github.repository }}" --ref "$TAG" -f tag="$TAG"
+          echo "Re-dispatched."
