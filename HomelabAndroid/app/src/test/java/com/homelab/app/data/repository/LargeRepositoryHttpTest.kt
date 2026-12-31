@@ -45,7 +45,10 @@ class LargeRepositoryHttpTest {
     @Test
     fun radarrSearchEncodesTermAndMapsLibraryState() =
         runBlocking {
-            http.enqueue("""[{"title":"A & B","tmdbId":42,"hasFile":true,"monitored":true},{"titleSlug":"other","monitored":true},{}]""")
+            http.enqueue(
+                """[{"title":"A & B","tmdbId":42,"hasFile":true,"monitored":true},""" +
+                    """{"titleSlug":"other","monitored":true},{}]""",
+            )
             val results = media.searchContent("lab", " A & B ")
             assertEquals(listOf("In Library", "Monitored"), results.map { it.status })
             assertEquals("42", results.first().requestId)
@@ -80,8 +83,15 @@ class LargeRepositoryHttpTest {
             assertEquals("worker", detail.container.name)
             assertEquals("nginx", detail.container.image)
             assertEquals("started", detail.logs)
-            assertEquals(listOf("/api/containers/abc", "/api/containers/abc/logs"), http.requests.map { it.url.encodedPath })
-            assertTrue(http.requests.all { it.header("X-Homelab-Instance-Id") == "lab" && it.url.queryParameter("env") == "7" })
+            assertEquals(
+                listOf("/api/containers/abc", "/api/containers/abc/logs"),
+                http.requests.map { it.url.encodedPath },
+            )
+            assertTrue(
+                http.requests.all {
+                    it.header("X-Homelab-Instance-Id") == "lab" && it.url.queryParameter("env") == "7"
+                },
+            )
         }
 
     @Test
@@ -120,8 +130,14 @@ class LargeRepositoryHttpTest {
             http.enqueue("{}", 404)
             http.enqueue("""{"data":[]}""")
             unifi.authenticate(base, "key", backup)
-            assertEquals(listOf("primary.invalid", "primary.invalid", "backup.invalid"), http.requests.map { it.url.host })
-            assertEquals(listOf("/proxy/network/integration/v1/sites", "/v1/sites"), http.requests.take(2).map { it.url.encodedPath })
+            assertEquals(
+                listOf("primary.invalid", "primary.invalid", "backup.invalid"),
+                http.requests.map { it.url.host },
+            )
+            assertEquals(
+                listOf("/proxy/network/integration/v1/sites", "/v1/sites"),
+                http.requests.take(2).map { it.url.encodedPath },
+            )
             assertTrue(http.requests.all { it.header("X-API-Key") == "key" })
         }
 
@@ -272,7 +288,10 @@ class LargeRepositoryHttpTest {
 
             val result = dock.runContainerAction("lab", " 7 ", "demo", DockhandContainerAction.RESTART)
             assertEquals(DockhandActionResult(false, "busy"), result)
-            assertEquals(listOf("/api/containers/demo/restart", "/api/jobs/j1", "/api/jobs/j1"), http.requests.map { it.url.encodedPath })
+            assertEquals(
+                listOf("/api/containers/demo/restart", "/api/jobs/j1", "/api/jobs/j1"),
+                http.requests.map { it.url.encodedPath },
+            )
             assertEquals(
                 "7",
                 http.requests
@@ -414,7 +433,8 @@ class LargeRepositoryHttpTest {
         val routes =
             mapOf(
                 "/api/environments" to """[{"id":"7","name":"Demo"}]""",
-                "/api/containers" to """[{"id":"a","name":"web","state":"running"},{"id":"b","name":"db","state":"exited"}]""",
+                "/api/containers" to
+                    """[{"id":"a","name":"web","state":"running"},{"id":"b","name":"db","state":"exited"}]""",
                 "/api/stacks" to """[{"id":"stack","name":"project","status":"running"}]""",
                 "/api/images" to """[{"id":"i","name":"image"}]""",
                 "/api/volumes" to """[{"id":"v","name":"volume"}]""",
@@ -464,7 +484,9 @@ class LargeRepositoryHttpTest {
     @Test
     fun arrPreviewsUsePagedTotalsAndServiceSpecificApiVersions() =
         runBlocking {
-            for ((type, version) in listOf(ServiceType.SONARR to "v3", ServiceType.RADARR to "v3", ServiceType.LIDARR to "v1")) {
+            val apiVersions =
+                listOf(ServiceType.SONARR to "v3", ServiceType.RADARR to "v3", ServiceType.LIDARR to "v1")
+            for ((type, version) in apiVersions) {
                 val fixtures =
                     RepositoryFixtures(
                         mapOf(
@@ -493,7 +515,10 @@ class LargeRepositoryHttpTest {
         runBlocking {
             http.enqueue("""{"version":"1"}""")
             http.enqueue("""{"totalResults":20,"results":[{"status":"pending"},{"status":5},{"status":1}]}""")
-            assertEquals(mapOf("Requests" to "20", "Pending" to "2", "Available" to "1"), preview(ServiceType.JELLYSEERR))
+            assertEquals(
+                mapOf("Requests" to "20", "Pending" to "2", "Available" to "1"),
+                preview(ServiceType.JELLYSEERR),
+            )
         }
 
     @Test

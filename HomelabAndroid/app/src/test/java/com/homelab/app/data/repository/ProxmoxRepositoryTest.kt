@@ -9,6 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 class ProxmoxRepositoryTest {
     private val http = RepositoryFixtures()
@@ -98,7 +99,10 @@ class ProxmoxRepositoryTest {
     @Test
     fun storagePrefersReportedFractionAndGuardsZeroTotal() =
         runBlocking {
-            rows("""{"storage":"pool","used_fraction":0.25,"used":2,"total":4,"content":"iso, backup, "},{"storage":"empty","total":0}""")
+            rows(
+                """{"storage":"pool","used_fraction":0.25,"used":2,"total":4,"content":"iso, backup, "},""" +
+                    """{"storage":"empty","total":0}""",
+            )
             val disks = repo.getStorage("lab", "a")
             assertEquals(25.0, disks.first().usedPercent, 0.001)
             assertEquals(listOf("iso", "backup"), disks.first().contentTypes)
@@ -109,7 +113,9 @@ class ProxmoxRepositoryTest {
     fun taskDurationSwitchesUnitsAtBoundaries() =
         runBlocking {
             rows(
-                """{"upid":"one","starttime":1,"endtime":60},{"upid":"two","starttime":1,"endtime":61},{"upid":"three","starttime":1,"endtime":3601,"exitstatus":"OK"}""",
+                """{"upid":"one","starttime":1,"endtime":60},""" +
+                    """{"upid":"two","starttime":1,"endtime":61},""" +
+                    """{"upid":"three","starttime":1,"endtime":3601,"exitstatus":"OK"}""",
             )
             val tasks = repo.getTasks("lab", "a", 3)
             assertEquals(listOf("59s", "1m 0s", "1h 0m"), tasks.map { it.duration })
@@ -126,7 +132,10 @@ class ProxmoxRepositoryTest {
 
     @Test
     fun replicationUsesGuestOverJobIdAndTruncatesFractionalSeconds() {
-        val job = http.json.decodeFromString<ProxmoxReplicationJob>("""{"id":"7-0","guest":7,"disable":1,"duration":61.9}""")
+        val job =
+            http.json.decodeFromString<ProxmoxReplicationJob>(
+                """{"id":"7-0","guest":7,"disable":1,"duration":61.9}""",
+            )
         assertFalse(job.isEnabled)
         assertEquals("7", job.guestId)
         assertEquals("1m 1s", job.formattedDuration)
@@ -144,7 +153,7 @@ class ProxmoxRepositoryTest {
         assertEquals("1023 B", backup.copy(size = 1023).formattedSize)
         listOf("KB", "MB", "GB", "TB").forEachIndexed { index, unit ->
             val bytes = 1L shl (10 * (index + 1))
-            val expected = String.format("%.1f %s", 1.0, unit)
+            val expected = String.format(Locale.ROOT, "%.1f %s", 1.0, unit)
             assertEquals(expected, iso.copy(size = bytes).formattedSize)
             assertEquals(expected, backup.copy(size = bytes).formattedSize)
         }

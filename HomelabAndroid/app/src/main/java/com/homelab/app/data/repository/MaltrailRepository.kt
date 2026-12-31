@@ -289,9 +289,11 @@ class MaltrailRepository
         }
 
         private fun parseEvents(raw: String): List<MaltrailEvent> {
-            val element = runCatching { Json.parseToJsonElement(raw) }.getOrNull() ?: return parseTextEvents(raw)
-            val rows = extractObjectArray(element, "events", "data", "items", "results") ?: return parseTextEvents(raw)
-            return rows.mapIndexed { index, obj ->
+            val rows =
+                runCatching { Json.parseToJsonElement(raw) }
+                    .getOrNull()
+                    ?.let { extractObjectArray(it, "events", "data", "items", "results") }
+            return rows?.mapIndexed { index, obj ->
                 val fields = obj.toFlatStringMap()
                 val timestamp = obj.stringOrNull("timestamp", "time", "datetime", "date")
                 val source = obj.stringOrNull("src_ip", "source_ip", "source", "src", "client", "ip")
@@ -315,7 +317,7 @@ class MaltrailRepository
                     info = info,
                     rawFields = fields,
                 )
-            }
+            } ?: parseTextEvents(raw)
         }
 
         private fun parseTextEvents(raw: String): List<MaltrailEvent> {
@@ -430,29 +432,46 @@ class MaltrailRepository
         private fun extractObjectArray(
             element: JsonElement,
             vararg keys: String,
-        ): List<JsonObject>? {
+        ): List<JsonObject>? =
             when (element) {
                 is JsonArray -> {
                     val rows = element.mapNotNull { it as? JsonObject }
-                    return rows.takeIf { element.isEmpty() || it.isNotEmpty() }
+                    rows.takeIf { element.isEmpty() || it.isNotEmpty() }
                 }
-                is JsonObject -> {
-                    for (key in keys) {
-                        when (val candidate = element[key]) {
-                            is JsonArray -> return extractObjectArray(candidate, *keys)
-                            is JsonObject -> {
-                                val nested = extractObjectArray(candidate, *keys)
-                                if (nested != null) return nested
-                            }
-                            else -> Unit
+                is JsonObject -> extractFromObject(element, *keys)
+                else -> null
+            }
+
+        // Key lookup order matters: an array candidate resolves the search at once (even
+        // when it holds no objects), an object candidate only when it yields rows.
+        private fun extractFromObject(
+            element: JsonObject,
+            vararg keys: String,
+        ): List<JsonObject>? {
+            var result: List<JsonObject>? = null
+            var resolved = false
+            for (key in keys) {
+                if (resolved) break
+                when (val candidate = element[key]) {
+                    is JsonArray -> {
+                        result = extractObjectArray(candidate, *keys)
+                        resolved = true
+                    }
+                    is JsonObject -> {
+                        val nested = extractObjectArray(candidate, *keys)
+                        if (nested != null) {
+                            result = nested
+                            resolved = true
                         }
                     }
-                    val objectValues = element.values.mapNotNull { it as? JsonObject }
-                    if (objectValues.isNotEmpty() && objectValues.size == element.size) return objectValues
+                    else -> Unit
                 }
-                else -> Unit
             }
-            return null
+            if (!resolved) {
+                val objectValues = element.values.mapNotNull { it as? JsonObject }
+                if (objectValues.isNotEmpty() && objectValues.size == element.size) result = objectValues
+            }
+            return result
         }
 
         private fun JsonElement.intValueOrNull(): Int? =

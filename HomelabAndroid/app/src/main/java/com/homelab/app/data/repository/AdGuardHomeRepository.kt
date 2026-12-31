@@ -83,7 +83,14 @@ class AdGuardHomeRepository
                     else -> emptyList()
                 }
 
-            val response = api.getQueryLog(instanceId = instanceId, limit = limit, search = search, reasons = reasons, offset = offset)
+            val response =
+                api.getQueryLog(
+                    instanceId = instanceId,
+                    limit = limit,
+                    search = search,
+                    reasons = reasons,
+                    offset = offset,
+                )
             val raw = if (response.data.isNotEmpty()) response.data else response.items
             return raw.map { mapQueryEntry(it) }
         }

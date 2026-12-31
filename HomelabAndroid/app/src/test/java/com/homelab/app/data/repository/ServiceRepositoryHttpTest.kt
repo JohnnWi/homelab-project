@@ -32,8 +32,10 @@ class ServiceRepositoryHttpTest {
     private val keys = CopyOnWriteArrayList<String?>()
     private val cookies = CopyOnWriteArrayList<String?>()
     private val nav = NavidromeRepository(storedService(ServiceType.NAVIDROME, primary, backup), http.tls, context)
-    private val change = ChangeDetectionRepository(storedService(ServiceType.CHANGEDETECTION, primary, backup), http.tls, context)
-    private val vik = VikunjaRepository(storedService(ServiceType.VIKUNJA, primary, backup), http.tls, http.json, context)
+    private val change =
+        ChangeDetectionRepository(storedService(ServiceType.CHANGEDETECTION, primary, backup), http.tls, context)
+    private val vik =
+        VikunjaRepository(storedService(ServiceType.VIKUNJA, primary, backup), http.tls, http.json, context)
 
     init {
         every { context.getString(R.string.error_invalid_credentials) } returns "credentials"
@@ -101,12 +103,18 @@ class ServiceRepositoryHttpTest {
         runBlocking {
             for ((code, message) in mapOf(401 to "credentials", 404 to "network", 500 to "server")) {
                 route("/$code/", code)
-                val failure = runCatching { change.authenticate("$root/$code", "key", backup.takeIf { code == 401 }, false) }
+                val failure =
+                    runCatching {
+                        change.authenticate("$root/$code", "key", backup.takeIf { code == 401 }, false)
+                    }
                 assertEquals(message, failure.exceptionOrNull()?.message)
             }
             assertFalse(paths.any { it.startsWith("/backup") })
             route("/offline/", 0)
-            assertTrue(runCatching { change.authenticate("$root/offline", "key", null, false) }.exceptionOrNull() is IOException)
+            assertTrue(
+                runCatching { change.authenticate("$root/offline", "key", null, false) }
+                    .exceptionOrNull() is IOException,
+            )
         }
 
     @Test

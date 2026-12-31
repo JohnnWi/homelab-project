@@ -25,7 +25,8 @@ class MaltrailRepositoryTest {
         runBlocking {
             http.enqueue("""{"counts":{"2024-01-01":2,"2024-01-02":"5","other":10}}""")
             http.enqueue(
-                """{"data":{"events":[{"uid":"sample","src":"from.invalid","dst":"to.invalid","level":"low","ioc":"demo","message":"note"}]}}""",
+                """{"data":{"events":[{"uid":"sample","src":"from.invalid","dst":"to.invalid",""" +
+                    """"level":"low","ioc":"demo","message":"note"}]}}""",
             )
             val data = repo.getDashboard("lab", day)
             assertEquals(listOf(5, 2), data.counts.map { it.count })
