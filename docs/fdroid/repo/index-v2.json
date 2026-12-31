@@ -9,12 +9,12 @@
     "icon": {
       "en-US": {
         "name": "/icons/icon.png",
-        "sha256": "6ae6eb07f99f8feee41503c3f11c4c5129877f9104202991ca34dff69b0335de",
-        "size": 816
+        "sha256": "5982dc1e9d96e3ca915b78f70aa891e30e001d3fa940c15ebd69643222a6a815",
+        "size": 1426524
       }
     },
     "address": "https://johnnwi.github.io/homelab-project/fdroid/repo",
-    "timestamp": 1798734135000,
+    "timestamp": 1798739554000,
     "categories": {
       "Internet": {
         "name": {
