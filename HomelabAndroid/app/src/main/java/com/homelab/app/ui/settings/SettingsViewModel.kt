@@ -54,7 +54,15 @@ class SettingsViewModel
         private val _appIconApplying = MutableStateFlow(false)
         val appIconApplying: StateFlow<Boolean> = _appIconApplying
 
-        private val updateManifestUrl = "https://raw.githubusercontent.com/JohnnWi/homelab-project/main/app-version.json"
+        // Update channel: beta builds read the beta feed, stable builds
+        // the stable one (same schema, same fork repository).
+        private val updateManifestUrl: String
+            get() =
+                if (BuildConfig.VERSION_NAME.contains("-beta")) {
+                    "https://raw.githubusercontent.com/JohnnWi/homelab-project/main/app-version-beta.json"
+                } else {
+                    "https://raw.githubusercontent.com/JohnnWi/homelab-project/main/app-version.json"
+                }
         private val defaultUpdateUrl = "https://github.com/JohnnWi/homelab-project/releases"
         private val updateCheckIntervalMs = 15 * 60 * 1000L
 
@@ -331,15 +339,37 @@ class SettingsViewModel
             leftVersion: String,
             rightVersion: String,
         ): Int {
-            val left = leftVersion.split('.').map { it.toIntOrNull() ?: 0 }
-            val right = rightVersion.split('.').map { it.toIntOrNull() ?: 0 }
-            val maxSize = maxOf(left.size, right.size)
+            val left = parseVersion(leftVersion)
+            val right = parseVersion(rightVersion)
+            val maxSize = maxOf(left.base.size, right.base.size)
             for (index in 0 until maxSize) {
-                val l = left.getOrElse(index) { 0 }
-                val r = right.getOrElse(index) { 0 }
+                val l = left.base.getOrElse(index) { 0 }
+                val r = right.base.getOrElse(index) { 0 }
                 if (l != r) return l.compareTo(r)
             }
-            return 0
+            // Same base version: the stable release is newer than any of
+            // its betas; between two betas the higher beta number wins.
+            // (Before this fix "1.7.5-beta.1" parsed as [1, 7, 0, 1] and a
+            // beta build was offered the older 1.7.4 stable as an update.)
+            return left.beta.compareTo(right.beta)
+        }
+
+        private data class ParsedVersion(
+            val base: List<Int>,
+            // Int.MAX_VALUE when there is no "-beta.N" suffix (stable).
+            val beta: Int,
+        )
+
+        private fun parseVersion(version: String): ParsedVersion {
+            val halves = version.trim().split('-', limit = 2)
+            val base = halves[0].split('.').map { it.toIntOrNull() ?: 0 }
+            val beta =
+                if (halves.size > 1 && halves[1].startsWith("beta")) {
+                    halves[1].removePrefix("beta.").toIntOrNull() ?: 0
+                } else {
+                    Int.MAX_VALUE
+                }
+            return ParsedVersion(base, beta)
         }
 
         private data class UpdateManifest(
