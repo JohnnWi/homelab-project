@@ -23,6 +23,12 @@ secrets.json
 # App Bundles
 *.ipa
 *.apk
+# Eccezione: gli APK dentro gli archivi F-Droid personali DEVONO
+# essere committati: GitHub Pages li serve da docs/ e il workflow
+# fdroid-repo li deposita li. Senza eccezione, git li esclude in
+# silenzio: indice perfetto ma download 404 (bug 2026-12-31).
+!docs/fdroid/repo/*.apk
+!docs/fdroid-beta/repo/*.apk
 *.aab
 
 # IDE / Editor
