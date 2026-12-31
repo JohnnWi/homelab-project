@@ -147,4 +147,71 @@ class LargeRepositoryHttpTest {
             http.requests.map { it.url.encodedPath.removePrefix("/api/v3/") },
         )
     }
+
+    private suspend fun dashboard(type: ServiceType): MediaArrSnapshot {
+        val services = storedService(type, base)
+        val selector = TlsClientSelector(services, http.client, http.client)
+        return MediaArrRepository(services, selector).loadSnapshot("lab")
+    }
+
+    @Test
+    fun prowlarrCountsIndexerFailuresSeparatelyFromHealthWarnings() = runBlocking {
+        http.enqueue("""{"version":"2.0","branch":"stable"}""")
+        http.enqueue("""[{"status":"DOWN"},{"status":"healthy"},{"status":"Error connecting"}]""")
+        http.enqueue("""[{"description":"No clients"}]""")
+        http.enqueue("[]")
+        http.enqueue("""{"records":[{"title":"Fallback"},{}]}""")
+
+        val data = dashboard(ServiceType.PROWLARR)
+        assertEquals("2", data.metrics.single { it.label == "Unhealthy" }.value)
+        assertEquals(listOf("No clients"), data.warnings)
+        assertEquals(listOf("event: Fallback"), data.highlights)
+        assertEquals("descending", http.requests.last().url.queryParameter("sortDirection"))
+    }
+
+    @Test
+    fun bazarrReadsWrappedHealthAndSkipsUnnamedTasks() = runBlocking {
+        http.enqueue("""{"data":{"bazarr_version":"1.5"}}""")
+        http.enqueue("""{"missing":7}""")
+        http.enqueue("""{"data":[{"issue":"Disk","message":"Ignored"},{"description":"Provider"}]}""")
+        http.enqueue("""{"data":[{"task":"Refresh"},{},{"name":"Scan"}]}""")
+
+        val data = dashboard(ServiceType.BAZARR)
+        assertEquals("1.5", data.version)
+        assertEquals("7", data.metrics.single { it.label == "Missing" }.value)
+        assertEquals(listOf("Refresh", "Scan"), data.highlights)
+        assertEquals(listOf("Disk", "Provider"), data.warnings)
+    }
+
+    @Test
+    fun gluetunReadsNestedVpnStateAndFiltersInvalidPorts() = runBlocking {
+        http.enqueue("""{"openvpn":{"status":"running"},"vpn":{"provider":"Example"}}""")
+        http.enqueue("""{"ip":"192.0.2.1","location":{"country":"IT"}}""")
+        http.enqueue("192.0.2.2")
+        http.enqueue("""{"ports":[0,8080,-1,8443]}""")
+
+        val metrics = dashboard(ServiceType.GLUETUN).metrics.associate { it.label to it.value }
+        assertEquals("running", metrics["Status"])
+        assertEquals("Example", metrics["Provider"])
+        assertEquals("192.0.2.1", metrics["Public IP"])
+        assertEquals("IT", metrics["Country"])
+        assertEquals("8080, 8443", metrics["Forwarded Port"])
+    }
+
+    @Test
+    fun lidarrMapsAlternateRecordKeysAndClampsInconsistentSizes() = runBlocking {
+        http.enqueue("""{"version":"2"}""")
+        http.enqueue("""[{},{"albumTitle":"Lake","artist":{"artistName":"Echo"}}]""")
+        http.enqueue("""{"queueRecords":[{},{"album":{"title":"Lake"},"size":50,"sizeleft":90}]}""")
+        http.enqueue("""{"results":[{"album":{"title":"Lake"},"action":"Imported"}]}""")
+        http.enqueue("""[{"type":"Warning"}]""")
+        http.enqueue("[]")
+
+        val data = dashboard(ServiceType.LIDARR)
+        assertEquals("Echo", data.libraryItems.single().supporting)
+        assertEquals("Lake", data.downloadItems.single().title)
+        assertEquals(0.0, requireNotNull(data.downloadItems.single().progress), 0.001)
+        assertEquals("Imported", data.recentHistoryItems.single().subtitle)
+        assertEquals(listOf("Warning"), data.warnings)
+    }
 }
