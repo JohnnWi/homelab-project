@@ -27,6 +27,15 @@
       ],
       "versions": [
         {
+          "version": "1.7.3-beta.18",
+          "buildVersion": "75",
+          "date": "2026-12-31",
+          "localizedDescription": "Beta build of Homelab Dashboard — **v1.7.3-beta.18**.\n\nAutomatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source.\n\nChanges since v1.7.3-beta.17:\n\n- chore(beta): v1.7.3-beta.18 (build 75)\n- fix: reduce iOS Home stack usage at launch (#144)\n",
+          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.3-beta.18/Homelab.ipa",
+          "size": 31634697,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.7.3-beta.15",
           "buildVersion": "72",
           "date": "2026-12-30",
@@ -136,6 +145,16 @@
     }
   ],
   "news": [
+    {
+      "title": "[Beta] v1.7.3-beta.18 — Beta build of Homelab Dashboard — **v1.7.3-beta.18**.",
+      "identifier": "beta-release-1.7.3-beta.18",
+      "caption": "Beta build of Homelab Dashboard — **v1.7.3-beta.18**. Automatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source. Changes since v1.7.3-beta.17:",
+      "date": "2026-12-31",
+      "tintColor": "#E8912D",
+      "notify": false,
+      "url": "https://github.com/JohnnWi/homelab-project/releases/tag/v1.7.3-beta.18",
+      "appID": "homelab.foreverhomelab"
+    },
     {
       "title": "[Beta] v1.7.3-beta.15 — Beta build of Homelab Dashboard — **v1.7.3-beta.15**.",
       "identifier": "beta-release-1.7.3-beta.15",
