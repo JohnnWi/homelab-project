@@ -1,6 +1,6 @@
 {
-  "latest": "1.7.5-beta.3",
-  "changelog": "> **New app identifier — action required**\n>\n> This is the first build published as **io.github.johnnwi.homelab** — previously `com.homelab.app` on Android and `homelab.foreverhomelab` on iOS — so the app is no longer confused with the original upstream project.\n>\n> If you used the old app, install this one and uninstall the old: it appears as a separate app and settings do not carry over (on Android a reinstall was already required since 1.7.0 for the new signing key).\n\nBeta build of Homelab Dashboard — **v1.7.5-beta.3**.\n\nAutomatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source.\n\nChanges since v1.7.5-beta.2:\n\n- chore(beta): v1.7.5-beta.3 (build 85)\n- docs: avviso agli utenti sul nuovo identificativo dell app\n- chore(fdroid): metadati rinominati io.github.johnnwi.homelab e potatura dei pacchetti senza metadati\n- feat!: nuovo identificativo app io.github.johnnwi.homelab (Android e iOS)",
-  "ios_url": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.5-beta.3/Homelab.ipa",
-  "android_url": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.5-beta.3/Homelab.apk"
+  "latest": "1.7.5-beta.5",
+  "changelog": "Beta build of Homelab Dashboard — **v1.7.5-beta.5**.\n\nAutomatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source.\n\nChanges since v1.7.5-beta.4:\n\n- chore(beta): v1.7.5-beta.5 (build 87)\n- fix(gate): condizioni dei job allineate alla regola anti-vuoto; ritira lint-baseline-prep",
+  "ios_url": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.5-beta.5/Homelab.ipa",
+  "android_url": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.5-beta.5/Homelab.apk"
 }
