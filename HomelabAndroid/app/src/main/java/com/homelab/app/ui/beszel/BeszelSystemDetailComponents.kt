@@ -66,6 +66,7 @@ import com.homelab.app.data.remote.dto.beszel.BeszelSmartDevice
 import com.homelab.app.data.remote.dto.beszel.BeszelSystem
 import com.homelab.app.data.remote.dto.beszel.BeszelSystemDetails
 import com.homelab.app.data.remote.dto.beszel.BeszelSystemInfo
+import com.homelab.app.data.remote.dto.beszel.BeszelSystemStatus
 import com.homelab.app.ui.components.IconTile
 import com.homelab.app.ui.components.Meter
 import com.homelab.app.ui.components.PanelCard
@@ -90,32 +91,66 @@ import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.util.ResourceFormatters
 import com.homelab.app.util.ServiceType
 
+/** Badge tone and label for the real hub state: only DOWN is offline (red). */
+@Composable
+internal fun beszelStatusBadge(system: BeszelSystem): Pair<StatusTone, String> =
+    when (system.systemStatus) {
+        BeszelSystemStatus.UP -> StatusTone.Ok to stringResource(R.string.beszel_online)
+        BeszelSystemStatus.DOWN -> StatusTone.Error to stringResource(R.string.beszel_offline)
+        BeszelSystemStatus.PAUSED -> StatusTone.Unknown to stringResource(R.string.beszel_status_paused)
+        BeszelSystemStatus.PENDING -> StatusTone.Unknown to stringResource(R.string.beszel_status_pending)
+        BeszelSystemStatus.UNKNOWN -> StatusTone.Unknown to system.status
+    }
+
 @Composable
 internal fun BeszelHeaderCard(system: BeszelSystem) {
     val isUp = system.isOnline
-    val statusColor = if (isUp) StatusGreen else StatusRed
+    val statusColor =
+        when (system.systemStatus) {
+            BeszelSystemStatus.UP -> StatusGreen
+            BeszelSystemStatus.DOWN -> StatusRed
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        }
+    val (badgeTone, badgeLabel) = beszelStatusBadge(system)
 
     PanelCard {
-        Row(
-            modifier = Modifier.padding(16.dp).fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            IconTile(if (isUp) Icons.Default.Wifi else Icons.Default.WifiOff, tint = statusColor, size = 52.dp)
+        Column {
+            Row(
+                modifier = Modifier.padding(16.dp).fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                IconTile(if (isUp) Icons.Default.Wifi else Icons.Default.WifiOff, tint = statusColor, size = 52.dp)
 
-            Column(modifier = Modifier.weight(1f)) {
-                Text(system.name, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    system.host,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(system.name, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        system.host,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                StatusBadge(badgeTone, badgeLabel)
             }
 
-            StatusBadge(
-                if (isUp) StatusTone.Ok else StatusTone.Error,
-                stringResource(if (isUp) R.string.beszel_online else R.string.beszel_offline),
-            )
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    stringResource(R.string.beszel_status_raw, system.status),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                system.updated?.takeIf { it.isNotBlank() }?.let { updated ->
+                    Text(
+                        stringResource(R.string.beszel_last_update, ResourceFormatters.formatDateTime(updated)),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
     }
 }
@@ -127,7 +162,13 @@ internal fun CombinedHeaderCard(
     details: BeszelSystemDetails?,
 ) {
     val isUp = system.isOnline
-    val statusColor = if (isUp) StatusGreen else StatusRed
+    val statusColor =
+        when (system.systemStatus) {
+            BeszelSystemStatus.UP -> StatusGreen
+            BeszelSystemStatus.DOWN -> StatusRed
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        }
+    val (badgeTone, badgeLabel) = beszelStatusBadge(system)
     var expanded by remember { mutableStateOf(false) }
 
     val osText = details?.osName ?: info?.os
@@ -163,10 +204,7 @@ internal fun CombinedHeaderCard(
                     )
                 }
 
-                StatusBadge(
-                    if (isUp) StatusTone.Ok else StatusTone.Error,
-                    stringResource(if (isUp) R.string.beszel_online else R.string.beszel_offline),
-                )
+                StatusBadge(badgeTone, badgeLabel)
             }
 
             // Expandable system info toggle

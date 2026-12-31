@@ -9,6 +9,27 @@ import kotlinx.serialization.json.jsonPrimitive
 
 private const val BESZEL_MB_TO_BYTES = 1024.0 * 1024.0
 
+/** Real states reported by the Beszel hub. Only DOWN counts as offline. */
+enum class BeszelSystemStatus {
+    UP,
+    DOWN,
+    PAUSED,
+    PENDING,
+    UNKNOWN,
+    ;
+
+    companion object {
+        fun fromRaw(raw: String?): BeszelSystemStatus =
+            when (raw?.trim()?.lowercase()) {
+                "up" -> UP
+                "down" -> DOWN
+                "paused" -> PAUSED
+                "pending" -> PENDING
+                else -> UNKNOWN
+            }
+    }
+}
+
 @Serializable
 data class BeszelSystem(
     val id: String,
@@ -21,7 +42,11 @@ data class BeszelSystem(
     val created: String? = null,
     val updated: String? = null,
 ) {
-    val isOnline: Boolean get() = status == "up"
+    val systemStatus: BeszelSystemStatus get() = BeszelSystemStatus.fromRaw(status)
+
+    val isOnline: Boolean get() = systemStatus == BeszelSystemStatus.UP
+
+    val isOffline: Boolean get() = systemStatus == BeszelSystemStatus.DOWN
 }
 
 @Serializable

@@ -106,6 +106,16 @@ class BeszelViewModel
             }
         }
 
+        /** Silent periodic refresh: on failure the last good data stays on screen. */
+        fun refreshSystems() {
+            viewModelScope.launch {
+                val systems = runCatching { repository.getSystems(instanceId) }.getOrNull()
+                if (systems != null) {
+                    _systemsState.value = UiState.Success(systems)
+                }
+            }
+        }
+
         fun fetchSystemDetail(systemId: String) {
             viewModelScope.launch {
                 val requestToken = ++systemDetailRequestToken
