@@ -147,7 +147,7 @@ jobs:
           mkdir -p Config
           cat > Config/Signing.xcconfig <<'EOF'
           DEVELOPMENT_TEAM =
-          PRODUCT_BUNDLE_IDENTIFIER = homelab.foreverhomelab
+          PRODUCT_BUNDLE_IDENTIFIER = io.github.johnnwi.homelab
           EOF
 
       # Configurazione Release: mai compilata in CI prima del Reborn (la
@@ -204,7 +204,7 @@ jobs:
           mkdir -p Config
           cat > Config/Signing.xcconfig <<'EOF'
           DEVELOPMENT_TEAM =
-          PRODUCT_BUNDLE_IDENTIFIER = homelab.foreverhomelab
+          PRODUCT_BUNDLE_IDENTIFIER = io.github.johnnwi.homelab
           EOF
 
       # Configurazione Release: mai compilata in CI prima del Reborn (la

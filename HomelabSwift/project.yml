@@ -1,6 +1,6 @@
 name: Homelab
 options:
-  bundleIdPrefix: com.homelab
+  bundleIdPrefix: io.github.johnnwi
   deploymentTarget:
     iOS: "26.0"
   xcodeVersion: "26.6"
@@ -30,6 +30,7 @@ targets:
       base:
         INFOPLIST_FILE: Homelab/Info.plist
         CODE_SIGN_ENTITLEMENTS: Homelab/Homelab.entitlements
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.johnnwi.homelab
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES:
           - AppIconDark
@@ -50,7 +51,7 @@ targets:
       - target: Homelab
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.homelab.homelab.tests
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.johnnwi.homelab.tests
         GENERATE_INFOPLIST_FILE: YES
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Homelab.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Homelab"
         BUNDLE_LOADER: "$(TEST_HOST)"
@@ -64,7 +65,7 @@ targets:
       - target: Homelab
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.homelab.homelab.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.johnnwi.homelab.uitests
         GENERATE_INFOPLIST_FILE: YES
         TEST_TARGET_NAME: Homelab
 
