@@ -17,9 +17,16 @@
 #     (DISEGNO.md §6). Dopo il merge, pubblicare con stable-release.yml
 #     (dispatch con tag = v<versione>) oppure creando il tag a mano.
 #
-# Nota nota: le PR aperte dal GITHUB_TOKEN possono generare run CI in
-# stato "approval-required" (comportamento GitHub documentato nel 2026):
-# in quel caso le run si approvano con un click dalla pagina della PR.
+# Nota: le PR aperte dal GITHUB_TOKEN possono generare run CI in stato
+# "approval-required" (comportamento GitHub documentato nel 2026): in quel
+# caso le run si approvano con un click dalla pagina della PR.
+#
+# Autenticazione (dal 31/12/2026): se i secret FLOW_BOT_APP_ID e
+# FLOW_BOT_PRIVATE_KEY sono impostati, il job si autentica come GitHub App
+# «homelab-flow-bot», bypass actor del ruleset beta-protection: il commit di
+# preparazione su beta passa senza il controllo obbligatorio e la PR nasce
+# dall'App, senza run in attesa di approvazione. Senza quei secret, ripiego
+# trasparente sul GITHUB_TOKEN (comportamento storico).
 name: Promote beta to stable
 
 on:
@@ -43,8 +50,32 @@ jobs:
     name: Prepare promotion PR
     runs-on: ubuntu-latest
     steps:
+      # Se i secret dell'App ci sono, il job si autentica come
+      # homelab-flow-bot; altrimenti ripiego trasparente sul GITHUB_TOKEN.
+      - name: Check flow-bot credentials
+        id: flowbot
+        env:
+          FLOW_BOT_APP_ID: ${{ secrets.FLOW_BOT_APP_ID }}
+          FLOW_BOT_PRIVATE_KEY: ${{ secrets.FLOW_BOT_PRIVATE_KEY }}
+        run: |
+          if [ -n "$FLOW_BOT_APP_ID" ] && [ -n "$FLOW_BOT_PRIVATE_KEY" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Secret FLOW_BOT_* non impostati: uso il GITHUB_TOKEN (comportamento storico)."
+          fi
+
+      - name: Mint flow-bot token
+        id: app-token
+        if: steps.flowbot.outputs.available == 'true'
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.FLOW_BOT_APP_ID }}
+          private-key: ${{ secrets.FLOW_BOT_PRIVATE_KEY }}
+
       - uses: actions/checkout@v5
         with:
+          token: ${{ steps.app-token.outputs.token || github.token }}
           ref: beta
           fetch-depth: 0
 
@@ -113,8 +144,13 @@ jobs:
           VERSION: ${{ steps.ver.outputs.version }}
           BUILD: ${{ steps.ver.outputs.build }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if [ "${{ steps.flowbot.outputs.available }}" = "true" ]; then
+            git config user.name "homelab-flow-bot[bot]"
+            git config user.email "376007077+homelab-flow-bot[bot]@users.noreply.github.com"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+          fi
           git add HomelabAndroid/app/build.gradle.kts HomelabSwift/Homelab/Info.plist
           if git diff --cached --quiet; then
             echo "Sources already at $VERSION ($BUILD): nothing to commit."
@@ -125,7 +161,7 @@ jobs:
 
       - name: Open (or reuse) the promotion PR
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
           VERSION: ${{ steps.ver.outputs.version }}
           BUILD: ${{ steps.ver.outputs.build }}
         run: |

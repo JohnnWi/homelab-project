@@ -8,12 +8,22 @@
 #   4. crea e pusha il tag vX.Y.Z-beta.N sul commit di bump;
 #   5. avvia beta-release.yml con workflow_dispatch.
 #
+# Autenticazione dei push (dal 31/12/2026): se i secret FLOW_BOT_APP_ID e
+# FLOW_BOT_PRIVATE_KEY sono impostati, i push del bot avvengono come GitHub
+# App «homelab-flow-bot», bypass actor del ruleset beta-protection (è l'unico
+# modo per spingere su beta un commit senza il controllo obbligatorio
+# «Android static analysis»). Senza quei secret si ricade sul GITHUB_TOKEN,
+# comportamento storico identico.
+#
 # Perché il passo 5 è un dispatch esplicito: i tag e i commit spinti con il
 # GITHUB_TOKEN non fanno partire altri workflow (regola anti-ricorsione di
-# GitHub; eccezioni: workflow_dispatch e repository_dispatch). La stessa
-# regola impedisce a QUESTO workflow di ri-partire sul proprio commit di
-# bump: niente loop. Il guard sull'actor copre il caso futuro in cui i push
-# del bot usino un PAT o un token di GitHub App.
+# GitHub; eccezioni: workflow_dispatch e repository_dispatch). Con il token
+# dell'App, invece, il push del tag fa partire beta-release.yml da solo
+# (trigger push sui tag v*-beta.*): in quel caso il dispatch esplicito viene
+# saltato, altrimenti la release partirebbe due volte. La stessa regola
+# anti-ricorsione impedisce a QUESTO workflow di ri-partire sul proprio
+# commit di bump quando spinge con il GITHUB_TOKEN; con il token dell'App è
+# il guard sull'actor (homelab-flow-bot[bot]) a impedire il loop.
 #
 # Schema versioni (vedi DISEGNO.md §3):
 #   - sorgenti con versione "X.Y.Z-beta.N"  -> prossima beta: stessa base, N+1
@@ -45,11 +55,36 @@ jobs:
     name: Number the next beta
     if: >-
       github.actor != 'github-actions[bot]' &&
+      github.actor != 'homelab-flow-bot[bot]' &&
       !contains(github.event.head_commit.message, '[skip beta]')
     runs-on: ubuntu-latest
     steps:
+      # Se i secret dell'App ci sono, il job si autentica come
+      # homelab-flow-bot; altrimenti ripiego trasparente sul GITHUB_TOKEN.
+      - name: Check flow-bot credentials
+        id: flowbot
+        env:
+          FLOW_BOT_APP_ID: ${{ secrets.FLOW_BOT_APP_ID }}
+          FLOW_BOT_PRIVATE_KEY: ${{ secrets.FLOW_BOT_PRIVATE_KEY }}
+        run: |
+          if [ -n "$FLOW_BOT_APP_ID" ] && [ -n "$FLOW_BOT_PRIVATE_KEY" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Secret FLOW_BOT_* non impostati: uso il GITHUB_TOKEN (comportamento storico)."
+          fi
+
+      - name: Mint flow-bot token
+        id: app-token
+        if: steps.flowbot.outputs.available == 'true'
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.FLOW_BOT_APP_ID }}
+          private-key: ${{ secrets.FLOW_BOT_PRIVATE_KEY }}
+
       - uses: actions/checkout@v5
         with:
+          token: ${{ steps.app-token.outputs.token || github.token }}
           fetch-depth: 0 # servono tutti i tag per numerare le beta
 
       - name: Compute next beta version and build
@@ -131,15 +166,24 @@ jobs:
           VERSION: ${{ steps.ver.outputs.version }}
           BUILD: ${{ steps.ver.outputs.build }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if [ "${{ steps.flowbot.outputs.available }}" = "true" ]; then
+            git config user.name "homelab-flow-bot[bot]"
+            git config user.email "376007077+homelab-flow-bot[bot]@users.noreply.github.com"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+          fi
           git add HomelabAndroid/app/build.gradle.kts HomelabSwift/Homelab/Info.plist
           git commit -m "chore(beta): $TAG (build $BUILD)"
           git push origin HEAD:beta
           git tag "$TAG"
           git push origin "$TAG"
 
+      # Solo in ripiego GITHUB_TOKEN: con il token dell'App il push del tag
+      # fa partire beta-release.yml da solo (trigger push sui tag), e un
+      # dispatch esplicito la farebbe partire due volte per lo stesso tag.
       - name: Dispatch the beta release build
+        if: steps.flowbot.outputs.available != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.ver.outputs.tag }}
