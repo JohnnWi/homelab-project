@@ -8,7 +8,7 @@
   "apps": [
     {
       "name": "Homelab",
-      "bundleIdentifier": "homelab.foreverhomelab",
+      "bundleIdentifier": "io.github.johnnwi.homelab",
       "developerName": "JohnnWi",
       "subtitle": "Your homelab, in your pocket.",
       "localizedDescription": "Homelab Dashboard monitors and controls 47 self-hosted services from\nyour phone: Proxmox, Portainer, Home Assistant, Unraid, Jellyfin,\nImmich, Paperless-ngx, the *arr suite, Pi-hole, AdGuard Home and many\nmore.\n\nNative app with a shared design system on Android and iOS. This\nAltStore source is the project's personal, self-hosted source: it is\nupdated automatically at every GitHub release and carries the same\nsigned IPA published on the release page.",
@@ -27,327 +27,13 @@
       ],
       "versions": [
         {
-          "version": "1.7.4",
-          "buildVersion": "82",
+          "version": "1.7.5",
+          "buildVersion": "92",
           "date": "2026-12-31",
-          "localizedDescription": "Homelab Dashboard **v1.7.4** is out.\n\nThis stable release gathers **13 beta releases** published since v1.7.2 (v1.7.3-beta.2, v1.7.3-beta.5, v1.7.3-beta.8, v1.7.3-beta.12, v1.7.3-beta.14, v1.7.3-beta.15, v1.7.3-beta.17, v1.7.3-beta.18, v1.7.3-beta.19, v1.7.3-beta.20, v1.7.3-beta.21, v1.7.4-beta.1, v1.7.4-beta.2), promoted automatically after the full promotion gate passed.\n**Early promotion - confirmed-fix fast lane:** Fix for issue #129 (iOS app crash on launch, stack overflow in HomeView) confirmed working by the reporter Daniel-Cloud23 on 2026-12-31.\n\n\n### v1.7.3-beta.2\n\n- chore(beta): v1.7.3-beta.2 (build 59)\n- ci(release): automatic single retry of the iOS build job when the macOS runner cancels it\n\n### v1.7.3-beta.5\n\n- chore(beta): v1.7.3-beta.5 (build 62)\n- fix(coverage): add the xccov-archive to Cobertura converter (missing from the first commit)\n- fix(coverage): iOS report converted from xccov archive JSON to Cobertura XML for Codecov\n\n### v1.7.3-beta.8\n\n- chore(beta): v1.7.3-beta.8 (build 65)\n- test: cover Wakapi fallback and summary caching\n- test: cover Plex library totals and size failures\n- test: verify UniFi and Uptime Kuma monitoring summaries\n- test: cover Pi-hole and Technitium DNS responses\n- test: cover PatchMon and Pterodactyl with shared HTTP fixtures\n\n### v1.7.3-beta.12\n\n- chore(beta): v1.7.3-beta.12 (build 69)\n- chore(ios): refresh SwiftLint baseline counts for AdGuardHomeFiltersView\n- fix(adguard): remove orphaned DuckDuckGo preset URL lines\n- fix(adguard): repair dead filter preset URLs, remove dead presets\n\n### v1.7.3-beta.14\n\n- chore(beta): v1.7.3-beta.14 (build 71)\n- ci: retrigger checks\n- fix(ios): realign SwiftLint baseline for AdGuardHomeAPIClient\n- AdGuard Home 1.x: remove the removed response_status fallback\n\n### v1.7.3-beta.15\n\n- chore(beta): v1.7.3-beta.15 (build 72)\n- fix(adguard): classify query log blocked state by reason prefix\n\n### v1.7.3-beta.17\n\n- chore(beta): v1.7.3-beta.17 (build 74)\n- fix(android): map every repository auth failure to the credentials error\n\n### v1.7.3-beta.18\n\n- chore(beta): v1.7.3-beta.18 (build 75)\n- fix: reduce iOS Home stack usage at launch (#144)\n\n### v1.7.3-beta.19\n\n- chore(beta): v1.7.3-beta.19 (build 76)\n- test: cover four Android media dashboards and restore AdGuard test compilation (#147)\n\n### v1.7.3-beta.20\n\n- chore(beta): v1.7.3-beta.20 (build 77)\n- fix: use the first valid size fields for Android Arr queue progress (#150)\n\n### v1.7.3-beta.21\n\n- chore(beta): v1.7.3-beta.21 (build 78)\n- Android: expand repository coverage and preserve empty Maltrail event lists (#153)\n\n### v1.7.4-beta.1\n\n- chore(beta): v1.7.4-beta.1 (build 80)\n- style(android): ktlint-format the new repository tests and suppress the Composable naming rule on EditFilterDialog (#158)\n- chore(release): v1.7.3 (build 79)\n\n### v1.7.4-beta.2\n\n- chore(beta): v1.7.4-beta.2 (build 81)\n- fix(android): resolve the promotion gate detekt findings in code (#161)\n",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.4/Homelab.ipa",
-          "size": 31634686,
+          "localizedDescription": "Homelab Dashboard **v1.7.5** is out.\n\nChanges since v1.7.4:\n\n- Update AltStore sources for v1.7.6-beta.1\n- fix(gate): escludi gli APK degli archivi F-Droid dallo step binari del portale, come in ci.yml (#209)\n- chore(release): v1.7.5 (build 92)\n- chore(beta): v1.7.6-beta.1 (build 91)\n- chore(release): v1.7.5 (build 90)\n- Update AltStore sources for v1.7.5-beta.7\n- chore(beta): v1.7.5-beta.7 (build 89)\n- fix(dockhand): extractSessionCookie preferisce ma non richiede dockhand_session\n- fix(swiftlint): baseline aggiornata per LinuxUpdateAPIClient dopo la riscrittura Dockhand\n- fix(dockhand): login MFA a due passi secondo il contratto vero di Dockhand\n- fix(ci): il divieto di binari tracciati esclude gli archivi F-Droid\n- fdroid: update fdroid-beta repo for v1.7.5-beta.6\n- fdroid: update fdroid repo for v1.7.4\n- fdroid: icona repo dall app via repo/icons/icon.png e ./icon.png (repo_icon a percorso rompe lindice v2)\n- fix(gitignore): eccezione APK per gli archivi F-Droid personali\n- fdroid: icona del repo = icona dell app (repo_icon), niente piu QR segnaposto\n- fdroid: update fdroid repo for v1.7.4\n- fix(fdroid): ripristina i metadati com.homelab.app con icona per il canale stabile\n- fix(altstore): reinserisce la beta.5 nella source beta (saltata nella corsa tra PR bot)\n- fdroid: update fdroid-beta repo for v1.7.5-beta.6\n- Update AltStore sources for v1.7.5-beta.6\n- chore(beta): v1.7.5-beta.6 (build 88)\n- fdroid: update fdroid-beta repo for v1.7.5-beta.5\n- feat(flussi): release-retry, ritentativo automatico dei rilasci morti per cancellazione runner\n- feat(flussi): release-retry, ritentativo automatico dei rilasci morti per cancellazione runner\n- chore(beta): v1.7.5-beta.5 (build 87)\n- docs: landing e descrizione AltStore stabile allineate ai 47 servizi gia su main\n- fix(gate): condizioni dei job allineate alla regola anti-vuoto; ritira lint-baseline-prep\n- chore(flussi): allinea su main i workflow dei canali, pulisce le news AltStore beta, ritira lint-baseline-prep\n- fdroid: update fdroid-beta repo for v1.7.5-beta.3\n- chore(fdroid): rinomina metadati in io.github.johnnwi.homelab anche su main\n- chore(beta): v1.7.5-beta.4 (build 86)\n- Update AltStore sources for v1.7.5-beta.3\n- ci(flow): push del bot su beta come GitHub App homelab-flow-bot (con ripiego)\n- Update AltStore sources for v1.7.5-beta.3\n- fdroid: update fdroid-beta repo for v1.7.5-beta.3\n- Update AltStore sources for v1.7.5-beta.3\n- chore(beta): v1.7.5-beta.3 (build 85)\n- docs: avviso agli utenti sul nuovo identificativo dell app\n- chore(fdroid): metadati rinominati io.github.johnnwi.homelab e potatura dei pacchetti senza metadati\n- feat!: nuovo identificativo app io.github.johnnwi.homelab (Android e iOS)\n- fdroid: update fdroid-beta repo for v1.7.5-beta.2\n- chore(beta): v1.7.5-beta.2 (build 84)\n- fix(android): add legacy bitmap launcher icons so F-Droid can extract the real app icon\n- docs(altstore): align the app description to the canonical 47-services text\n- docs(landing): add ChangeDetection, Navidrome and Vikunja to the services grid (44 -> 47)\n- chore(ios): keep the SwiftLint baseline edit surgical (restore original formatting)\n- fix(ios): rename short vars in version compare, refresh SwiftLint baseline counts for SettingsStore\n- fix(update-check): beta builds read the beta feed and compare versions correctly\n- fdroid: official app icon in repo metadata (localized graphics) + metadata source note\n- Promotion gate: anti-vuoto — full gate for beta and chore/release-* heads, channel-bot exemption only\n- CI: run ktlint and detekt on pull requests to beta (shift-left of the promotion gate)\n- Update AltStore sources for v1.7.4\n- fdroid: update fdroid repo for v1.7.4\n- Update AltStore sources for v1.7.4\n- chore(beta): v1.7.5-beta.1 (build 83)\n- chore(release): v1.7.4 (build 82)\n",
+          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.5/Homelab.ipa",
+          "size": 31632808,
           "minOSVersion": "26.0"
-        },
-        {
-          "version": "1.7.2",
-          "buildVersion": "57",
-          "date": "2026-12-30",
-          "localizedDescription": "Homelab Dashboard **v1.7.2** is out.\n\nChanges since v1.7.0:\n\n- chore(release): v1.7.2 (build 57)\n- chore(beta): v1.7.2-beta.3 (build 56)\n- fix(beta-release): il dispatch della regola di promozione non deve far fallire la pubblicazione finche auto-promote non e sul ramo di default [skip beta]\n- fdroid: update fdroid-beta repo for v1.7.2-beta.2\n- Update AltStore sources for v1.7.2-beta.2\n- fix(ci): i job che chiamano workflow riutilizzabili concedono id-token: write (richiesto dagli upload Codecov OIDC, senza il run fallisce in avvio) [skip beta]\n- chore(beta): v1.7.2-beta.2 (build 55)\n- fix(landing): use the iPhone-framed Settings shot in the screens strip\n- feat(impostazioni): il collegamento Telegram punta a t.me/andreacipcip\n- chore(beta): v1.7.2-beta.1 (build 54)\n- chore(gate): baseline lint Android (36 errori preesistenti congelati; bloccano solo i nuovi) [skip beta]\n- feat(ci): Codecov informativo - flag ios (export xccov + upload)\n- feat(ci): Codecov informativo - flag android + codecov.yml\n- ci: prep lint con trigger push sul proprio file (registra il workflow) [skip beta]\n- ci: job temporaneo per generare la baseline lint Android [skip beta]\n- fix(ios-tests): simulatore scelto per UDID tra quelli disponibili (il nome cambia tra immagini runner) [skip beta]\n- fdroid: update fdroid-beta repo for v1.7.1-beta.12\n- Update AltStore sources for v1.7.1-beta.12\n- fix(gate): heap Gradle 4g esplicito da riga di comando e daemon fermato tra build e test [skip beta]\n- fix(gate): build Release e test in due invocazioni Gradle (OOM del compilatore Kotlin in una sola) [skip beta]\n- fix(gate): JaCoCo usa File semplice (java.io.File collide con l estensione java nel DSL) [skip beta]\n- chore(release): v1.7.1 (build 53)\n- feat(gate): portale di promozione rafforzato e promozione automatica ogni 3 beta\n- style(android): formattazione ktlint del codice e baseline ktlint/detekt [prep]\n- chore(gate): prep formatta il codice e commita le baseline\n- chore(gate): baseline ktlint con percorsi relativi a HomelabAndroid\n- docs(readme): sezione Screenshots ridotta alle due schermate Home (scuro Android, chiaro iPhone)\n- chore(gate): eseguibile detekt corretto (detekt-cli)\n- chore(beta): v1.7.1-beta.12 (build 52)\n- chore(gate): trigger push per il prep (il dispatch richiede il file su main)\n- chore(gate): config SwiftLint (force-add, era in .gitignore)\n- docs(readme): sezione Screenshots ridotta alle due schermate Home (scuro Android, chiaro iPhone)\n- docs(readme): add Screenshots section with framed 1.7.0 captures (port from beta)\n- chore(beta): v1.7.1-beta.11 (build 51)\n- docs(site): schermate iPhone senza barra di stato Android (catture alte)\n- docs(readme): schermate 1.7.0 rigenerate dalle catture alte, iPhone senza barra di stato Android\n- docs(sito): schermate ricatturate in formato alto, testi interi nei telai\n- docs(sito): telefoni interi e schermi pieni nella landing\n- fdroid: update fdroid-beta repo for v1.7.1-beta.10\n- Update AltStore sources for v1.7.1-beta.10\n- chore(beta): v1.7.1-beta.10 (build 50)\n- docs(readme): schermate 1.7.0 nei telai di Andrea (iPhone da ZoeWallet, Android da ciprianiandrea.com)\n- docs(sito): schermate nei telai di Andrea (iPhone da ZoeWallet, Android da ciprianiandrea.com)\n- fdroid: update fdroid-beta repo for v1.7.1-beta.9\n- Update AltStore sources for v1.7.1-beta.9\n- chore(beta): v1.7.1-beta.9 (build 49)\n- fix(ios): ripristina le chiusure dei tre gruppi Navidrome in project.pbxproj (perse nella risoluzione conflitti del rebase)\n- chore(beta): v1.7.1-beta.8 (build 48)\n- docs(readme): 47 servizi — aggiunti Vikunja e ChangeDetection\n- fdroid: update fdroid-beta repo for v1.7.1-beta.7\n- Update AltStore sources for v1.7.1-beta.7\n- chore: refresh Graphify (ChangeDetection)\n- feat(changedetection): servizio ChangeDetection iOS — watch, ricontrolla ora, pausa/riprendi (API v1 ufficiale, x-api-key)\n- feat(changedetection): servizio ChangeDetection Android — watch, ricontrolla ora, pausa/riprendi (API v1 ufficiale, x-api-key)\n- chore: refresh Graphify (Vikunja)\n- feat(vikunja): servizio Vikunja iOS — progetti e attivita aperte, aggiungi e completa (API v1 ufficiale, API token)\n- feat(vikunja): servizio Vikunja Android — progetti e attivita aperte, aggiungi e completa (API v1 ufficiale, API token)\n- docs: screenshot 1.7.0 in telai iPhone e Android nel README (catture originali invariate e collegate)\n- chore(beta): v1.7.1-beta.7 (build 47)\n- chore(graphify): refresh graph for Navidrome\n- docs(readme): add Navidrome, 45 services\n- feat(ios): add read-only Navidrome dashboard via Subsonic\n- feat(android): add read-only Navidrome dashboard via Subsonic\n- docs(sito): nuova landing page\n- docs(sito): loghi ufficiali a colori dei servizi, come nell'app\n- docs(sito): font locale, icona leggera e schermate con telaio\n- fdroid: update fdroid-beta repo for v1.7.1-beta.6\n- Update AltStore sources for v1.7.1-beta.6\n- fdroid: update fdroid-beta repo for v1.7.1-beta.5\n- chore(beta): v1.7.1-beta.6 (build 46)\n- fix(flusso): i bot scrivono su main via PR con merge automatico\n- Update AltStore sources for v1.7.1-beta.5\n- fdroid: update fdroid-beta repo for v1.7.1-beta.4\n- feat(sito): landing page del progetto su GitHub Pages\n- fdroid: update fdroid repo for v1.7.0\n- fix(fdroid): repo_keyalias nella config del repo\n- chore(beta): v1.7.1-beta.5 (build 45)\n- docs: screenshot veri della 1.7.0 e sezione Screenshots nel README\n- Update AltStore sources for v1.7.1-beta.4\n- Update AltStore sources for v1.7.0\n- fix(fdroid): fdroid --version col percorso del venv\n- fix(flusso): i bot scrivono su main via PR con merge automatico\n- chore(beta): v1.7.1-beta.4 (build 44)\n- fix(android): ripristina proguard-rules.pro (mancante)\n- chore(beta): v1.7.1-beta.3 (build 43)\n- fix(android): forza kotlin-metadata-jvm 2.5.0 per Hilt\n- chore(beta): v1.7.1-beta.2 (build 42)\n- fix(android): compileSdk 37.1 per i metadati AAR delle dipendenze\n- chore(beta): v1.7.1-beta.1 (build 41)\n",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.2/Homelab.ipa",
-          "size": 31956860,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "1.7.0",
-          "buildVersion": "40",
-          "date": "2026-12-30",
-          "localizedDescription": "# Homelab Dashboard 1.7.0 — We are back\n\n**Homelab Dashboard is back.** The project was archived in June 2026;\ndevelopment has resumed, and 1.7.0 is the relaunch release: a complete\nredesign of both apps, integrations verified against the current APIs\nof every supported service, ten new services, real controls for the\nservices that used to be read-only — and a fully automated two-channel\nrelease flow, so from now on every change ships as a beta first and is\npromoted to stable when it has proven itself.\n\n---\n\n## ⚠️ Android users: one-time reinstall required\n\nVersion 1.7.0 is signed with a **new Android signing key** (the\noriginal key was lost with the maintainer's stolen Mac). Android will\nnot update the old app in place:\n\n1. Note down your instance URLs and credentials from the old app.\n2. Uninstall the old app.\n3. Install 1.7.0 and enter your instances again.\n\nWe are sorry for the inconvenience — it is a one-time step, and the new\nkey is now backed up and used by the automated release pipeline.\niOS users are not affected: AltStore/SideStore re-sign the app as\nusual.\n\n---\n\n## What's new in 1.7.0\n\n### A complete redesign\n\nBoth apps were rebuilt visually around a **shared design system**\n(`docs/design-system.md`): one visual character on Android (Material 3)\nand iOS (SwiftUI), light and dark themes plus the system setting,\nofficial service icons, and status that never relies on colour alone.\nEvery screen of every service was redone — home summaries, service\nlists, detail screens, forms, settings, onboarding, and the empty,\nerror and loading states. User preferences (theme, language, Home\nlayout and ordering) are now included in backup and restore.\n\n### 44 services\n\nTen services are new since 1.6.2: **Unraid, Home Assistant, Immich,\nPaperless-ngx, Jellyfin, Audiobookshelf, Gotify, Mealie, Linkding and\nMiniflux**. The full list:\n\nAdGuard Home · Audiobookshelf · Bazarr · Beszel · Calagopus · Crafty\nController · Dockhand · DockMon · FlareSolverr · Gitea · Gluetun ·\nGotify · Healthchecks · Home Assistant · Immich · Jellyfin ·\nJellyseerr · Jellystat · Komodo · Lidarr · Linkding · Linux Update ·\nMaltrail · Mealie · Miniflux · Nginx Proxy Manager · Pangolin ·\nPaperless-ngx · PatchMon · Pi-hole · Plex · Portainer · Prowlarr ·\nProxmox VE · Pterodactyl · qBittorrent · Radarr · Sonarr · Technitium\nDNS · TrueNAS · Ubiquiti Network (UniFi) · Unraid · Uptime Kuma ·\nWakapi\n\n### Controls, not just dashboards\n\n- **Home Assistant**: switch entities on/off, activate scenes, trigger\n  automations and run scripts.\n- **Unraid**: start/stop containers and VMs, start/stop the array,\n  control parity checks (with confirmations on destructive actions).\n- **Jellyfin**: pause, resume or stop playback sessions; start a\n  library scan.\n- **Paperless-ngx**: assign correspondent/document type and reprocess\n  documents.\n- **Bazarr**: full actions — wanted subtitles, provider search,\n  system tasks, blacklist management.\n- …on top of the controls that already existed for Proxmox,\n  Portainer, Dockhand, the *arr suite, Pi-hole, AdGuard Home and the\n  other services.\n\n### Integrations verified, bugs hunted\n\nEvery integration was re-checked against the current official API or\nsource of its service and fixed where the upstream had changed —\nBeszel 0.21, qBittorrent 5.x, Pi-hole v6, AdGuard Home, Komodo 2.3\npagination, Pangolin 1.29, Jellystat v2, Dockhand session handling and\nmany more. Several audit rounds then went through every function of\nevery service on both platforms, plus the unglamorous parts: atomic\nbackup restore, hashed PIN storage with persistent lockout, log\nredaction, complete localisation (English, Italiano, Deutsch,\nFrançais, Español — full key parity on both platforms).\n\n### Two channels, fully automated\n\n- **Stable** (`main`): what most users should run.\n- **Beta**: every push publishes a new pre-release automatically,\n  after the full CI gate. Every few betas, a beta is promoted to\n  stable.\n- **AltStore/SideStore**: stable source and a separate beta source.\n- **F-Droid**: a personal, self-hosted F-Droid repo (stable and beta)\n  that updates itself at every release.\n- Raw **APK** (signed) and **IPA** (unsigned, for AltStore/SideStore)\n  are attached to every release, as always.\n\n---\n\n## Install\n\n- **iPhone (iOS 26+)**: add the AltStore source\n  `https://raw.githubusercontent.com/JohnnWi/homelab-project/main/apps.json`\n  — beta channel:\n  `https://raw.githubusercontent.com/JohnnWi/homelab-project/main/apps-beta.json`\n- **Android (8.0+)**: download `Homelab.apk` from this release, or add\n  the personal F-Droid repo:\n  - Stable: https://johnnwi.github.io/homelab-project/fdroid/repo?fingerprint=4F6B0FBB02DB151263410AF9A0A6ED95FFC0EF2CFC59CDDA2A97C7C1CBD6853D\n  - Beta: https://johnnwi.github.io/homelab-project/fdroid-beta/repo?fingerprint=4F6B0FBB02DB151263410AF9A0A6ED95FFC0EF2CFC59CDDA2A97C7C1CBD6853D\n\n## Community\n\nQuestions, feedback and service requests: open an issue here, or find\nthe maintainer on Telegram — [@andreacipcip](https://t.me/andreacipcip).\n\nWelcome back — and thank you to everyone who kept using and forking\nthe app while it was archived.\n",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.0/Homelab.ipa",
-          "size": 31619846,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "1.6.2",
-          "buildVersion": "38",
-          "date": "2026-05-06",
-          "localizedDescription": "Removed the crypto donation section from Settings on iOS and Android.\nCleaned up related donation strings and settings UI copy.\nIncluded minor settings maintenance for the 1.6.2 release.",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.6.2/Homelab.ipa",
-          "size": 33523307,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "1.6.1",
-          "buildVersion": "37",
-          "date": "2026-05-06",
-          "localizedDescription": "Improved UniFi URL normalization across iOS and Android.\nAdded more reliable UniFi site validation and login handling.\nIncluded localization and service configuration fixes for the UniFi integration.",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.6.1/Homelab.ipa",
-          "size": 33531064,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "1.6.0",
-          "buildVersion": "36",
-          "date": "2026-05-06",
-          "localizedDescription": "Added TrueNAS Scale support.\nAdded TrueNAS Core support.\nImproved Beszel integration and reliability.\nIncluded backup, login, and service catalog updates for the new TrueNAS dashboard.",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.6.0/Homelab.ipa",
-          "size": 33528358,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "1.5.4",
-          "buildVersion": "35",
-          "date": "2026-05-03",
-          "localizedDescription": "Improved Dockhand session recovery across iOS and Android.\nAdded automatic re-authentication and retry handling for Dockhand requests.\nIncluded additional stability fixes for Dockhand and related request flows.",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.5.4/Homelab.ipa",
-          "size": 33420087,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "1.5.3",
-          "buildVersion": "34",
-          "date": "2026-04-30",
-          "localizedDescription": "Improved Maltrail event parsing across iOS and Android.\nAdded compatibility for text-based Maltrail event responses.\nIncluded date and event handling fixes for more reliable Maltrail data.",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.5.3/Homelab.ipa",
-          "size": 33422926,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "1.5.2",
-          "buildVersion": "33",
-          "date": "2026-04-30",
-          "localizedDescription": "Fixed Komodo stack detail refresh and fallback handling.\nImproved Komodo status presentation on iOS and Android.\nIncluded additional Komodo stability and UX fixes.",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.5.2/Homelab.ipa",
-          "size": 33416651,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "1.5.1",
-          "buildVersion": "32",
-          "date": "2026-04-29",
-          "localizedDescription": "Fixed Komodo API payload handling across iOS and Android.\nImproved Komodo stack actions and repository compatibility.\nIncluded stability improvements for Komodo integrations.",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.5.1/Homelab.ipa",
-          "size": 33412467,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "1.5.0",
-          "buildVersion": "31",
-          "date": "2026-04-29",
-          "localizedDescription": "Added Pterodactyl support across iOS and Android.\nAdded Calagopus support across iOS and Android.\nImproved game server summaries and resource status handling.\nUpdated the service catalog and README.",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.5.0/Homelab.ipa",
-          "size": 33411472,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "1.4.0",
-          "buildVersion": "30",
-          "date": "2026-04-29",
-          "localizedDescription": "- Added Uptime Kuma support across iOS and Android\n- Added Ubiquiti Network support across iOS and Android\n- Expanded backup support for the new services\n- Improved service onboarding, icons, and dashboard coverage\n",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.4.0/Homelab.ipa",
-          "size": 33264131,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "1.3.0",
-          "buildVersion": "29",
-          "date": "2026-04-24",
-          "localizedDescription": "- Added Komodo support across iOS and Android\n- Added Maltrail support across iOS and Android\n- Added DockMon support across iOS and Android\n- Expanded backup and restore support for the new services\n- Improved localized UI and service onboarding flows\n",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.3.0/Homelab.ipa",
-          "size": 30037007,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "1.2.1",
-          "buildVersion": "28",
-          "date": "2026-04-22",
-          "localizedDescription": "- Fixed Crafty Controller integration issues\\n- Fixed Proxmox dashboard and navigation issues\\n- Improved error handling and stability across affected services",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.2.1/Homelab.ipa",
-          "size": 29734469,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "1.2.0",
-          "buildVersion": "27",
-          "date": "2026-04-17",
-          "localizedDescription": "- Added Proxmox support across iOS and Android\\n- Fixed more than 50 bugs across the app\\n- Improved reliability, compatibility, and service integrations",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.2.0/Homelab.ipa",
-          "size": 29743828,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "1.1.3",
-          "buildVersion": "26",
-          "date": "2026-04-10",
-          "localizedDescription": "- Fixed Wakapi integration issues across iOS and Android\\n- Improved Wakapi dashboard compatibility and data handling\\n- Added more stability improvements and quality fixes\\n- Next improvements will focus on Proxmox and Ubiquiti UniFi",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.1.3/Homelab.ipa",
-          "size": 27995154,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "1.1.2",
-          "buildVersion": "25",
-          "date": "2026-04-07",
-          "localizedDescription": "- Important fixes for iOS\\n- Important fixes for Dockhand\\n- Improved service reachability handling\\n- Stability improvements",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.1.2/Homelab.ipa",
-          "size": 27923607,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "1.1.1",
-          "buildVersion": "24",
-          "date": "2026-04-07",
-          "localizedDescription": "## What's New in v1.1.1\n\n- Fixed 2FA authentication for Dockhand\n- Stability improvements\n\n### Platforms\n- iOS (Swift / SwiftUI)\n- Android (Kotlin / Jetpack Compose)",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.1.1/Homelab.ipa",
-          "size": 27921041,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "1.1.0",
-          "buildVersion": "23",
-          "date": "2026-04-07",
-          "localizedDescription": "## What's New in v1.1.0\n\n- New service: Wakapi\n- New service: Crafty Controller\n- Dozens of fixes and improvements\n\n### Platforms\n- iOS (Swift / SwiftUI)\n- Android (Kotlin / Jetpack Compose)",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.1.0/Homelab.ipa",
-          "size": 27921120,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "1.0.6",
-          "date": "2026-04-03",
-          "localizedDescription": "## What's New in v1.0.6\n\n- Fix for Pangolin\n- Fix for Beszel\n- Removed cyberpunk mode\n- Fixed the Debug Logs card\n\n### Platforms\n- iOS (Swift / SwiftUI)\n- Android (Kotlin / Jetpack Compose)",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.0.6/Homelab.ipa",
-          "size": 27733867,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "1.0.5",
-          "date": "2026-03-31",
-          "localizedDescription": "## What's New in v1.0.5\n\nFix Pangolin org-scoped API key support\n\n### Platforms\n- 📱 **iOS** (Swift / SwiftUI) — requires iOS 18.0+\n- 🤖 **Android** (Kotlin / Jetpack Compose) — requires Android 8.0+",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.0.5/Homelab.ipa",
-          "size": 27564129,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "1.0.4",
-          "date": "2026-03-30",
-          "localizedDescription": "## What's New in v1.0.4\n\n- Fix: iOS system context menu (Copy/Paste/Select) now appears in the correct device language instead of Italian\n- Fix: App language now auto-detects device locale on first install\n- Fix: HTTP error message now clearly explains LiveContainer limitation\n- Improved URL field placeholder to show both http:// and https:// examples\n\n### Platforms\n- 📱 **iOS** (Swift / SwiftUI) — requires iOS 18.0+\n- 🤖 **Android** (Kotlin / Jetpack Compose) — requires Android 8.0+",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.0.4/Homelab.ipa",
-          "size": 27565539,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "1.0.3",
-          "date": "2026-03-29",
-          "localizedDescription": "## What's New in v1.0.3\n\n- Critical bug fix\n\n### Platforms\n- 📱 **iOS** (Swift / SwiftUI) — requires iOS 18.0+\n- 🤖 **Android** (Kotlin / Jetpack Compose) — requires Android 8.0+",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.0.3/Homelab.ipa",
-          "size": 27562437,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "1.0.2",
-          "date": "2026-03-29",
-          "localizedDescription": "## What's New in v1.0.2\n\n- Bug fixes and stability improvements\n- Update check interval reduced to 15 minutes — new versions now appear much faster in the in-app popup\n\n### Platforms\n- 📱 **iOS** (Swift / SwiftUI) — requires iOS 18.0+\n- 🤖 **Android** (Kotlin / Jetpack Compose) — requires Android 8.0+",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.0.2/Homelab.ipa",
-          "size": 27562431,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "1.0.1",
-          "date": "2026-03-29",
-          "localizedDescription": "## What's New in v1.0.1\n\nPatch release focused on bug fixes and stability improvements following the v1.0.0 launch.\n\n### Platforms\n- 📱 **iOS** (Swift / SwiftUI) — requires iOS 18.0+\n- 🤖 **Android** (Kotlin / Jetpack Compose) — requires Android 8.0+",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.0.1/Homelab.ipa",
-          "size": 27562428,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "1.0.0",
-          "date": "2026-03-29",
-          "localizedDescription": "## What's New in v1.0.0\n\nThis is a major milestone release — **Homelab 1.0** is here!\n\n### New Services\n- **Servarr Stack** — Full dashboard for the complete media automation suite:\n  - Sonarr, Radarr, Lidarr, Prowlarr (arr apps with downloads, health, upcoming)\n  - qBittorrent (speeds, DHT nodes, Gluetun tunnel/firewall status)\n  - Bazarr (subtitle manager — missing subtitles, download status)\n  - FlareSolverr (Cloudflare bypass proxy — status and version)\n  - Jellyseerr (requests and pending approvals)\n- **Technitium DNS** — DNS statistics and query monitoring\n- **Pangolin / Newt** — VPN tunnel dashboard\n- **Dockhand** — Container manager dashboard\n- **Linux Update** — System update status across your hosts\n\n### Design & Customization\n- **Home redesign** — Refreshed colors, icons, and card layout\n- **Alternate app icons** — 6 variants: Default, Dark, Clear Light, Clear Dark, Tinted Light, Tinted Dark\n- **New color theme options** in Settings\n\n### Other Improvements\n- Various bug fixes and performance improvements\n\n---\n\n> **A small note:** I'm taking a short break from development to focus on my studies. Thank you for all the support — it means a lot! Development will resume soon. 🙏\n\n---\n\n### Platforms\n- 📱 **iOS** (Swift / SwiftUI) — requires iOS 18.0+\n- 🤖 **Android** (Kotlin / Jetpack Compose) — requires Android 8.0+",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.0.0/Homelab.ipa",
-          "size": 27558365,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "0.9.2",
-          "date": "2026-03-26",
-          "localizedDescription": "## What's New in v0.9.2\n\n- **Fix**: Update popup now appears on app launch from the dashboard, not only when opening Settings\n- **UI**: Update popup is taller and more readable — changelog no longer gets cut off\n\n### Platforms\n- 📱 **iOS** (Swift / SwiftUI / Liquid Glass) — requires iOS 18.0+\n- 🤖 **Android** (Kotlin / Jetpack Compose / Material 3) — requires Android 8.0+",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v0.9.2/Homelab.ipa",
-          "size": 8156114,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "0.9.1",
-          "date": "2026-03-26",
-          "localizedDescription": "## What's New in v0.9.1\n\n- **Translations complete**: Italian, French, Spanish, and German now have 100% translation coverage — all strings for backup, biometric auth, Beszel metrics, Gitea, NPM, and Plex are fully localized\n- **Bug Fix**: Fixed missing translations for backup/restore and biometric authentication screens on all languages\n\n### Platforms\n- 📱 **iOS** (Swift / SwiftUI / Liquid Glass) — requires iOS 18.0+\n- 🤖 **Android** (Kotlin / Jetpack Compose / Material 3) — requires Android 8.0+",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v0.9.1/Homelab.ipa",
-          "size": 8155766,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "0.9.0",
-          "date": "2026-03-25",
-          "localizedDescription": "## What's New in v0.9.0\n\n- **Backup & Restore**: New encrypted backup system — export and import your entire configuration (services, settings, PIN) on both iOS and Android\n- **NPMplus Fix**: Fixed authentication flow for NPMplus (Nginx Proxy Manager fork) on both platforms\n- **PIN Screen**: Fixed layout and interaction issues on the PIN lock screen\n- **Android Battery Fix**: Fixed battery stats not displaying correctly in Beszel\n\n### Platforms\n- 📱 **iOS** (Swift / SwiftUI / Liquid Glass) — requires iOS 18.0+\n- 🤖 **Android** (Kotlin / Jetpack Compose / Material 3) — requires Android 8.0+",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v0.9.0/Homelab.ipa",
-          "size": 8147037,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "0.8.2",
-          "date": "2026-03-25",
-          "localizedDescription": "## What's New in v0.8.2\n\n- **NPMplus Support**: Added compatibility with the NPMplus fork of Nginx Proxy Manager (cookie-based token fallback)\n- **Configured Services Page**: New dedicated page in Settings to view, add, edit, delete, and reorder all your configured services\n- **Update Popup**: Full-screen popup notification on app launch when a new version is available, with changelog display\n- **Settings Reorder**: Reorganized settings layout for better usability — donation card on top, cleaner card styles\n- **Bug Fixes**: Fixed JPEG-as-PNG resource issue on Android, improved build stability\n\n### Platforms\n- 📱 **iOS** (Swift / SwiftUI / Liquid Glass) — requires iOS 18.0+\n- 🤖 **Android** (Kotlin / Jetpack Compose / Material 3) — requires Android 8.0+",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v0.8.2/Homelab.ipa",
-          "size": 8056006,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "0.8.1",
-          "date": "2026-03-25",
-          "localizedDescription": "## What's New\n\n- **Multi-GPU support in Beszel**: Systems with multiple GPUs now display all GPUs as separate cards with individual metrics and history charts (thanks @FlintyLemming!)\n- Fix Android build issues (PNG format, missing ProGuard rules)\n\n## Downloads\n- **Homelab.ipa** — iOS (sideload via SideStore/AltStore)\n- **Homelab.apk** — Android",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v0.8.1/Homelab.ipa",
-          "size": 8039005,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "0.8.0",
-          "date": "2026-03-23",
-          "localizedDescription": "## What's New in v0.8.0\n\n### New Service: Plex\n- Monitor your Plex Media Server from your phone\n- View libraries, total items (Movies, Shows, Episodes, Music)\n- Active sessions with real-time playback info (resolution, bitrate, user)\n- Recently added media overview\n- Server info with version and platform details\n\n### Other\n- Vibe-coding disclaimer added to README\n- Star history chart restored\n- Updated to 12 integrated services\n\n**Full Changelog**: https://github.com/JohnnWi/homelab-project/compare/v0.7.2...v0.8.0",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v0.8.0/Homelab.ipa",
-          "size": 8037625,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "0.7.2",
-          "date": "2026-03-21",
-          "localizedDescription": "## What's New in v0.7.2\n\n### New Feature\n- **In-app update banner**: the app now checks for new versions and shows a notification in Settings when an update is available\n\n### Bug Fixes\n- Fixed cyberpunk mode color inconsistencies\n- Fixed button alignment issues across multiple views\n\n### Other\n- Added `app-version.json` manifest for remote version checking\n- Updated all translations (EN, IT, FR, ES, DE)\n\n**Full Changelog**: https://github.com/JohnnWi/homelab-project/compare/v0.7.1...v0.7.2",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v0.7.2/Homelab.ipa",
-          "size": 7925910,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "0.7.1",
-          "date": "2026-03-21",
-          "localizedDescription": "## What's New in v0.7.1\n\n### Bug Fix\n- **Nginx Proxy Manager**: Fixed token expiration issue — the authentication token now refreshes automatically in the background, preventing failed requests.\n\n**Full Changelog**: https://github.com/JohnnWi/homelab-project/compare/v0.7.0...v0.7.1",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v0.7.1/Homelab.ipa",
-          "size": 7910721,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "0.7.0",
-          "date": "2026-03-21",
-          "localizedDescription": "What's New in v0.7.0:\n\n- New Service: Patchmon — Track software updates and patches\n- New Service: Jellystat — Monitor Jellyfin media server usage\n- Cyberpunk mode — unique visual theme for service cards\n- Android UI redesign for multiple services\n- Various bug fixes and stability improvements",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v0.7.0/Homelab.ipa",
-          "size": 7897101,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "0.6.0",
-          "date": "2026-03-19",
-          "localizedDescription": "## What's New in v0.6.0\n\n### New Service: Healthcheck\n- Monitor uptime and health of your services\n- View check statuses, response times, and notifications\n- Create/edit checks with full configuration\n\n### Improvements\n- Redesigned README with table of contents and collapsible screenshot galleries\n- Fixed SWIFT_COMPILATION_MODE to persist across project regeneration\n- Updated translations (EN, IT, DE, ES, FR)\n- Various bug fixes and stability improvements\n\n**Full Changelog**: https://github.com/JohnnWi/homelab-project/compare/v0.5.0...v0.6.0",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v0.6.0/Homelab.ipa",
-          "size": 7387013,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "0.5.0",
-          "date": "2026-03-17",
-          "localizedDescription": "What's New in v0.5.0:\n\n• New Service: AdGuard Home DNS\n• Dashboard with real-time query statistics\n• Query log, filters, blocked services, rewrites, user rules\n• New ServiceIcon component\n• Updated translations (EN, IT, DE, ES, FR)\n• Various bug fixes and stability improvements",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v0.5.0/Homelab.ipa",
-          "size": 7076402,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "0.4.0",
-          "date": "2026-03-16",
-          "localizedDescription": "What's New in v0.4.0:\n\n• Redesigned dashboard UI for all services\n• New Beszel containers view and system detail\n• Line graph visualizations\n• Debug logging and improved error handling\n• Multi-language support updates\n• Various bug fixes and stability improvements",
-          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v0.4.0/Homelab.ipa",
-          "size": 33005537,
-          "minOSVersion": "18.0"
         }
       ],
       "appPermissions": {
@@ -360,6 +46,16 @@
     }
   ],
   "news": [
+    {
+      "title": "v1.7.5 — Homelab Dashboard **v1.7.5** is out.",
+      "identifier": "release-1.7.5",
+      "caption": "Homelab Dashboard **v1.7.5** is out. Changes since v1.7.4: - Update AltStore sources for v1.7.6-beta.1",
+      "date": "2026-12-31",
+      "tintColor": "#4A90D9",
+      "notify": true,
+      "url": "https://github.com/JohnnWi/homelab-project/releases/tag/v1.7.5",
+      "appID": "io.github.johnnwi.homelab"
+    },
     {
       "title": "v1.7.4 — Homelab Dashboard **v1.7.4** is out.",
       "identifier": "release-1.7.4",
