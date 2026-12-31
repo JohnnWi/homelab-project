@@ -1,6 +1,6 @@
 {
-  "latest": "1.7.3-beta.21",
-  "changelog": "Beta build of Homelab Dashboard — **v1.7.3-beta.21**.\n\nAutomatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source.\n\nChanges since v1.7.3-beta.20:\n\n- chore(beta): v1.7.3-beta.21 (build 78)\n- Android: expand repository coverage and preserve empty Maltrail event lists (#153)",
-  "ios_url": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.3-beta.21/Homelab.ipa",
-  "android_url": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.3-beta.21/Homelab.apk"
+  "latest": "1.7.4-beta.1",
+  "changelog": "Beta build of Homelab Dashboard — **v1.7.4-beta.1**.\n\nAutomatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source.\n\nChanges since v1.7.3-beta.21:\n\n- chore(beta): v1.7.4-beta.1 (build 80)\n- style(android): ktlint-format the new repository tests and suppress the Composable naming rule on EditFilterDialog (#158)\n- chore(release): v1.7.3 (build 79)",
+  "ios_url": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.4-beta.1/Homelab.ipa",
+  "android_url": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.4-beta.1/Homelab.apk"
 }
