@@ -8,6 +8,8 @@ struct UniFiDashboardData: Sendable {
     let clients: [UniFiClient]
     let ispMetrics: [UniFiISPMetricSeries]
     let networks: [UniFiNetwork]
+    /// Sections that failed to load, identified by key ("hosts", "devices", "clients", "networks", "ispMetrics").
+    var partialErrors: [String] = []
 
     var primarySite: UniFiSite? { sites.first }
     var totalClients: Int {
@@ -58,7 +60,8 @@ struct UniFiDashboardData: Sendable {
                 }
                 return filteredHostIds.contains(hostId)
             },
-            networks: networks.filter { $0.siteId == siteId }
+            networks: networks.filter { $0.siteId == siteId },
+            partialErrors: partialErrors
         )
     }
 }
@@ -924,33 +927,64 @@ actor UniFiAPIClient {
         switch mode {
         case .siteManager:
             let sites = try await getSites(pageSize: 100)
-            async let hostsResult = getOptionalHosts()
-            async let devicesResult = getOptionalDevices()
-            async let metricsResult = getOptionalISPMetrics()
-            return await UniFiDashboardData(
+            async let hostsOutcome = sectionOutcome { try await getHosts() }
+            async let devicesOutcome = sectionOutcome { try await getDevices() }
+            async let metricsOutcome = sectionOutcome { try await getISPMetrics() }
+            var partialErrors: [String] = []
+            let hosts = await unwrapSection(hostsOutcome, section: "hosts", partialErrors: &partialErrors)
+            let devices = await unwrapSection(devicesOutcome, section: "devices", partialErrors: &partialErrors)
+            let ispMetrics = await unwrapSection(metricsOutcome, section: "ispMetrics", partialErrors: &partialErrors)
+            return UniFiDashboardData(
                 mode: mode,
-                hosts: hostsResult,
+                hosts: hosts,
                 sites: sites,
-                devices: devicesResult,
+                devices: devices,
                 clients: [],
-                ispMetrics: metricsResult,
-                networks: []
+                ispMetrics: ispMetrics,
+                networks: [],
+                partialErrors: partialErrors
             )
         case .localNetwork:
             let sites = try await getSites(pageSize: 100)
             var devices: [UniFiDevice] = []
             var clients: [UniFiClient] = []
             var networks: [UniFiNetwork] = []
+            var failedSections: [String] = []
+            var fetchCount = 0
+            var failureCount = 0
+            var lastError: Error?
             for site in sites {
                 async let siteDevices = getLocalDevices(siteId: site.siteId)
                 async let siteClients = getLocalClients(siteId: site.siteId)
                 async let siteNetworks = getLocalNetworks(siteId: site.siteId)
-                let fetchedDevices = ((try? await siteDevices) ?? []).map { $0.withSiteId(site.siteId) }
-                devices.append(contentsOf: fetchedDevices)
-                let fetched = ((try? await siteClients) ?? []).map { $0.withSiteId(site.siteId) }
-                clients.append(contentsOf: fetched)
-                let fetchedNetworks = ((try? await siteNetworks) ?? []).map { $0.withSiteId(site.siteId) }
-                networks.append(contentsOf: fetchedNetworks)
+                fetchCount += 3
+                do {
+                    let fetchedDevices = try await siteDevices.map { $0.withSiteId(site.siteId) }
+                    devices.append(contentsOf: fetchedDevices)
+                } catch {
+                    failureCount += 1
+                    lastError = error
+                    if !failedSections.contains("devices") { failedSections.append("devices") }
+                }
+                do {
+                    let fetched = try await siteClients.map { $0.withSiteId(site.siteId) }
+                    clients.append(contentsOf: fetched)
+                } catch {
+                    failureCount += 1
+                    lastError = error
+                    if !failedSections.contains("clients") { failedSections.append("clients") }
+                }
+                do {
+                    let fetchedNetworks = try await siteNetworks.map { $0.withSiteId(site.siteId) }
+                    networks.append(contentsOf: fetchedNetworks)
+                } catch {
+                    failureCount += 1
+                    lastError = error
+                    if !failedSections.contains("networks") { failedSections.append("networks") }
+                }
+            }
+            if fetchCount > 0, failureCount == fetchCount {
+                throw lastError ?? APIError.notConfigured
             }
             return UniFiDashboardData(
                 mode: mode,
@@ -959,8 +993,31 @@ actor UniFiAPIClient {
                 devices: devices,
                 clients: clients,
                 ispMetrics: [],
-                networks: networks
+                networks: networks,
+                partialErrors: failedSections
             )
+        }
+    }
+
+    private func sectionOutcome<T>(_ fetch: () async throws -> [T]) async -> Result<[T], Error> {
+        do {
+            return .success(try await fetch())
+        } catch {
+            return .failure(error)
+        }
+    }
+
+    private func unwrapSection<T>(
+        _ outcome: Result<[T], Error>,
+        section: String,
+        partialErrors: inout [String]
+    ) -> [T] {
+        switch outcome {
+        case .success(let values):
+            return values
+        case .failure:
+            partialErrors.append(section)
+            return []
         }
     }
 
@@ -996,10 +1053,6 @@ actor UniFiAPIClient {
         return response.data ?? []
     }
 
-    private func getOptionalHosts() async -> [UniFiHost] {
-        (try? await getHosts()) ?? []
-    }
-
     private func getSites(pageSize: Int) async throws -> [UniFiSite] {
         if mode == .localNetwork {
             let response: UniFiLocalEnvelope<[UniFiSite]> = try await localRequest(path: "sites?pageSize=\(pageSize)")
@@ -1026,17 +1079,9 @@ actor UniFiAPIClient {
         return response.data ?? []
     }
 
-    private func getOptionalDevices() async -> [UniFiDevice] {
-        (try? await getDevices()) ?? []
-    }
-
     private func getISPMetrics() async throws -> [UniFiISPMetricSeries] {
         let response: UniFiEnvelope<[UniFiISPMetricSeries]> = try await request(path: "/ea/isp-metrics/5m?duration=24h")
         return response.data ?? []
-    }
-
-    private func getOptionalISPMetrics() async -> [UniFiISPMetricSeries] {
-        (try? await getISPMetrics()) ?? []
     }
 
     private func getLocalDevices(siteId: String) async throws -> [UniFiDevice] {

@@ -29,7 +29,6 @@ struct ServiceLoginView: View {
     @State private var proxmoxApiTokenId = ""
     @State private var proxmoxApiTokenSecret = ""
     @State private var unifiAuthMode: UniFiAuthMode = .siteManager
-    @State private var showUniFiDemo = false
 
     private var existingInstance: ServiceInstance? {
         existingInstanceId.flatMap { servicesStore.instance(id: $0) }
@@ -176,11 +175,6 @@ struct ServiceLoginView: View {
             }
             .task {
                 prefillIfNeeded()
-            }
-            .sheet(isPresented: $showUniFiDemo) {
-                NavigationStack {
-                    UniFiDashboard(instanceId: UUID(), _previewData: .demo(mode: unifiAuthMode))
-                }
             }
             .onChange(of: proxmoxApiTokenEntryMode) { _, newValue in
                 guard isProxmox, proxmoxAuthMode == 1 else { return }
@@ -392,23 +386,6 @@ struct ServiceLoginView: View {
             .buttonStyle(.filled)
             .disabled(isLoading || !canSubmit)
             .padding(.top, 4)
-
-            if serviceType == .unifiNetwork {
-                Button {
-                    endEditing()
-                    showUniFiDemo = true
-                } label: {
-                    Text(localizer.t.unifiOpenDemo)
-                        .font(.body.weight(.medium))
-                        .foregroundStyle(AppTheme.accent)
-                }
-                .buttonStyle(.tile)
-
-                Text(localizer.t.unifiDemoInfo)
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textMuted)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
 
         }
         .offset(x: shakeOffset)

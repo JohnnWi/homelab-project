@@ -163,8 +163,7 @@ struct Translations {
     let unifiNoClients: String
     let unifiGuestAuthorizedFormat: String
     let unifiUnauthorizedGuestsFormat: String
-    let unifiOpenDemo: String
-    let unifiDemoInfo: String
+    let unifiPartialErrorFormat: String
     let unifiGuestAuthorizationFailed: String
     let unifiAllSites: String
     let unifiSiteDistribution: String

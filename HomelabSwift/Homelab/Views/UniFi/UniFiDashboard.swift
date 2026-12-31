@@ -196,8 +196,15 @@ struct UniFiDashboard: View {
 
     @ViewBuilder
     private func alertsRow(_ data: UniFiDashboardData) -> some View {
-        if data.pendingUpdates > 0 || data.criticalAlerts > 0 || data.unauthorizedGuests > 0 {
+        if !data.partialErrors.isEmpty || data.pendingUpdates > 0
+            || data.criticalAlerts > 0 || data.unauthorizedGuests > 0 {
             VStack(alignment: .leading, spacing: AppTheme.tileSpacing) {
+                if !data.partialErrors.isEmpty {
+                    Notice(
+                        tone: .warning,
+                        text: String(format: localizer.t.unifiPartialErrorFormat, unifiSectionNames(data.partialErrors))
+                    )
+                }
                 if data.criticalAlerts > 0 {
                     Notice(tone: .warning, text: String(format: localizer.t.unifiCriticalAlertsFormat, data.criticalAlerts))
                 }
@@ -209,6 +216,27 @@ struct UniFiDashboard: View {
                 }
             }
         }
+    }
+
+    private func unifiSectionNames(_ sections: [String]) -> String {
+        sections
+            .map { section in
+                switch section {
+                case "hosts":
+                    return localizer.t.unifiHosts
+                case "devices":
+                    return localizer.t.unifiDevices
+                case "clients":
+                    return localizer.t.unifiClients
+                case "networks":
+                    return localizer.t.unifiNetworks
+                case "ispMetrics":
+                    return localizer.t.unifiInternetHealth
+                default:
+                    return section
+                }
+            }
+            .joined(separator: ", ")
     }
 
     private func heroContextRow(site: UniFiSite) -> some View {
@@ -1142,149 +1170,22 @@ private extension Double {
     }
 }
 
-// MARK: - Mock data for preview
-
-extension UniFiDashboardData {
-    static func demo(mode: UniFiAuthMode) -> UniFiDashboardData {
-        let decoder = JSONDecoder()
-
-        let sitesJSON = """
-        [
-          {"siteId":"casa","hostId":"host1","meta":{"desc":"Casa","timezone":"Europe/Rome"},"statistics":{"counts":{"wifiClient":29,"wiredClient":12,"guestClient":1,"totalDevice":8,"offlineDevice":1,"pendingUpdateDevice":2,"criticalNotification":0},"gateway":{"shortname":"UDM-Pro"},"ispInfo":{"name":"Fastweb"},"percentages":{"wanUptime":99.97}}},
-          {"siteId":"studio","hostId":"host2","meta":{"desc":"Studio","timezone":"Europe/Rome"},"statistics":{"counts":{"wifiClient":11,"wiredClient":6,"guestClient":0,"totalDevice":5,"offlineDevice":0,"pendingUpdateDevice":1,"criticalNotification":1},"gateway":{"shortname":"UXG-Max"},"ispInfo":{"name":"TIM Business"},"percentages":{"wanUptime":100.0}}}
-        ]
-        """
-        let sites = try! decoder.decode([UniFiSite].self, from: Data(sitesJSON.utf8))
-
-        let devicesJSON = """
-        [
-          {"id":"d1","siteId":"casa","updateAvailable":false,"uidb":{"_id":"d1","name":"UDM-Pro","model":"UDM-Pro","type":"udm","ip":"192.168.1.1","mac":"78:45:58:aa:bb:01","state":"online","firmwareVersion":"3.2.12","site_id":"casa","serial":"UDM0001","num_sta":42,"rx_bytes-r":5242880,"tx_bytes-r":1441792,"cpu":21,"mem":48,"temperature":53,"uplink":{"name":"ISP WAN","speed":2500,"full_duplex":true,"rx_bytes-r":5242880,"tx_bytes-r":1441792},"port_table":[{"port_idx":1,"name":"WAN","up":true,"speed":2500,"is_uplink":true,"rx_bytes-r":5242880,"tx_bytes-r":1441792},{"port_idx":9,"name":"Port 9","up":true,"speed":1000,"rx_bytes-r":262144,"tx_bytes-r":131072},{"port_idx":10,"name":"Port 10","up":true,"speed":1000,"rx_bytes-r":131072,"tx_bytes-r":65536}]}},
-          {"id":"d2","siteId":"casa","uidb":{"_id":"d2","name":"USW-24-PoE","model":"USW-24-PoE","type":"usw","ip":"192.168.1.2","mac":"78:45:58:aa:bb:02","state":"online","firmwareVersion":"6.6.61","site_id":"casa","serial":"USW0002","rx_bytes-r":1572864,"tx_bytes-r":786432,"port_table":[{"port_idx":1,"name":"Uplink","up":true,"speed":1000,"is_uplink":true,"rx_bytes-r":1572864,"tx_bytes-r":786432},{"port_idx":5,"name":"PoE Cam","up":true,"speed":1000,"poe_power":6.4,"poe_enable":true,"rx_bytes-r":196608,"tx_bytes-r":98304},{"port_idx":7,"name":"NAS","up":true,"speed":1000,"rx_bytes-r":786432,"tx_bytes-r":655360}]}}
-          ,
-          {"id":"d3","siteId":"casa","updateAvailable":true,"uidb":{"_id":"d3","name":"UAP Soggiorno","model":"UAP-AC-Pro","type":"uap","ip":"192.168.1.3","mac":"78:45:58:aa:bb:03","state":"online","firmwareVersion":"6.6.55","site_id":"casa","serial":"UAP0003","num_sta":19,"rx_bytes-r":786432,"tx_bytes-r":655360,"temperature":47,"radio_table":[{"radio":"5G","channel":44,"channel_width":80,"num_sta":14,"satisfaction":96},{"radio":"2G","channel":1,"channel_width":20,"num_sta":5,"satisfaction":91}]}},
-          {"id":"d4","siteId":"casa","updateAvailable":true,"uidb":{"_id":"d4","name":"UAP Studio","model":"U7-Pro","type":"uap","ip":"192.168.1.4","mac":"78:45:58:aa:bb:04","state":"online","firmwareVersion":"7.0.10","site_id":"casa","serial":"UAP0004","num_sta":12,"rx_bytes-r":917504,"tx_bytes-r":524288}},
-          {"id":"d5","siteId":"casa","uidb":{"_id":"d5","name":"USW-Flex Mini","model":"USW-Flex-Mini","type":"usw","ip":"192.168.1.6","mac":"78:45:58:aa:bb:06","state":"online","firmwareVersion":"6.6.61","site_id":"casa","serial":"USW0005","port_table":[{"port_idx":1,"name":"Uplink","up":true,"speed":1000,"is_uplink":true},{"port_idx":2,"name":"TV","up":true,"speed":1000,"rx_bytes-r":32768,"tx_bytes-r":16384}]}},
-          {"id":"d6","siteId":"casa","uidb":{"_id":"d6","name":"UAP Cantina","model":"UAP-AC-Lite","type":"uap","ip":"192.168.1.7","mac":"78:45:58:aa:bb:07","state":"offline","firmwareVersion":"6.5.28","site_id":"casa","serial":"UAP0006"}},
-          {"id":"d7","siteId":"studio","uidb":{"_id":"d7","name":"UXG-Max","model":"UXG-Max","type":"gateway","ip":"10.1.0.1","mac":"78:45:58:aa:bb:11","state":"online","firmwareVersion":"4.1.3","site_id":"studio","serial":"UXG0007","rx_bytes-r":1048576,"tx_bytes-r":524288,"cpu":17,"mem":39,"temperature":49,"uplink":{"name":"Fiber WAN","speed":1000,"full_duplex":true,"rx_bytes-r":1048576,"tx_bytes-r":524288},"port_table":[{"port_idx":1,"name":"WAN","up":true,"speed":1000,"is_uplink":true,"rx_bytes-r":1048576,"tx_bytes-r":524288},{"port_idx":2,"name":"LAN","up":true,"speed":2500,"rx_bytes-r":524288,"tx_bytes-r":262144}]}},
-          {"id":"d8","siteId":"studio","uidb":{"_id":"d8","name":"USW-Lite-16-PoE","model":"USW-Lite-16-PoE","type":"usw","ip":"10.1.0.2","mac":"78:45:58:aa:bb:12","state":"online","firmwareVersion":"6.6.61","site_id":"studio","serial":"USW0008","port_table":[{"port_idx":1,"name":"Uplink","up":true,"speed":1000,"is_uplink":true},{"port_idx":3,"name":"Door Access","up":true,"speed":1000,"poe_power":4.2,"poe_enable":true},{"port_idx":4,"name":"Camera","up":true,"speed":1000,"poe_power":7.8,"poe_enable":true,"rx_bytes-r":131072,"tx_bytes-r":65536}]}},
-          {"id":"d9","siteId":"studio","uidb":{"_id":"d9","name":"U7 Wall Studio","model":"U7-Wall","type":"uap","ip":"10.1.0.3","mac":"78:45:58:aa:bb:13","state":"online","firmwareVersion":"7.0.10","site_id":"studio","serial":"UAP0009","num_sta":6,"rx_bytes-r":393216,"tx_bytes-r":327680}}
-        ]
-        """
-        let devices = try! decoder.decode([UniFiDevice].self, from: Data(devicesJSON.utf8))
-
-        let host = UniFiHost(
-            id: "host1", hardwareId: "udm-pro-001", type: "udm-pro",
-            ipAddress: "192.168.1.1", owner: true, isBlocked: nil,
-            reportedState: UniFiReportedState(name: "UDM-Pro Casa", hostname: "udm-pro-casa",
-                                              state: "connected", version: "3.2.12", firmwareVersion: nil)
-        )
-        let studioHost = UniFiHost(
-            id: "host2", hardwareId: "uxg-max-002", type: "uxg-max",
-            ipAddress: "10.1.0.1", owner: true, isBlocked: nil,
-            reportedState: UniFiReportedState(name: "UXG Max Studio", hostname: "uxg-max-studio",
-                                              state: "connected", version: "4.1.3", firmwareVersion: nil)
-        )
-
-        let isoFmt = ISO8601DateFormatter()
-        let now = Date()
-        let casaPoints: [UniFiISPMetricPoint] = (0..<96).map { i in
-            let date = Calendar.current.date(byAdding: .minute, value: -(96 - i) * 15, to: now)!
-            let spike = i % 23 == 0
-            return UniFiISPMetricPoint(
-                metricTime: isoFmt.string(from: date),
-                data: UniFiISPMetricData(wan: UniFiWANMetric(
-                    avgLatency: spike ? Double.random(in: 42...68) : Double.random(in: 8...18),
-                    maxLatency: spike ? 80 : 24,
-                    packetLoss: spike ? 1.2 : 0.0,
-                    uptime: 99.97, downtime: 0.03,
-                    downloadKbps: Double.random(in: 200000...270000),
-                    uploadKbps: Double.random(in: 85000...130000),
-                    ispName: "Fastweb"
-                ))
-            )
-        }
-        let studioPoints: [UniFiISPMetricPoint] = (0..<96).map { i in
-            let date = Calendar.current.date(byAdding: .minute, value: -(96 - i) * 15, to: now)!
-            let spike = i % 31 == 0
-            return UniFiISPMetricPoint(
-                metricTime: isoFmt.string(from: date),
-                data: UniFiISPMetricData(wan: UniFiWANMetric(
-                    avgLatency: spike ? Double.random(in: 25...40) : Double.random(in: 6...12),
-                    maxLatency: spike ? 52 : 18,
-                    packetLoss: spike ? 0.4 : 0.0,
-                    uptime: 100.0, downtime: 0,
-                    downloadKbps: Double.random(in: 85000...140000),
-                    uploadKbps: Double.random(in: 40000...65000),
-                    ispName: "TIM Business"
-                ))
-            )
-        }
-        let ispMetrics = [
-            UniFiISPMetricSeries(metricType: "isp", periods: casaPoints, hostId: "host1", siteId: "casa"),
-            UniFiISPMetricSeries(metricType: "isp", periods: studioPoints, hostId: "host2", siteId: "studio")
-        ]
-
-        if mode == .siteManager {
-            return UniFiDashboardData(
-                mode: .siteManager,
-                hosts: [host, studioHost],
-                sites: sites,
-                devices: devices,
-                clients: [],
-                ispMetrics: ispMetrics,
-                networks: []
-            )
-        }
-
-        let clientsJSON = """
-        [
-          {"id":"c1","name":"MacBook Pro Andrea","siteId":"casa","ipAddress":"192.168.1.101","macAddress":"a4:83:e7:01:02:03","type":"WIRELESS","networkName":"LAN","rxBytes":3254512640,"txBytes":982345678,"ap_name":"UAP Soggiorno","signal":-53,"experience":98,"rx_bytes-r":65536,"tx_bytes-r":131072},
-          {"id":"c2","name":"iPhone Andrea","siteId":"casa","ipAddress":"192.168.1.102","macAddress":"a4:83:e7:04:05:06","type":"WIRELESS","networkName":"LAN","rxBytes":445123456,"txBytes":123456789,"ap_name":"UAP Studio","signal":-61,"experience":95,"rx_bytes-r":32768,"tx_bytes-r":49152},
-          {"id":"c3","name":"iPad Pro","siteId":"casa","ipAddress":"192.168.1.103","macAddress":"a4:83:e7:07:08:09","type":"WIRELESS","networkName":"LAN","rxBytes":234567890,"txBytes":45678901,"ap_name":"UAP Studio","signal":-58,"experience":94},
-          {"id":"c4","name":"TV Samsung","siteId":"casa","ipAddress":"192.168.1.104","macAddress":"dc:a6:32:10:11:12","type":"WIRED","networkName":"LAN","rxBytes":8765432100,"txBytes":123456},
-          {"id":"c5","name":"NAS Synology DS923+","siteId":"casa","ipAddress":"192.168.1.105","macAddress":"00:11:32:13:14:15","type":"WIRED","networkName":"LAN","rxBytes":15234567890,"txBytes":9876543210,"rx_bytes-r":524288,"tx_bytes-r":458752},
-          {"id":"c6","name":"Door Controller","siteId":"studio","ipAddress":"10.1.0.20","macAddress":"b8:27:eb:16:17:18","type":"WIRED","networkName":"Office","rxBytes":987654321,"txBytes":456789012},
-          {"id":"c7","name":"Meeting Room Display","siteId":"studio","ipAddress":"10.1.0.21","macAddress":"cc:dd:ee:19:20:21","type":"WIRELESS","networkName":"Office","rxBytes":12345678,"txBytes":3456789,"ap_name":"U7 Wall Studio","signal":-47,"experience":99,"rx_bytes-r":16384,"tx_bytes-r":8192},
-          {"id":"c8","name":"Studio iPhone","siteId":"studio","ipAddress":"10.1.0.22","macAddress":"18:b4:30:22:23:24","type":"WIRELESS","networkName":"Office","rxBytes":5678901,"txBytes":2345678,"ap_name":"U7 Wall Studio","signal":-55,"experience":96},
-          {"id":"c9","name":"iPhone Marco","siteId":"casa","ipAddress":"192.168.100.1","macAddress":"ff:ee:dd:25:26:27","type":"WIRELESS","networkName":"Guest","rxBytes":45678901,"txBytes":12345678,"access":{"type":"GUEST","authorized":false},"ap_name":"UAP Soggiorno","signal":-67,"experience":88}
-        ]
-        """
-        let clients = try! decoder.decode([UniFiClient].self, from: Data(clientsJSON.utf8))
-
-        let casaNetworksJSON = """
-        [
-          {"_id":"n1","name":"LAN","purpose":"corporate","ip_subnet":"192.168.1.0/24","dhcpdEnabled":true},
-          {"_id":"n2","name":"IoT","purpose":"corporate","vlan_id":10,"ip_subnet":"10.0.10.0/24","dhcpdEnabled":true},
-          {"_id":"n3","name":"Ospiti","purpose":"guest","vlan_id":100,"ip_subnet":"192.168.100.0/24","dhcpdEnabled":true}
-        ]
-        """
-        let studioNetworksJSON = """
-        [
-          {"_id":"n4","name":"Office","purpose":"corporate","ip_subnet":"10.1.0.0/24","dhcpdEnabled":true},
-          {"_id":"n5","name":"Devices","purpose":"corporate","vlan_id":20,"ip_subnet":"10.1.20.0/24","dhcpdEnabled":true}
-        ]
-        """
-        let casaNetworks = try! decoder.decode([UniFiNetwork].self, from: Data(casaNetworksJSON.utf8)).map { $0.withSiteId("casa") }
-        let studioNetworks = try! decoder.decode([UniFiNetwork].self, from: Data(studioNetworksJSON.utf8)).map { $0.withSiteId("studio") }
-        let networks = casaNetworks + studioNetworks
-
-        return UniFiDashboardData(
-            mode: .localNetwork,
-            hosts: [],
-            sites: sites,
-            devices: devices,
-            clients: clients,
-            ispMetrics: [],
-            networks: networks
-        )
-    }
-}
-
 // MARK: - Preview
 
 #Preview("UniFi – Site Manager") {
     NavigationStack {
-        UniFiDashboard(instanceId: UUID(), _previewData: .demo(mode: .siteManager))
+        UniFiDashboard(
+            instanceId: UUID(),
+            _previewData: UniFiDashboardData(
+                mode: .siteManager,
+                hosts: [],
+                sites: [],
+                devices: [],
+                clients: [],
+                ispMetrics: [],
+                networks: []
+            )
+        )
     }
     .environment(Localizer(language: .en))
     .environment(ServicesStore())
@@ -1292,7 +1193,18 @@ extension UniFiDashboardData {
 
 #Preview("UniFi – Local Network") {
     NavigationStack {
-        UniFiDashboard(instanceId: UUID(), _previewData: .demo(mode: .localNetwork))
+        UniFiDashboard(
+            instanceId: UUID(),
+            _previewData: UniFiDashboardData(
+                mode: .localNetwork,
+                hosts: [],
+                sites: [],
+                devices: [],
+                clients: [],
+                ispMetrics: [],
+                networks: []
+            )
+        )
     }
     .environment(Localizer(language: .en))
     .environment(ServicesStore())
