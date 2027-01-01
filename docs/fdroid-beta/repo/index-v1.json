@@ -1,6 +1,6 @@
 {
   "repo": {
-    "timestamp": 1798825227000,
+    "timestamp": 1798829911000,
     "version": 20002,
     "name": "Homelab Dashboard (fdroid-beta)",
     "icon": "icon.png",
@@ -18,7 +18,7 @@
         "Internet",
         "System"
       ],
-      "suggestedVersionCode": "95",
+      "suggestedVersionCode": "96",
       "description": "Homelab Dashboard monitors and controls 47 self-hosted services from\nyour phone: Proxmox, Portainer, Home Assistant, Unraid, Jellyfin,\nImmich, Paperless-ngx, the *arr suite, Pi-hole, AdGuard Home and many\nmore.\n\nNative app with a shared design system on Android and iOS. This\nF-Droid repository is the project's personal, self-hosted repo: it is\nupdated automatically at every GitHub release and carries the same\nsigned APK published on the release page.\n\nNew identifier: from version 1.7.5 the app is published as\nio.github.johnnwi.homelab (previously com.homelab.app), to set it\napart from the original upstream project. If you used the old app,\ninstall this one and uninstall the old one: settings do not carry\nover.",
       "issueTracker": "https://github.com/JohnnWi/homelab-project/issues",
       "license": "Apache-2.0",
@@ -41,7 +41,7 @@
       {
         "added": 1798724724000,
         "apkName": "Homelab.apk",
-        "hash": "202f1c206feae594da889964a679c451e474fa6753629d7c65ede5b828fadb88",
+        "hash": "df90dc892dee2b6997fb5c60e4c6f1be3c351d6b3fce752350acda0b4595df2c",
         "hashType": "sha256",
         "minSdkVersion": 26,
         "nativecode": [
@@ -89,8 +89,8 @@
             null
           ]
         ],
-        "versionCode": 95,
-        "versionName": "1.7.6-beta.4"
+        "versionCode": 96,
+        "versionName": "1.7.6-beta.5"
       }
     ]
   }
