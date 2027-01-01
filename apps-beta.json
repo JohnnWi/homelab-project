@@ -27,6 +27,15 @@
       ],
       "versions": [
         {
+          "version": "1.7.6-beta.5",
+          "buildVersion": "96",
+          "date": "2027-01-01",
+          "localizedDescription": "Beta build of Homelab Dashboard — **v1.7.6-beta.5**.\n\nAutomatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source.\n\nChanges since v1.7.6-beta.4:\n\n- chore(beta): v1.7.6-beta.5 (build 96)\n- chore(swiftlint): allinea type_body_length di Translations allo stato unito (span 1895)\n- chore(swiftlint): baseline allineata alle modifiche Beszel\n- fix(beszel-ios): stati veri a 4 valori, niente falsi offline\n",
+          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.6-beta.5/Homelab.ipa",
+          "size": 31634882,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.7.6-beta.4",
           "buildVersion": "95",
           "date": "2027-01-01",
@@ -109,6 +118,16 @@
     }
   ],
   "news": [
+    {
+      "title": "[Beta] v1.7.6-beta.5 — Beta build of Homelab Dashboard — **v1.7.6-beta.5**.",
+      "identifier": "beta-release-1.7.6-beta.5",
+      "caption": "Beta build of Homelab Dashboard — **v1.7.6-beta.5**. Automatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source. Changes since v1.7.6-beta.4:",
+      "date": "2027-01-01",
+      "tintColor": "#E8912D",
+      "notify": false,
+      "url": "https://github.com/JohnnWi/homelab-project/releases/tag/v1.7.6-beta.5",
+      "appID": "io.github.johnnwi.homelab"
+    },
     {
       "title": "[Beta] v1.7.6-beta.4 — Beta build of Homelab Dashboard — **v1.7.6-beta.4**.",
       "identifier": "beta-release-1.7.6-beta.4",
