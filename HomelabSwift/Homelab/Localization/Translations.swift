@@ -682,6 +682,10 @@ struct Translations {
     let beszelSystems: String
     let beszelUp: String
     let beszelDown: String
+    let beszelPaused: String
+    let beszelPending: String
+    let beszelStatusRawFormat: String
+    let beszelLastUpdateFormat: String
     let beszelCpu: String
     let beszelMemory: String
     let beszelRam: String

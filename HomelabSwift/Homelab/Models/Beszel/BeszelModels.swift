@@ -2,6 +2,21 @@ import Foundation
 
 private let BESZEL_MB_TO_BYTES: Double = 1024.0 * 1024.0
 
+/// Real states reported by the Beszel hub. Only `down` counts as offline.
+enum BeszelSystemStatus {
+    case up, down, paused, pending, unknown
+
+    init(rawStatus: String?) {
+        switch rawStatus?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
+        case "up": self = .up
+        case "down": self = .down
+        case "paused": self = .paused
+        case "pending": self = .pending
+        default: self = .unknown
+        }
+    }
+}
+
 struct BeszelSystem: Codable, Identifiable {
     let id: String
     let collectionId: String?
@@ -14,7 +29,11 @@ struct BeszelSystem: Codable, Identifiable {
     let created: String?
     let updated: String?
 
-    var isOnline: Bool { status == "up" }
+    var systemStatus: BeszelSystemStatus { BeszelSystemStatus(rawStatus: status) }
+
+    var isOnline: Bool { systemStatus == .up }
+
+    var isOffline: Bool { systemStatus == .down }
 
     enum CodingKeys: String, CodingKey {
         case id, collectionId, collectionName, name, host, port, status, info, created, updated
