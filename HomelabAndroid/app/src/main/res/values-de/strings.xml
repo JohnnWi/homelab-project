@@ -1271,6 +1271,7 @@
     <string name="dockhand_instance_label">Dockhand-Instanz</string>
     <string name="dockhand_environments">Umgebungen</string>
     <string name="dockhand_containers">Container</string>
+    <string name="dockhand_partial_error">Einige Bereiche konnten nicht geladen werden: %1$s. Die angezeigten Daten sind unvollständig.</string>
     <string name="dockhand_stacks">Stacks</string>
     <string name="dockhand_images">Images</string>
     <string name="dockhand_volumes">Volumes</string>

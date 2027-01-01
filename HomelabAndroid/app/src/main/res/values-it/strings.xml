@@ -1291,6 +1291,7 @@
     <string name="dockhand_instance_label">Istanza Dockhand</string>
     <string name="dockhand_environments">Ambienti</string>
     <string name="dockhand_containers">Container</string>
+    <string name="dockhand_partial_error">Alcune sezioni non sono state caricate: %1$s. I dati mostrati sono incompleti.</string>
     <string name="dockhand_stacks">Stack</string>
     <string name="dockhand_images">Immagini</string>
     <string name="dockhand_volumes">Volumi</string>

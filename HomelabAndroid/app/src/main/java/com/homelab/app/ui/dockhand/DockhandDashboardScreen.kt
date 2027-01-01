@@ -92,6 +92,7 @@ import com.homelab.app.data.repository.DockhandContainerDetail
 import com.homelab.app.data.repository.DockhandContainerFilter
 import com.homelab.app.data.repository.DockhandDashboardData
 import com.homelab.app.data.repository.DockhandEnvironment
+import com.homelab.app.data.repository.DockhandSections
 import com.homelab.app.data.repository.DockhandStack
 import com.homelab.app.data.repository.DockhandStackAction
 import com.homelab.app.ui.common.ErrorScreen
@@ -102,6 +103,7 @@ import com.homelab.app.ui.components.IconTile
 import com.homelab.app.ui.components.KeyValueRow
 import com.homelab.app.ui.components.MetricGrid
 import com.homelab.app.ui.components.MetricTile
+import com.homelab.app.ui.components.Notice
 import com.homelab.app.ui.components.PanelNote
 import com.homelab.app.ui.components.PanelRows
 import com.homelab.app.ui.components.SectionHeader
@@ -336,6 +338,28 @@ fun DockhandDashboardScreen(
 }
 
 @Composable
+private fun dockhandSectionNames(sections: List<String>): String {
+    val names = mutableListOf<String>()
+    for (section in sections) {
+        names +=
+            stringResource(
+                when (section) {
+                    DockhandSections.ENVIRONMENTS -> R.string.dockhand_environments
+                    DockhandSections.CONTAINERS -> R.string.dockhand_containers
+                    DockhandSections.STACKS -> R.string.dockhand_stacks
+                    DockhandSections.IMAGES -> R.string.dockhand_images
+                    DockhandSections.VOLUMES -> R.string.dockhand_volumes
+                    DockhandSections.NETWORKS -> R.string.dockhand_networks
+                    DockhandSections.ACTIVITY -> R.string.dockhand_activity
+                    DockhandSections.SCHEDULES -> R.string.dockhand_schedules
+                    else -> R.string.dockhand_containers
+                },
+            )
+    }
+    return names.joinToString(", ")
+}
+
+@Composable
 private fun DockhandDashboardContent(
     data: DockhandDashboardData,
     accent: Color,
@@ -360,6 +384,15 @@ private fun DockhandDashboardContent(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (data.partialErrors.isNotEmpty()) {
+            item {
+                Notice(
+                    StatusTone.Warning,
+                    stringResource(R.string.dockhand_partial_error, dockhandSectionNames(data.partialErrors)),
+                )
+            }
+        }
+
         if (instances.isNotEmpty()) {
             item {
                 ServiceInstancePicker(
