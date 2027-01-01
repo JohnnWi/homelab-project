@@ -27,6 +27,15 @@
       ],
       "versions": [
         {
+          "version": "1.7.6-beta.4",
+          "buildVersion": "95",
+          "date": "2027-01-01",
+          "localizedDescription": "Beta build of Homelab Dashboard — **v1.7.6-beta.4**.\n\nAutomatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source.\n\nChanges since v1.7.6-beta.3:\n\n- chore(beta): v1.7.6-beta.4 (build 95)\n- fix(dockhand-android): dichiara gli errori parziali della dashboard\n",
+          "downloadURL": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.6-beta.4/Homelab.ipa",
+          "size": 31618436,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.7.6-beta.3",
           "buildVersion": "94",
           "date": "2027-01-01",
@@ -100,6 +109,16 @@
     }
   ],
   "news": [
+    {
+      "title": "[Beta] v1.7.6-beta.4 — Beta build of Homelab Dashboard — **v1.7.6-beta.4**.",
+      "identifier": "beta-release-1.7.6-beta.4",
+      "caption": "Beta build of Homelab Dashboard — **v1.7.6-beta.4**. Automatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source. Changes since v1.7.6-beta.3:",
+      "date": "2027-01-01",
+      "tintColor": "#E8912D",
+      "notify": false,
+      "url": "https://github.com/JohnnWi/homelab-project/releases/tag/v1.7.6-beta.4",
+      "appID": "io.github.johnnwi.homelab"
+    },
     {
       "title": "[Beta] v1.7.6-beta.3 — Beta build of Homelab Dashboard — **v1.7.6-beta.3**.",
       "identifier": "beta-release-1.7.6-beta.3",
