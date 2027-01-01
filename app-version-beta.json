@@ -1,6 +1,6 @@
 {
-  "latest": "1.7.6-beta.2",
-  "changelog": "Beta build of Homelab Dashboard — **v1.7.6-beta.2**.\n\nAutomatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source.\n\nChanges since v1.7.5:\n\n- chore(beta): v1.7.6-beta.2 (build 93)\n- fdroid: update fdroid-beta repo for v1.7.6-beta.1\n- fdroid: update fdroid repo for v1.7.5\n- fix(fdroid): la semina non deve sovrascrivere lo APK della release in lavorazione\n- fdroid: update fdroid repo for v1.7.5\n- Update AltStore sources for v1.7.5\n- fix(fdroid): rimuovi i marcatori di conflitto dai metadati io.github.johnnwi.homelab\n- Update AltStore sources for v1.7.5\n- chore(swiftlint): conteggi UniFiDashboard corretti (1211 righe, span 1036)\n- chore(unifi-ios): righe accorciate e baseline SwiftLint allineata\n- fix(unifi-ios): rimuovi la demo e dichiara gli errori parziali\n- fix(unifi-android): rimuovi la demo e dichiara gli errori parziali",
-  "ios_url": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.6-beta.2/Homelab.ipa",
-  "android_url": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.6-beta.2/Homelab.apk"
+  "latest": "1.7.6-beta.3",
+  "changelog": "Beta build of Homelab Dashboard — **v1.7.6-beta.3**.\n\nAutomatic pre-release from the `beta` branch. For the stable channel, use the latest stable release and the stable AltStore source.\n\nChanges since v1.7.6-beta.2:\n\n- chore(beta): v1.7.6-beta.3 (build 94)\n- fix(beszel-android): stati veri a 4 valori, niente falsi offline",
+  "ios_url": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.6-beta.3/Homelab.ipa",
+  "android_url": "https://github.com/JohnnWi/homelab-project/releases/download/v1.7.6-beta.3/Homelab.apk"
 }
