@@ -1,6 +1,6 @@
 {
   "repo": {
-    "timestamp": 1798755015000,
+    "timestamp": 1798824276000,
     "version": 20002,
     "name": "Homelab Dashboard (fdroid-beta)",
     "icon": "icon.png",
@@ -18,7 +18,7 @@
         "Internet",
         "System"
       ],
-      "suggestedVersionCode": "91",
+      "suggestedVersionCode": "94",
       "description": "Homelab Dashboard monitors and controls 47 self-hosted services from\nyour phone: Proxmox, Portainer, Home Assistant, Unraid, Jellyfin,\nImmich, Paperless-ngx, the *arr suite, Pi-hole, AdGuard Home and many\nmore.\n\nNative app with a shared design system on Android and iOS. This\nF-Droid repository is the project's personal, self-hosted repo: it is\nupdated automatically at every GitHub release and carries the same\nsigned APK published on the release page.\n\nNew identifier: from version 1.7.5 the app is published as\nio.github.johnnwi.homelab (previously com.homelab.app), to set it\napart from the original upstream project. If you used the old app,\ninstall this one and uninstall the old one: settings do not carry\nover.",
       "issueTracker": "https://github.com/JohnnWi/homelab-project/issues",
       "license": "Apache-2.0",
@@ -41,7 +41,7 @@
       {
         "added": 1798724724000,
         "apkName": "Homelab.apk",
-        "hash": "2cdc5c130e50328b2c08fdc82ed92feea3ac5471f91d3708804201ae0a46a5c0",
+        "hash": "92ab9e1b714eb322ac528db710b172164e1e827f929a10c69e10f10338eff36a",
         "hashType": "sha256",
         "minSdkVersion": 26,
         "nativecode": [
@@ -53,7 +53,7 @@
         "packageName": "io.github.johnnwi.homelab",
         "sig": "c58f0537c5c7fc5d79059a186d95d143",
         "signer": "d719fee8757f5ce28b5de2727c29c15f839b3e14c0d06e3de306143dd7f15baf",
-        "size": 11623083,
+        "size": 11627179,
         "targetSdkVersion": 36,
         "uses-permission": [
           [
@@ -89,8 +89,8 @@
             null
           ]
         ],
-        "versionCode": 91,
-        "versionName": "1.7.6-beta.1"
+        "versionCode": 94,
+        "versionName": "1.7.6-beta.3"
       }
     ]
   }
