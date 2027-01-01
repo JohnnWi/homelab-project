@@ -26,9 +26,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.homelab.app.R
 import com.homelab.app.data.remote.dto.beszel.BeszelSystem
+import com.homelab.app.data.remote.dto.beszel.BeszelSystemStatus
 import com.homelab.app.ui.common.ErrorScreen
 import com.homelab.app.ui.common.LoadingScreen
 import com.homelab.app.ui.common.StateMessage
@@ -54,8 +58,12 @@ import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.util.ResourceFormatters
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import java.text.NumberFormat
 import java.util.*
+
+private const val BESZEL_AUTO_REFRESH_MS = 60_000L
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,8 +77,15 @@ fun BeszelDashboardScreen(
     val instances by viewModel.instances.collectAsStateWithLifecycle()
     val beszelAccent = ServiceType.BESZEL.primaryColor
 
+    val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(Unit) {
-        viewModel.fetchSystems()
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            viewModel.fetchSystems()
+            while (isActive) {
+                delay(BESZEL_AUTO_REFRESH_MS)
+                viewModel.refreshSystems()
+            }
+        }
     }
 
     ServicePage(
@@ -173,7 +188,7 @@ fun BeszelDashboardScreen(
 @Composable
 private fun OverviewCard(systems: List<BeszelSystem>) {
     val onlineCount = systems.count { it.isOnline }
-    val offlineCount = systems.size - onlineCount
+    val offlineCount = systems.count { it.isOffline }
     val beszelColor = ServiceType.BESZEL.primaryColor
 
     Surface(
@@ -265,10 +280,17 @@ private fun SystemCard(
                     Text(system.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatusMark(
-                        if (isUp) StatusTone.Ok else StatusTone.Error,
-                        stringResource(if (isUp) R.string.home_status_online else R.string.home_status_offline),
-                    )
+                    val (statusTone, statusLabel) =
+                        when (system.systemStatus) {
+                            BeszelSystemStatus.UP -> StatusTone.Ok to stringResource(R.string.home_status_online)
+                            BeszelSystemStatus.DOWN -> StatusTone.Error to stringResource(R.string.home_status_offline)
+                            BeszelSystemStatus.PAUSED ->
+                                StatusTone.Unknown to stringResource(R.string.beszel_status_paused)
+                            BeszelSystemStatus.PENDING ->
+                                StatusTone.Unknown to stringResource(R.string.beszel_status_pending)
+                            BeszelSystemStatus.UNKNOWN -> StatusTone.Unknown to system.status
+                        }
+                    StatusMark(statusTone, statusLabel)
                     Icon(
                         Icons.Default.ChevronRight,
                         contentDescription = stringResource(R.string.beszel_system_details),

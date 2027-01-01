@@ -338,6 +338,10 @@
     <string name="beszel_system_not_found">System nicht gefunden</string>
     <string name="beszel_online">Online</string>
     <string name="beszel_offline">Offline</string>
+    <string name="beszel_status_paused">Pausiert</string>
+    <string name="beszel_status_pending">Ausstehend</string>
+    <string name="beszel_status_raw">Hub-Status: %1$s</string>
+    <string name="beszel_last_update">Letzte Aktualisierung: %1$s</string>
     <string name="beszel_info_title">Systeminfo</string>
     <string name="beszel_resources_title">Ressourcen</string>
     <string name="beszel_containers_title">Container (%d)</string>
